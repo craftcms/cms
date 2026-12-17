@@ -30,7 +30,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     public const VISIBILITY_PUBLIC = 'public';
 
     /**
-     * @inheritdoc
      */
     public function getRootUrl(): ?string
     {
@@ -47,7 +46,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -59,7 +57,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getShowHasUrlSetting(): bool
     {
@@ -67,7 +64,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getShowUrlSetting(): bool
     {
@@ -75,7 +71,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

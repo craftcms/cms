@@ -37,12 +37,10 @@ class PluginController extends Controller
     public bool $all = false;
 
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'list';
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {
@@ -64,7 +62,6 @@ class PluginController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -348,7 +345,6 @@ class PluginController extends Controller
     /**
      * Process uninstalling plugin by handle
      *
-     * @param string $handle
      */
     private function _uninstallPluginByHandle(?string $handle = null): int
     {
@@ -390,7 +386,6 @@ class PluginController extends Controller
     /**
      * Process enabling plugin by handle
      *
-     * @param string $handle
      */
     private function _enablePluginByHandle(?string $handle = null): int
     {

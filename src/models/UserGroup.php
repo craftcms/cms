@@ -29,7 +29,6 @@ use Stringable;
 class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable, Stringable
 {
     /**
-     * @inheritdoc
      */
     public static function get(int|string $id): ?static
     {
@@ -68,7 +67,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     public ?string $uid = null;
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -76,7 +74,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -84,7 +81,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -92,7 +88,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     }
 
     /**
-     * @inheritdoc
      */
     public function getDescription(): ?string
     {
@@ -100,7 +95,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -112,7 +106,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {
@@ -147,7 +140,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -158,7 +150,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

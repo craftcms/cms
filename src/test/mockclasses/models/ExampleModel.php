@@ -48,7 +48,6 @@ class ExampleModel extends Model
     public bool $boolParam;
 
     /**
-     * @inheritdoc
      */
     public function datetimeAttributes(): array
     {

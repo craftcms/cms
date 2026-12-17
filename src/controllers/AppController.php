@@ -63,7 +63,6 @@ use yii\web\ServerErrorHttpException;
 class AppController extends Controller
 {
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = [
         'migrate' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -73,7 +72,6 @@ class AppController extends Controller
     ];
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -88,7 +86,6 @@ class AppController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

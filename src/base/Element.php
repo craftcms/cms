@@ -843,7 +843,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static array $sources = [];
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -851,7 +850,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -859,7 +857,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -867,7 +864,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -875,7 +871,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -883,7 +878,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasDrafts(): bool
     {
@@ -891,7 +885,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -899,7 +892,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -907,7 +899,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasThumbs(): bool
     {
@@ -915,7 +906,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasUris(): bool
     {
@@ -923,7 +913,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -931,7 +920,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasStatuses(): bool
     {
@@ -939,7 +927,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function statuses(): array
     {
@@ -950,7 +937,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function find(): ElementQueryInterface
     {
@@ -958,7 +944,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function findOne(mixed $criteria = null): ?static
     {
@@ -966,7 +951,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function findAll(mixed $criteria = null): array
     {
@@ -989,7 +973,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function createCondition(): ElementConditionInterface
     {
@@ -997,7 +980,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function multiPageSources(): bool
     {
@@ -1015,7 +997,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function sources(string $context): array
     {
@@ -1050,7 +1031,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function findSource(string $sourceKey, ?string $context): ?array
     {
@@ -1058,7 +1038,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function sourcePath(string $sourceKey, string $stepKey, ?string $context): ?array
     {
@@ -1066,7 +1045,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function modifyCustomSource(array $config): array
     {
@@ -1074,7 +1052,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function fieldLayouts(?string $source): array
     {
@@ -1108,7 +1085,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function actions(string $source): array
     {
@@ -1200,7 +1176,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function exporters(string $source): array
     {
@@ -1236,7 +1211,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function searchableAttributes(): array
     {
@@ -1264,7 +1238,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseBulkDuplicateAttributes(): array
     {
@@ -1292,7 +1265,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public static function indexHtml(
         ElementQueryInterface $elementQuery,
@@ -1488,7 +1460,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function indexElementCount(ElementQueryInterface $elementQuery, ?string $sourceKey): int
     {
@@ -1498,7 +1469,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function indexViewModes(): array
     {
@@ -1535,7 +1505,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function sortOptions(): array
     {
@@ -1577,7 +1546,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableAttributes(): array
     {
@@ -1624,7 +1592,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultTableAttributes(string $source): array
     {
@@ -1660,7 +1627,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function cardAttributes(?FieldLayout $fieldLayout = null): array
     {
@@ -1726,7 +1692,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function attributePreviewHtml(array $attribute): mixed
     {
@@ -1740,7 +1705,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultCardAttributes(): array
     {
@@ -1775,7 +1739,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @return EagerLoadingMap|null|false
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
@@ -2241,7 +2204,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function deletionBlockers(ElementCollection $elements, bool $hardDelete): array
     {
@@ -2271,7 +2233,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -2279,7 +2240,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -2586,7 +2546,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private bool $_isCrossSiteCopyable;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -2599,7 +2558,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function __clone()
     {
@@ -2656,7 +2614,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function __get($name)
     {
@@ -2683,7 +2640,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -2706,7 +2662,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function __call($name, $params)
     {
@@ -2718,7 +2673,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function methodAllowedInSandbox(string $method): bool
     {
@@ -2726,7 +2680,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function propertyAllowedInSandbox(string $property): bool
     {
@@ -2736,7 +2689,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -2748,7 +2700,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -2771,7 +2722,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -2828,7 +2778,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -2851,7 +2800,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function toArray(array $fields = [], array $expand = [], $recursive = true): array
     {
@@ -2869,7 +2817,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -2893,7 +2840,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIterator(): Traversable
     {
@@ -2920,7 +2866,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getAttributeLabel($attribute): string
     {
@@ -2933,7 +2878,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -2965,7 +2909,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -3031,7 +2974,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function validate($attributeNames = null, $clearErrors = true)
     {
@@ -3043,7 +2985,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function afterValidate(): void
     {
@@ -3173,7 +3114,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function isFieldEmpty(string $handle): bool
     {
@@ -3188,7 +3128,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function addError($attribute, $error = ''): void
     {
@@ -3200,7 +3139,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -3208,7 +3146,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsDraft(): bool
     {
@@ -3216,7 +3153,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsRevision(): bool
     {
@@ -3224,7 +3160,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsCanonical(): bool
     {
@@ -3232,7 +3167,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsDerivative(): bool
     {
@@ -3240,7 +3174,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCanonical(bool $anySite = false): ElementInterface
     {
@@ -3273,7 +3206,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function setCanonical(ElementInterface $element): void
     {
@@ -3285,7 +3217,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCanonicalId(): ?int
     {
@@ -3293,7 +3224,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function setCanonicalId(?int $canonicalId): void
     {
@@ -3307,7 +3237,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCanonicalUid(): ?string
     {
@@ -3358,7 +3287,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsUnpublishedDraft(): bool
     {
@@ -3366,7 +3294,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function mergeCanonicalChanges(): void
     {
@@ -3393,7 +3320,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -3405,7 +3331,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSupportedSites(): array
     {
@@ -3417,7 +3342,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getCacheTags(): array
@@ -3446,7 +3370,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getUriFormat(): ?string
     {
@@ -3454,7 +3377,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSearchKeywords(string $attribute): string
     {
@@ -3481,7 +3403,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getRoute(): mixed
     {
@@ -3516,7 +3437,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsHomepage(): bool
     {
@@ -3524,7 +3444,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getUrl(): ?string
     {
@@ -3557,7 +3476,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getLink(): ?Markup
     {
@@ -3570,7 +3488,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      * @see crumbs()
      */
     public function getCrumbs(): array
@@ -3595,7 +3512,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -3603,7 +3519,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function setUiLabel(?string $label): void
     {
@@ -3611,7 +3526,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      * @return string[]
      */
     public function getUiLabelPath(): array
@@ -3620,7 +3534,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function setUiLabelPath(array $path): void
     {
@@ -3649,7 +3562,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getChipLabelHtml(): string
     {
@@ -3657,7 +3569,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function showStatusIndicator(): bool
     {
@@ -3665,7 +3576,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCardTitle(): ?string
     {
@@ -3673,7 +3583,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCardBodyHtml(): ?string
     {
@@ -3691,7 +3600,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getRef(): ?string
     {
@@ -3699,7 +3607,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function createAnother(): ?ElementInterface
     {
@@ -3707,7 +3614,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -3729,7 +3635,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -3773,7 +3678,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -3795,7 +3699,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicateAsDraft(User $user): bool
     {
@@ -3804,7 +3707,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canCopy(User $user): bool
     {
@@ -3812,7 +3714,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -3834,7 +3735,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteForSite(User $user): bool
     {
@@ -3856,7 +3756,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function canCreateDrafts(User $user): bool
     {
@@ -3871,7 +3770,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function hasRevisions(): bool
     {
@@ -3879,14 +3777,12 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function prepareEditScreen(Response $response, string $containerId): void
     {
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -3914,7 +3810,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -3922,7 +3817,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpRevisionsUrl(): ?string
     {
@@ -3952,7 +3846,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getAdditionalButtons(): string
     {
@@ -3967,7 +3860,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getAltActions(): array
     {
@@ -4061,7 +3953,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {
@@ -4382,7 +4273,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewTargets(): array
     {
@@ -4445,7 +4335,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getThumbHtml(int $size): ?string
     {
@@ -4557,7 +4446,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getEnabledForSite(?int $siteId = null): ?bool
     {
@@ -4572,7 +4460,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setEnabledForSite(array|bool $enabledForSite): void
     {
@@ -4584,7 +4471,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getStatus(): ?string
     {
@@ -4604,7 +4490,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getRootOwner(): ElementInterface
     {
@@ -4618,7 +4503,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getLocalized(): ElementQueryInterface|ElementCollection
@@ -4640,7 +4524,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getNext($criteria = false): ?ElementInterface
     {
@@ -4656,7 +4539,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getPrev($criteria = false): ?ElementInterface
     {
@@ -4672,7 +4554,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setNext($element): void
     {
@@ -4680,7 +4561,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setPrev($element): void
     {
@@ -4717,7 +4597,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getParent(): ?ElementInterface
     {
@@ -4760,7 +4639,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getParentUri(): ?string
     {
@@ -4772,7 +4650,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setParent(?ElementInterface $parent): void
     {
@@ -4848,7 +4725,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getAncestors(?int $dist = null): ElementQueryInterface|ElementCollection
     {
@@ -4877,7 +4753,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getDescendants(?int $dist = null): ElementQueryInterface|ElementCollection
     {
@@ -4906,7 +4781,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getChildren(): ElementQueryInterface|ElementCollection
     {
@@ -4919,7 +4793,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSiblings(): ElementQueryInterface|ElementCollection
     {
@@ -4930,7 +4803,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getPrevSibling(): ?ElementInterface
     {
@@ -4950,7 +4822,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getNextSibling(): ?ElementInterface
     {
@@ -4970,7 +4841,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getHasDescendants(): bool
     {
@@ -4982,7 +4852,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getTotalDescendants(): int
     {
@@ -4991,7 +4860,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isAncestorOf(ElementInterface $element): bool
     {
@@ -5000,7 +4868,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isDescendantOf(ElementInterface $element): bool
     {
@@ -5008,7 +4875,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isParentOf(ElementInterface $element): bool
     {
@@ -5017,7 +4883,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isChildOf(ElementInterface $element): bool
     {
@@ -5025,7 +4890,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isSiblingOf(ElementInterface $element): bool
     {
@@ -5045,7 +4909,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isPrevSiblingOf(ElementInterface $element): bool
     {
@@ -5053,7 +4916,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isNextSiblingOf(ElementInterface $element): bool
     {
@@ -5061,7 +4923,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @param string|int $offset
      */
     public function offsetExists($offset): bool
@@ -5075,7 +4936,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributesFromRequest(array $values): void
     {
@@ -5083,7 +4943,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getAttributeStatus(string $attribute): ?array
     {
@@ -5105,7 +4964,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getOutdatedAttributes(): array
     {
@@ -5113,7 +4971,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isAttributeOutdated(string $name): bool
     {
@@ -5121,7 +4978,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getModifiedAttributes(): array
     {
@@ -5129,7 +4985,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isAttributeModified(string $name): bool
     {
@@ -5188,7 +5043,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isAttributeDirty(string $name): bool
     {
@@ -5196,7 +5050,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getDirtyAttributes(): array
     {
@@ -5207,7 +5060,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setDirtyAttributes(array $names, bool $merge = true): void
     {
@@ -5219,7 +5071,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTitleTranslatable(): bool
     {
@@ -5227,7 +5078,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationDescription(): ?string
     {
@@ -5235,7 +5085,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationKey(): string
     {
@@ -5243,7 +5092,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsSlugTranslatable(): bool
     {
@@ -5251,7 +5099,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSlugTranslationDescription(): ?string
     {
@@ -5259,7 +5106,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSlugTranslationKey(): string
     {
@@ -5267,7 +5113,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldValues(?array $fieldHandles = null): array
     {
@@ -5283,7 +5128,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSerializedFieldValues(?array $fieldHandles = null): array
     {
@@ -5300,7 +5144,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSerializedFieldValuesForDb(?array $fieldHandles = null): array
     {
@@ -5317,7 +5160,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldValues(array $values): void
     {
@@ -5336,7 +5178,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldValue(string $fieldHandle): mixed
     {
@@ -5352,7 +5193,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldValue(string $fieldHandle, mixed $value): void
     {
@@ -5373,7 +5213,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldValueFromRequest(string $fieldHandle, mixed $value): void
     {
@@ -5394,7 +5233,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setDirtyFieldTracking(bool $enabled = true): void
     {
@@ -5402,7 +5240,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getOutdatedFields(): array
     {
@@ -5410,7 +5247,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isFieldOutdated(string $fieldHandle): bool
     {
@@ -5418,7 +5254,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getModifiedFields(bool $anySite = false): array
     {
@@ -5426,7 +5261,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isFieldModified(string $fieldHandle, bool $anySite = false): bool
     {
@@ -5491,7 +5325,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function isFieldDirty(string $fieldHandle): bool
     {
@@ -5499,7 +5332,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getDirtyFields(): array
     {
@@ -5511,7 +5343,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setDirtyFields(array $fieldHandles, bool $merge = true): void
     {
@@ -5554,7 +5385,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function markAsDirty(): void
     {
@@ -5562,7 +5392,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function markAsClean(): void
     {
@@ -5576,7 +5405,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldValuesFromRequest(string $paramNamespace = ''): void
     {
@@ -5621,7 +5449,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldParamNamespace(): ?string
     {
@@ -5629,7 +5456,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldParamNamespace(string $namespace): void
     {
@@ -5637,7 +5463,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldContext(): string
     {
@@ -5645,7 +5470,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getGeneratedFieldValues(): array
     {
@@ -5653,7 +5477,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setGeneratedFieldValues(array $values): void
     {
@@ -5661,7 +5484,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getInvalidNestedElementIds(): array
     {
@@ -5669,7 +5491,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function addInvalidNestedElementIds(array $ids): void
     {
@@ -5682,7 +5503,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function hasEagerLoadedElements(string $handle): bool
     {
@@ -5698,7 +5518,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getEagerLoadedElements(string $handle): ?ElementCollection
     {
@@ -5718,7 +5537,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
@@ -5764,7 +5582,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setLazyEagerLoadedElements(string $handle, bool $value = true): void
     {
@@ -5772,7 +5589,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getEagerLoadedElementCount(string $handle): ?int
     {
@@ -5788,7 +5604,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setEagerLoadedElementCount(string $handle, int $count): void
     {
@@ -5805,7 +5620,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsFresh(): bool
     {
@@ -5821,7 +5635,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setIsFresh(bool $isFresh = true): void
     {
@@ -5829,7 +5642,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setRevisionCreatorId(?int $creatorId): void
     {
@@ -5837,7 +5649,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function setRevisionNotes(?string $notes): void
     {
@@ -5845,7 +5656,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getCurrentRevision(): ?ElementInterface
     {
@@ -5868,7 +5678,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsCrossSiteCopyable(): bool
     {
@@ -5889,7 +5698,6 @@ JS,
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function getHtmlAttributes(string $context): array
     {
@@ -5921,7 +5729,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getAttributeHtml(string $attribute): string
     {
@@ -5940,7 +5747,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getInlineAttributeInputHtml(string $attribute): string
     {
@@ -6368,7 +6174,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getSidebarHtml(bool $static): string
     {
@@ -6693,7 +6498,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getMetadata(): array
     {
@@ -6772,7 +6576,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -6785,7 +6588,6 @@ JS,
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -6807,7 +6609,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterSave(bool $isNew): void
     {
@@ -6828,7 +6629,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterAssignedId(): void
     {
@@ -6978,7 +6778,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterPropagate(bool $isNew): void
     {
@@ -6996,7 +6795,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -7018,7 +6816,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterDelete(): void
     {
@@ -7034,7 +6831,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDeleteForSite(): bool
     {
@@ -7049,7 +6845,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterDeleteForSite(): void
     {
@@ -7073,7 +6868,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeRestore(): bool
     {
@@ -7095,7 +6889,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterRestore(): void
     {
@@ -7111,7 +6904,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeMoveInStructure(int $structureId): bool
     {
@@ -7126,7 +6918,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function afterMoveInStructure(int $structureId): void
     {
@@ -7251,7 +7042,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[siteId]] is invalid
      */
     public function getSite(): Site
@@ -7268,7 +7058,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getLanguage(): string

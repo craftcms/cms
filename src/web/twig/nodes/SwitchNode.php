@@ -23,7 +23,6 @@ use Twig\Node\Node;
 class SwitchNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

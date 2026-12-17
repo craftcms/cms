@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250119_135304_entry_type_overrides extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -23,7 +22,6 @@ class m250119_135304_entry_type_overrides extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

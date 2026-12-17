@@ -25,7 +25,6 @@ use craft\validators\DateTimeValidator;
 class Plugin extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -38,7 +37,6 @@ class Plugin extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

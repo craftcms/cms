@@ -22,7 +22,6 @@ use GraphQL\Type\Definition\Type;
 class Asset extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -96,7 +95,6 @@ class Asset extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -105,7 +103,6 @@ class Asset extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getDraftArguments(): array
     {
@@ -113,7 +110,6 @@ class Asset extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

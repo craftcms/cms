@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240731_053543_soft_delete_fields extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -21,7 +20,6 @@ class m240731_053543_soft_delete_fields extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

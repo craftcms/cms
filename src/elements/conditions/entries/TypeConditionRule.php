@@ -19,7 +19,6 @@ use craft\elements\Entry;
 class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributes($values, $safeOnly = true): void
     {
@@ -57,7 +54,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -67,7 +63,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

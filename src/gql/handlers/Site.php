@@ -21,7 +21,6 @@ class Site extends ArgumentHandler
     protected string $argumentName = 'site';
 
     /**
-     * @inheritdoc
      */
     protected function handleArgument($argumentValue): mixed
     {

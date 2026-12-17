@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class RequireAdminTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RequireAdminNode
     {
@@ -39,7 +38,6 @@ class RequireAdminTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

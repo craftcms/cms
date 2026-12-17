@@ -308,7 +308,6 @@ trait ApplicationTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setVendorPath($path): void
     {
@@ -334,7 +333,6 @@ trait ApplicationTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getRuntimePath(): string
     {
@@ -349,7 +347,6 @@ trait ApplicationTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setRuntimePath($path): void
     {
@@ -541,7 +538,6 @@ trait ApplicationTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function trigger($name, ?Event $event = null)
     {

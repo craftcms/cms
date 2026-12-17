@@ -27,7 +27,6 @@ use GraphQL\Type\Definition\Type;
 class User extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -35,7 +34,6 @@ class User extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -56,7 +54,6 @@ class User extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -64,7 +61,6 @@ class User extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {
@@ -138,7 +134,6 @@ class User extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function getConditionalFields(): array
     {

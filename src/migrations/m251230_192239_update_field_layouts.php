@@ -13,7 +13,6 @@ use craft\records\FieldLayout as FieldLayoutRecord;
 class m251230_192239_update_field_layouts extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -110,7 +109,6 @@ class m251230_192239_update_field_layouts extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

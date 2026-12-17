@@ -22,7 +22,6 @@ use yii\web\Response;
 class RedirectController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public array|bool|int $allowAnonymous = true;
 

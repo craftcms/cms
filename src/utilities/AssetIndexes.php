@@ -32,7 +32,6 @@ class AssetIndexes extends Utility
     public const EVENT_LIST_VOLUMES = 'listVolumes';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -40,7 +39,6 @@ class AssetIndexes extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -48,7 +46,6 @@ class AssetIndexes extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -76,7 +73,6 @@ class AssetIndexes extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

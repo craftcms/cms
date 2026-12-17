@@ -564,7 +564,6 @@ TWIG;
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

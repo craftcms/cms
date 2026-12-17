@@ -21,7 +21,6 @@ class RelatedEntries extends RelationArgumentHandler
     protected string $argumentName = 'relatedToEntries';
 
     /**
-     * @inheritdoc
      */
     protected function handleArgument($argumentValue): mixed
     {

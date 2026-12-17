@@ -21,7 +21,6 @@ class UriValidator extends Validator
     public string $pattern = '/^\S+$/u';
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value): ?array
     {

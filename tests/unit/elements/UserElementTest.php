@@ -436,7 +436,6 @@ class UserElementTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -470,7 +469,6 @@ class UserElementTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

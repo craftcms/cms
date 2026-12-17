@@ -585,7 +585,6 @@ class Elements extends Component
     private array $_elementTypesById = [];
 
     /**
-     * @inheritdoc
      */
     public function init()
     {

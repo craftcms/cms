@@ -42,7 +42,6 @@ class EntryTypeChangeContentTest extends TestCase
     private int $relatedId;
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -89,7 +88,6 @@ class EntryTypeChangeContentTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

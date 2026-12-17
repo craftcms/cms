@@ -45,12 +45,10 @@ use yii\web\Response;
 class InstallController extends Controller
 {
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

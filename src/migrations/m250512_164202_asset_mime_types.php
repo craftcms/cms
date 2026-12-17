@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250512_164202_asset_mime_types extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m250512_164202_asset_mime_types extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

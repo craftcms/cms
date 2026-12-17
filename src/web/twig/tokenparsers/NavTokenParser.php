@@ -22,7 +22,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class NavTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {
@@ -30,7 +29,6 @@ class NavTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): NavNode
     {

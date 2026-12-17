@@ -80,7 +80,6 @@ class OauthController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function bindActionParams($action, $params): array
     {

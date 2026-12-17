@@ -56,7 +56,6 @@ class ClearCaches extends Utility
     public const EVENT_REGISTER_TAG_OPTIONS = 'registerTagOptions';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -64,7 +63,6 @@ class ClearCaches extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -72,7 +70,6 @@ class ClearCaches extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -80,7 +77,6 @@ class ClearCaches extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

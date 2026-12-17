@@ -24,7 +24,6 @@ class Url extends Model
     public ?string $url = null;
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -34,7 +33,6 @@ class Url extends Model
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

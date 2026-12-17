@@ -71,7 +71,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     protected array $imageEditorData = [];
 
     /**
-     * @inheritdoc
      */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
@@ -191,7 +190,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function invalidateAssetTransforms(Asset $asset): void
     {
@@ -227,7 +225,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function eagerLoadTransforms(array $transforms, array $assets): void
     {
@@ -651,7 +648,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function startImageEditing(Asset $asset): void
     {
@@ -679,7 +675,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function flipImage(bool $flipX, bool $flipY): void
     {
@@ -692,7 +687,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function scaleImage(int $width, int $height): void
     {
@@ -700,7 +694,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function rotateImage(float $degrees): void
     {
@@ -708,7 +701,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function getEditedImageWidth(): int
     {
@@ -716,7 +708,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function getEditedImageHeight(): int
     {
@@ -724,7 +715,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function crop(int $x, int $y, int $width, int $height): void
     {
@@ -732,7 +722,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function finishImageEditing(): string
     {
@@ -744,7 +733,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     }
 
     /**
-     * @inheritdoc
      */
     public function cancelImageEditing(): string
     {

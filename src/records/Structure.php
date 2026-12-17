@@ -28,7 +28,6 @@ class Structure extends ActiveRecord
     use SoftDeleteTrait;
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -38,7 +37,6 @@ class Structure extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

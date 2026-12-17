@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class NamespaceTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {
@@ -28,7 +27,6 @@ class NamespaceTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): NamespaceNode
     {

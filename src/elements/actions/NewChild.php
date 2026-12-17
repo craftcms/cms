@@ -34,7 +34,6 @@ class NewChild extends ElementAction
     public ?string $newChildUrl = null;
 
     /**
-     * @inheritdoc
      */
     public function setElementType(string $elementType): void
     {
@@ -46,7 +45,6 @@ class NewChild extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -54,7 +52,6 @@ class NewChild extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

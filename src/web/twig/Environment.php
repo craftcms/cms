@@ -22,7 +22,6 @@ use Twig\Source;
 class Environment extends TwigEnvironment
 {
     /**
-     * @inheritdoc
      */
     public function __construct(LoaderInterface $loader, array $options = [])
     {
@@ -31,7 +30,6 @@ class Environment extends TwigEnvironment
     }
 
     /**
-     * @inheritdoc
      */
     public function compileSource(Source $source): string
     {

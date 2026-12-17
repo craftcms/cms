@@ -23,7 +23,6 @@ use crafttests\fixtures\EntryFixture;
 class MatrixTest extends TestCase
 {
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {

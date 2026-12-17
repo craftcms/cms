@@ -23,7 +23,6 @@ use Throwable;
 class GeneratePendingTransforms extends BaseJob
 {
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -56,7 +55,6 @@ class GeneratePendingTransforms extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

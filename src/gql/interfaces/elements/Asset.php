@@ -30,7 +30,6 @@ use GraphQL\Type\Definition\Type;
 class Asset extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -38,7 +37,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -59,7 +57,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -67,7 +64,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {
@@ -228,7 +224,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function getConditionalFields(): array
     {

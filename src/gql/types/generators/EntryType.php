@@ -29,7 +29,6 @@ use craft\models\EntryType as EntryTypeModel;
 class EntryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -56,7 +55,6 @@ class EntryType extends Generator implements GeneratorInterface, SingleGenerator
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

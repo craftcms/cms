@@ -20,7 +20,6 @@ use craft\web\assets\updates\UpdatesAsset;
 class Updates extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -28,7 +27,6 @@ class Updates extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -36,7 +34,6 @@ class Updates extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -44,7 +41,6 @@ class Updates extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function badgeCount(): int
     {
@@ -52,7 +48,6 @@ class Updates extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

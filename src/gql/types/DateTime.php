@@ -54,7 +54,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize($value)
     {
@@ -67,7 +66,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function parseValue($value)
     {
@@ -83,7 +81,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function parseLiteral($valueNode, ?array $variables = null)
     {

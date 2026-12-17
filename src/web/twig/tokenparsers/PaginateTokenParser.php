@@ -21,7 +21,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class PaginateTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): PaginateNode
     {
@@ -50,7 +49,6 @@ class PaginateTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

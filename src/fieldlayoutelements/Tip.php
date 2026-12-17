@@ -41,7 +41,6 @@ class Tip extends BaseUiElement
     public string $style = self::STYLE_TIP;
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): string
     {
@@ -53,7 +52,6 @@ class Tip extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorIcon(): ?string
     {
@@ -61,7 +59,6 @@ class Tip extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -69,7 +66,6 @@ class Tip extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -92,7 +88,6 @@ class Tip extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {

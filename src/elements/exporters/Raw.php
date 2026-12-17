@@ -20,7 +20,6 @@ use craft\elements\db\ElementQueryInterface;
 class Raw extends ElementExporter
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -28,7 +27,6 @@ class Raw extends ElementExporter
     }
 
     /**
-     * @inheritdoc
      */
     public function export(ElementQueryInterface $query): mixed
     {

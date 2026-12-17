@@ -31,7 +31,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
     public const EVENT_DEFINE_SETTINGS_ATTRIBUTES = 'defineSettingsAttributes';
 
     /**
-     * @inheritdoc
      */
     public function settingsAttributes(): array
     {
@@ -56,7 +55,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettings(): array
     {
@@ -77,7 +75,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -85,7 +82,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {

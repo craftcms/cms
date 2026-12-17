@@ -50,7 +50,6 @@ class EntryType extends Model implements
     Stringable
 {
     /**
-     * @inheritdoc
      */
     public static function get(int|string $id): ?static
     {
@@ -178,7 +177,6 @@ class EntryType extends Model implements
     public ?self $original = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -198,7 +196,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -209,7 +206,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -222,7 +218,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -230,7 +225,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -238,7 +232,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDescription(): ?string
     {
@@ -246,7 +239,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getIcon(): ?string
     {
@@ -254,7 +246,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getIndicators(): array
     {
@@ -282,7 +273,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getColor(): ?Color
     {
@@ -290,7 +280,6 @@ class EntryType extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {
@@ -325,7 +314,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -339,7 +327,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -400,7 +387,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -408,7 +394,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {
@@ -418,7 +403,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getFieldContext(): string
@@ -427,7 +411,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingPrefix(): string
@@ -436,7 +419,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {

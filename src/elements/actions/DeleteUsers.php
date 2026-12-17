@@ -35,7 +35,6 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
     public bool $hard = false;
 
     /**
-     * @inheritdoc
      */
     public function canHardDelete(): bool
     {
@@ -43,7 +42,6 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setHardDelete(): void
     {
@@ -51,7 +49,6 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -63,7 +60,6 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function isDestructive(): bool
     {
@@ -71,7 +67,6 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -125,7 +120,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfirmationMessage(): ?string
     {
@@ -139,7 +133,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

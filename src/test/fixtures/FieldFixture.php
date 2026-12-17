@@ -24,12 +24,10 @@ use yii\base\InvalidArgumentException;
 class FieldFixture extends ActiveFixture
 {
     /**
-     * @inheritdoc
      */
     public $modelClass = Field::class;
 
     /**
-     * @inheritdoc
      */
     public function load(): void
     {
@@ -56,7 +54,6 @@ class FieldFixture extends ActiveFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {

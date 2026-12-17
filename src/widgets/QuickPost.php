@@ -25,7 +25,6 @@ use craft\models\Section;
 class QuickPost extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -33,7 +32,6 @@ class QuickPost extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -72,7 +70,6 @@ class QuickPost extends Widget
     private EntryType|false $_entryType;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -98,7 +95,6 @@ class QuickPost extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -109,7 +105,6 @@ class QuickPost extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -134,7 +129,6 @@ class QuickPost extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -153,7 +147,6 @@ class QuickPost extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

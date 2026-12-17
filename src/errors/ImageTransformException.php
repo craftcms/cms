@@ -16,7 +16,6 @@ namespace craft\errors;
 class ImageTransformException extends AssetException
 {
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {

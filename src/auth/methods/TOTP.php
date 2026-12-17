@@ -37,7 +37,6 @@ class TOTP extends BaseAuthMethod
     public string $secretParam;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -45,7 +44,6 @@ class TOTP extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public static function description(): string
     {
@@ -53,7 +51,6 @@ class TOTP extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -66,7 +63,6 @@ class TOTP extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public function isActive(): bool
     {
@@ -74,7 +70,6 @@ class TOTP extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public function getSetupHtml(string $containerId): string
     {
@@ -102,7 +97,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getAuthFormHtml(): string
     {
@@ -112,7 +106,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function verify(mixed ...$args): bool
     {
@@ -151,7 +144,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function remove(): void
     {

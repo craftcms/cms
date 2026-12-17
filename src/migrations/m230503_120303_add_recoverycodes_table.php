@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230503_120303_add_recoverycodes_table extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -31,7 +30,6 @@ class m230503_120303_add_recoverycodes_table extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

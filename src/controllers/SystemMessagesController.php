@@ -26,7 +26,6 @@ use yii\web\Response;
 class SystemMessagesController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -39,7 +38,6 @@ class SystemMessagesController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

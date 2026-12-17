@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class DdTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): DdNode
     {
@@ -39,7 +38,6 @@ class DdTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

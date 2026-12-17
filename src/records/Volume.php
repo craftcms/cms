@@ -41,7 +41,6 @@ class Volume extends ActiveRecord
     use SoftDeleteTrait;
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

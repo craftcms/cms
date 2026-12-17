@@ -23,7 +23,6 @@ use craft\web\assets\recententries\RecentEntriesAsset;
 class RecentEntries extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -31,7 +30,6 @@ class RecentEntries extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -54,7 +52,6 @@ class RecentEntries extends Widget
     public int $limit = 10;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -67,7 +64,6 @@ class RecentEntries extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -77,7 +73,6 @@ class RecentEntries extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -88,7 +83,6 @@ class RecentEntries extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -123,7 +117,6 @@ class RecentEntries extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

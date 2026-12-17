@@ -16,26 +16,22 @@ use craft\web\assets\cp\CpAsset;
 class RoutesAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'css/routes.css',
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'routes.js',

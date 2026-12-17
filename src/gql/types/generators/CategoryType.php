@@ -27,7 +27,6 @@ use craft\helpers\Gql as GqlHelper;
 class CategoryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -50,7 +49,6 @@ class CategoryType extends Generator implements GeneratorInterface, SingleGenera
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

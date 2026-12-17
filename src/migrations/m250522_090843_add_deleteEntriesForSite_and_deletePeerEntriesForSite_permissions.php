@@ -14,7 +14,6 @@ use craft\enums\PropagationMethod;
 class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permissions extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -84,7 +83,6 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

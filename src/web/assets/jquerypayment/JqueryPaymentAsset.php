@@ -15,7 +15,6 @@ use craft\web\AssetBundle;
 class JqueryPaymentAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

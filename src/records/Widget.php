@@ -27,7 +27,6 @@ use yii\db\ActiveQueryInterface;
 class Widget extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

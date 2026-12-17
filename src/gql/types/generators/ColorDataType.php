@@ -24,7 +24,6 @@ use GraphQL\Type\Definition\Type;
 class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -40,7 +39,6 @@ class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

@@ -16,7 +16,6 @@ use craft\elements\db\ElementQueryInterface;
 class IdConditionRule extends BaseNumberConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -29,7 +28,6 @@ class IdConditionRule extends BaseNumberConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -37,7 +35,6 @@ class IdConditionRule extends BaseNumberConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -45,7 +42,6 @@ class IdConditionRule extends BaseNumberConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

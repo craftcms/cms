@@ -59,7 +59,6 @@ class CategoryQuery extends ElementQuery
     public mixed $groupId = null;
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -71,7 +70,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -189,7 +187,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {
@@ -312,7 +309,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -328,7 +324,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function fieldLayouts(): array
     {

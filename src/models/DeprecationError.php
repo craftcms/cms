@@ -60,7 +60,6 @@ class DeprecationError extends Model
     public ?array $traces = null;
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

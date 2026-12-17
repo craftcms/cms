@@ -41,7 +41,6 @@ class Lightswitch extends Field implements
     InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -49,7 +48,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -57,7 +55,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function isRequirable(): bool
     {
@@ -65,7 +62,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -73,7 +69,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -81,7 +76,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
@@ -121,7 +115,6 @@ class Lightswitch extends Field implements
     public bool $showLabelsInCards = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -134,7 +127,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -142,7 +134,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -186,7 +177,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): bool
     {
@@ -194,7 +184,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -202,7 +191,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
@@ -229,7 +217,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -240,7 +227,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -248,7 +234,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -256,7 +241,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -269,7 +253,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlQueryArgumentType(): Type|array
@@ -281,7 +264,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -327,7 +309,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -339,7 +320,6 @@ class Lightswitch extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

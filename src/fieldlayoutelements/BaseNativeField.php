@@ -68,7 +68,6 @@ abstract class BaseNativeField extends BaseField
     public bool $translatable = false;
 
     /**
-     * @inheritdoc
      */
     public function attribute(): string
     {
@@ -76,7 +75,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function mandatory(): bool
     {
@@ -84,7 +82,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function requirable(): bool
     {
@@ -92,7 +89,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function id(): string
     {
@@ -100,7 +96,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -109,7 +104,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputContainerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -117,7 +111,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function labelAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -125,7 +118,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function orientation(?ElementInterface $element = null, bool $static = false): string
     {
@@ -133,7 +125,6 @@ abstract class BaseNativeField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {

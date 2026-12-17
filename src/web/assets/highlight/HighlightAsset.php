@@ -24,26 +24,22 @@ use craft\web\assets\cp\CpAsset;
 class HighlightAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'highlight.js',
     ];
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'highlight.css',

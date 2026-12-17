@@ -81,7 +81,6 @@ abstract class BaseOptionsField extends Field implements
     protected static bool $allowCustomOptions = false;
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -89,7 +88,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -97,7 +95,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
@@ -149,7 +146,6 @@ abstract class BaseOptionsField extends Field implements
     public bool $customOptions = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -188,7 +184,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function settingsAttributes(): array
     {
@@ -199,7 +194,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -272,7 +266,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -357,7 +350,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): array|string|null
     {
@@ -365,7 +357,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -456,7 +447,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -487,7 +477,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -511,7 +500,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -519,7 +507,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -540,7 +527,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -552,7 +538,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -603,7 +588,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -635,7 +619,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -649,7 +632,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -819,7 +801,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

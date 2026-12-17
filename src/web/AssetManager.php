@@ -18,7 +18,6 @@ use yii\caching\TagDependency;
 use yii\db\Exception as DbException;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -34,7 +33,6 @@ class AssetManager extends \yii\web\AssetManager
     public bool $cacheSourcePaths = true;
 
     /**
-     * @inheritdoc
      */
     public function publish($path, $options = []): array
     {
@@ -79,7 +77,6 @@ class AssetManager extends \yii\web\AssetManager
     }
 
     /**
-     * @inheritdoc
      */
     protected function hash($path): string
     {
@@ -129,7 +126,6 @@ class AssetManager extends \yii\web\AssetManager
     }
 
     /**
-     * @inheritdoc
      */
     protected function publishDirectory($src, $options): array
     {
@@ -161,7 +157,6 @@ class AssetManager extends \yii\web\AssetManager
     }
 
     /**
-     * @inheritdoc
      */
     protected function publishFile($src): array
     {

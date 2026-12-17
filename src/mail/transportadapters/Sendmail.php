@@ -34,7 +34,6 @@ class Sendmail extends BaseTransportAdapter
     public ?string $command = null;
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defineBehaviors(): array
@@ -50,7 +49,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function attributeLabels(): array
@@ -61,7 +59,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defineRules(): array
@@ -78,7 +75,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -86,7 +82,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -94,7 +89,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -119,7 +113,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      */
     public function defineTransport(): array|AbstractTransport
     {

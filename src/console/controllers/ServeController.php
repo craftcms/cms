@@ -29,7 +29,6 @@ class ServeController extends BaseServeController
     public $docroot = '@webroot';
 
     /**
-     * @inheritdoc
      */
     public $router = '@craftcms/bootstrap/router.php';
 }

@@ -45,7 +45,6 @@ class CategoryGroup extends Model implements
     public const DEFAULT_PLACEMENT_END = 'end';
 
     /**
-     * @inheritdoc
      */
     public static function get(int|string $id): ?static
     {
@@ -106,7 +105,6 @@ class CategoryGroup extends Model implements
     private array $_siteSettings;
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -119,7 +117,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -127,7 +124,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -135,7 +131,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -146,7 +141,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -157,7 +151,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -207,7 +200,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -215,7 +207,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {

@@ -30,7 +30,6 @@ class StringValidator extends \yii\validators\StringValidator
     public ?string $containsMb4 = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -40,7 +39,6 @@ class StringValidator extends \yii\validators\StringValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -54,7 +52,6 @@ class StringValidator extends \yii\validators\StringValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateValue($value): ?array
     {

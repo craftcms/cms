@@ -59,7 +59,6 @@ class CraftVariable extends ServiceLocator
     public null|WebApplication|ConsoleApplication $app = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -82,7 +81,6 @@ class CraftVariable extends ServiceLocator
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -96,7 +94,6 @@ class CraftVariable extends ServiceLocator
     }
 
     /**
-     * @inheritdoc
      */
     public function __call($name, $params)
     {
@@ -110,7 +107,6 @@ class CraftVariable extends ServiceLocator
     }
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -128,7 +124,6 @@ class CraftVariable extends ServiceLocator
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function canGetProperty($name, $checkVars = true, $checkBehaviors = true): bool
     {

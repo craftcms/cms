@@ -32,7 +32,6 @@ class DirectoryIconSet extends IconSet
     private array $_files;
 
     /**
-     * @inheritdoc
      */
     public function getIcons(): array
     {
@@ -40,7 +39,6 @@ class DirectoryIconSet extends IconSet
     }
 
     /**
-     * @inheritdoc
      */
     public function getSvg(string $icon): ?string
     {

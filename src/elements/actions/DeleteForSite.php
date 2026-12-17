@@ -37,7 +37,6 @@ class DeleteForSite extends ElementAction
     public ?string $successMessage = null;
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -63,7 +62,6 @@ JS, [static::class]);
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -71,7 +69,6 @@ JS, [static::class]);
     }
 
     /**
-     * @inheritdoc
      */
     public static function isDestructive(): bool
     {
@@ -79,7 +76,6 @@ JS, [static::class]);
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfirmationMessage(): ?string
     {
@@ -89,7 +85,6 @@ JS, [static::class]);
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

@@ -28,7 +28,6 @@ class LocalizeRelations extends BaseJob
     public ?int $fieldId = null;
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -69,7 +68,6 @@ class LocalizeRelations extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

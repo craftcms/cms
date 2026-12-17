@@ -19,7 +19,6 @@ use Illuminate\Support\Collection;
 class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -48,7 +45,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -64,7 +60,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

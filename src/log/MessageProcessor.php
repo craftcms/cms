@@ -17,7 +17,6 @@ class MessageProcessor implements ProcessorInterface
     public const DEFAULT_CATEGORY = 'application';
 
     /**
-     * @inheritdoc
      */
     public function __invoke(LogRecord $record): LogRecord
     {

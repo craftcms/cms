@@ -25,7 +25,6 @@ use yii\db\ActiveQueryInterface;
 class UserGroup_User extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -35,7 +34,6 @@ class UserGroup_User extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

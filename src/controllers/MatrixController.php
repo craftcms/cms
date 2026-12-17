@@ -32,7 +32,6 @@ use yii\web\ServerErrorHttpException;
 class MatrixController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

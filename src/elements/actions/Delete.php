@@ -52,7 +52,6 @@ class Delete extends ElementAction implements DeleteActionInterface
     private string $triggerId;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -66,7 +65,6 @@ class Delete extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function canHardDelete(): bool
     {
@@ -74,7 +72,6 @@ class Delete extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setHardDelete(): void
     {
@@ -82,7 +79,6 @@ class Delete extends ElementAction implements DeleteActionInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getTriggerHtml(): ?string
@@ -141,7 +137,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -157,7 +152,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public static function isDestructive(): bool
     {
@@ -165,7 +159,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfirmationMessage(): ?string
     {
@@ -191,7 +184,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

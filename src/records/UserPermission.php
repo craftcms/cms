@@ -21,7 +21,6 @@ use craft\db\Table;
 class UserPermission extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -33,7 +32,6 @@ class UserPermission extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

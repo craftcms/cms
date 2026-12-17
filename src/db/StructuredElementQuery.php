@@ -10,7 +10,6 @@ namespace craft\db;
 use creocoder\nestedsets\NestedSetsQueryBehavior;
 
 /**
- * @inheritdoc
  * @mixin NestedSetsQueryBehavior
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -18,7 +17,6 @@ use creocoder\nestedsets\NestedSetsQueryBehavior;
 class StructuredElementQuery extends ActiveQuery
 {
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {

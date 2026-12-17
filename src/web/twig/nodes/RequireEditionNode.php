@@ -22,7 +22,6 @@ use yii\web\NotFoundHttpException;
 class RequireEditionNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

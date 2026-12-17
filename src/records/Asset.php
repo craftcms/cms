@@ -37,7 +37,6 @@ use yii\db\ActiveQueryInterface;
 class Asset extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

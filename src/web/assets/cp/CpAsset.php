@@ -53,12 +53,10 @@ use yii\web\JqueryAsset;
 class CpAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         TailwindResetAsset::class,
@@ -82,21 +80,18 @@ class CpAsset extends AssetBundle
     ];
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'css/cp.css',
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'cp.js',
     ];
 
     /**
-     * @inheritdoc
      */
     public function registerAssetFiles($view): void
     {

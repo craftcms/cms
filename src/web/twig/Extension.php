@@ -150,7 +150,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getNodeVisitors(): array
     {
@@ -164,7 +163,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getTokenParsers(): array
     {
@@ -213,7 +211,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\TwigFilter[]
      */
     public function getFilters(): array
@@ -308,7 +305,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\TwigTest[]
      */
     public function getTests(): array
@@ -347,7 +343,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\ExpressionParser\Infix\BinaryOperatorExpressionParser[]
      */
     public function getExpressionParsers(): array
@@ -1576,7 +1571,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\TwigFunction[]
      */
     public function getFunctions(): array
@@ -1782,7 +1776,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Displays a variable(s).
      *
-     * @param ...$vars
      * @since 4.4.0
      */
     public function dumpFunction(array $context, ...$vars): string

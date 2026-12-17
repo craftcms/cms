@@ -187,7 +187,6 @@ class ElementsTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -220,7 +219,6 @@ class ElementsTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -287,7 +285,6 @@ class ElementsTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

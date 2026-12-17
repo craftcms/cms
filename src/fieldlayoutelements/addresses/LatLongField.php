@@ -24,17 +24,14 @@ use yii\base\InvalidArgumentException;
 class LatLongField extends BaseNativeField
 {
     /**
-     * @inheritdoc
      */
     public string $attribute = 'latLong';
 
     /**
-     * @inheritdoc
      */
     public bool $requirable = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -49,7 +46,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -64,7 +60,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function hasCustomWidth(): bool
     {
@@ -72,7 +67,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewable(): bool
     {
@@ -80,7 +74,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewHtml(ElementInterface $element): string
     {
@@ -93,7 +86,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function showLabel(): bool
     {
@@ -101,7 +93,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -110,7 +101,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): ?string
     {
@@ -118,7 +108,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -162,7 +151,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function errors(?ElementInterface $element = null): array
     {
@@ -173,7 +161,6 @@ class LatLongField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {

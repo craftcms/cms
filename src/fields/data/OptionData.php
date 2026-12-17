@@ -78,7 +78,6 @@ class OptionData implements Serializable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize(): mixed
     {

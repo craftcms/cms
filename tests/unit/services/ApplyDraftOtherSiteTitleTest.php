@@ -32,7 +32,6 @@ class ApplyDraftOtherSiteTitleTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -44,7 +43,6 @@ class ApplyDraftOtherSiteTitleTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -81,7 +79,6 @@ class ApplyDraftOtherSiteTitleTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

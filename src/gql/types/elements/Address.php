@@ -18,7 +18,6 @@ use craft\gql\interfaces\elements\Address as AddressInterface;
 class Address extends Element
 {
     /**
-     * @inheritdoc
      */
     public function __construct(array $config)
     {

@@ -90,7 +90,6 @@ class Gc extends Component
     private GeneralConfig $_generalConfig;
 
     /**
-     * @inheritdoc
      */
     public function init()
     {

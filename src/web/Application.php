@@ -114,7 +114,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function bootstrap(): void
     {
@@ -129,7 +128,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function setTimeZone($value): void
     {
@@ -355,7 +353,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -374,7 +371,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function get($id, $throwException = true): ?object
     {
@@ -706,7 +702,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function end($status = 0, $response = null)
     {

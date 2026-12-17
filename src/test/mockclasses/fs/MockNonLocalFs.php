@@ -28,7 +28,6 @@ class MockNonLocalFs extends Fs
     public string $path;
 
     /**
-     * @inheritdoc
      */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
@@ -36,7 +35,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileSize(string $uri): int
     {
@@ -48,7 +46,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function getDateModified(string $uri): int
     {
@@ -61,7 +58,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function write(string $path, string $contents, array $config = []): void
     {
@@ -69,7 +65,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function read(string $path): string
     {
@@ -77,7 +72,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
@@ -87,7 +81,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function fileExists(string $path): bool
     {
@@ -95,7 +88,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteFile(string $path): void
     {
@@ -103,7 +95,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
@@ -111,7 +102,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
@@ -119,7 +109,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileStream(string $uriPath)
     {
@@ -131,7 +120,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function directoryExists(string $path): bool
     {
@@ -139,7 +127,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function createDirectory(string $path, array $config = []): void
     {
@@ -147,7 +134,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteDirectory(string $path): void
     {
@@ -155,7 +141,6 @@ class MockNonLocalFs extends Fs
     }
 
     /**
-     * @inheritdoc
      */
     public function renameDirectory(string $path, string $newName): void
     {

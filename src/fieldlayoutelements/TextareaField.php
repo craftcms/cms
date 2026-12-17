@@ -72,7 +72,6 @@ class TextareaField extends BaseNativeField
     public ?string $placeholder = null;
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -85,7 +84,6 @@ class TextareaField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -123,7 +121,6 @@ class TextareaField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function baseInputName(): string
     {
@@ -131,7 +128,6 @@ class TextareaField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function errorKey(): string
     {
@@ -139,7 +135,6 @@ class TextareaField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {

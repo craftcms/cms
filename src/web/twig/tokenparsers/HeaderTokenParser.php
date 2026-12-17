@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class HeaderTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): HeaderNode
     {
@@ -36,7 +35,6 @@ class HeaderTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

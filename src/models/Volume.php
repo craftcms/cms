@@ -47,7 +47,6 @@ class Volume extends Model implements
     FieldLayoutProviderInterface
 {
     /**
-     * @inheritdoc
      */
     public static function get(string|int $id): ?static
     {
@@ -179,7 +178,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -192,7 +190,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -200,7 +197,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -208,7 +204,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -219,7 +214,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -230,7 +224,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -246,7 +239,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -351,7 +343,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -359,7 +350,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {
@@ -513,7 +503,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getRootUrl(): ?string
     {
@@ -576,7 +565,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
@@ -584,7 +572,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileSize(string $uri): int
     {
@@ -592,7 +579,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDateModified(string $uri): int
     {
@@ -601,7 +587,6 @@ class Volume extends Model implements
 
 
     /**
-     * @inheritdoc
      */
     public function write(string $path, string $contents, array $config = []): void
     {
@@ -609,7 +594,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function read(string $path): string
     {
@@ -617,7 +601,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
@@ -625,7 +608,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function fileExists(string $path): bool
     {
@@ -633,7 +615,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteFile(string $path): void
     {
@@ -641,7 +622,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
@@ -650,7 +630,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
@@ -659,7 +638,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileStream(string $uriPath)
     {
@@ -667,7 +645,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function directoryExists(string $path): bool
     {
@@ -675,7 +652,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function createDirectory(string $path, array $config = []): void
     {
@@ -683,7 +659,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteDirectory(string $path): void
     {
@@ -691,7 +666,6 @@ class Volume extends Model implements
     }
 
     /**
-     * @inheritdoc
      */
     public function renameDirectory(string $path, string $newName): void
     {

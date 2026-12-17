@@ -23,17 +23,14 @@ use yii\base\InvalidArgumentException;
 class PhotoField extends BaseNativeField
 {
     /**
-     * @inheritdoc
      */
     public bool $mandatory = true;
 
     /**
-     * @inheritdoc
      */
     public string $attribute = 'photo';
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -49,7 +46,6 @@ class PhotoField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -64,7 +60,6 @@ class PhotoField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -112,7 +107,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {

@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class RenderTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {
@@ -28,7 +27,6 @@ class RenderTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RenderNode
     {

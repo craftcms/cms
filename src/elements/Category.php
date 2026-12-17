@@ -50,7 +50,6 @@ use yii\base\InvalidConfigException;
 class Category extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -58,7 +57,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -66,7 +64,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -74,7 +71,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -82,7 +78,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -90,7 +85,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasDrafts(): bool
     {
@@ -98,7 +92,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -106,7 +99,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -114,7 +106,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasUris(): bool
     {
@@ -122,7 +113,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -130,7 +120,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasStatuses(): bool
     {
@@ -138,7 +127,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @return CategoryQuery The newly created [[CategoryQuery]] instance.
      */
     public static function find(): CategoryQuery
@@ -147,7 +135,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @return CategoryCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -166,7 +153,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -174,7 +160,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -184,7 +169,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSources(string $context): array
     {
@@ -211,7 +195,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -227,7 +210,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineActions(string $source): array
     {
@@ -300,7 +282,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function includeSetStatusAction(): bool
     {
@@ -308,7 +289,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSortOptions(): array
     {
@@ -343,7 +323,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineTableAttributes(): array
     {
@@ -355,7 +334,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineDefaultTableAttributes(string $source): array
     {
@@ -366,7 +344,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineCardAttributes(): array
     {
@@ -383,7 +360,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function attributePreviewHtml(array $attribute): mixed
     {
@@ -406,7 +382,6 @@ class Category extends Element
     public bool $deletedWithGroup = false;
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -416,7 +391,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -426,7 +400,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -437,7 +410,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getUriFormat(): ?string
     {
@@ -451,7 +423,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function previewTargets(): array
     {
@@ -470,7 +441,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function route(): array|string|null
     {
@@ -492,7 +462,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function crumbs(): array
     {
@@ -532,7 +501,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function createAnother(): ?self
     {
@@ -557,7 +525,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -582,7 +549,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -607,7 +573,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -620,7 +585,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -645,7 +609,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canCreateDrafts(User $user): bool
     {
@@ -654,7 +617,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function cpEditUrl(): ?string
     {
@@ -671,7 +633,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -679,7 +640,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -691,7 +651,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function metaFieldsHtml(bool $static): string
     {
@@ -809,7 +768,6 @@ class Category extends Element
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     protected function attributeHtml(string $attribute): string
     {
@@ -820,7 +778,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
@@ -834,7 +791,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -846,7 +802,6 @@ class Category extends Element
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws Exception if reasons
      */
     public function beforeSave(bool $isNew): bool
@@ -876,7 +831,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -953,7 +907,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -1003,7 +956,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function afterRestore(): void
     {
@@ -1027,7 +979,6 @@ class Category extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function afterMoveInStructure(int $structureId): void
     {

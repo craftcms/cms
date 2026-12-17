@@ -21,7 +21,6 @@ use yii\base\NotSupportedException;
 class Image extends AssetPreviewHandler
 {
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(array $variables = []): string
     {

@@ -16,19 +16,16 @@ use yii\web\JqueryAsset;
 class JqueryUiAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         JqueryAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'jquery-ui.js',

@@ -25,7 +25,6 @@ use GraphQL\Type\Definition\Type;
 class Section extends ObjectType implements SingularTypeInterface
 {
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -33,7 +32,6 @@ class Section extends ObjectType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -94,7 +92,6 @@ class Section extends ObjectType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

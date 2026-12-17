@@ -117,7 +117,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @inheritdoc
      */
     public function getSiteLoginHtml(?string $label = null, ?string $url = null): string
     {
@@ -127,7 +126,6 @@ abstract class BaseExternalProvider extends BaseProvider
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpLoginHtml(?string $label = null, ?string $url = null): string
     {

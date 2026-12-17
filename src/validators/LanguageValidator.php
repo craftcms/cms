@@ -32,7 +32,6 @@ class LanguageValidator extends Validator
     public ?string $notAllowed = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -48,7 +47,6 @@ class LanguageValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -75,7 +73,6 @@ class LanguageValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateValue($value): ?array
     {

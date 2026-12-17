@@ -28,17 +28,14 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     public const OPERATOR_RELATED_TO = 'relatedTo';
 
     /**
-     * @inheritdoc
      */
     public string $operator = self::OPERATOR_RELATED_TO;
 
     /**
-     * @inheritdoc
      */
     protected bool $reloadOnOperatorChange = true;
 
     /**
-     * @inheritdoc
      */
     protected function elementType(): string
     {
@@ -48,7 +45,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function sources(): ?array
     {
@@ -58,7 +54,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectionCondition(): ?ElementConditionInterface
     {
@@ -68,7 +63,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function criteria(): ?array
     {
@@ -78,7 +72,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function allowMultiple(): bool
     {
@@ -86,7 +79,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function operators(): array
     {
@@ -98,7 +90,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function operatorLabel(string $operator): string
     {
@@ -109,7 +100,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -124,7 +114,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -186,7 +175,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): array|null
     {
@@ -195,7 +183,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

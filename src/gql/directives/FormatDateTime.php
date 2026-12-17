@@ -31,7 +31,6 @@ class FormatDateTime extends Directive
     public const DEFAULT_TIMEZONE = 'UTC';
 
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -72,7 +71,6 @@ class FormatDateTime extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -80,7 +78,6 @@ class FormatDateTime extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

@@ -22,7 +22,6 @@ use Twig\Node\Node;
 class TagNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

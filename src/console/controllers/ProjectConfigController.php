@@ -93,7 +93,6 @@ class ProjectConfigController extends Controller
     private array $_completedPaths = [];
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

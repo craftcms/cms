@@ -29,7 +29,6 @@ use GraphQL\Type\Definition\Type;
 class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -45,7 +44,6 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

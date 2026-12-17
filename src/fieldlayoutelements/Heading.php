@@ -26,7 +26,6 @@ class Heading extends BaseUiElement
     public string $heading = '';
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): string
     {
@@ -34,7 +33,6 @@ class Heading extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorIcon(): ?string
     {
@@ -42,7 +40,6 @@ class Heading extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -50,7 +47,6 @@ class Heading extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -63,7 +59,6 @@ class Heading extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {

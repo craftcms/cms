@@ -24,12 +24,10 @@ use yii\base\InvalidArgumentException;
 class AffiliatedSiteField extends BaseNativeField
 {
     /**
-     * @inheritdoc
      */
     public string $attribute = 'affiliatedSiteId';
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -46,7 +44,6 @@ class AffiliatedSiteField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -62,7 +59,6 @@ class AffiliatedSiteField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -70,7 +66,6 @@ class AffiliatedSiteField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -78,7 +73,6 @@ class AffiliatedSiteField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -105,7 +99,6 @@ class AffiliatedSiteField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {

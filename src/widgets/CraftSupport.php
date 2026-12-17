@@ -21,7 +21,6 @@ use craft\web\assets\craftsupport\CraftSupportAsset;
 class CraftSupport extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -29,7 +28,6 @@ class CraftSupport extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -38,7 +36,6 @@ class CraftSupport extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected static function allowMultipleInstances(): bool
     {
@@ -46,7 +43,6 @@ class CraftSupport extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -54,7 +50,6 @@ class CraftSupport extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -62,7 +57,6 @@ class CraftSupport extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

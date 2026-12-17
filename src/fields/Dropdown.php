@@ -26,22 +26,18 @@ use craft\helpers\Cp;
 class Dropdown extends BaseOptionsField implements SortableFieldInterface, InlineEditableFieldInterface
 {
     /**
-     * @inheritdoc
      */
     protected static bool $optgroups = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionIcons = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionColors = true;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -49,7 +45,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -57,7 +52,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     public function getStatus(ElementInterface $element): ?array
     {
@@ -77,7 +71,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -85,7 +78,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
@@ -143,7 +135,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     protected function optionsSettingLabel(): string
     {
@@ -151,7 +142,6 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
     }
 
     /**
-     * @inheritdoc
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {

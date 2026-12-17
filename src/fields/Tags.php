@@ -34,7 +34,6 @@ use Symfony\Component\DomCrawler\Crawler;
 class Tags extends BaseRelationField
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -42,7 +41,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -50,7 +48,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function elementType(): string
     {
@@ -58,7 +55,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultSelectionLabel(): string
     {
@@ -66,7 +62,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -74,12 +69,10 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public bool $allowMultipleSources = false;
 
     /**
-     * @inheritdoc
      */
     public bool $allowLimit = false;
 
@@ -89,7 +82,6 @@ class Tags extends BaseRelationField
     private string|false $_tagGroupUid;
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -105,7 +97,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -145,7 +136,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function supportedViewModes(): array
     {
@@ -155,7 +145,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -163,7 +152,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -178,7 +166,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array

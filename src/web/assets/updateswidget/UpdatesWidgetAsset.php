@@ -17,26 +17,22 @@ use craft\web\View;
 class UpdatesWidgetAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'UpdatesWidget.js',
     ];
 
     /**
-     * @inheritdoc
      */
     public function registerAssetFiles($view): void
     {

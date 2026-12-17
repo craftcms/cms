@@ -72,7 +72,6 @@ class MailPanel extends \yii\debug\panels\MailPanel
     }
 
     /**
-     * @inheritdoc
      */
     public function save(): array
     {
@@ -80,7 +79,6 @@ class MailPanel extends \yii\debug\panels\MailPanel
     }
 
     /**
-     * @inheritdoc
      */
     public function getMessagesFileName(): array
     {

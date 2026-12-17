@@ -32,7 +32,6 @@ use yii\base\InvalidConfigException;
 class Entry extends Query
 {
     /**
-     * @inheritdoc
      */
     public static function getQueries(bool $checkToken = true): array
     {

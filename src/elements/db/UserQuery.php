@@ -48,7 +48,6 @@ class UserQuery extends ElementQuery
     public const STATUS_CREDENTIALED = 'credentialed';
 
     /**
-     * @inheritdoc
      */
     protected array $defaultOrderBy;
 
@@ -241,7 +240,6 @@ class UserQuery extends ElementQuery
     public bool $withGroups = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct(string $elementType, array $config = [])
     {
@@ -255,7 +253,6 @@ class UserQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -949,7 +946,6 @@ class UserQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {
@@ -1136,7 +1132,6 @@ class UserQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function statusCondition(string $status): mixed
     {
@@ -1221,7 +1216,6 @@ class UserQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function afterPopulate(array $elements): array
     {

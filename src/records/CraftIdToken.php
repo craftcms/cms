@@ -24,7 +24,6 @@ use yii\db\ActiveQueryInterface;
 class CraftIdToken extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

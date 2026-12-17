@@ -31,7 +31,6 @@ class ActiveFixture extends YiiActiveFixture
     protected array $ids = [];
 
     /**
-     * @inheritdoc
      */
     public function load(): void
     {
@@ -93,7 +92,6 @@ class ActiveFixture extends YiiActiveFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {

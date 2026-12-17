@@ -45,7 +45,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
     private ?string $_endDate = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -90,7 +89,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -104,7 +102,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      * @noinspection PhpNamedArgumentsWithChangedOrderInspection
      */
     protected function inputHtml(): string
@@ -273,7 +270,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

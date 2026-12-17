@@ -54,7 +54,6 @@ abstract class BaseContentFixture extends DbFixture
     private array $_elements = [];
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -66,7 +65,6 @@ abstract class BaseContentFixture extends DbFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function load(): void
     {
@@ -91,7 +89,6 @@ abstract class BaseContentFixture extends DbFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {

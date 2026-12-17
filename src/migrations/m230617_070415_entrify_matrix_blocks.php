@@ -25,7 +25,6 @@ use yii\helpers\Inflector;
 class m230617_070415_entrify_matrix_blocks extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -307,7 +306,6 @@ SQL,
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

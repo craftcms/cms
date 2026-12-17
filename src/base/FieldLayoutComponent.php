@@ -192,7 +192,6 @@ abstract class FieldLayoutComponent extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {

@@ -31,7 +31,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
     public ?DateTime $dateAdded = null;
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {

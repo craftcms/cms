@@ -50,7 +50,6 @@ class Money extends Field implements
     InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -58,7 +57,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -81,7 +79,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -144,7 +141,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -164,7 +160,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getIcon(): ?string
     {
@@ -172,7 +167,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -180,7 +174,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -205,7 +198,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -213,7 +205,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
@@ -222,7 +213,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): float|int|null
     {
@@ -230,7 +220,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -318,7 +307,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -382,7 +370,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -392,7 +379,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -400,7 +386,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -408,7 +393,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -420,7 +404,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -428,7 +411,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlMutationArgumentType(): Type|array
     {
@@ -440,7 +422,6 @@ class Money extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

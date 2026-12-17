@@ -119,7 +119,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {

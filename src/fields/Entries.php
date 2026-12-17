@@ -50,17 +50,14 @@ class Entries extends BaseRelationField
     public bool $showUnpermittedEntries = false;
 
     /**
-     * @inheritdoc
      */
     protected string $settingsTemplate = '_components/fieldtypes/Entries/settings.twig';
 
     /**
-     * @inheritdoc
      */
     protected ?string $inputJsClass = 'Craft.EntrySelectInput';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -68,7 +65,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -76,7 +72,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function elementType(): string
     {
@@ -84,7 +79,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultSelectionLabel(): string
     {
@@ -92,7 +86,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -100,7 +93,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -114,7 +106,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
@@ -135,7 +126,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -143,7 +133,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -161,7 +150,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -200,7 +188,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputSelectionCriteria(): array
     {
@@ -214,7 +201,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function createSelectionCondition(): ?ElementCondition
     {
@@ -224,7 +210,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -247,7 +232,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {

@@ -24,7 +24,6 @@ abstract class BaseAuthMethod extends Component implements AuthMethodInterface
     protected User $user;
 
     /**
-     * @inheritdoc
      */
     public function setUser(User $user): void
     {
@@ -32,7 +31,6 @@ abstract class BaseAuthMethod extends Component implements AuthMethodInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {

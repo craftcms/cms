@@ -19,7 +19,6 @@ use craft\elements\User;
 class FirstNameConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class FirstNameConditionRule extends BaseTextConditionRule implements ElementCon
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class FirstNameConditionRule extends BaseTextConditionRule implements ElementCon
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -44,7 +41,6 @@ class FirstNameConditionRule extends BaseTextConditionRule implements ElementCon
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

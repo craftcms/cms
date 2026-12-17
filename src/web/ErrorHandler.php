@@ -46,7 +46,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     public const EVENT_BEFORE_REDIRECT = 'beforeRedirect';
 
     /**
-     * @inheritdoc
      */
     public function handleException($exception): void
     {
@@ -103,7 +102,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     public function handleError($code, $message, $file, $line): bool
     {
@@ -116,7 +114,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     public function getExceptionName($exception): ?string
     {
@@ -139,7 +136,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     public function isCoreFile($file): bool
     {
@@ -155,7 +151,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     protected function renderException($exception): void
     {
@@ -253,7 +248,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     protected function getTypeUrl($class, $method): ?string
     {
@@ -277,7 +271,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      */
     public function renderCallStackItem($file, $line, $class, $method, $args, $index): string
     {
@@ -310,7 +303,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.10
      */
     protected function shouldRenderSimpleHtml(): bool

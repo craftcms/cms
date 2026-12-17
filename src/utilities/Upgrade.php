@@ -20,7 +20,6 @@ use craft\web\assets\upgrade\UpgradeAsset;
 class Upgrade extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -30,7 +29,6 @@ class Upgrade extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -38,7 +36,6 @@ class Upgrade extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -46,7 +43,6 @@ class Upgrade extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

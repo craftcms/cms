@@ -33,7 +33,6 @@ class DbConfig extends BaseConfig
     public const DRIVER_PGSQL = 'pgsql';
 
     /**
-     * @inheritdoc
      */
     protected ?string $filename = Config::CATEGORY_DB;
 
@@ -330,7 +329,6 @@ class DbConfig extends BaseConfig
     public ?string $database = null;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void

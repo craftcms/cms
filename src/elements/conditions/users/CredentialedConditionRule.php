@@ -19,7 +19,6 @@ use craft\elements\User;
 class CredentialedConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -48,7 +45,6 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

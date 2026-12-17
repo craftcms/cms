@@ -26,7 +26,6 @@ use Twig\Node\IncludeNode;
 class RenderNode extends IncludeNode
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {
@@ -54,7 +53,6 @@ class RenderNode extends IncludeNode
     }
 
     /**
-     * @inheritdoc
      */
     public function getStringCoercedChildNames(): array
     {

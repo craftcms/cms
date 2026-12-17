@@ -19,7 +19,6 @@ use GraphQL\Type\Definition\Type;
 abstract class Structure extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {
@@ -53,7 +52,6 @@ abstract class Structure extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {

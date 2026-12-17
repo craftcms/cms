@@ -20,7 +20,6 @@ use craft\helpers\ArrayHelper;
 class GroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -28,7 +27,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -36,7 +34,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -45,7 +42,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -55,7 +51,6 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

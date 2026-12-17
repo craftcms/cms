@@ -24,7 +24,6 @@ class PreviewAsset extends ElementAction
     public ?string $label = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -32,7 +31,6 @@ class PreviewAsset extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -40,7 +38,6 @@ class PreviewAsset extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

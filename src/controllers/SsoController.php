@@ -27,7 +27,6 @@ use yii\web\Response;
 class SsoController extends Controller
 {
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = [
         'request' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -37,7 +36,6 @@ class SsoController extends Controller
     public $enableCsrfValidation = false;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

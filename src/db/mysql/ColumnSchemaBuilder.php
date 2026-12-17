@@ -11,14 +11,12 @@ use Craft;
 use yii\db\mysql\ColumnSchemaBuilder as YiiColumnSchemaBuilder;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class ColumnSchemaBuilder extends YiiColumnSchemaBuilder
 {
     /**
-     * @inheritdoc
      */
     protected function buildLengthString(): string
     {

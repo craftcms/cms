@@ -123,7 +123,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -131,7 +130,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -139,7 +137,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @param self[] $instances
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array|false
@@ -504,7 +501,6 @@ abstract class BaseRelationField extends Field implements
     private array|null|ElementConditionInterface $_selectionCondition = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -573,7 +569,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.9
      */
     protected function defineRules(): array
@@ -626,7 +621,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function settingsAttributes(): array
     {
@@ -650,7 +644,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettings(): array
     {
@@ -672,7 +665,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -698,7 +690,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -813,7 +804,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -826,7 +816,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -970,7 +959,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -989,7 +977,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -997,7 +984,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
@@ -1019,7 +1005,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -1027,7 +1012,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -1095,7 +1079,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -1116,7 +1099,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -1136,7 +1118,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -1157,7 +1138,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
@@ -1171,7 +1151,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
     {
@@ -1235,7 +1214,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1277,7 +1255,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function afterSave(bool $isNew): void
     {
@@ -1295,7 +1272,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function localizeRelations(): bool
     {
@@ -1303,7 +1279,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function forceUpdateRelations(ElementInterface $element): bool
     {
@@ -1311,7 +1286,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getRelationTargetIds(ElementInterface $element): array
     {
@@ -1370,7 +1344,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
@@ -1553,7 +1526,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {

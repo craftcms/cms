@@ -31,7 +31,6 @@ use yii\web\Response;
 class AuthController extends Controller
 {
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = [
         'passkey-request-options' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -40,7 +39,6 @@ class AuthController extends Controller
     ];
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -57,7 +55,6 @@ class AuthController extends Controller
     /**
      * Returns the HTML for an authentication method’s setup slideout.
      *
-     * @return Response
      */
     public function actionMethodSetupHtml(): ?Response
     {
@@ -96,7 +93,6 @@ class AuthController extends Controller
     /**
      * Returns the HTML for an authentication method’s listing.
      *
-     * @return Response
      */
     public function actionMethodListingHtml(): ?Response
     {

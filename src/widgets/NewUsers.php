@@ -23,7 +23,6 @@ use craft\web\assets\newusers\NewUsersAsset;
 class NewUsers extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -33,7 +32,6 @@ class NewUsers extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -45,7 +43,6 @@ class NewUsers extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -63,7 +60,6 @@ class NewUsers extends Widget
     public ?string $dateRange = null;
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -83,7 +79,6 @@ class NewUsers extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {
@@ -105,7 +100,6 @@ class NewUsers extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {

@@ -86,7 +86,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -98,7 +97,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -115,7 +113,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -211,7 +208,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      * @since 4.0.0
      */
     public function setAttributes($values, $safeOnly = true): void
@@ -230,7 +226,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -261,7 +256,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -297,7 +291,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function hasErrors($attribute = null): bool
     {

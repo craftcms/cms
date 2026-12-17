@@ -21,7 +21,6 @@ use yii\base\Exception;
 class MoveToSection extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -29,7 +28,6 @@ class MoveToSection extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

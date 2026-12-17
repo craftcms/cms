@@ -44,7 +44,6 @@ class UserPasswordValidator extends StringValidator
     public ?string $sameAsCurrent = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -58,7 +57,6 @@ class UserPasswordValidator extends StringValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -70,7 +68,6 @@ class UserPasswordValidator extends StringValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -90,7 +87,6 @@ class UserPasswordValidator extends StringValidator
 
 
     /**
-     * @inheritdoc
      */
     public function isEmpty($value): bool
     {

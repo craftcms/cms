@@ -62,7 +62,6 @@ class Addresses extends Field implements
     public const VIEW_MODE_INDEX = 'index';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -70,7 +69,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -78,7 +76,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function supportedTranslationMethods(): array
     {
@@ -89,7 +86,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -97,7 +93,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -105,7 +100,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
@@ -172,7 +166,6 @@ class Addresses extends Field implements
     private NestedElementManager $_addressManager;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -187,7 +180,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -216,7 +208,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayoutProviders(): array
     {
@@ -226,7 +217,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
@@ -234,7 +224,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
@@ -242,7 +231,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
@@ -260,7 +248,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -268,7 +255,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -303,7 +289,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -317,7 +302,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -331,7 +315,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
@@ -372,7 +355,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -380,7 +362,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -399,7 +380,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -407,7 +387,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -598,7 +577,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -632,7 +610,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
@@ -640,7 +617,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -648,7 +624,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
@@ -656,7 +631,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
@@ -664,7 +638,6 @@ class Addresses extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(): array
     {
@@ -734,7 +707,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
@@ -743,7 +715,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -781,7 +752,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -795,7 +765,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -873,7 +842,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -881,7 +849,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @return EagerLoadingMap|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -924,7 +891,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterMergeFrom(FieldInterface $outgoingField): void
     {
@@ -933,7 +899,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -947,7 +912,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getEagerLoadingGqlConditions(): ?array
     {
@@ -957,7 +921,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlMutationArgumentType(): Type|array
     {
@@ -965,7 +928,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
@@ -974,7 +936,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementDelete(ElementInterface $element): bool
     {
@@ -989,7 +950,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementRestore(ElementInterface $element): void
     {

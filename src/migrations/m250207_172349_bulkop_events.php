@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250207_172349_bulkop_events extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -28,7 +27,6 @@ class m250207_172349_bulkop_events extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

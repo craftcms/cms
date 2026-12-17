@@ -42,7 +42,6 @@ class Color extends Field implements
     InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -50,7 +49,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -58,7 +56,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -66,7 +63,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -98,7 +94,6 @@ class Color extends Field implements
     public bool $fullGraphqlData = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -150,7 +145,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): ?string
     {
@@ -203,7 +197,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -211,7 +204,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -288,7 +280,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -314,7 +305,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -322,7 +312,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -369,7 +358,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -393,7 +381,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -502,7 +489,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -528,7 +514,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -556,7 +541,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -576,7 +560,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -588,7 +571,6 @@ class Color extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

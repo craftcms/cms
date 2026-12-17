@@ -36,7 +36,6 @@ use GraphQL\Type\Definition\Type;
 class Categories extends BaseRelationField
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -44,7 +43,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -52,7 +50,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function elementType(): string
     {
@@ -60,7 +57,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected static function canShowSiteMenu(): bool
     {
@@ -68,7 +64,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultSelectionLabel(): string
     {
@@ -76,7 +71,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -84,12 +78,10 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public bool $allowMultipleSources = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -105,7 +97,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -212,7 +203,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -229,7 +219,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -237,7 +226,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -252,7 +240,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array

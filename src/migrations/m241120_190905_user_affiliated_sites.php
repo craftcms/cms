@@ -11,7 +11,6 @@ use craft\db\Table;
 class m241120_190905_user_affiliated_sites extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -21,7 +20,6 @@ class m241120_190905_user_affiliated_sites extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

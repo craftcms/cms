@@ -58,7 +58,6 @@ class Raster extends Image
     private ?ColorInterface $_fill = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -96,7 +95,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function getWidth(): int
     {
@@ -104,7 +102,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function getHeight(): int
     {
@@ -112,7 +109,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function getExtension(): string
     {
@@ -120,7 +116,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function loadImage(string $path): self
     {
@@ -187,7 +182,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
@@ -219,7 +213,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
@@ -300,7 +293,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
@@ -408,7 +400,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
@@ -529,7 +520,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
@@ -601,7 +591,6 @@ class Raster extends Image
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTransparent(): bool
     {

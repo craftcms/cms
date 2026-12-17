@@ -24,7 +24,6 @@ use craft\gql\types\elements\Element;
 class ElementType implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -34,7 +33,6 @@ class ElementType implements GeneratorInterface, SingleGeneratorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

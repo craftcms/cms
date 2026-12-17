@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230531_123004_add_entry_type_show_status_field extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m230531_123004_add_entry_type_show_status_field extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

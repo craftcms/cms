@@ -36,7 +36,6 @@ class Range extends Field implements
     DefaultableFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -44,7 +43,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -52,7 +50,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -60,7 +57,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -68,7 +64,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
@@ -112,7 +107,6 @@ class Range extends Field implements
     public ?string $suffix = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -129,7 +123,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -147,7 +140,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -155,7 +147,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -171,7 +162,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -179,7 +169,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): int|float|null
     {
@@ -187,7 +176,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -225,7 +213,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -242,7 +229,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -252,7 +238,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -260,7 +245,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -278,7 +262,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -297,7 +280,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -305,7 +287,6 @@ class Range extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlMutationArgumentType(): Type|array
     {

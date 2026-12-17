@@ -12,7 +12,6 @@ use craft\db\Table;
 class m230607_102049_add_entrytype_slug_translation_columns extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -22,7 +21,6 @@ class m230607_102049_add_entrytype_slug_translation_columns extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

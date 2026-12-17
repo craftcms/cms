@@ -22,7 +22,6 @@ use craft\helpers\Html;
 class MyDrafts extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -30,7 +29,6 @@ class MyDrafts extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected static function allowMultipleInstances(): bool
     {
@@ -43,7 +41,6 @@ class MyDrafts extends Widget
     public int $limit = 10;
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -51,7 +48,6 @@ class MyDrafts extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -61,7 +57,6 @@ class MyDrafts extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -76,7 +71,6 @@ class MyDrafts extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

@@ -24,7 +24,6 @@ class MockType extends ScalarType
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -32,7 +31,6 @@ class MockType extends ScalarType
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize($value)
     {
@@ -40,7 +38,6 @@ class MockType extends ScalarType
     }
 
     /**
-     * @inheritdoc
      */
     public function parseValue($value)
     {
@@ -48,7 +45,6 @@ class MockType extends ScalarType
     }
 
     /**
-     * @inheritdoc
      */
     public function parseLiteral($valueNode, ?array $variables = null)
     {

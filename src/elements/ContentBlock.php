@@ -32,7 +32,6 @@ class ContentBlock extends Element implements NestedElementInterface
     use NestedElementTrait;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -40,7 +39,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -48,7 +46,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -56,7 +53,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -64,7 +60,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -72,7 +67,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasDrafts(): bool
     {
@@ -80,7 +74,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -88,7 +81,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -96,7 +88,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      * @return ContentBlockQuery The newly created [[ContentBlockQuery]] instance.
      */
     public static function find(): ContentBlockQuery
@@ -105,7 +96,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -123,7 +113,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -131,7 +120,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -142,7 +130,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSupportedSites(): array
     {
@@ -150,7 +137,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function cacheTags(): array
     {
@@ -161,7 +147,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -169,7 +154,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function uiLabel(): ?string
     {
@@ -177,7 +161,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -185,7 +168,6 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getGqlTypeName(): string
     {
@@ -196,7 +178,6 @@ class ContentBlock extends Element implements NestedElementInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void

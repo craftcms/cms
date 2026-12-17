@@ -50,7 +50,6 @@ class IconData implements Serializable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize(): string
     {

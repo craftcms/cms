@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\Type;
 class User extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -92,7 +91,6 @@ class User extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -110,7 +108,6 @@ class User extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getDraftArguments(): array
     {
@@ -118,7 +115,6 @@ class User extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

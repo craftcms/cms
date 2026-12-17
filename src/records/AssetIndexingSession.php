@@ -31,7 +31,6 @@ use craft\db\Table;
 class AssetIndexingSession extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {
@@ -39,7 +38,6 @@ class AssetIndexingSession extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {

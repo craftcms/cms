@@ -16,7 +16,6 @@ namespace craft\base;
 abstract class Utility extends Component implements UtilityInterface
 {
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -24,7 +23,6 @@ abstract class Utility extends Component implements UtilityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function badgeCount(): int
     {
@@ -33,7 +31,6 @@ abstract class Utility extends Component implements UtilityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function toolbarHtml(): string
     {
@@ -41,7 +38,6 @@ abstract class Utility extends Component implements UtilityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function footerHtml(): string
     {

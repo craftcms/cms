@@ -13,7 +13,6 @@ use craft\db\Table;
 class m260125_233614_changeAuthorForPeerEntries_permission extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -76,7 +75,6 @@ class m260125_233614_changeAuthorForPeerEntries_permission extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

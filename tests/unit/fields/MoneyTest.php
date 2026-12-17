@@ -27,7 +27,6 @@ class MoneyTest extends TestCase
     public Money $field;
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

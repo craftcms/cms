@@ -21,7 +21,6 @@ use craft\models\UserGroup;
 class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -29,7 +28,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -37,7 +35,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -45,7 +42,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -54,7 +50,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -64,7 +59,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

@@ -44,7 +44,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -55,7 +54,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getDescription(): ?string
     {

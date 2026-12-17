@@ -25,7 +25,6 @@ use craft\helpers\Gql as GqlHelper;
 class GlobalSet extends Mutation
 {
     /**
-     * @inheritdoc
      */
     public static function getMutations(): array
     {

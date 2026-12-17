@@ -15,7 +15,6 @@ use craft\elements\conditions\LevelConditionRule;
 class EntryCondition extends ElementCondition
 {
     /**
-     * @inheritdoc
      */
     protected function selectableConditionRules(): array
     {

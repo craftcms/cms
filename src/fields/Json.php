@@ -28,7 +28,6 @@ use yii\db\Schema;
 class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -36,7 +35,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -44,7 +42,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -52,7 +49,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -60,7 +56,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -76,7 +71,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -99,7 +93,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -107,7 +100,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -163,7 +155,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -183,7 +174,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -195,7 +185,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {

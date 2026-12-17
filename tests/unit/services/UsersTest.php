@@ -616,7 +616,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -676,7 +675,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

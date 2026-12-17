@@ -22,7 +22,6 @@ use craft\helpers\Html;
 abstract class BaseUiElement extends FieldLayoutElement
 {
     /**
-     * @inheritdoc
      */
     public function isMultiInstance(): bool
     {
@@ -30,7 +29,6 @@ abstract class BaseUiElement extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function selectorHtml(): string
     {

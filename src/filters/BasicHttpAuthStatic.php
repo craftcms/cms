@@ -28,12 +28,10 @@ class BasicHttpAuthStatic extends HttpBasicAuth
     public ?string $password = null;
 
     /**
-     * @inheritdoc
      */
     public $realm;
 
     /**
-     * @inheritDoc
      */
     public function __construct($config = [])
     {
@@ -45,7 +43,6 @@ class BasicHttpAuthStatic extends HttpBasicAuth
     }
 
     /**
-     * @inheritDoc
      */
     public function beforeAction($action): bool
     {

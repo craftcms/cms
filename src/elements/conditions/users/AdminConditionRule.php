@@ -20,7 +20,6 @@ use craft\enums\CmsEdition;
 class AdminConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -28,7 +27,6 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -36,7 +34,6 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -44,7 +41,6 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -53,7 +49,6 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

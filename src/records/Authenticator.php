@@ -24,7 +24,6 @@ use yii\db\ActiveQueryInterface;
 class Authenticator extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {
@@ -32,7 +31,6 @@ class Authenticator extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {

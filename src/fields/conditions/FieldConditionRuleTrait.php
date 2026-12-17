@@ -41,7 +41,6 @@ trait FieldConditionRuleTrait
     private array $_fieldInstances;
 
     /**
-     * @inheritdoc
      */
     public function getGroupLabel(): ?string
     {
@@ -49,7 +48,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldUid(): string
     {
@@ -57,7 +55,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setFieldUid(string $uid): void
     {
@@ -65,7 +62,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setLayoutElementUid(?string $uid): void
     {
@@ -182,7 +178,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -193,7 +188,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -205,7 +199,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabelHint(): ?string
     {
@@ -213,7 +206,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function showLabelHint(): bool
     {
@@ -221,7 +213,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -239,7 +230,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(QueryInterface $query): void
     {
@@ -261,7 +251,6 @@ trait FieldConditionRuleTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {
@@ -294,7 +283,6 @@ trait FieldConditionRuleTrait
     abstract protected function matchFieldValue($value): bool;
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

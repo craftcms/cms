@@ -25,7 +25,6 @@ use GraphQL\Type\Definition\Type;
 class ContentBlock extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -33,7 +32,6 @@ class ContentBlock extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -54,7 +52,6 @@ class ContentBlock extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -62,7 +59,6 @@ class ContentBlock extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {

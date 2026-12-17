@@ -21,12 +21,10 @@ use yii\base\InvalidArgumentException;
 class FullNameField extends BaseFullNameField
 {
     /**
-     * @inheritdoc
      */
     public bool $mandatory = true;
 
     /**
-     * @inheritdoc
      */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {

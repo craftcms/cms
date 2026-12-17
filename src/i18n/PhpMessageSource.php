@@ -25,7 +25,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     public bool $allowOverrides = false;
 
     /**
-     * @inheritdoc
      */
     protected function loadMessages($category, $language): array
     {
@@ -40,7 +39,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     }
 
     /**
-     * @inheritdoc
      */
     protected function getMessageFilePath($category, $language): string
     {
@@ -58,7 +56,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     }
 
     /**
-     * @inheritdoc
      */
     protected function loadMessagesFromFile($messageFile): ?array
     {

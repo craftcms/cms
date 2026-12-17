@@ -22,7 +22,6 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     public string $bulkOpKey;
 
     /**
-     * @inheritdoc
      */
     protected function before(): void
     {
@@ -30,7 +29,6 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforeBatch(): void
     {
@@ -38,7 +36,6 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function after(): void
     {

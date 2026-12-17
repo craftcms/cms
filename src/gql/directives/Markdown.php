@@ -28,7 +28,6 @@ class Markdown extends Directive
     public const DEFAULT_INLINE_ONLY = false;
 
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -58,7 +57,6 @@ class Markdown extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -66,7 +64,6 @@ class Markdown extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

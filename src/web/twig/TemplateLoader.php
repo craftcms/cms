@@ -28,7 +28,6 @@ class TemplateLoader implements LoaderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function exists(string $name): bool
     {
@@ -36,7 +35,6 @@ class TemplateLoader implements LoaderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSourceContext(string $name): Source
     {

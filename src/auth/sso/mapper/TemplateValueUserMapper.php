@@ -25,7 +25,6 @@ class TemplateValueUserMapper extends Component implements UserMapInterface
     public string $template;
 
     /**
-     * @inheritDoc
      */
     public function __invoke(User $user, mixed $data): User
     {

@@ -167,7 +167,6 @@ class UsersController extends Controller
     public const EVENT_INVALID_USER_TOKEN = 'invalidUserToken';
 
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = [
         'get-remaining-session-time' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -186,7 +185,6 @@ class UsersController extends Controller
     ];
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -208,7 +206,6 @@ class UsersController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -1053,7 +1050,6 @@ class UsersController extends Controller
     /**
      * Manually activates a user account. Only admins have access.
      *
-     * @return Response
      */
     public function actionActivateUser(): ?Response
     {

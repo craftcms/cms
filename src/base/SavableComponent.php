@@ -51,7 +51,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     public const EVENT_AFTER_DELETE = 'afterDelete';
 
     /**
-     * @inheritdoc
      */
     public function getIsNew(): bool
     {
@@ -62,7 +61,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -77,7 +75,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     }
 
     /**
-     * @inheritdoc
      */
     public function afterSave(bool $isNew): void
     {
@@ -90,7 +87,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -105,7 +101,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeApplyDelete(): void
     {
@@ -116,7 +111,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     }
 
     /**
-     * @inheritdoc
      */
     public function afterDelete(): void
     {

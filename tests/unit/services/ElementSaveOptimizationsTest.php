@@ -50,7 +50,6 @@ class ElementSaveOptimizationsTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -62,7 +61,6 @@ class ElementSaveOptimizationsTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -124,7 +122,6 @@ class ElementSaveOptimizationsTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

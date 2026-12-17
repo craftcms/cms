@@ -59,7 +59,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
     public ?DateTime $dateDeleted = null;
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -72,7 +71,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -83,7 +81,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -122,7 +119,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -130,7 +126,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {

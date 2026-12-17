@@ -65,7 +65,6 @@ class Deprecator extends Component
     private ?array $_allLogs = null;
 
     /**
-     * @inheritdoc
      * @since 3.4.12
      */
     public function init(): void

@@ -25,7 +25,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class Entry extends Element
 {
     /**
-     * @inheritdoc
      */
     public function __construct(array $config)
     {
@@ -37,7 +36,6 @@ class Entry extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -86,7 +84,6 @@ class Entry extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function elementResolverClass(): ?string
     {

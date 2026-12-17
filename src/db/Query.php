@@ -46,7 +46,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     public const EVENT_DEFINE_BEHAVIORS = 'defineBehaviors';
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -144,7 +143,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -174,7 +172,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function where($condition, $params = []): static
     {
@@ -186,7 +183,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function andWhere($condition, $params = []): static
     {
@@ -198,7 +194,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function orWhere($condition, $params = []): static
     {
@@ -210,7 +205,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function groupBy($columns): static
     {
@@ -219,7 +213,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function addGroupBy($columns): static
     {
@@ -228,7 +221,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     protected function normalizeSelect($columns): array
     {
@@ -278,7 +270,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      * @return array<TKey,TValue>
      */
     public function all($db = null): array
@@ -304,7 +295,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      * @return TValue|null
      */
     public function one($db = null): mixed
@@ -325,7 +315,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function scalar($db = null): bool|int|string|null
     {
@@ -341,7 +330,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function column($db = null): array
     {
@@ -353,7 +341,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     public function exists($db = null): bool
     {
@@ -397,7 +384,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     }
 
     /**
-     * @inheritdoc
      */
     protected function queryScalar($selectExpression, $db): bool|string|null
     {

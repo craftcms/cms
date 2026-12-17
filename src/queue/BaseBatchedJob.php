@@ -63,7 +63,6 @@ abstract class BaseBatchedJob extends BaseJob
     private ?int $_totalItems = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -110,7 +109,6 @@ abstract class BaseBatchedJob extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -215,7 +213,6 @@ abstract class BaseBatchedJob extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     final public function getDescription(): ?string
     {

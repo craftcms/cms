@@ -50,7 +50,6 @@ class CraftSupport extends Model
     public ?UploadedFile $attachment = null;
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -61,7 +60,6 @@ class CraftSupport extends Model
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

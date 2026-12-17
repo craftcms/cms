@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250531_183058_content_blocks extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -35,7 +34,6 @@ class m250531_183058_content_blocks extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

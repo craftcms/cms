@@ -21,7 +21,6 @@ use yii\web\NotFoundHttpException;
 class DeprecatedPanel extends Panel
 {
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {
@@ -29,7 +28,6 @@ class DeprecatedPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      */
     public function getSummary(): string
     {
@@ -39,7 +37,6 @@ class DeprecatedPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if a `trace` parameter is in the query string, but its value isn’t a valid deprecation warning’s ID
      */
     public function getDetail(): string
@@ -71,7 +68,6 @@ class DeprecatedPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      */
     public function save()
     {

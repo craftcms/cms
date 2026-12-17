@@ -17,7 +17,6 @@ use craft\helpers\ElementHelper;
 class SlugConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -25,7 +24,6 @@ class SlugConditionRule extends BaseTextConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -33,7 +31,6 @@ class SlugConditionRule extends BaseTextConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -41,7 +38,6 @@ class SlugConditionRule extends BaseTextConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {
@@ -49,7 +45,6 @@ class SlugConditionRule extends BaseTextConditionRule implements ElementConditio
     }
 
     /**
-     * @inheritdoc
      */
     protected function isEmpty(mixed $value): bool
     {

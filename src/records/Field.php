@@ -39,7 +39,6 @@ class Field extends ActiveRecord
     private ?string $_oldHandle = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -66,7 +65,6 @@ class Field extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

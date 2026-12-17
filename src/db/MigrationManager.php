@@ -70,7 +70,6 @@ class MigrationManager extends Component
     public string $migrationTable = Table::MIGRATIONS;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void

@@ -33,7 +33,6 @@ class Markdown extends BaseUiElement
     public bool $displayInPane = true;
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): string
     {
@@ -41,7 +40,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorIcon(): ?string
     {
@@ -49,7 +47,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabelAttributes(): array
     {
@@ -61,7 +58,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasCustomWidth(): bool
     {
@@ -69,7 +65,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -77,7 +72,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -98,7 +92,6 @@ class Markdown extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {

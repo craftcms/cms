@@ -11,7 +11,6 @@ use craft\db\Table;
 class m251030_203440_drop_widgets_enabled_column extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -23,7 +22,6 @@ class m251030_203440_drop_widgets_enabled_column extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

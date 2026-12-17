@@ -34,7 +34,6 @@ class ProfileNode extends Node
     }
 
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

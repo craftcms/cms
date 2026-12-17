@@ -67,7 +67,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * @inheritdoc
      */
     public static function output($string = null): int|bool
     {
@@ -135,7 +134,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * @inheritdoc
      */
     public static function markdownToAnsi($markdown)
     {

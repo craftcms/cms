@@ -24,7 +24,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
     abstract protected function options(): array;
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -34,7 +33,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -51,7 +49,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

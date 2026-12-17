@@ -27,7 +27,6 @@ use craft\gql\types\elements\ContentBlock as ContentBlockType;
 class ContentBlock extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -48,7 +47,6 @@ class ContentBlock extends Generator implements GeneratorInterface, SingleGenera
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

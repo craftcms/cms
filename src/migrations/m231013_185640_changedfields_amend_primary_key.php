@@ -11,7 +11,6 @@ use craft\db\Table;
 class m231013_185640_changedfields_amend_primary_key extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -34,7 +33,6 @@ SQL, Table::CHANGEDFIELDS, $this->db->getPrimaryKeyName()));
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

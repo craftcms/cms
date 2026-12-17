@@ -13,7 +13,6 @@ use craft\services\ProjectConfig;
 class m230616_173810_kill_field_groups extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -37,7 +36,6 @@ class m230616_173810_kill_field_groups extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

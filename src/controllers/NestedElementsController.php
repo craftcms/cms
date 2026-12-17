@@ -31,7 +31,6 @@ class NestedElementsController extends Controller
     private ElementQueryInterface|ElementCollection $nestedElements;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

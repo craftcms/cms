@@ -28,7 +28,7 @@ class Category extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
+    /** */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

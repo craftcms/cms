@@ -54,7 +54,6 @@ class TimeValidator extends Validator
     public ?string $outOfRange = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -76,7 +75,6 @@ class TimeValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function validateAttribute($model, $attribute): void

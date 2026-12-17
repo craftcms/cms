@@ -30,7 +30,6 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
     public const FORMAT = 'cp-screen';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function format($response)

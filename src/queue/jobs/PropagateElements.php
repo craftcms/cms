@@ -48,7 +48,6 @@ class PropagateElements extends BaseBatchedElementJob
     public bool $isNewSite = false;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -60,7 +59,6 @@ class PropagateElements extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function loadData(): Batchable
     {
@@ -80,7 +78,6 @@ class PropagateElements extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
@@ -111,7 +108,6 @@ class PropagateElements extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

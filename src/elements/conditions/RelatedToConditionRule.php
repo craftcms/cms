@@ -27,7 +27,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     public string $elementType = Entry::class;
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -35,7 +34,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementType(): string
     {
@@ -43,7 +41,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function allowMultiple(): bool
     {
@@ -51,7 +48,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -59,7 +55,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementSelectConfig(): array
     {
@@ -69,7 +64,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -80,7 +74,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -120,7 +113,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -130,7 +122,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -140,7 +131,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

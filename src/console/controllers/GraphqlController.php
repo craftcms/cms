@@ -61,7 +61,6 @@ class GraphqlController extends Controller
     public ?string $expiry = null;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

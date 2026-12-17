@@ -21,7 +21,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class RedirectTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RedirectNode
     {
@@ -51,7 +50,6 @@ class RedirectTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

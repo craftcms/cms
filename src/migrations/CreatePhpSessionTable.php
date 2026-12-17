@@ -19,7 +19,6 @@ use craft\db\Table;
 class CreatePhpSessionTable extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -39,7 +38,6 @@ class CreatePhpSessionTable extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

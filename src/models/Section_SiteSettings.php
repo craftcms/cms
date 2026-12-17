@@ -105,7 +105,6 @@ class Section_SiteSettings extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -123,7 +122,6 @@ class Section_SiteSettings extends Model
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

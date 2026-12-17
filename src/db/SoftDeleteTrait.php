@@ -92,7 +92,6 @@ trait SoftDeleteTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {

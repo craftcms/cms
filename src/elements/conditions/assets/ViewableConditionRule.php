@@ -18,7 +18,6 @@ use craft\elements\db\ElementQueryInterface;
 class ViewableConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -26,7 +25,6 @@ class ViewableConditionRule extends BaseLightswitchConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -34,7 +32,6 @@ class ViewableConditionRule extends BaseLightswitchConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -43,7 +40,6 @@ class ViewableConditionRule extends BaseLightswitchConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

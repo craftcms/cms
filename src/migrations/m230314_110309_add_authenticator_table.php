@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230314_110309_add_authenticator_table extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -31,7 +30,6 @@ class m230314_110309_add_authenticator_table extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

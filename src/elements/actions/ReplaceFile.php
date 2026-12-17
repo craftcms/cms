@@ -19,7 +19,6 @@ use craft\base\ElementAction;
 class ReplaceFile extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -27,7 +26,6 @@ class ReplaceFile extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

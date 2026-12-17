@@ -16,7 +16,6 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): string|array|null
     {
@@ -24,7 +23,6 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

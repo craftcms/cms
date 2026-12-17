@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class ParseRefs extends Directive
 {
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -40,7 +39,6 @@ class ParseRefs extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -48,7 +46,6 @@ class ParseRefs extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

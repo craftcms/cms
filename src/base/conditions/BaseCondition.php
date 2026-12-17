@@ -77,7 +77,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     private ?array $_selectableConditionRules = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -93,7 +92,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function createConditionRule(array|string $config): ConditionRuleInterface
     {
@@ -108,7 +106,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSelectableConditionRules(): array
     {
@@ -161,7 +158,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getConditionRules(): array
     {
@@ -169,7 +165,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setConditionRules(array $rules): void
     {
@@ -200,7 +195,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function addConditionRule(ConditionRuleInterface $rule): void
     {
@@ -237,7 +231,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getBuilderHtml(): string
     {
@@ -253,7 +246,6 @@ JS, [$view->namespaceInputId($this->id)]);
     }
 
     /**
-     * @inheritdoc
      */
     public function getBuilderInnerHtml(bool $autofocusAddButton = false): string
     {
@@ -569,7 +561,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -579,7 +570,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getBuilderConfig(): array
     {
@@ -587,7 +577,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {

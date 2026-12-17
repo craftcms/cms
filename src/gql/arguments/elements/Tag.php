@@ -22,7 +22,6 @@ use GraphQL\Type\Definition\Type;
 class Tag extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -41,7 +40,6 @@ class Tag extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -50,7 +48,6 @@ class Tag extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getDraftArguments(): array
     {
@@ -58,7 +55,6 @@ class Tag extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

@@ -28,7 +28,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class Element extends ObjectType
 {
     /**
-     * @inheritdoc
      */
     public function __construct(array $config)
     {
@@ -42,7 +41,6 @@ class Element extends ObjectType
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

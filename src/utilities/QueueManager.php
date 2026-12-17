@@ -21,7 +21,6 @@ use craft\web\assets\queuemanager\QueueManagerAsset;
 class QueueManager extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -29,7 +28,6 @@ class QueueManager extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -37,7 +35,6 @@ class QueueManager extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -45,7 +42,6 @@ class QueueManager extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function toolbarHtml(): string
     {
@@ -53,7 +49,6 @@ class QueueManager extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function footerHtml(): string
     {
@@ -61,7 +56,6 @@ class QueueManager extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

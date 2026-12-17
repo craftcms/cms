@@ -37,7 +37,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     protected const OPERATOR_NOT_EMPTY = 'notempty';
 
     /**
-     * @inheritdoc
      */
     public static function supportsProjectConfig(): bool
     {
@@ -45,7 +44,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabelHint(): ?string
     {
@@ -53,7 +51,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function showLabelHint(): bool
     {
@@ -84,7 +81,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     private bool $_autofocus = false;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -94,7 +90,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getCondition(): ConditionInterface
     {
@@ -102,7 +97,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function setCondition(ConditionInterface $condition): void
     {
@@ -110,7 +104,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getGroupLabel(): ?string
     {
@@ -118,7 +111,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -175,7 +167,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getHtml(): string
     {
@@ -207,7 +198,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -221,7 +211,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getAutofocus(): bool
     {
@@ -229,7 +218,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     }
 
     /**
-     * @inheritdoc
      */
     public function setAutofocus(bool $autofocus = true): void
     {

@@ -16,7 +16,6 @@ class m261104_000000_snake_case_mcp_tool_names extends Migration
     ];
 
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -32,7 +31,6 @@ class m261104_000000_snake_case_mcp_tool_names extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

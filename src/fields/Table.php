@@ -48,7 +48,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     private static array $typeOptions;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -56,7 +55,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -64,7 +62,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -97,7 +94,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -142,7 +138,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     public ?array $defaults = [[]];
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -202,7 +197,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -217,7 +211,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -282,7 +275,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -290,7 +282,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -416,7 +407,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -435,7 +425,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -443,7 +432,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): ?array
     {
@@ -451,7 +439,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -460,7 +447,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -488,7 +474,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -496,7 +481,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -618,7 +602,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -654,7 +637,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
@@ -701,7 +683,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -723,7 +704,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -731,7 +711,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -741,7 +720,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -923,7 +901,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

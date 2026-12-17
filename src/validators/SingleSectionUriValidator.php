@@ -23,7 +23,6 @@ use yii\base\InvalidConfigException;
 class SingleSectionUriValidator extends UriFormatValidator
 {
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {

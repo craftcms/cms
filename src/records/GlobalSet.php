@@ -29,7 +29,6 @@ use yii\db\ActiveQueryInterface;
 class GlobalSet extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

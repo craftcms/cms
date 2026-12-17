@@ -143,7 +143,6 @@ class MysqlDbHelperTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

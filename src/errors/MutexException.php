@@ -26,7 +26,6 @@ class MutexException extends Exception
     }
 
     /**
-     * @inheritdoc
      */
     public function getName()
     {

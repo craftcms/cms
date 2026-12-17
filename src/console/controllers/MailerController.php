@@ -31,7 +31,6 @@ class MailerController extends Controller
     public ?string $to = null;
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function options($actionID): array

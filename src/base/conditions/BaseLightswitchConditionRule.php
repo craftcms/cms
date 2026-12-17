@@ -16,7 +16,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
     public bool $value = true;
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -26,7 +25,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -48,7 +46,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

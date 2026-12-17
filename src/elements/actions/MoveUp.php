@@ -34,7 +34,6 @@ class MoveUp extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -42,7 +41,6 @@ class MoveUp extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

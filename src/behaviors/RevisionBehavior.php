@@ -32,7 +32,6 @@ class RevisionBehavior extends BaseRevisionBehavior
     public ?string $revisionNotes = null;
 
     /**
-     * @inheritdoc
      */
     public function events(): array
     {

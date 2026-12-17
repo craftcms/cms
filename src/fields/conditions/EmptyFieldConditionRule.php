@@ -19,12 +19,10 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     public string $operator = self::OPERATOR_NOT_EMPTY;
 
     /**
-     * @inheritdoc
      */
     protected function operators(): array
     {
@@ -35,7 +33,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {
@@ -63,7 +60,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): int|string|null
     {
@@ -75,7 +71,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

@@ -21,7 +21,6 @@ use Twig\Node\Node;
 class HookNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

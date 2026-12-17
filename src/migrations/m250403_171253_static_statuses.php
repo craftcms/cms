@@ -14,7 +14,6 @@ use craft\helpers\Db;
 class m250403_171253_static_statuses extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -41,7 +40,6 @@ class m250403_171253_static_statuses extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

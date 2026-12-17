@@ -108,7 +108,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @inheritdoc
      */
     public function _initialize(): void
     {
@@ -121,7 +120,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @inheritdoc
      */
     public function _beforeSuite($settings = []): void
     {
@@ -135,7 +133,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @inheritdoc
      */
     public function _afterSuite(): void
     {

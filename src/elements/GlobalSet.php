@@ -35,7 +35,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     public const SCENARIO_SAVE_SET = 'saveSet';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -43,7 +42,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -51,7 +49,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -59,7 +56,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -67,7 +63,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -75,7 +70,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -83,7 +77,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -97,7 +90,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -105,7 +97,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -113,7 +104,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -121,7 +111,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -129,7 +118,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      * @return GlobalSetQuery The newly created [[GlobalSetQuery]] instance.
      */
     public static function find(): GlobalSetQuery
@@ -138,7 +126,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -179,7 +166,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineBehaviors(): array
     {
@@ -192,7 +178,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -203,7 +188,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -237,7 +221,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function scenarios(): array
     {
@@ -248,7 +231,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -256,7 +238,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {
@@ -266,7 +247,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function cpEditUrl(): ?string
     {
@@ -274,7 +254,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -282,7 +261,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -294,7 +272,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -316,7 +293,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function afterRestore(): void
     {

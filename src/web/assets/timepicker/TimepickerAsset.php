@@ -16,7 +16,6 @@ use yii\web\JqueryAsset;
 class TimepickerAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

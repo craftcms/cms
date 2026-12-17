@@ -104,7 +104,6 @@ class UsersController extends Controller
     public ?string $method = null;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

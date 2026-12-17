@@ -69,7 +69,6 @@ class Install extends Migration
     public bool $applyProjectConfigYaml = true;
 
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -88,7 +87,6 @@ class Install extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     protected function afterUp(): void
     {
@@ -97,7 +95,6 @@ class Install extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

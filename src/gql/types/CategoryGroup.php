@@ -22,7 +22,6 @@ use GraphQL\Type\Definition\Type;
 class CategoryGroup extends ObjectType implements SingularTypeInterface
 {
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -30,7 +29,6 @@ class CategoryGroup extends ObjectType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {

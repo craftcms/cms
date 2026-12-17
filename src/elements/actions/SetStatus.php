@@ -34,7 +34,6 @@ class SetStatus extends ElementAction
     public ?string $status = null;
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -42,7 +41,6 @@ class SetStatus extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -53,7 +51,6 @@ class SetStatus extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -78,7 +75,6 @@ JS, [static::class]);
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

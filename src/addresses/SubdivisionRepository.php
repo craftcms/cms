@@ -22,7 +22,6 @@ use Craft;
 class SubdivisionRepository extends BaseSubdivisionRepository
 {
     /**
-     * @inheritdoc
      */
     public function getList(array $parents, $locale = null): array
     {

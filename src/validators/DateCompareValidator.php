@@ -61,7 +61,6 @@ class DateCompareValidator extends Validator
     public $message;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -79,7 +78,6 @@ class DateCompareValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -115,7 +113,6 @@ class DateCompareValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value): ?array
     {

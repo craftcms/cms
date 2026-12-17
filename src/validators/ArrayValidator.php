@@ -62,7 +62,6 @@ class ArrayValidator extends Validator
     public ?string $notEqual = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -96,7 +95,6 @@ class ArrayValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value): ?array
     {

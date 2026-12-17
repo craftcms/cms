@@ -123,7 +123,6 @@ class PgsqlDbHelperTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

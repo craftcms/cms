@@ -38,7 +38,6 @@ class SlugValidator extends Validator
     public ?string $language = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -52,7 +51,6 @@ class SlugValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -92,7 +90,6 @@ class SlugValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value): ?array
     {

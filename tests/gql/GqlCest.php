@@ -38,7 +38,6 @@ class GqlCest
     private bool $tokenStatus;
 
     /**
-     * @param FunctionalTester $I
      */
     public function _before(FunctionalTester $I)
     {
@@ -52,7 +51,6 @@ class GqlCest
     }
 
     /**
-     * @param FunctionalTester $I
      */
     public function _after(FunctionalTester $I)
     {
@@ -65,8 +63,6 @@ class GqlCest
     }
 
     /**
-     * @param int $schemaId
-     * @return GqlSchema|null
      * @throws Exception
      */
     public function _setSchema(int $schemaId): ?GqlSchema

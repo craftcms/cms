@@ -132,7 +132,6 @@ abstract class FieldLayoutFixture extends DbFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {

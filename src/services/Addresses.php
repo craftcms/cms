@@ -96,7 +96,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     private AddressFormatRepository $_addressFormatRepository;
 
     /**
-     * @inheritdoc
      */
     public function init()
     {
@@ -319,7 +318,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -327,7 +325,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      * @since 5.0.0
      */
     public function getFieldLayout(): FieldLayout

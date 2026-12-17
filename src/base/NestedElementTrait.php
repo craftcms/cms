@@ -33,7 +33,6 @@ use yii\base\InvalidConfigException;
 trait NestedElementTrait
 {
     /**
-     * @inheritdoc
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
@@ -150,7 +149,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -161,7 +159,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -172,7 +169,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getPrimaryOwnerId(): ?int
     {
@@ -180,7 +176,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setPrimaryOwnerId(?int $id): void
     {
@@ -192,7 +187,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getPrimaryOwner(): ?ElementInterface
     {
@@ -239,7 +233,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setPrimaryOwner(?ElementInterface $owner): void
     {
@@ -248,7 +241,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getOwnerId(): ?int
     {
@@ -256,7 +248,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setOwnerId(?int $id): void
     {
@@ -268,7 +259,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getOwner(): ?ElementInterface
     {
@@ -320,7 +310,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getOwners(array $criteria = []): array
     {
@@ -361,7 +350,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setOwner(?ElementInterface $owner): void
     {
@@ -370,7 +358,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getField(): ?ElementContainerFieldInterface
     {
@@ -398,7 +385,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function getSortOrder(): ?int
     {
@@ -406,7 +392,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setSortOrder(?int $sortOrder): void
     {
@@ -414,7 +399,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setSaveOwnership(bool $saveOwnership): void
     {
@@ -422,7 +406,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function addInvalidNestedElementIds(array $ids): void
     {
@@ -434,7 +417,6 @@ trait NestedElementTrait
     }
 
     /**
-     * @inheritdoc
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {

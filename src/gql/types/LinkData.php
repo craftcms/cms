@@ -20,7 +20,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class LinkData extends ObjectType
 {
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

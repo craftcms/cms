@@ -27,7 +27,6 @@ use yii\base\Module;
 class SystemReport extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -35,7 +34,6 @@ class SystemReport extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -43,7 +41,6 @@ class SystemReport extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -51,7 +48,6 @@ class SystemReport extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

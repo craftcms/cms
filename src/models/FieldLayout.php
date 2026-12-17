@@ -285,7 +285,6 @@ class FieldLayout extends Model
     private string $_cardThumbAlignment;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -314,7 +313,6 @@ class FieldLayout extends Model
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

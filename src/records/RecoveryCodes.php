@@ -23,7 +23,6 @@ use yii\db\ActiveQueryInterface;
 class RecoveryCodes extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {
@@ -31,7 +30,6 @@ class RecoveryCodes extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {

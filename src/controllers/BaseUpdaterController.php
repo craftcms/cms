@@ -44,7 +44,6 @@ abstract class BaseUpdaterController extends Controller
     public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
@@ -60,7 +59,6 @@ abstract class BaseUpdaterController extends Controller
     protected bool $legacyData = false;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if it’s not a control panel request
      * @throws BadRequestHttpException if there’s invalid data in the request
      */

@@ -28,7 +28,6 @@ use GraphQL\Type\Definition\Type;
 class Element extends InterfaceType implements SingularTypeInterface
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -36,7 +35,6 @@ class Element extends InterfaceType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -57,7 +55,6 @@ class Element extends InterfaceType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {
@@ -204,7 +201,6 @@ class Element extends InterfaceType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {

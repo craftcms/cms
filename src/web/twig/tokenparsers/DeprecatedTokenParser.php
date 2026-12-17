@@ -26,7 +26,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class DeprecatedTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): DeprecatedNode
     {
@@ -36,7 +35,6 @@ class DeprecatedTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

@@ -17,7 +17,6 @@ use yii\db\QueryInterface;
 class StatusConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -25,7 +24,6 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -33,7 +31,6 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -43,7 +40,6 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(QueryInterface $query): void
     {
@@ -52,7 +48,6 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

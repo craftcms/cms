@@ -19,7 +19,6 @@ use yii\web\JqueryAsset;
 class GarnishAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

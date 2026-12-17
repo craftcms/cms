@@ -28,7 +28,6 @@ class InstallController extends BaseUpdaterController
     public const ACTION_MIGRATE = 'migrate';
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -112,7 +111,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function pageTitle(): string
     {
@@ -120,7 +118,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialData(): array
     {
@@ -150,7 +147,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionStatus(string $action): string
     {
@@ -163,7 +159,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialState(bool $force = false): array
     {
@@ -176,7 +171,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function postComposerInstallState(): array
     {
@@ -202,7 +196,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function sendUpdateLicenseInfo(): YiiResponse
     {
@@ -220,7 +213,6 @@ class InstallController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function returnUrl(): string
     {

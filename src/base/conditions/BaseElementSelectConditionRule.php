@@ -166,7 +166,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -176,7 +175,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -228,7 +226,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

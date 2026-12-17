@@ -28,7 +28,6 @@ use craft\models\Volume;
 class AssetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -51,7 +50,6 @@ class AssetType extends Generator implements GeneratorInterface, SingleGenerator
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

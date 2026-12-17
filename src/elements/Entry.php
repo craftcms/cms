@@ -130,7 +130,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public const EVENT_DEFINE_META_FIELDS = 'defineEntryMetaFields';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -138,7 +137,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -146,7 +144,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -154,7 +151,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -162,7 +158,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -170,7 +165,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasDrafts(): bool
     {
@@ -178,7 +172,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -186,7 +179,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -194,7 +186,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasUris(): bool
     {
@@ -202,7 +193,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -210,7 +200,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasStatuses(): bool
     {
@@ -218,7 +207,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function statuses(): array
     {
@@ -231,7 +219,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      * @return EntryQuery The newly created [[EntryQuery]] instance.
      */
     public static function find(): EntryQuery
@@ -240,7 +227,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      * @return EntryCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -249,7 +235,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function multiPageSources(): bool
     {
@@ -257,7 +242,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSources(string $context): array
     {
@@ -353,7 +337,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function modifyCustomSource(array $config): array
     {
@@ -395,7 +378,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -422,7 +404,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineActions(string $source): array
     {
@@ -553,7 +534,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function includeSetStatusAction(): bool
     {
@@ -561,7 +541,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseBulkDuplicateAttributes(): array
     {
@@ -572,7 +551,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSortOptions(): array
     {
@@ -642,7 +620,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineTableAttributes(): array
     {
@@ -668,7 +645,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineDefaultTableAttributes(string $source): array
     {
@@ -690,7 +666,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineCardAttributes(): array
     {
@@ -752,7 +727,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function attributePreviewHtml(array $attribute): mixed
     {
@@ -763,7 +737,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
@@ -809,7 +782,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -817,7 +789,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public static function gqlScopesByContext(mixed $context): array
     {
@@ -829,7 +800,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -959,7 +929,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     private ?EntryType $_type = null;
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function init(): void
@@ -972,7 +941,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -986,7 +954,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -999,7 +966,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -1017,7 +983,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -1134,7 +1099,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributesFromRequest(array $values): void
     {
@@ -1181,7 +1145,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function shouldValidateTitle(): bool
     {
@@ -1200,7 +1163,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getColor(): ?Color
     {
@@ -1208,7 +1170,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSupportedSites(): array
     {
@@ -1302,7 +1263,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1326,7 +1286,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[siteId]] is not set to a site ID that the entry’s section is enabled for
      */
     public function getUriFormat(): ?string
@@ -1349,7 +1308,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function route(): array|string|null
     {
@@ -1382,7 +1340,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function crumbs(): array
     {
@@ -1481,7 +1438,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -1500,7 +1456,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function uiLabel(): ?string
     {
@@ -1527,7 +1482,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getChipLabelHtml(): string
     {
@@ -1542,7 +1496,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function showStatusIndicator(): bool
     {
@@ -1550,7 +1503,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getCardTitle(): ?string
     {
@@ -1558,7 +1510,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function previewTargets(): array
     {
@@ -1573,7 +1524,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIcon(): ?string
     {
@@ -1593,7 +1543,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTitleTranslatable(): bool
     {
@@ -1601,7 +1550,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationDescription(): ?string
     {
@@ -1609,7 +1557,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationKey(): string
     {
@@ -1618,7 +1565,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsSlugTranslatable(): bool
     {
@@ -1626,7 +1572,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSlugTranslationDescription(): ?string
     {
@@ -1634,7 +1579,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSlugTranslationKey(): string
     {
@@ -1643,7 +1587,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -1669,7 +1612,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getExpiryDate(): ?DateTime
     {
@@ -1971,7 +1913,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getStatus(): ?string
     {
@@ -2009,7 +1950,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function createAnother(): ?self
     {
@@ -2053,7 +1993,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -2090,7 +2029,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -2134,7 +2072,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -2156,7 +2093,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicateAsDraft(User $user): bool
     {
@@ -2177,7 +2113,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canCopy(User $user): bool
     {
@@ -2185,7 +2120,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -2225,7 +2159,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteForSite(User $user): bool
     {
@@ -2265,7 +2198,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function canCreateDrafts(User $user): bool
     {
@@ -2274,7 +2206,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function hasRevisions(): bool
     {
@@ -2288,7 +2219,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function cpEditUrl(): ?string
     {
@@ -2310,7 +2240,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -2319,7 +2248,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function cpRevisionsUrl(): ?string
     {
@@ -2331,7 +2259,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @inheritdoc
      */
     protected function safeActionMenuItems(): array
     {
@@ -2420,7 +2347,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -2429,7 +2355,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
@@ -2448,7 +2373,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     protected function attributeHtml(string $attribute): string
     {
@@ -2486,7 +2410,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
@@ -2533,7 +2456,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function htmlAttributes(string $context): array
     {
@@ -2620,7 +2542,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function metaFieldsHtml(bool $static): string
     {
@@ -2845,7 +2766,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function showStatusField(): bool
     {
@@ -2949,7 +2869,6 @@ JS;
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws Exception if reasons
      */
     public function beforeSave(bool $isNew): bool
@@ -3022,7 +2941,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterAssignedId(): void
     {
@@ -3075,7 +2993,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -3223,7 +3140,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterPropagate(bool $isNew): void
     {
@@ -3236,7 +3152,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -3286,7 +3201,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterRestore(): void
     {
@@ -3324,7 +3238,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterMoveInStructure(int $structureId): void
     {

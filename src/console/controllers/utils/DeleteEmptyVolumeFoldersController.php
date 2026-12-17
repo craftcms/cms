@@ -27,7 +27,6 @@ class DeleteEmptyVolumeFoldersController extends Controller
     public ?string $volume = null;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

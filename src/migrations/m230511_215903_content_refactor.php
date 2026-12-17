@@ -17,7 +17,6 @@ use yii\console\Exception;
 class m230511_215903_content_refactor extends BaseContentRefactorMigration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -146,7 +145,6 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

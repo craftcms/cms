@@ -29,7 +29,6 @@ use ZipArchive;
 class ProjectConfigController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {

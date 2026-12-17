@@ -21,7 +21,6 @@ use craft\helpers\Html;
 class Text extends AssetPreviewHandler
 {
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(array $variables = []): string
     {

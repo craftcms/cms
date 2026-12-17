@@ -30,7 +30,6 @@ use craft\db\Table;
 class Element extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

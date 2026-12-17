@@ -36,7 +36,6 @@ class Dispatcher extends \yii\log\Dispatcher
     public array $monologTargetConfig = [];
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

@@ -25,7 +25,6 @@ class MissingField extends Field implements MissingComponentInterface
     use MissingComponentTrait;
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -33,7 +32,6 @@ class MissingField extends Field implements MissingComponentInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -41,7 +39,6 @@ class MissingField extends Field implements MissingComponentInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {

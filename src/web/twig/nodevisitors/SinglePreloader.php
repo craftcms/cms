@@ -31,7 +31,6 @@ class SinglePreloader implements NodeVisitorInterface
     private array $_foundVariables = [];
 
     /**
-     * @inheritdoc
      */
     public function enterNode(Node $node, Environment $env): Node
     {
@@ -53,7 +52,6 @@ class SinglePreloader implements NodeVisitorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
@@ -92,7 +90,6 @@ class SinglePreloader implements NodeVisitorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getPriority(): int
     {

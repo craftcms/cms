@@ -46,7 +46,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -58,7 +57,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -130,7 +128,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

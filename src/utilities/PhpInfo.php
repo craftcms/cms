@@ -19,7 +19,6 @@ use craft\base\Utility;
 class PhpInfo extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -27,7 +26,6 @@ class PhpInfo extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -35,7 +33,6 @@ class PhpInfo extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -43,7 +40,6 @@ class PhpInfo extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -51,7 +47,6 @@ class PhpInfo extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

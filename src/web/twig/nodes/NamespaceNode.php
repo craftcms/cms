@@ -23,7 +23,6 @@ use Twig\Node\Node;
 class NamespaceNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

@@ -22,7 +22,6 @@ use GraphQL\Type\Definition\Type;
 class Category extends StructureElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -46,7 +45,6 @@ class Category extends StructureElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -55,7 +53,6 @@ class Category extends StructureElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getDraftArguments(): array
     {
@@ -63,7 +60,6 @@ class Category extends StructureElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

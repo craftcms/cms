@@ -42,7 +42,6 @@ class PruneRevisions extends BaseJob
     public ?int $maxRevisions = null;
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -77,7 +76,6 @@ class PruneRevisions extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

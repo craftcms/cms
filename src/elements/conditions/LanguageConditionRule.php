@@ -19,7 +19,6 @@ use yii\base\InvalidArgumentException;
 class LanguageConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -47,7 +44,6 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -66,7 +62,6 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

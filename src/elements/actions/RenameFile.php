@@ -19,7 +19,6 @@ use craft\base\ElementAction;
 class RenameFile extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -27,7 +26,6 @@ class RenameFile extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

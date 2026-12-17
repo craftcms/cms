@@ -62,7 +62,6 @@ class UpdateElementSlugsAndUris extends BaseJob
     private int $_totalProcessed;
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -76,7 +75,6 @@ class UpdateElementSlugsAndUris extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

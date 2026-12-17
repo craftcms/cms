@@ -68,7 +68,6 @@ class Drafts extends Component
     public string|array|Connection $db = 'db';
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

@@ -25,7 +25,6 @@ use craft\validators\LanguageValidator;
 class SystemMessage extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -39,7 +38,6 @@ class SystemMessage extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

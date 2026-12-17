@@ -60,7 +60,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RegisterResourceNode
     {
@@ -138,7 +137,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

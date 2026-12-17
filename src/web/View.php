@@ -50,7 +50,6 @@ use yii\base\NotSupportedException;
 use yii\web\AssetBundle as YiiAssetBundle;
 
 /**
- * @inheritdoc
  * @property string $templateMode the current template mode (either `site` or `cp`)
  * @property string $templatesPath the base path that templates should be found in
  * @property string|null $namespace the active namespace
@@ -338,7 +337,6 @@ class View extends \yii\web\View
     private array $_registeredJsFiles = [];
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -1110,7 +1108,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
     {
@@ -1473,7 +1470,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      */
     public function registerJsFile($url, $options = [], $key = null): void
     {
@@ -1564,7 +1560,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      */
     public function endBody(): void
     {
@@ -2142,7 +2137,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function endPage($ajaxMode = false): void
     {
@@ -2155,7 +2149,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException unless [[allowEval]] has been set to `true`.
      */
     public function evaluateDynamicContent($statements)
@@ -2293,7 +2286,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function renderHeadHtml(): string
     {
@@ -2318,7 +2310,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function renderBodyBeginHtml(): string
     {
@@ -2336,7 +2327,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function renderBodyEndHtml($ajaxMode): string
     {
@@ -2407,7 +2397,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function registerAssetFiles($name): void
     {
@@ -2421,7 +2410,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function registerAssetBundle($name, $position = null)
     {

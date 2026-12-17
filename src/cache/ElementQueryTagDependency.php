@@ -32,7 +32,6 @@ class ElementQueryTagDependency extends TagDependency
     }
 
     /**
-     * @inheritdoc
      */
     protected function generateDependencyData($cache)
     {

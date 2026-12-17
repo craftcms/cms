@@ -35,7 +35,6 @@ use yii\web\Response;
 class UtilitiesController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {

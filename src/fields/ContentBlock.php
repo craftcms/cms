@@ -60,7 +60,6 @@ class ContentBlock extends Field implements
     private const VIEW_MODE_INLINE = 'inline';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -68,7 +67,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -76,7 +74,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function supportedTranslationMethods(): array
     {
@@ -87,7 +84,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -95,7 +91,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -202,7 +197,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettings(): array
     {
@@ -216,7 +210,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -252,7 +245,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayoutProviders(): array
     {
@@ -260,7 +252,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
@@ -268,7 +259,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
@@ -276,7 +266,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): FieldLayout
     {
@@ -363,7 +352,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
@@ -381,7 +369,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -390,7 +377,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -418,7 +404,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -426,7 +411,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
@@ -434,7 +418,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
@@ -442,7 +425,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -450,7 +432,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -469,7 +450,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -477,7 +457,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -649,7 +628,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -664,7 +642,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
@@ -679,7 +656,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
@@ -687,7 +663,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
@@ -695,7 +670,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function showStatus(): bool
     {
@@ -703,7 +677,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -711,7 +684,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -727,7 +699,6 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -792,7 +763,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -825,7 +795,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -833,7 +802,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -846,7 +814,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlMutationArgumentType(): Type|array
     {
@@ -857,7 +824,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function afterSave(bool $isNew): void
     {
@@ -866,7 +832,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
@@ -875,7 +840,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementDelete(ElementInterface $element): bool
     {
@@ -890,7 +854,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
@@ -910,7 +873,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementRestore(ElementInterface $element): void
     {

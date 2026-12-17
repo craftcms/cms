@@ -18,7 +18,6 @@ use Craft;
 trait HintableConditionRuleTrait
 {
     /**
-     * @inheritdoc
      */
     public function showLabelHint(): bool
     {

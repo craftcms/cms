@@ -32,7 +32,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     public int|float|null $step = 1;
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -43,7 +42,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function operators(): array
     {
@@ -63,7 +61,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function operatorLabel(string $operator): string
     {
@@ -75,7 +72,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputType(): string
     {
@@ -83,7 +79,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -93,7 +88,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -127,7 +121,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function paramValue(): string|array|null
     {
@@ -151,7 +144,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchValue(mixed $value): bool
     {
@@ -171,7 +163,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputOptions(): array
     {

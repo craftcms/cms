@@ -112,7 +112,6 @@ class TextField extends BaseNativeField
     public ?int $max = null;
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -125,7 +124,6 @@ class TextField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -167,7 +165,6 @@ class TextField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function baseInputName(): string
     {
@@ -175,7 +172,6 @@ class TextField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function errorKey(): string
     {
@@ -183,7 +179,6 @@ class TextField extends BaseNativeField
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {

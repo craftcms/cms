@@ -29,7 +29,6 @@ class MissingVolumeFolderException extends Exception
     }
 
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {

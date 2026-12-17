@@ -27,7 +27,6 @@ use yii\db\ActiveQueryInterface;
 class WebAuthn extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {
@@ -35,7 +34,6 @@ class WebAuthn extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {

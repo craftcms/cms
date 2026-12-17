@@ -22,7 +22,6 @@ class AdminTableAsset extends AssetBundle
     private string $devServerBaseUrl = 'http://localhost:8082/';
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -51,7 +50,6 @@ class AdminTableAsset extends AssetBundle
     }
 
     /**
-     * @inheritdoc
      */
     public function registerAssetFiles($view): void
     {

@@ -47,7 +47,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     public const GQL_TYPE_NAME = 'Address';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -55,7 +54,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -63,7 +61,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -71,7 +68,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -79,7 +75,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasDrafts(): bool
     {
@@ -87,7 +82,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -95,7 +89,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -103,7 +96,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasStatuses(): bool
     {
@@ -111,7 +103,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public static function createCondition(): ElementConditionInterface
     {
@@ -119,7 +110,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineActions(string $source): array
     {
@@ -129,7 +119,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineTableAttributes(): array
     {
@@ -139,7 +128,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineDefaultCardAttributes(): array
     {
@@ -149,7 +137,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function attributeHtml(string $attribute): string
     {
@@ -163,7 +150,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSortOptions(): array
     {
@@ -196,7 +182,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @return AddressQuery The newly created [[AddressQuery]] instance.
      */
     public static function find(): AddressQuery
@@ -205,7 +190,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSearchableAttributes(): array
     {
@@ -330,7 +314,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     public ?string $longitude = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -344,7 +327,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributes($values, $safeOnly = true): void
     {
@@ -366,7 +348,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getAttributeLabel($attribute): string
     {
@@ -400,7 +381,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -417,7 +397,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -434,7 +413,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -451,7 +429,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canCopy(User $user): bool
     {
@@ -459,7 +436,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -476,7 +452,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function canCreateDrafts(User $user): bool
     {
@@ -484,7 +459,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function safeActionMenuItems(): array
     {
@@ -524,7 +498,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getCountryCode(): string
@@ -544,7 +517,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getAdministrativeArea(): ?string
@@ -553,7 +525,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getLocality(): ?string
@@ -562,7 +533,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getDependentLocality(): ?string
@@ -571,7 +541,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getPostalCode(): ?string
@@ -580,7 +549,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getSortingCode(): ?string
@@ -589,7 +557,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getAddressLine1(): ?string
@@ -598,7 +565,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getAddressLine2(): ?string
@@ -607,7 +573,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getAddressLine3(): ?string
@@ -616,7 +581,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getOrganization(): ?string
@@ -625,7 +589,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getGivenName(): ?string
@@ -634,7 +597,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getAdditionalName(): ?string
@@ -643,7 +605,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getFamilyName(): ?string
@@ -652,7 +613,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     #[AllowedInSandbox]
     public function getLocale(): string
@@ -661,7 +621,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -679,7 +638,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeValidate(): bool
     {
@@ -704,7 +662,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function defineRules(): array
     {
@@ -798,7 +755,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getChipLabelHtml(): string
     {
@@ -813,7 +769,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -821,7 +776,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @return string[]
      */
     protected function cacheTags(): array
@@ -836,7 +790,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -862,7 +815,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -910,7 +862,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {

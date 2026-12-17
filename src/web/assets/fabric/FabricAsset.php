@@ -15,7 +15,6 @@ use craft\web\AssetBundle;
 class FabricAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

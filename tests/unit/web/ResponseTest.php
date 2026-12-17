@@ -86,7 +86,6 @@ class ResponseTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

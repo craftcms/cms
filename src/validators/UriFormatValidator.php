@@ -31,7 +31,6 @@ class UriFormatValidator extends Validator
     public bool $disallowTriggers = true;
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -46,7 +45,6 @@ class UriFormatValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value)
     {

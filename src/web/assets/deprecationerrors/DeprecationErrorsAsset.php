@@ -16,26 +16,22 @@ use craft\web\assets\cp\CpAsset;
 class DeprecationErrorsAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'css/deprecator.css',
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'deprecator.js',

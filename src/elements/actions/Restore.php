@@ -42,7 +42,6 @@ class Restore extends ElementAction
     public bool $restorableElementsOnly = false;
 
     /**
-     * @inheritdoc
      */
     public function setElementType(string $elementType): void
     {
@@ -62,7 +61,6 @@ class Restore extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -70,7 +68,6 @@ class Restore extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -98,7 +95,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

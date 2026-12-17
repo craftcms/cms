@@ -26,7 +26,6 @@ use craft\gql\types\elements\User;
 class UserType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -36,7 +35,6 @@ class UserType extends Generator implements GeneratorInterface, SingleGeneratorI
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

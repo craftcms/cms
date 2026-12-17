@@ -37,7 +37,6 @@ class GetAttrNode extends GetAttrExpression
     }
 
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

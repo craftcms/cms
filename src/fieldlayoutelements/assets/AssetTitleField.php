@@ -23,7 +23,6 @@ use yii\base\InvalidArgumentException;
 class AssetTitleField extends TitleField
 {
     /**
-     * @inheritdoc
      */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
@@ -35,7 +34,6 @@ class AssetTitleField extends TitleField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {

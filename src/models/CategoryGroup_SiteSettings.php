@@ -99,7 +99,6 @@ class CategoryGroup_SiteSettings extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -110,7 +109,6 @@ class CategoryGroup_SiteSettings extends Model
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

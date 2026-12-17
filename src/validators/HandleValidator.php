@@ -46,7 +46,6 @@ class HandleValidator extends Validator
     public array $reservedWords = [];
 
     /**
-     * @inheritdoc
      */
     protected function validateValue($value): ?array
     {

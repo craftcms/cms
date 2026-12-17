@@ -16,7 +16,6 @@ use yii\web\JsonResponseFormatter;
 class GqlResponseFormatter extends JsonResponseFormatter
 {
     /**
-     * @inheritdoc
      */
     public $contentType = 'application/graphql-response+json';
 }

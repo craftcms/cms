@@ -18,7 +18,6 @@ use GraphQL\Type\Definition\Type;
 class NestedEntry extends Entry
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {

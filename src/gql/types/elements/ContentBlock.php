@@ -21,7 +21,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class ContentBlock extends Element
 {
     /**
-     * @inheritdoc
      */
     public function __construct(array $config)
     {
@@ -33,7 +32,6 @@ class ContentBlock extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

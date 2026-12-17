@@ -22,7 +22,6 @@ class LogTarget extends \yii\debug\LogTarget
     public $module;
 
     /**
-     * @inheritdoc
      */
     public function export(): void
     {
@@ -61,7 +60,6 @@ class LogTarget extends \yii\debug\LogTarget
     }
 
     /**
-     * @inheritdoc
      */
     public function loadManifest(): array
     {
@@ -80,7 +78,6 @@ class LogTarget extends \yii\debug\LogTarget
     }
 
     /**
-     * @inheritdoc
      */
     public function loadTagToPanels($tag): array
     {
@@ -105,7 +102,6 @@ class LogTarget extends \yii\debug\LogTarget
     }
 
     /**
-     * @inheritdoc
      */
     protected function gc(&$manifest): void
     {
@@ -135,7 +131,6 @@ class LogTarget extends \yii\debug\LogTarget
     }
 
     /**
-     * @inheritdoc
      */
     protected function removeStaleDataFiles($manifest): void
     {

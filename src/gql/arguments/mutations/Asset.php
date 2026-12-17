@@ -20,7 +20,6 @@ use GraphQL\Type\Definition\Type;
 class Asset extends ElementMutationArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {

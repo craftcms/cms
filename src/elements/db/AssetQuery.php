@@ -236,7 +236,6 @@ class AssetQuery extends ElementQuery
     public mixed $withTransforms = null;
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -859,7 +858,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function afterPopulate(array $elements): array
     {
@@ -880,7 +878,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {
@@ -1010,7 +1007,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function afterPrepare(): bool
     {
@@ -1133,7 +1129,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function createElement(array $row): ElementInterface
     {
@@ -1145,7 +1140,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -1161,7 +1155,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function fieldLayouts(): array
     {

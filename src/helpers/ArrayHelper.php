@@ -19,7 +19,6 @@ use Illuminate\Support\Collection;
 class ArrayHelper extends \yii\helpers\ArrayHelper
 {
     /**
-     * @inheritdoc
      * @param object|array|string|null $object
      * @param array $properties
      * @param bool $recursive
@@ -474,7 +473,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     }
 
     /**
-     * @inheritdoc
      * @param array $array the array where to look the value from
      * @param mixed $value the value to remove from the array
      * @param bool $strict whether a strict type comparison should be used when checking array element values against $value

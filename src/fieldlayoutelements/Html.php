@@ -29,7 +29,6 @@ class Html extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException
      */
     public function selectorHtml(): string
@@ -38,7 +37,6 @@ class Html extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {

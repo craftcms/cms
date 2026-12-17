@@ -27,7 +27,6 @@ use GraphQL\Type\Definition\Type;
 class Category extends Structure
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -35,7 +34,6 @@ class Category extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -56,7 +54,6 @@ class Category extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -64,7 +61,6 @@ class Category extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {

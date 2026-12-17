@@ -21,17 +21,14 @@ use craft\helpers\ArrayHelper;
 class LabelField extends TitleField
 {
     /**
-     * @inheritdoc
      */
     public bool $requirable = true;
 
     /**
-     * @inheritdoc
      */
     public bool $translatable = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -41,7 +38,6 @@ class LabelField extends TitleField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -52,7 +48,6 @@ class LabelField extends TitleField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {

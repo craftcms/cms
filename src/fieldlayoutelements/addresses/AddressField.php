@@ -24,7 +24,6 @@ use yii\base\InvalidArgumentException;
 class AddressField extends BaseField
 {
     /**
-     * @inheritdoc
      */
     public function attribute(): string
     {
@@ -32,7 +31,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function mandatory(): bool
     {
@@ -40,7 +38,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function hasCustomWidth(): bool
     {
@@ -48,7 +45,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewable(): bool
     {
@@ -56,7 +52,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewHtml(ElementInterface $element): string
     {
@@ -67,7 +62,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function showLabel(): bool
     {
@@ -75,7 +69,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -84,7 +77,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): ?string
     {
@@ -92,7 +84,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -204,7 +195,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -213,7 +203,6 @@ class AddressField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {

@@ -86,7 +86,6 @@ class Update extends Model
     public ?string $replacementUrl = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

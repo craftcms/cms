@@ -47,7 +47,6 @@ class HelpController extends BaseHelpController
     public $asJson = false;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {
@@ -61,7 +60,6 @@ class HelpController extends BaseHelpController
     }
 
     /**
-     * @inheritdoc
      */
     public function optionAliases(): array
     {
@@ -103,7 +101,6 @@ class HelpController extends BaseHelpController
     }
 
     /**
-     * @inheritdoc
      */
     protected function getDefaultHelpHeader()
     {

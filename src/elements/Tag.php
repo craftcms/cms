@@ -33,7 +33,6 @@ use yii\validators\InlineValidator;
 class Tag extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -41,7 +40,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -49,7 +47,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -57,7 +54,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -65,7 +61,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -73,7 +68,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -81,7 +75,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasUris(): bool
     {
@@ -89,7 +82,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -97,7 +89,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @return TagQuery The newly created [[TagQuery]] instance.
      */
     public static function find(): TagQuery
@@ -106,7 +97,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @return TagCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -115,7 +105,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSources(string $context): array
     {
@@ -143,7 +132,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -151,7 +139,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -161,7 +148,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -193,7 +179,6 @@ class Tag extends Element
     public bool $deletedWithGroup = false;
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -203,7 +188,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -240,7 +224,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -251,7 +234,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -259,7 +241,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -267,7 +248,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -275,7 +255,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -283,7 +262,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -314,7 +292,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -326,7 +303,6 @@ class Tag extends Element
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -352,7 +328,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {

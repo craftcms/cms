@@ -102,7 +102,6 @@ class GqlToken extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

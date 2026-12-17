@@ -864,7 +864,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {
@@ -974,7 +973,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function fieldLayouts(): array
     {

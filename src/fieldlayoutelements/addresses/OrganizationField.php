@@ -20,17 +20,14 @@ use craft\fieldlayoutelements\TextField;
 class OrganizationField extends TextField
 {
     /**
-     * @inheritdoc
      */
     public string $attribute = 'organization';
 
     /**
-     * @inheritdoc
      */
     public bool $requirable = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -45,7 +42,6 @@ class OrganizationField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -60,7 +56,6 @@ class OrganizationField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewable(): bool
     {
@@ -68,7 +63,6 @@ class OrganizationField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {

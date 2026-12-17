@@ -23,7 +23,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class SwitchTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {
@@ -31,7 +30,6 @@ class SwitchTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): SwitchNode
     {

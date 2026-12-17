@@ -96,7 +96,6 @@ class Paginator extends BaseObject
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void

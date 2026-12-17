@@ -13,7 +13,6 @@ use craft\elements\conditions\ElementCondition;
 class AssetCondition extends ElementCondition
 {
     /**
-     * @inheritdoc
      */
     protected function selectableConditionRules(): array
     {

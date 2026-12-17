@@ -58,7 +58,6 @@ class FindAndReplace extends BaseBatchedJob
     }
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -107,7 +106,6 @@ class FindAndReplace extends BaseBatchedJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class RequireEditionTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RequireEditionNode
     {
@@ -36,7 +35,6 @@ class RequireEditionTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

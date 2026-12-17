@@ -39,7 +39,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     private static array $_icons;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -47,7 +46,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -55,7 +53,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -63,7 +60,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -107,7 +103,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     public bool $fullGraphqlData = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -133,7 +128,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -141,7 +135,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -149,7 +142,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -230,7 +222,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -256,7 +247,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -272,7 +262,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -284,7 +273,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -293,7 +281,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -302,7 +289,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
@@ -311,7 +297,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      * @since 5.8.0
      */
     public function getContentGqlType(): Type|array

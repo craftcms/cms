@@ -39,7 +39,6 @@ class NestedEntryOwnershipTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -94,7 +93,6 @@ class NestedEntryOwnershipTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

@@ -16,19 +16,16 @@ use craft\web\assets\htmx\HtmxAsset;
 class ConditionBuilderAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         HtmxAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'ConditionBuilder.js',

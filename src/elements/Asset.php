@@ -216,7 +216,6 @@ class Asset extends Element
     private static string $_displayName;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -232,7 +231,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -240,7 +238,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -248,7 +245,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -256,7 +252,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -264,7 +259,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasTitles(): bool
     {
@@ -272,7 +266,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasThumbs(): bool
     {
@@ -280,7 +273,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function isLocalized(): bool
     {
@@ -288,7 +280,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @return AssetQuery The newly created [[AssetQuery]] instance.
      */
     public static function find(): AssetQuery
@@ -297,7 +288,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @return AssetCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -306,7 +296,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      * @param \craft\base\ElementInterface[] $sourceElements
      */
@@ -332,7 +321,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
@@ -359,7 +347,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function baseGqlType(): Type
     {
@@ -367,7 +354,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -376,7 +362,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSources(string $context): array
     {
@@ -424,7 +409,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function findSource(string $sourceKey, ?string $context): ?array
     {
@@ -463,7 +447,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineFieldLayouts(?string $source): array
     {
@@ -479,7 +462,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineActions(string $source): array
     {
@@ -565,7 +547,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSearchableAttributes(): array
     {
@@ -573,7 +554,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function sortOptions(): array
     {
@@ -587,7 +567,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSortOptions(): array
     {
@@ -617,7 +596,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableAttributes(): array
     {
@@ -629,7 +607,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineTableAttributes(): array
     {
@@ -657,7 +634,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineDefaultTableAttributes(string $source): array
     {
@@ -671,7 +647,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -683,7 +658,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineCardAttributes(): array
     {
@@ -744,7 +718,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function attributePreviewHtml(array $attribute): mixed
     {
@@ -755,7 +728,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected static function indexElements(ElementQueryInterface $elementQuery, ?string $sourceKey): array
     {
@@ -849,7 +821,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function indexElementCount(ElementQueryInterface $elementQuery, ?string $sourceKey): int
     {
@@ -1227,7 +1198,6 @@ class Asset extends Element
     private bool $_fileDeletedWithTrash = false;
 
     /**
-     * @inheritdoc
      */
     public function __toString(): string
     {
@@ -1291,7 +1261,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function init(): void
@@ -1327,7 +1296,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -1368,7 +1336,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function scenarios(): array
     {
@@ -1379,7 +1346,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributesFromRequest(array $values): void
     {
@@ -1390,7 +1356,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1408,7 +1373,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function crumbs(): array
     {
@@ -1471,7 +1435,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -1497,7 +1460,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -1595,7 +1557,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -1621,7 +1582,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function canDeleteForSite(User $user): bool
     {
@@ -1634,7 +1594,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getSupportedSites(): array
@@ -1701,7 +1660,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -1709,7 +1667,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function safeActionMenuItems(): array
     {
@@ -2194,7 +2151,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTitleTranslatable(): bool
     {
@@ -2202,7 +2158,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationDescription(): ?string
     {
@@ -2210,7 +2165,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitleTranslationKey(): string
     {
@@ -2230,7 +2184,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -2464,7 +2417,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbUrl(int $size): ?string
     {
@@ -2485,7 +2437,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbSvg(): ?string
     {
@@ -2497,7 +2448,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbAlt(): ?string
     {
@@ -2514,7 +2464,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function hasCheckeredThumb(): bool
     {
@@ -2556,7 +2505,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewTargets(): array
     {
@@ -2606,7 +2554,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function couldHaveAnimatedThumb(): bool
     {
@@ -2926,7 +2873,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function getAttributeHtml(string $attribute): string
     {
@@ -2938,7 +2884,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function attributeHtml(string $attribute): string
     {
@@ -2979,7 +2924,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getInlineAttributeInputHtml(string $attribute): string
     {
@@ -2991,7 +2935,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
@@ -3180,7 +3123,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getSidebarHtml(bool $static): string
     {
@@ -3192,7 +3134,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function metaFieldsHtml(bool $static): string
     {
@@ -3214,7 +3155,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function metadata(): array
     {
@@ -3281,7 +3221,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -3290,7 +3229,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -3316,7 +3254,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -3345,7 +3282,6 @@ JS;
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -3431,7 +3367,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -3558,7 +3493,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {
@@ -3591,7 +3525,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterDelete(): void
     {
@@ -3608,7 +3541,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function afterDeleteForSite(): void
     {
@@ -3622,7 +3554,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeRestore(): bool
     {
@@ -3631,7 +3562,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getHtmlAttributes(string $context): array
     {
@@ -3663,7 +3593,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function htmlAttributes(string $context): array
     {

@@ -24,7 +24,6 @@ use GraphQL\Type\Definition\Type;
 class StripTags extends Directive
 {
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -48,7 +47,6 @@ class StripTags extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -56,7 +54,6 @@ class StripTags extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

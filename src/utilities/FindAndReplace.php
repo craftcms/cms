@@ -20,7 +20,6 @@ use craft\web\assets\findreplace\FindReplaceAsset;
 class FindAndReplace extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -28,7 +27,6 @@ class FindAndReplace extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -36,7 +34,6 @@ class FindAndReplace extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -44,7 +41,6 @@ class FindAndReplace extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

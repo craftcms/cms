@@ -20,7 +20,6 @@ use craft\elements\User;
 class UploaderConditionRule extends BaseElementSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -28,7 +27,6 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementType(): string
     {
@@ -36,7 +34,6 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
     }
 
     /**
-     * @inheritdoc
      */
     protected function criteria(): ?array
     {
@@ -46,7 +43,6 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -54,7 +50,6 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -63,7 +58,6 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

@@ -18,7 +18,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -30,7 +29,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): array|string|null
     {
@@ -42,7 +40,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

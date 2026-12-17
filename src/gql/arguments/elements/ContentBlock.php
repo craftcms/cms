@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\Type;
 class ContentBlock extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -52,7 +51,6 @@ class ContentBlock extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {

@@ -35,7 +35,6 @@ abstract class ElementArguments extends Arguments
     public const EVENT_DEFINE_ARGUMENTS = 'defineArguments';
 
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {

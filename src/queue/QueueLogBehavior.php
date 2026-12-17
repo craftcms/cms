@@ -32,7 +32,6 @@ class QueueLogBehavior extends VerboseBehavior
     private bool $_jobExecuted = false;
 
     /**
-     * @inheritdoc
      */
     public function events(): array
     {
@@ -54,7 +53,6 @@ class QueueLogBehavior extends VerboseBehavior
     }
 
     /**
-     * @inheritdoc
      */
     public function afterExec(ExecEvent $event): void
     {
@@ -66,7 +64,6 @@ class QueueLogBehavior extends VerboseBehavior
     }
 
     /**
-     * @inheritdoc
      */
     public function afterError(ExecEvent $event): void
     {

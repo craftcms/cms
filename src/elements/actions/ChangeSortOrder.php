@@ -34,7 +34,6 @@ class ChangeSortOrder extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -42,7 +41,6 @@ class ChangeSortOrder extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

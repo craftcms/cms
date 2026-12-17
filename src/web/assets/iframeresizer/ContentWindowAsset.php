@@ -19,12 +19,10 @@ use craft\web\AssetBundle;
 class ContentWindowAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'iframeResizer.contentWindow.js',

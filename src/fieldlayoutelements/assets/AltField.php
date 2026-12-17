@@ -26,17 +26,14 @@ use yii\base\InvalidArgumentException;
 class AltField extends TextareaField
 {
     /**
-     * @inheritdoc
      */
     public string $attribute = 'alt';
 
     /**
-     * @inheritdoc
      */
     public bool $requirable = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -53,7 +50,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -68,7 +64,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewable(): bool
     {
@@ -76,7 +71,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewHtml(ElementInterface $element): string
     {
@@ -88,7 +82,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputTemplateVariables(?ElementInterface $element, bool $static): array
     {
@@ -98,7 +91,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -106,7 +98,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
@@ -118,7 +109,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -130,7 +120,6 @@ class AltField extends TextareaField
     }
 
     /**
-     * @inheritdoc
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {

@@ -39,7 +39,6 @@ abstract class ElementResolver extends Resolver
     }
 
     /**
-     * @inheritdoc
      */
     public static function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

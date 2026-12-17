@@ -30,7 +30,6 @@ use yii\web\Response;
 class ElementIndexSettingsController extends BaseElementsController
 {
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

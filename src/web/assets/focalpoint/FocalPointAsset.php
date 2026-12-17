@@ -16,12 +16,10 @@ use yii\web\JqueryAsset;
 class FocalPointAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         JqueryAsset::class,
@@ -32,7 +30,6 @@ class FocalPointAsset extends AssetBundle
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'FocalPoint.js',

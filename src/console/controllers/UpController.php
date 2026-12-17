@@ -32,12 +32,10 @@ class UpController extends Controller
     public bool $noBackup = false;
 
     /**
-     * @inheritdoc
      */
     public bool $isolated = true;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

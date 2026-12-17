@@ -21,7 +21,6 @@ use GraphQL\Type\Definition\Type;
 class GlobalSet extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -35,7 +34,6 @@ class GlobalSet extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -44,7 +42,6 @@ class GlobalSet extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getDraftArguments(): array
     {
@@ -52,7 +49,6 @@ class GlobalSet extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

@@ -17,33 +17,28 @@ use craft\web\View;
 class DashboardAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'css/Dashboard.css',
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'Dashboard.js',
     ];
 
     /**
-     * @inheritdoc
      */
     public function registerAssetFiles($view): void
     {

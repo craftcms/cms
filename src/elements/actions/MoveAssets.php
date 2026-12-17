@@ -20,7 +20,6 @@ use craft\elements\Asset;
 class MoveAssets extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -28,7 +27,6 @@ class MoveAssets extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

@@ -21,7 +21,6 @@ trait ConditionalFilterTrait
     public mixed $when = null;
 
     /**
-     * @inheritdoc
      */
     protected function isActive(mixed $action): bool
     {

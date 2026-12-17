@@ -44,7 +44,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
     public string $escapeChar = "\\";
 
     /**
-     * @inheritdoc
      */
     public function format($response): void
     {
@@ -57,7 +56,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
     }
 
     /**
-     * @inheritdoc
      */
     protected function createWriter(Spreadsheet $spreadsheet): BaseWriter
     {

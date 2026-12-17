@@ -17,7 +17,6 @@ use craft\services\ProjectConfig;
 class m240302_212719_solo_preview_targets extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -61,7 +60,6 @@ class m240302_212719_solo_preview_targets extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

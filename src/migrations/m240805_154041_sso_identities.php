@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240805_154041_sso_identities extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -32,7 +31,6 @@ class m240805_154041_sso_identities extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

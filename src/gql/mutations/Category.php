@@ -29,7 +29,6 @@ use yii\base\InvalidConfigException;
 class Category extends Mutation
 {
     /**
-     * @inheritdoc
      */
     public static function getMutations(): array
     {

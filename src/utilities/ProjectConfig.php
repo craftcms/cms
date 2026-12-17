@@ -21,7 +21,6 @@ use Symfony\Component\Yaml\Yaml;
 class ProjectConfig extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -29,7 +28,6 @@ class ProjectConfig extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -37,7 +35,6 @@ class ProjectConfig extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -45,7 +42,6 @@ class ProjectConfig extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

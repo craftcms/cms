@@ -35,7 +35,6 @@ class Structure extends Model
     public ?string $uid = null;
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

@@ -55,7 +55,6 @@ class DbController extends Controller
     public bool $dropAllTables = false;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

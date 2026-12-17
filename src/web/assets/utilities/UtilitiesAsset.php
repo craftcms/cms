@@ -16,7 +16,6 @@ use craft\web\assets\cp\CpAsset;
 class UtilitiesAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

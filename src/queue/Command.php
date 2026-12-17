@@ -40,14 +40,12 @@ class Command extends \yii\queue\cli\Command
     public $defaultAction = 'info';
 
     /**
-     * @inheritdoc
      */
     public $verboseConfig = [
         'class' => VerboseBehavior::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public function options($actionID)
     {
@@ -59,7 +57,6 @@ class Command extends \yii\queue\cli\Command
     }
 
     /**
-     * @inheritdoc
      */
     protected function isWorkerAction($actionID): bool
     {
@@ -67,7 +64,6 @@ class Command extends \yii\queue\cli\Command
     }
 
     /**
-     * @inheritdoc
      */
     public function actions(): array
     {

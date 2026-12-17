@@ -20,7 +20,6 @@ use craft\helpers\Assets as AssetsHelper;
 class FileTypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -28,7 +27,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -36,7 +34,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function operators(): array
     {
@@ -46,7 +43,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -58,7 +54,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -67,7 +62,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

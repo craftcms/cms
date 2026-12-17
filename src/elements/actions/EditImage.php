@@ -24,7 +24,6 @@ class EditImage extends ElementAction
     public string $label;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -34,7 +33,6 @@ class EditImage extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -42,7 +40,6 @@ class EditImage extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

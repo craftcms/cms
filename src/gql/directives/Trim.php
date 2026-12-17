@@ -22,7 +22,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class Trim extends Directive
 {
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -39,7 +38,6 @@ class Trim extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -47,7 +45,6 @@ class Trim extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

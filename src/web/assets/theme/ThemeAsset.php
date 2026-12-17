@@ -16,12 +16,10 @@ use craft\web\AssetBundle;
 class ThemeAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public function init()
     {

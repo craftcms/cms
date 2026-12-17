@@ -37,7 +37,6 @@ class NavNode extends ForNode
     }
 
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

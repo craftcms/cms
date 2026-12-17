@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class RequirePermissionTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): RequirePermissionNode
     {
@@ -36,7 +35,6 @@ class RequirePermissionTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

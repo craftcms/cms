@@ -20,7 +20,6 @@ use yii\base\InvalidConfigException;
 use yii\helpers\FormatConverter;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -67,7 +66,6 @@ class Formatter extends \yii\i18n\Formatter
     public ?array $currencySymbols = null;
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @throws InvalidArgumentException
@@ -137,7 +135,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
@@ -166,7 +163,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
@@ -256,7 +252,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      */
     public function asPercent($value, $decimals = null, $options = [], $textOptions = []): string
     {
@@ -295,7 +290,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param string|DateTime|null $value
      */
     public function asText($value): string
@@ -308,7 +302,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function asShortSize($value, $decimals = null, $options = [], $textOptions = []): string

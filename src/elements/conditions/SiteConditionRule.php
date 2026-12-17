@@ -17,7 +17,6 @@ use craft\models\Site;
 class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -25,7 +24,6 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -33,7 +31,6 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -44,7 +41,6 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -53,7 +49,6 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

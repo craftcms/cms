@@ -67,7 +67,6 @@ class InvalidateTagsController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineActions(): array
     {

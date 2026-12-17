@@ -31,7 +31,6 @@ class Proxy extends BaseJob
     public string $jobId;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function execute($queue): void

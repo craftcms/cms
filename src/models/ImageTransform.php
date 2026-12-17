@@ -118,7 +118,6 @@ class ImageTransform extends Model implements Stringable
     public ?int $indexId = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -136,7 +135,6 @@ class ImageTransform extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -146,7 +144,6 @@ class ImageTransform extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -165,7 +162,6 @@ class ImageTransform extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

@@ -19,7 +19,6 @@ use craft\elements\Entry;
 class PostDateConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class PostDateConditionRule extends BaseDateRangeConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class PostDateConditionRule extends BaseDateRangeConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -44,7 +41,6 @@ class PostDateConditionRule extends BaseDateRangeConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

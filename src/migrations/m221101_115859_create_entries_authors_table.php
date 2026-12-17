@@ -11,7 +11,6 @@ use craft\db\Table;
 class m221101_115859_create_entries_authors_table extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -49,7 +48,6 @@ SQL, Table::ENTRIES_AUTHORS, Table::ENTRIES));
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

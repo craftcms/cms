@@ -20,7 +20,6 @@ use craft\helpers\Console;
 class BackupController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'db';
 
@@ -37,7 +36,6 @@ class BackupController extends Controller
     public bool $overwrite = false;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

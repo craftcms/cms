@@ -94,7 +94,6 @@ class CustomField extends BaseField
     private mixed $_elementEditCondition = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct(?FieldInterface $field = null, $config = [])
     {
@@ -113,7 +112,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function isMultiInstance(): bool
     {
@@ -126,7 +124,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function attribute(): string
     {
@@ -144,7 +141,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function key(): string
     {
@@ -160,7 +156,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function showAttribute(): bool
     {
@@ -168,7 +163,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.2
      */
     protected function value(?ElementInterface $element = null): mixed
@@ -187,7 +181,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function requirable(): bool
     {
@@ -201,7 +194,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function thumbable(): bool
     {
@@ -215,7 +207,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewable(): bool
     {
@@ -229,7 +220,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewOptions(): ?array
     {
@@ -265,7 +255,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function getThumbOptions(): ?array
     {
@@ -301,7 +290,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function thumbHtml(ElementInterface $element, int $size): ?string
     {
@@ -318,7 +306,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewHtml(ElementInterface $element): string
     {
@@ -336,7 +323,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function keywords(): array
     {
@@ -441,7 +427,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function hasConditions(): bool
     {
@@ -506,7 +491,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -519,7 +503,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorAttributes(): array
     {
@@ -539,7 +522,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -558,7 +540,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -579,7 +560,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -590,7 +570,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function showLabel(): bool
     {
@@ -609,7 +588,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorIcon(): ?string
     {
@@ -650,7 +628,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function showStatus(): bool
     {
@@ -664,7 +641,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function statusClass(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -683,7 +659,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function statusLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -702,7 +677,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -710,7 +684,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -718,7 +691,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultWarning(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -726,7 +698,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function conditionalSettingsHtml(): string
     {
@@ -795,7 +766,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -813,7 +783,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function useFieldset(): bool
     {
@@ -827,7 +796,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function id(): string
     {
@@ -841,7 +809,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function labelId(): string
     {
@@ -855,7 +822,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -887,7 +853,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function orientation(?ElementInterface $element = null, bool $static = false): string
     {
@@ -901,7 +866,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
@@ -915,7 +879,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -929,7 +892,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
@@ -943,7 +905,6 @@ class CustomField extends BaseField
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {

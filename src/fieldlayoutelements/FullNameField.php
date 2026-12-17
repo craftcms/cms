@@ -21,17 +21,14 @@ use craft\helpers\Html as HtmlHelper;
 class FullNameField extends TextField
 {
     /**
-     * @inheritdoc
      */
     public string $attribute = 'fullName';
 
     /**
-     * @inheritdoc
      */
     public bool $requirable = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -46,7 +43,6 @@ class FullNameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -61,7 +57,6 @@ class FullNameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -128,7 +123,6 @@ class FullNameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -141,7 +135,6 @@ class FullNameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {

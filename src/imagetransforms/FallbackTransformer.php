@@ -25,7 +25,6 @@ use craft\models\ImageTransform;
 class FallbackTransformer extends Component implements ImageTransformerInterface
 {
     /**
-     * @inheritdoc
      */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
@@ -46,7 +45,6 @@ class FallbackTransformer extends Component implements ImageTransformerInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function invalidateAssetTransforms(Asset $asset): void
     {

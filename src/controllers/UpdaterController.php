@@ -37,7 +37,6 @@ class UpdaterController extends BaseUpdaterController
     public const ACTION_MIGRATE = 'migrate';
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -200,7 +199,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function pageTitle(): string
     {
@@ -208,7 +206,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialData(): array
     {
@@ -260,7 +257,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialState(bool $force = false): array
     {
@@ -301,7 +297,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function postComposerInstallState(): array
     {
@@ -324,7 +319,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionStatus(string $action): string
     {
@@ -339,7 +333,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function sendUpdateLicenseInfo(): Response
     {
@@ -349,7 +342,6 @@ class UpdaterController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function sendFinished(array $state = []): Response
     {

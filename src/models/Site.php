@@ -118,7 +118,6 @@ class Site extends Model implements Chippable, Stringable
     private ?string $_language = null;
 
     /**
-     * @inheritdoc
      */
     public function getId(): string|int|null
     {
@@ -126,7 +125,6 @@ class Site extends Model implements Chippable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -238,7 +236,6 @@ class Site extends Model implements Chippable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -251,7 +248,6 @@ class Site extends Model implements Chippable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeValidate(): bool
     {
@@ -267,7 +263,6 @@ class Site extends Model implements Chippable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -288,7 +283,6 @@ class Site extends Model implements Chippable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {

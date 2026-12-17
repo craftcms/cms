@@ -49,7 +49,6 @@ class UpdateSearchIndex extends BaseJob
     public bool $queued = false;
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -79,7 +78,6 @@ class UpdateSearchIndex extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

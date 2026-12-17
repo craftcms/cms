@@ -30,7 +30,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     private array|false $field;
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -41,7 +40,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -53,7 +51,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function getGroupLabel(): ?string
     {
@@ -61,7 +58,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -81,7 +77,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -101,7 +96,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {
@@ -114,7 +108,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

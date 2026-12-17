@@ -16,7 +16,6 @@ class ColumnSchema extends \yii\db\mysql\ColumnSchema
     public ?string $collation = null;
 
     /**
-     * @inheritdoc
      */
     protected function typecast($value)
     {

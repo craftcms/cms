@@ -17,7 +17,6 @@ use yii\base\InvalidConfigException;
 abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 {
     /**
-     * @inheritdoc
      */
     public string $operator = self::OPERATOR_IN;
 
@@ -33,7 +32,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
     protected bool $includeEmptyOperators = false;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -83,7 +81,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -102,7 +99,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
     abstract protected function options(): array;
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -125,7 +121,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

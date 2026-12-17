@@ -8,7 +8,6 @@
 namespace craft\i18n;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.13
  * @internal
@@ -16,7 +15,6 @@ namespace craft\i18n;
 class MessageFormatter extends \yii\i18n\MessageFormatter
 {
     /**
-     * @inheritdoc
      */
     public function format($pattern, $params, $language): string|false
     {

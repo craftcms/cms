@@ -35,7 +35,6 @@ class QueryBatcher implements Batchable
     }
 
     /**
-     * @inheritdoc
      */
     public function count(): int
     {
@@ -57,7 +56,6 @@ class QueryBatcher implements Batchable
     }
 
     /**
-     * @inheritdoc
      */
     public function getSlice(int $offset, int $limit): iterable
     {

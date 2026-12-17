@@ -19,7 +19,6 @@ use GraphQL\Type\Definition\Type;
 class OptionField extends Arguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {

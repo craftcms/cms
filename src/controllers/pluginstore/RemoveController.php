@@ -21,7 +21,6 @@ use yii\web\NotFoundHttpException;
 class RemoveController extends BaseUpdaterController
 {
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -41,7 +40,6 @@ class RemoveController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function pageTitle(): string
     {
@@ -49,7 +47,6 @@ class RemoveController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialData(): array
     {
@@ -59,7 +56,6 @@ class RemoveController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialState(bool $force = false): array
     {
@@ -72,7 +68,6 @@ class RemoveController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function postComposerInstallState(): array
     {
@@ -82,7 +77,6 @@ class RemoveController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function returnUrl(): string
     {

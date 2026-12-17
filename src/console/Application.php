@@ -43,7 +43,6 @@ class Application extends \yii\console\Application
     use ApplicationTrait;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -54,7 +53,6 @@ class Application extends \yii\console\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function bootstrap(): void
     {
@@ -67,7 +65,6 @@ class Application extends \yii\console\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function runAction($route, $params = []): int|BaseResponse|null
     {
@@ -92,7 +89,6 @@ class Application extends \yii\console\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function setTimeZone($value): void
     {
@@ -112,7 +108,6 @@ class Application extends \yii\console\Application
     }
 
     /**
-     * @inheritdoc
      */
     public function handleRequest($request)
     {

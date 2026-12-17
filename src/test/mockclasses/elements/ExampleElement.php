@@ -23,7 +23,6 @@ class ExampleElement extends Element
     public mixed $someField = null;
 
     /**
-     * @inheritdoc
      */
     public function getUriFormat(): ?string
     {

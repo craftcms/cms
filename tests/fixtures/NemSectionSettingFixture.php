@@ -19,17 +19,14 @@ use craft\test\ActiveFixture;
 class NemSectionSettingFixture extends ActiveFixture
 {
     /**
-     * @inheritdoc
      */
     public $dataFile = __DIR__ . '/data/nem-section-settings.php';
 
     /**
-     * @inheritdoc
      */
     public $modelClass = Section_SiteSettings::class;
 
     /**
-     * @inheritdoc
      */
     public $depends = [SitesFixture::class];
 }

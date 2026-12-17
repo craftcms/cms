@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\Type;
 class Asset extends Query
 {
     /**
-     * @inheritdoc
      */
     public static function getQueries(bool $checkToken = true): array
     {

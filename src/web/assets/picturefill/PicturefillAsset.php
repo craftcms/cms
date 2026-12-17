@@ -17,7 +17,6 @@ use craft\web\AssetBundle;
 class PicturefillAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

@@ -18,7 +18,6 @@ use GraphQL\Type\Definition\Type;
 abstract class ElementMutationArguments extends MutationArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {

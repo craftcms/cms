@@ -51,7 +51,6 @@ class Plugin extends Module implements PluginInterface
     public const EVENT_AFTER_SAVE_SETTINGS = 'afterSaveSettings';
 
     /**
-     * @inheritdoc
      */
     public static function config(): array
     {
@@ -59,7 +58,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function editions(): array
     {
@@ -75,7 +73,6 @@ class Plugin extends Module implements PluginInterface
     private bool|null|Model $_settings = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($id, $parent = null, array $config = [])
     {
@@ -126,7 +123,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function init()
     {
@@ -143,7 +139,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): string
     {
@@ -151,7 +146,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function install(): void
     {
@@ -175,7 +169,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function uninstall(): void
     {
@@ -189,7 +182,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettings(): ?Model
     {
@@ -199,7 +191,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setSettings(array $settings): void
     {
@@ -212,7 +203,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsResponse(): mixed
     {
@@ -220,7 +210,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsResponse(): mixed
     {
@@ -250,7 +239,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getMigrator(): MigrationManager
     {
@@ -258,7 +246,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpNavItem(): ?array
     {
@@ -313,7 +300,6 @@ class Plugin extends Module implements PluginInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeSaveSettings(): bool
     {
@@ -328,7 +314,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function afterSaveSettings(): void
     {

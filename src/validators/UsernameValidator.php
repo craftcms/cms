@@ -19,7 +19,6 @@ use yii\validators\Validator;
 class UsernameValidator extends Validator
 {
     /**
-     * @inheritdoc
      */
     public function validateValue($value): ?array
     {

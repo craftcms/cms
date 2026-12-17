@@ -111,7 +111,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     public function getReturnUrl($defaultUrl = null): string
     {
@@ -381,7 +380,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     public function login(IdentityInterface $identity, $duration = 0): bool
     {
@@ -406,7 +404,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforeLogin($identity, $cookieBased, $duration): bool
     {
@@ -420,7 +417,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     protected function afterLogin($identity, $cookieBased, $duration): void
     {
@@ -453,7 +449,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     public function switchIdentity($identity, $duration = 0): void
     {
@@ -490,7 +485,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     public function setReturnUrl($url): void
     {
@@ -502,7 +496,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     protected function renewAuthStatus(): void
     {
@@ -547,7 +540,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforeLogout($identity): bool
     {
@@ -573,7 +565,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * @inheritdoc
      */
     protected function afterLogout($identity): void
     {

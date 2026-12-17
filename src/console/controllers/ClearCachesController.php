@@ -78,7 +78,6 @@ class ClearCachesController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineActions(): array
     {

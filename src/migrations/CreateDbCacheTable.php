@@ -19,7 +19,6 @@ use craft\db\Table;
 class CreateDbCacheTable extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -42,7 +41,6 @@ class CreateDbCacheTable extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

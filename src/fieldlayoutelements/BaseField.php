@@ -72,7 +72,6 @@ abstract class BaseField extends FieldLayoutElement
     public bool $includeInCards = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -84,7 +83,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -217,7 +215,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function selectorHtml(): string
     {
@@ -366,7 +363,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasCustomWidth(): bool
     {
@@ -374,7 +370,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -382,7 +377,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -397,7 +391,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -626,7 +619,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {

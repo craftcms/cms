@@ -25,12 +25,10 @@ class BasicHttpAuthLogin extends HttpBasicAuth
     use BasicHttpAuthTrait;
 
     /**
-     * @inheritdoc
      */
     public $realm;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {

@@ -18,12 +18,10 @@ use Craft;
 class Temp extends Local
 {
     /**
-     * @inheritdoc
      */
     public bool $hasUrls = false;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -31,7 +29,6 @@ class Temp extends Local
     }
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -43,7 +40,6 @@ class Temp extends Local
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {

@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230314_111234_add_webauthn_table extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -35,7 +34,6 @@ class m230314_111234_add_webauthn_table extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

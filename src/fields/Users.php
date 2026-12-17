@@ -30,7 +30,6 @@ use GraphQL\Type\Definition\Type;
 class Users extends BaseRelationField
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -38,7 +37,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -46,7 +44,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function elementType(): string
     {
@@ -54,7 +51,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultSelectionLabel(): string
     {
@@ -62,7 +58,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -70,7 +65,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -78,7 +72,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -93,7 +86,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -121,7 +113,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function createSelectionCondition(): ?ElementCondition
     {

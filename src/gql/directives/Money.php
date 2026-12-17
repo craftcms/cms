@@ -38,7 +38,6 @@ class Money extends Directive
     ];
 
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -67,7 +66,6 @@ class Money extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -75,7 +73,6 @@ class Money extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

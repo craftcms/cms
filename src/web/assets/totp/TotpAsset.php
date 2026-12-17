@@ -16,19 +16,16 @@ use craft\web\assets\cp\CpAsset;
 class TotpAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $depends = [
         CpAsset::class,
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'totp.js',

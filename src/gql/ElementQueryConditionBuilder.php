@@ -100,7 +100,6 @@ class ElementQueryConditionBuilder extends Component
 
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {

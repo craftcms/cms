@@ -182,7 +182,6 @@ class User extends Element implements IdentityInterface
     public const SCENARIO_PASSWORD = 'password';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -190,7 +189,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function lowerDisplayName(): string
     {
@@ -198,7 +196,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralDisplayName(): string
     {
@@ -206,7 +203,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function pluralLowerDisplayName(): string
     {
@@ -214,7 +210,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function refHandle(): ?string
     {
@@ -222,7 +217,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function trackChanges(): bool
     {
@@ -230,7 +224,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasThumbs(): bool
     {
@@ -238,7 +231,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function hasStatuses(): bool
     {
@@ -246,7 +238,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function statuses(): array
     {
@@ -273,7 +264,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @return UserQuery The newly created [[UserQuery]] instance.
      */
     public static function find(): UserQuery
@@ -282,7 +272,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @return UserCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -291,7 +280,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSources(string $context): array
     {
@@ -367,7 +355,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineActions(string $source): array
     {
@@ -388,7 +375,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSearchableAttributes(): array
     {
@@ -396,7 +382,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineSortOptions(): array
     {
@@ -449,7 +434,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineTableAttributes(): array
     {
@@ -470,7 +454,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineDefaultTableAttributes(string $source): array
     {
@@ -484,7 +467,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -497,7 +479,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected static function defineCardAttributes(): array
     {
@@ -564,7 +545,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
@@ -613,7 +593,6 @@ class User extends Element implements IdentityInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public static function findIdentity($id): ?self
     {
@@ -640,7 +619,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function findIdentityByAccessToken($token, $type = null): ?self
     {
@@ -831,7 +809,6 @@ class User extends Element implements IdentityInterface
     private bool $sendVerificationEmailAfterRequest = false;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -879,7 +856,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getPostEditUrl(): ?string
     {
@@ -894,7 +870,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function crumbs(): array
     {
@@ -911,7 +886,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function uiLabel(): ?string
     {
@@ -919,7 +893,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -936,7 +909,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function extraFields(): array
     {
@@ -948,7 +920,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -966,7 +937,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -1054,7 +1024,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
 
     public function safeAttributes(): array
@@ -1063,7 +1032,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributesFromRequest($values): void
     {
@@ -1116,7 +1084,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributes($values, $safeOnly = true): void
     {
@@ -1208,7 +1175,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function scenarios(): array
     {
@@ -1221,7 +1187,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayout(): ?FieldLayout
     {
@@ -1273,7 +1238,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function afterRestore(): void
     {
@@ -1289,7 +1253,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getAuthKey(): ?string
     {
@@ -1310,7 +1273,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAuthKey($authKey): ?bool
     {
@@ -1641,7 +1603,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getStatus(): ?string
     {
@@ -1671,7 +1632,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbUrl(int $size): ?string
     {
@@ -1685,7 +1645,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbSvg(): ?string
     {
@@ -1726,7 +1685,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     protected function thumbAlt(): ?string
     {
@@ -1734,7 +1692,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     protected function hasRoundedThumb(): bool
     {
@@ -1742,7 +1699,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     public function createAnother(): ?ElementInterface
     {
@@ -1750,7 +1706,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     public function canView(User $user): bool
     {
@@ -1765,7 +1720,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     public function canSave(User $user): bool
     {
@@ -1781,7 +1735,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     public function canDuplicate(User $user): bool
     {
@@ -1789,7 +1742,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     public function canDelete(User $user): bool
     {
@@ -1931,7 +1883,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     protected function cpEditUrl(): ?string
     {
@@ -1947,7 +1898,6 @@ XML;
     }
 
     /**
-     * @inheritdoc
      */
     protected function safeActionMenuItems(): array
     {
@@ -2146,7 +2096,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function destructiveActionMenuItems(): array
     {
@@ -2311,7 +2260,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
@@ -2360,7 +2308,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     protected function attributeHtml(string $attribute): string
     {
@@ -2416,7 +2363,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function htmlAttributes(string $context): array
     {
@@ -2431,7 +2377,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function statusFieldHtml(): string
     {
@@ -2439,7 +2384,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function metadata(): array
     {
@@ -2483,7 +2427,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public static function deletionBlockers(ElementCollection $elements, bool $hardDelete): array
     {
@@ -2494,7 +2437,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -2506,7 +2448,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     final public function beforeSave(bool $isNew): bool
     {
@@ -2525,7 +2466,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      * @throws Exception
      */
@@ -2655,7 +2595,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeDelete(): bool
     {

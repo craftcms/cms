@@ -31,7 +31,6 @@ use GraphQL\Type\Definition\Type;
 class Entry extends Structure
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -39,7 +38,6 @@ class Entry extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -60,7 +58,6 @@ class Entry extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -68,7 +65,6 @@ class Entry extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {
@@ -236,7 +232,6 @@ class Entry extends Structure
     }
 
     /**
-     * @inheritdoc
      */
     private static function getConditionalFields(array $sectionFieldArguments): array
     {

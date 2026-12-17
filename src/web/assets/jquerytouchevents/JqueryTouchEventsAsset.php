@@ -15,12 +15,10 @@ use craft\web\AssetBundle;
 class JqueryTouchEventsAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'jquery.mobile-events.js',

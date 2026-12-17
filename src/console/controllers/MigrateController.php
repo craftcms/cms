@@ -120,7 +120,6 @@ class MigrateController extends BaseMigrateController
     private array $_migrators;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -162,7 +161,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     public function optionAliases(): array
     {
@@ -173,7 +171,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     public function runAction($id, $params = []): ?int
     {
@@ -191,7 +188,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {
@@ -496,7 +492,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function createMigration($class): MigrationInterface
     {
@@ -504,7 +499,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function getNewMigrations(): array
     {
@@ -512,7 +506,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function getMigrationHistory($limit): array
     {
@@ -523,7 +516,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function addMigrationHistory($version): void
     {
@@ -531,7 +523,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function removeMigrationHistory($version): void
     {
@@ -548,7 +539,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     protected function truncateDatabase(): void
     {
@@ -556,7 +546,6 @@ class MigrateController extends BaseMigrateController
     }
 
     /**
-     * @inheritdoc
      */
     public function stdout($string): bool|int
     {

@@ -21,7 +21,6 @@ class RelatedCategories extends RelationArgumentHandler
     protected string $argumentName = 'relatedToCategories';
 
     /**
-     * @inheritdoc
      */
     protected function handleArgument($argumentValue): mixed
     {

@@ -41,7 +41,6 @@ class EntryTypesController extends Controller
     private bool $readOnly;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

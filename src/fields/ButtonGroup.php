@@ -22,12 +22,10 @@ use craft\helpers\Cp;
 class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
 {
     /**
-     * @inheritdoc
      */
     protected static bool $optionIcons = true;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -35,7 +33,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -48,7 +45,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
     public bool $iconsOnly = false;
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -62,7 +58,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -70,7 +65,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -78,7 +72,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {

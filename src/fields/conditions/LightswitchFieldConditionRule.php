@@ -17,7 +17,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -29,7 +28,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): ?bool
     {
@@ -41,7 +39,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

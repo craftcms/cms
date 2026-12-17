@@ -13,7 +13,6 @@ use craft\services\ProjectConfig;
 class m250315_131608_unlimited_authors extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -41,7 +40,6 @@ class m250315_131608_unlimited_authors extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

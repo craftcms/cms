@@ -122,7 +122,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     private array $_elements = [];
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -140,7 +139,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -150,7 +148,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -162,7 +159,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -170,7 +166,6 @@ class FieldLayoutTab extends FieldLayoutComponent
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {

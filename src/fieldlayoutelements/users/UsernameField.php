@@ -22,27 +22,22 @@ use yii\base\InvalidArgumentException;
 class UsernameField extends TextField
 {
     /**
-     * @inheritdoc
      */
     public bool $mandatory = true;
 
     /**
-     * @inheritdoc
      */
     public string $attribute = 'username';
 
     /**
-     * @inheritdoc
      */
     public ?int $maxlength = 255;
 
     /**
-     * @inheritdoc
      */
     public bool $autofocus = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -60,7 +55,6 @@ class UsernameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -77,7 +71,6 @@ class UsernameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -93,7 +86,6 @@ class UsernameField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {

@@ -260,7 +260,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     ];
 
     /**
-     * @inheritdoc
      */
     public static function get(int|string $id): ?static
     {
@@ -269,7 +268,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -277,7 +275,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function isMultiInstance(): bool
     {
@@ -285,7 +282,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function isRequirable(): bool
     {
@@ -293,7 +289,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function supportedTranslationMethods(): array
     {
@@ -313,7 +308,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -321,7 +315,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string|null
     {
@@ -329,7 +322,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(
         array $instances,
@@ -416,7 +408,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -434,7 +425,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -446,7 +436,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -457,7 +446,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -502,7 +490,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -510,7 +497,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -518,7 +504,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getHandle(): ?string
     {
@@ -526,7 +511,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getIcon(): ?string
     {
@@ -534,7 +518,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -545,7 +528,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {
@@ -597,7 +579,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getOrientation(?ElementInterface $element): string
     {
@@ -616,7 +597,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
@@ -627,7 +607,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
@@ -639,7 +618,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getTranslationKey(ElementInterface $element): string
     {
@@ -647,7 +625,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function showStatus(): bool
     {
@@ -655,7 +632,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getStatus(ElementInterface $element): ?array
     {
@@ -677,7 +653,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputId(): string
     {
@@ -685,7 +660,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabelId(): string
     {
@@ -693,7 +667,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -701,7 +674,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -709,7 +681,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -717,7 +688,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -778,7 +748,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
@@ -787,7 +756,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -795,7 +763,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -804,7 +771,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getSearchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -971,7 +937,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -994,7 +959,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
@@ -1007,7 +971,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
@@ -1025,7 +988,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -1033,7 +995,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getValueSql(?string $key = null): ?string
     {
@@ -1140,7 +1101,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
@@ -1150,7 +1110,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function setIsFresh(?bool $isFresh = null): void
     {
@@ -1158,7 +1117,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -1166,7 +1124,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -1174,7 +1131,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1187,7 +1143,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlQueryArgumentType(): Type|array
@@ -1202,7 +1157,6 @@ JS, [
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeSave(bool $isNew): bool
     {
@@ -1215,7 +1169,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
@@ -1233,7 +1186,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
@@ -1247,7 +1199,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
@@ -1261,7 +1212,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementDelete(ElementInterface $element): bool
     {
@@ -1276,7 +1226,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementDelete(ElementInterface $element): void
     {
@@ -1289,7 +1238,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
@@ -1297,7 +1245,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementDeleteForSite(ElementInterface $element): void
     {
@@ -1305,7 +1252,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeElementRestore(ElementInterface $element): bool
     {
@@ -1320,7 +1266,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementRestore(ElementInterface $element): void
     {
@@ -1372,7 +1317,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function propagateValue(ElementInterface $from, ElementInterface $to): void
     {

@@ -20,7 +20,6 @@ use craft\elements\User;
 class AuthorConditionRule extends BaseElementSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -28,7 +27,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementType(): string
     {
@@ -36,7 +34,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function criteria(): ?array
     {
@@ -46,7 +43,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     protected function allowMultiple(): bool
     {
@@ -54,7 +50,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -62,7 +57,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -71,7 +65,6 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

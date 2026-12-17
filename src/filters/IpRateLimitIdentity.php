@@ -66,7 +66,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -82,7 +81,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getRateLimit($request, $action): array
     {
@@ -90,7 +88,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function loadAllowance($request, $action): array
     {
@@ -100,7 +97,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function saveAllowance($request, $action, $allowance, $timestamp): void
     {

@@ -30,7 +30,6 @@ use yii\web\NotFoundHttpException;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -59,7 +58,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_UPDATE = 'update';
 
     /**
-     * @inheritdoc
      */
     public $ipHeaders = [
         'Client-IP',
@@ -180,7 +178,6 @@ class Request extends \yii\web\Request
     public ?array $_tokenRoute = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -838,7 +835,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyParams(): array
     {
@@ -859,7 +855,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      */
     public function setBodyParams($values)
     {
@@ -979,7 +974,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      */
     public function getQueryParams(): array
     {
@@ -1182,7 +1176,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1225,7 +1218,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1316,7 +1308,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolveRequestUri()
     {
@@ -1525,7 +1516,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array

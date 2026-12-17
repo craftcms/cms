@@ -24,7 +24,6 @@ use craft\gql\types\TableRow;
 class TableRowType implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -41,7 +40,6 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

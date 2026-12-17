@@ -16,7 +16,6 @@ use craft\elements\db\ElementQueryInterface;
 class HasUrlConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -24,7 +23,6 @@ class HasUrlConditionRule extends BaseLightswitchConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -32,7 +30,6 @@ class HasUrlConditionRule extends BaseLightswitchConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -44,7 +41,6 @@ class HasUrlConditionRule extends BaseLightswitchConditionRule implements Elemen
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

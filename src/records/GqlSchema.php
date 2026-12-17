@@ -23,7 +23,6 @@ use craft\db\Table;
 class GqlSchema extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

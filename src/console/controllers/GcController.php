@@ -21,7 +21,6 @@ use yii\console\ExitCode;
 class GcController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'run';
 
@@ -33,7 +32,6 @@ class GcController extends Controller
     public bool $deleteAllTrashed = false;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

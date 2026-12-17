@@ -19,7 +19,6 @@ use craft\web\UrlRule as CraftUrlRule;
 use yii\web\UrlRule as YiiUrlRule;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -99,7 +98,6 @@ class UrlManager extends \yii\web\UrlManager
     }
 
     /**
-     * @inheritdoc
      */
     public function parseRequest($request)
     {
@@ -134,7 +132,6 @@ class UrlManager extends \yii\web\UrlManager
     }
 
     /**
-     * @inheritdoc
      */
     public function createUrl($params): string
     {
@@ -153,7 +150,6 @@ class UrlManager extends \yii\web\UrlManager
     }
 
     /**
-     * @inheritdoc
      */
     public function createAbsoluteUrl($params, $scheme = null): string
     {
@@ -262,7 +258,6 @@ class UrlManager extends \yii\web\UrlManager
     }
 
     /**
-     * @inheritdoc
      */
     protected function buildRules($ruleDeclarations): array
     {

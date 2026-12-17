@@ -28,7 +28,6 @@ use yii\db\ActiveQueryInterface;
 class CategoryGroup_SiteSettings extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

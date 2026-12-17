@@ -26,7 +26,6 @@ use craft\helpers\Db;
 class Expanded extends ElementExporter
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -34,7 +33,6 @@ class Expanded extends ElementExporter
     }
 
     /**
-     * @inheritdoc
      */
     public function export(ElementQueryInterface $query): mixed
     {

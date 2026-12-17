@@ -55,7 +55,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     public const DEFAULT_PLACEMENT_END = 'end';
 
     /**
-     * @inheritdoc
      */
     public static function get(int|string $id): ?static
     {
@@ -157,7 +156,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     private string|false $page;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -174,7 +172,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getUiLabel(): string
     {
@@ -182,7 +179,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getId(): ?int
     {
@@ -190,7 +186,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -205,7 +200,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -405,7 +399,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getCpEditUrl(): ?string
     {
@@ -447,7 +440,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function getIcon(): ?string
     {

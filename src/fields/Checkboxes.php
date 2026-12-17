@@ -21,27 +21,22 @@ use craft\helpers\ArrayHelper;
 class Checkboxes extends BaseOptionsField
 {
     /**
-     * @inheritdoc
      */
     protected static bool $multi = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $allowCustomOptions = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionIcons = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionColors = true;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -49,7 +44,6 @@ class Checkboxes extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -57,7 +51,6 @@ class Checkboxes extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -65,7 +58,6 @@ class Checkboxes extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -83,7 +75,6 @@ class Checkboxes extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     protected function optionsSettingLabel(): string
     {

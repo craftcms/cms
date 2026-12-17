@@ -20,7 +20,6 @@ use Twig\Extension\GlobalsInterface;
 class GlobalsExtension extends AbstractExtension implements GlobalsInterface
 {
     /**
-     * @inheritdoc
      */
     public function getGlobals(): array
     {

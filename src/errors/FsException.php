@@ -18,7 +18,6 @@ use yii\base\Exception;
 class FsException extends Exception
 {
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {

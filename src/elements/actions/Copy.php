@@ -19,7 +19,6 @@ use craft\base\ElementAction;
 class Copy extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -27,7 +26,6 @@ class Copy extends ElementAction
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getTriggerHtml(): ?string

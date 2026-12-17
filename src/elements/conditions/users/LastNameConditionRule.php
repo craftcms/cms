@@ -19,7 +19,6 @@ use craft\elements\User;
 class LastNameConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class LastNameConditionRule extends BaseTextConditionRule implements ElementCond
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class LastNameConditionRule extends BaseTextConditionRule implements ElementCond
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -44,7 +41,6 @@ class LastNameConditionRule extends BaseTextConditionRule implements ElementCond
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

@@ -29,7 +29,6 @@ use yii\db\Schema;
 class Country extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -37,7 +36,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -45,7 +43,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -53,7 +50,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -61,7 +57,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
@@ -81,7 +76,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -97,7 +91,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
@@ -106,7 +99,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -114,7 +106,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -123,7 +114,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -140,7 +130,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

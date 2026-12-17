@@ -34,7 +34,6 @@ use craft\helpers\Db;
 class GlobalSetQuery extends ElementQuery
 {
     /**
-     * @inheritdoc
      */
     protected array $defaultOrderBy = ['globalsets.sortOrder' => SORT_ASC];
 
@@ -105,7 +104,6 @@ class GlobalSetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {

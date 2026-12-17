@@ -139,7 +139,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function pageTitle(): string
     {
@@ -147,7 +146,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialData(): array
     {
@@ -171,7 +169,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function initialState(bool $force = false): array
     {
@@ -248,7 +245,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function postComposerInstallState(): array
     {
@@ -256,7 +252,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function returnUrl(): string
     {
@@ -264,7 +259,6 @@ class ConfigSyncController extends BaseUpdaterController
     }
 
     /**
-     * @inheritdoc
      */
     protected function actionStatus(string $action): string
     {

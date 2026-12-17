@@ -389,7 +389,6 @@ class ProjectConfig extends Component
     private bool $_locked = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -402,7 +401,6 @@ class ProjectConfig extends Component
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

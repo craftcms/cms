@@ -416,7 +416,6 @@ class FileHelperTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

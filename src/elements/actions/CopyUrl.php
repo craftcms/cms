@@ -22,7 +22,6 @@ class CopyUrl extends ElementAction
     // =========================================================================
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -30,7 +29,6 @@ class CopyUrl extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240206_035135_convert_json_columns extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -38,7 +37,6 @@ SQL);
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

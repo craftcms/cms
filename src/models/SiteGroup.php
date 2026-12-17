@@ -60,7 +60,6 @@ class SiteGroup extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes(): array
     {
@@ -70,7 +69,6 @@ class SiteGroup extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -80,7 +78,6 @@ class SiteGroup extends Model implements Stringable
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

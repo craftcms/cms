@@ -41,7 +41,6 @@ class DumpPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {
@@ -49,7 +48,6 @@ class DumpPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      */
     public function getSummary(): string
     {
@@ -59,7 +57,6 @@ class DumpPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if a `trace` parameter is in the query string, but its value isn’t a valid deprecation warning’s ID
      */
     public function getDetail(): string
@@ -70,7 +67,6 @@ class DumpPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      */
     public function save()
     {

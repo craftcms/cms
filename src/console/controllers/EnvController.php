@@ -23,7 +23,6 @@ use yii\console\ExitCode;
 class EnvController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'show';
 

@@ -27,7 +27,6 @@ abstract class Component extends Model implements ComponentInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {

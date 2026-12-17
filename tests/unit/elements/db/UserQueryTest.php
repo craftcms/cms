@@ -187,7 +187,6 @@ class UserQueryTest extends TestCase
 
     /**
      * @internal We are not going to fixture this one as we need to count very specifically the amount of users
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -245,7 +244,6 @@ class UserQueryTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

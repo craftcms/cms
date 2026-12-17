@@ -20,7 +20,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class Tag extends Element
 {
     /**
-     * @inheritdoc
      */
     public function __construct(array $config)
     {
@@ -32,7 +31,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

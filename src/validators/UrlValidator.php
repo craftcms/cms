@@ -31,7 +31,6 @@ class UrlValidator extends YiiUrlValidator
     public bool $allowAlias = false;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -47,7 +46,6 @@ class UrlValidator extends YiiUrlValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateValue($value): ?array
     {

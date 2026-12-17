@@ -11,7 +11,6 @@ use craft\db\Table;
 class m261014_000000_field_tips_and_warnings extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -26,7 +25,6 @@ class m261014_000000_field_tips_and_warnings extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

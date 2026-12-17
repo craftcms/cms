@@ -36,7 +36,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
     }
 
     /**
-     * @inheritdoc
      */
     public function setAttributes($values, $safeOnly = true): void
     {
@@ -70,7 +69,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -107,7 +105,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputOptions(): array
     {
@@ -138,7 +135,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): ?string
     {
@@ -150,7 +146,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

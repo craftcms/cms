@@ -87,7 +87,6 @@ class ResaveElements extends BaseBatchedElementJob
     public bool $touch = false;
 
     /**
-     * @inheritdoc
      */
     protected function loadData(): Batchable
     {
@@ -102,7 +101,6 @@ class ResaveElements extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
@@ -185,7 +183,6 @@ class ResaveElements extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

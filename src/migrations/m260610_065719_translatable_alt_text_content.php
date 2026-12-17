@@ -13,7 +13,6 @@ use craft\helpers\Db;
 class m260610_065719_translatable_alt_text_content extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -56,7 +55,6 @@ class m260610_065719_translatable_alt_text_content extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

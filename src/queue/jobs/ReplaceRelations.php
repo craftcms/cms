@@ -58,7 +58,6 @@ class ReplaceRelations extends BaseBatchedElementJob
     public int $newTargetId;
 
     /**
-     * @inheritdoc
      */
     protected function loadData(): Batchable
     {
@@ -78,7 +77,6 @@ class ReplaceRelations extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
@@ -187,7 +185,6 @@ class ReplaceRelations extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

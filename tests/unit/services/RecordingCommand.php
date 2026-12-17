@@ -67,7 +67,6 @@ class RecordingCommand extends Command
     }
 
     /**
-     * @inheritdoc
      */
     public function execute()
     {
@@ -77,7 +76,6 @@ class RecordingCommand extends Command
     }
 
     /**
-     * @inheritdoc
      */
     protected function queryInternal($method, $fetchMode = null)
     {

@@ -11,7 +11,6 @@ use craft\db\Migration;
 class m260106_130629_directive_schema_components extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -48,7 +47,6 @@ class m260106_130629_directive_schema_components extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

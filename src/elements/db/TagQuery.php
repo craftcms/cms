@@ -39,7 +39,6 @@ use craft\models\TagGroup;
 class TagQuery extends ElementQuery
 {
     /**
-     * @inheritdoc
      */
     protected array $defaultOrderBy = ['elements_sites.title' => SORT_ASC];
 
@@ -67,7 +66,6 @@ class TagQuery extends ElementQuery
     public mixed $groupId = null;
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -170,7 +168,6 @@ class TagQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {
@@ -218,7 +215,6 @@ class TagQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -234,7 +230,6 @@ class TagQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     protected function fieldLayouts(): array
     {

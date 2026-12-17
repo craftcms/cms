@@ -30,7 +30,6 @@ class CaptureNode extends Node
     }
 
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

@@ -20,7 +20,6 @@ use craft\web\assets\updateswidget\UpdatesWidgetAsset;
 class Updates extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -28,7 +27,6 @@ class Updates extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -37,7 +35,6 @@ class Updates extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected static function allowMultipleInstances(): bool
     {
@@ -45,7 +42,6 @@ class Updates extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -53,7 +49,6 @@ class Updates extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

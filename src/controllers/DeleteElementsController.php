@@ -44,7 +44,6 @@ class DeleteElementsController extends Controller
     protected bool $hardDelete;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

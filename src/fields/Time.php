@@ -35,7 +35,6 @@ use yii\db\Schema;
 class Time extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -43,7 +42,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -51,7 +49,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -59,7 +56,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -82,7 +78,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     public int $minuteIncrement = 30;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -100,7 +95,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -111,7 +105,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -122,7 +115,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -130,7 +122,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -152,7 +143,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputId(): string
     {
@@ -160,7 +150,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -176,7 +165,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -186,7 +174,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -194,7 +181,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -206,7 +192,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -217,7 +202,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -241,7 +225,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -250,7 +233,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValueForDb(mixed $value, ?ElementInterface $element): mixed
     {
@@ -259,7 +241,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -267,7 +248,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -275,7 +255,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -300,7 +279,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

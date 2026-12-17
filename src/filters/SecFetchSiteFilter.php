@@ -37,7 +37,6 @@ class SecFetchSiteFilter extends ActionFilter
     public ?array $safeMethods = null;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

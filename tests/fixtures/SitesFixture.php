@@ -21,17 +21,14 @@ use craft\test\ActiveFixture;
 class SitesFixture extends ActiveFixture
 {
     /**
-     * @inheritdoc
      */
     public $modelClass = Site::class;
 
     /**
-     * @inheritdoc
      */
     public $dataFile = __DIR__ . '/data/sites.php';
 
     /**
-     * @inheritdoc
      */
     public function load(): void
     {
@@ -40,7 +37,6 @@ class SitesFixture extends ActiveFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {

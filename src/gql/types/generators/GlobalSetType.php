@@ -27,7 +27,6 @@ use craft\helpers\Gql as GqlHelper;
 class GlobalSetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -59,7 +58,6 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

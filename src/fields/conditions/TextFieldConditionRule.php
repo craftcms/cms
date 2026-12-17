@@ -15,7 +15,6 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): ?array
     {
@@ -31,7 +30,6 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

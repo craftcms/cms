@@ -13,7 +13,6 @@ use craft\elements\conditions\ElementCondition;
 class AddressCondition extends ElementCondition
 {
     /**
-     * @inheritdoc
      */
     protected function selectableConditionRules(): array
     {

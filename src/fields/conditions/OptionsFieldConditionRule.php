@@ -41,7 +41,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -53,7 +52,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): string|array|null
     {
@@ -65,7 +63,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

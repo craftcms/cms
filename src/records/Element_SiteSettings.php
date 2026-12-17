@@ -30,7 +30,6 @@ use yii\db\ActiveQueryInterface;
 class Element_SiteSettings extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

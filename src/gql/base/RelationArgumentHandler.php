@@ -72,7 +72,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     }
 
     /**
-     * @inheritdoc
      */
     public function handleArgumentCollection(array $argumentList = []): array
     {
@@ -122,7 +121,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     }
 
     /**
-     * @inheritdoc
      */
     protected function handleArgument($argumentValue): mixed
     {

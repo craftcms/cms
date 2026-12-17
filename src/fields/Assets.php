@@ -64,7 +64,6 @@ class Assets extends BaseRelationField
     public const EVENT_LOCATE_UPLOADED_FILES = 'locateUploadedFiles';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -72,7 +71,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -80,7 +78,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function elementType(): string
     {
@@ -88,7 +85,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected static function canShowSiteMenu(): bool
     {
@@ -96,7 +92,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function defaultSelectionLabel(): string
     {
@@ -104,7 +99,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -189,22 +183,18 @@ class Assets extends BaseRelationField
     public string $previewMode = self::PREVIEW_MODE_FULL;
 
     /**
-     * @inheritdoc
      */
     protected bool $allowLargeThumbsView = true;
 
     /**
-     * @inheritdoc
      */
     protected string $settingsTemplate = '_components/fieldtypes/Assets/settings.twig';
 
     /**
-     * @inheritdoc
      */
     protected string $inputTemplate = '_components/fieldtypes/Assets/input.twig';
 
     /**
-     * @inheritdoc
      */
     protected ?string $inputJsClass = 'Craft.AssetSelectInput';
 
@@ -214,7 +204,6 @@ class Assets extends BaseRelationField
     private ?array $_uploadedDataFiles = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -239,7 +228,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -255,7 +243,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getSourceOptions(): array
     {
@@ -288,7 +275,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -308,7 +294,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -391,7 +376,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -429,7 +413,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -446,7 +429,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
@@ -454,7 +436,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -469,7 +450,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function previewHtml(ElementCollection $elements): string
     {
@@ -480,7 +460,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -504,7 +483,6 @@ class Assets extends BaseRelationField
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
@@ -615,7 +593,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
@@ -690,7 +667,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -721,7 +697,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
@@ -785,7 +760,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
@@ -827,7 +801,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputSelectionCriteria(): array
     {
@@ -842,7 +815,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function createSelectionCondition(): ?ElementCondition
     {
@@ -852,7 +824,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      */
     protected function showSearchInput(?ElementInterface $element): bool
     {

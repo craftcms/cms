@@ -149,13 +149,11 @@ class QueueHelperTest extends TestCase
 class QueueHelperBatchedJob extends BaseBatchedJob
 {
     /**
-     * @inheritdoc
      */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
             /**
-             * @inheritdoc
              */
             public function count(): int
             {
@@ -163,7 +161,6 @@ class QueueHelperBatchedJob extends BaseBatchedJob
             }
 
             /**
-             * @inheritdoc
              */
             public function getSlice(int $offset, int $limit): iterable
             {
@@ -173,7 +170,6 @@ class QueueHelperBatchedJob extends BaseBatchedJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
@@ -186,7 +182,6 @@ class QueueHelperBatchedJob extends BaseBatchedJob
 class QueueHelperRetryableJob extends QueueHelperBatchedJob implements RetryableJobInterface
 {
     /**
-     * @inheritdoc
      */
     public function getTtr(): int
     {
@@ -194,7 +189,6 @@ class QueueHelperRetryableJob extends QueueHelperBatchedJob implements Retryable
     }
 
     /**
-     * @inheritdoc
      */
     public function canRetry($attempt, $error): bool
     {

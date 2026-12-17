@@ -21,7 +21,6 @@ use craft\web\assets\feed\FeedAsset;
 class Feed extends Widget
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -29,7 +28,6 @@ class Feed extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -52,7 +50,6 @@ class Feed extends Widget
     public int $limit = 5;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -65,7 +62,6 @@ class Feed extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -77,7 +73,6 @@ class Feed extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -88,7 +83,6 @@ class Feed extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -96,7 +90,6 @@ class Feed extends Widget
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

@@ -57,7 +57,6 @@ class Number extends Field implements
     public const FORMAT_NONE = 'none';
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -65,7 +64,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -73,7 +71,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -81,7 +78,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -93,7 +89,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
@@ -155,7 +150,6 @@ class Number extends Field implements
     public ?string $previewCurrency = null;
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function __construct($config = [])
@@ -171,7 +165,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -200,7 +193,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -208,7 +200,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -224,7 +215,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function getDefaultValue(): int|null|float
     {
@@ -232,7 +222,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -273,7 +262,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -288,7 +276,6 @@ class Number extends Field implements
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -360,7 +347,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -370,7 +356,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -385,7 +370,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     protected function dbTypeForValueSql(): array|string|null
     {
@@ -401,7 +385,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -429,7 +412,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -452,7 +434,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -460,7 +441,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -473,7 +453,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

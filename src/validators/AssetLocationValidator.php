@@ -69,7 +69,6 @@ class AssetLocationValidator extends Validator
     public bool $avoidFilenameConflicts;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -83,7 +82,6 @@ class AssetLocationValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {

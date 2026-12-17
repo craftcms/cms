@@ -66,7 +66,6 @@ class EntrifyController extends Controller
     private User $_author;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {
@@ -82,7 +81,6 @@ class EntrifyController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

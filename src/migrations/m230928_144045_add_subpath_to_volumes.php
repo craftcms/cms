@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230928_144045_add_subpath_to_volumes extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m230928_144045_add_subpath_to_volumes extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

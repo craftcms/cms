@@ -26,7 +26,6 @@ use craft\gql\types\elements\Address;
 class AddressType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
     /**
-     * @inheritdoc
      */
     public static function generateTypes(mixed $context = null): array
     {
@@ -36,7 +35,6 @@ class AddressType extends Generator implements GeneratorInterface, SingleGenerat
     }
 
     /**
-     * @inheritdoc
      */
     public static function generateType(mixed $context): ObjectType
     {

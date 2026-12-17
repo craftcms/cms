@@ -52,7 +52,6 @@ class Template extends BaseUiElement
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabel(): string
     {
@@ -60,7 +59,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorIcon(): ?string
     {
@@ -68,7 +66,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectorLabelAttributes(): array
     {
@@ -80,7 +77,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasCustomWidth(): bool
     {
@@ -88,7 +84,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function hasSettings()
     {
@@ -96,7 +91,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     protected function settingsHtml(): ?string
     {
@@ -113,7 +107,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -147,7 +140,6 @@ class Template extends BaseUiElement
     }
 
     /**
-     * @inheritdoc
      */
     public function alwaysRefresh(): bool
     {

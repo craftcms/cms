@@ -29,7 +29,6 @@ use craft\helpers\StringHelper;
 class PlainText extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -37,7 +36,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -82,7 +80,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     public ?int $byteLimit = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct(array $config = [])
     {
@@ -103,7 +100,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -115,7 +111,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettings(): array
     {
@@ -127,7 +122,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -137,7 +131,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -145,7 +138,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -161,7 +153,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -169,7 +160,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
@@ -190,7 +180,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -215,7 +204,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -229,7 +217,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -243,7 +230,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): ?string
     {
@@ -251,7 +237,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ?ElementInterface $element = null): string
     {
@@ -267,7 +252,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
     
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -279,7 +263,6 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

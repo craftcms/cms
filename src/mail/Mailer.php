@@ -94,7 +94,6 @@ class Mailer extends \yii\symfonymailer\Mailer
     }
 
     /**
-     * @inheritdoc
      */
     public function send($message): bool
     {

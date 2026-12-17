@@ -24,7 +24,6 @@ use yii\db\ActiveQueryInterface;
 class Session extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -35,7 +34,6 @@ class Session extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

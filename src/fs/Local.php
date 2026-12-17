@@ -54,7 +54,6 @@ class Local extends Fs implements LocalFsInterface
     ];
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -67,7 +66,6 @@ class Local extends Fs implements LocalFsInterface
     public ?string $path = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -83,7 +81,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -101,7 +98,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -111,7 +107,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -132,7 +127,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -140,7 +134,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -156,7 +149,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function afterSave(bool $isNew): void
     {
@@ -172,7 +164,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getRootPath(): string
     {
@@ -182,7 +173,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
@@ -215,7 +205,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileSize(string $uri): int
     {
@@ -231,7 +220,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getDateModified(string $uri): int
     {
@@ -247,7 +235,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
@@ -270,7 +257,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function read(string $path): string
     {
@@ -282,7 +268,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function write(string $path, string $contents, array $config = []): void
     {
@@ -294,7 +279,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function fileExists(string $path): bool
     {
@@ -308,7 +292,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteFile(string $path): void
     {
@@ -322,7 +305,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
@@ -331,7 +313,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
@@ -340,7 +321,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getFileStream(string $uriPath)
     {
@@ -353,7 +333,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function directoryExists(string $path): bool
     {
@@ -361,7 +340,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function createDirectory(string $path, array $config = []): void
     {
@@ -370,7 +348,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function deleteDirectory(string $path): void
     {
@@ -378,7 +355,6 @@ class Local extends Fs implements LocalFsInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function renameDirectory(string $path, string $newName): void
     {

@@ -57,7 +57,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -69,7 +68,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -156,7 +154,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

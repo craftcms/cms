@@ -108,7 +108,6 @@ class SectionsController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {

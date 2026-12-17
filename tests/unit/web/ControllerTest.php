@@ -176,7 +176,6 @@ class ControllerTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

@@ -18,7 +18,6 @@ use craft\elements\db\ElementQueryInterface;
 abstract class ElementAction extends ConfigurableComponent implements ElementActionInterface
 {
     /**
-     * @inheritdoc
      */
     public static function isDestructive(): bool
     {
@@ -26,7 +25,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public static function isDownload(): bool
     {
@@ -42,7 +40,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     private ?string $_message = null;
 
     /**
-     * @inheritdoc
      */
     public function setElementType(string $elementType): void
     {
@@ -50,7 +47,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerId(): string
     {
@@ -58,7 +54,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -66,7 +61,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -74,7 +68,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfirmationMessage(): ?string
     {
@@ -82,7 +75,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {
@@ -90,7 +82,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
     }
 
     /**
-     * @inheritdoc
      */
     public function getMessage(): ?string
     {

@@ -44,7 +44,6 @@ class UniqueValidator extends YiiUniqueValidator
     public bool $caseInsensitive = false;
 
     /**
-     * @inheritdoc
      */
     public function validateAttribute($model, $attribute): void
     {
@@ -123,7 +122,6 @@ class UniqueValidator extends YiiUniqueValidator
     }
 
     /**
-     * @inheritdoc
      */
     public function addError($model, $attribute, $message, $params = []): void
     {

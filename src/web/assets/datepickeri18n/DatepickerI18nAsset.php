@@ -17,7 +17,6 @@ use craft\web\assets\jqueryui\JqueryUiAsset;
 class DatepickerI18nAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

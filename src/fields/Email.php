@@ -31,7 +31,6 @@ use yii\db\Schema;
 class Email extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -39,7 +38,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -47,7 +45,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -55,7 +52,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): string
     {
@@ -68,7 +64,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     public ?string $placeholder = null;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -79,7 +74,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -87,7 +81,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -108,7 +101,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
@@ -116,7 +108,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
@@ -124,7 +115,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -140,7 +130,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -151,7 +140,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -159,7 +147,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -171,7 +158,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -183,7 +169,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

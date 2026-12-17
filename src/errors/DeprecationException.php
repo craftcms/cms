@@ -35,7 +35,6 @@ class DeprecationException extends Exception
     }
 
     /**
-     * @inheritdoc
      */
     public function getName(): string
     {

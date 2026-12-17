@@ -49,7 +49,6 @@ class PrepareQueryTest extends TestCase
 
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -80,7 +79,6 @@ class PrepareQueryTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

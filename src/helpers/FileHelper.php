@@ -31,7 +31,6 @@ use ZipArchive;
 class FileHelper extends \yii\helpers\FileHelper
 {
     /**
-     * @inheritdoc
      */
     public static $mimeMagicFile = '@app/config/mimeTypes.php';
 
@@ -47,7 +46,6 @@ class FileHelper extends \yii\helpers\FileHelper
     private static array $_filesToBeDeleted = [];
 
     /**
-     * @inheritdoc
      */
     public static function normalizePath($path, $ds = DIRECTORY_SEPARATOR): string
     {
@@ -147,7 +145,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      */
     public static function copyDirectory($src, $dst, $options = []): void
     {
@@ -159,7 +156,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
@@ -169,7 +165,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      */
     public static function removeDirectory($dir, $options = []): void
     {
@@ -351,7 +346,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      */
     public static function getMimeType($file, $magicFile = null, $checkExtension = true): ?string
     {
@@ -544,7 +538,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.16
      */
     public static function unlink($path): bool

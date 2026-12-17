@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240619_091352_add_auth_2fa_timestamp extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -26,7 +25,6 @@ class m240619_091352_add_auth_2fa_timestamp extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

@@ -32,7 +32,6 @@ use craft\db\Table;
 class ImageTransform extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

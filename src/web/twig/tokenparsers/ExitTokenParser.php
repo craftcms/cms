@@ -20,7 +20,6 @@ use Twig\TokenParser\AbstractTokenParser;
 class ExitTokenParser extends AbstractTokenParser
 {
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): ExitNode
     {
@@ -43,7 +42,6 @@ class ExitTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function getTag(): string
     {

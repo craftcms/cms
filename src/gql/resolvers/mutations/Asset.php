@@ -41,7 +41,7 @@ use yii\base\InvalidArgumentException;
  */
 class Asset extends ElementMutationResolver
 {
-    /** @inheritdoc */
+    /** */
     protected array $immutableAttributes = ['id', 'uid', 'volumeId', 'folderId'];
 
     private ?string $filename = null;
@@ -171,7 +171,6 @@ class Asset extends ElementMutationResolver
     }
 
     /**
-     * @inheritdoc
      */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {

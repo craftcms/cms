@@ -215,7 +215,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function validateValue(string $value, ?string &$error = null): bool
     {
@@ -223,7 +222,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(string $value): bool
     {
@@ -255,7 +253,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(ElementInterface|int|string $value): string
     {

@@ -24,12 +24,10 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     use HintableConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected bool $includeEmptyOperators = true;
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -37,7 +35,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -45,7 +42,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -59,7 +55,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -75,7 +70,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

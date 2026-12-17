@@ -37,7 +37,6 @@ abstract class AssetFixture extends BaseElementFixture
     protected string $destinationAssetPath;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -67,7 +66,6 @@ abstract class AssetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeLoad(): void
     {
@@ -79,7 +77,6 @@ abstract class AssetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeUnload(): void
     {
@@ -89,7 +86,6 @@ abstract class AssetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     protected function createElement(): ElementInterface
     {

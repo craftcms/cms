@@ -84,7 +84,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     public ?string $channel = null;
 
     /**
-     * @inheritdoc
      */
     public $commandClass = Command::class;
 
@@ -132,7 +131,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     private ?string $_componentId = null;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -162,7 +160,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      * @param bool $repeat Whether to continue listening when the queue is empty.
      * @param int $timeout The number of seconds to wait between cycles
      * @return int|null the exit code
@@ -247,7 +244,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function status($id): int
     {
@@ -261,7 +257,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function push($job): ?string
     {
@@ -289,7 +284,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function retry(string $id): void
     {
@@ -299,7 +293,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function retryAll(): void
     {
@@ -354,7 +347,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function release(string $id): void
     {
@@ -370,7 +362,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function releaseAll(): void
     {
@@ -386,7 +377,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function setProgress(int $progress, ?string $label = null): void
     {
@@ -407,7 +397,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getHasWaitingJobs(): bool
     {
@@ -418,7 +407,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getHasReservedJobs(): bool
     {
@@ -473,7 +461,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getJobDetails(string $id): array
     {
@@ -507,7 +494,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getTotalJobs(): int
     {
@@ -516,7 +502,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getJobInfo(?int $limit = null): array
     {
@@ -566,7 +551,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function handleError(ExecEvent $event): bool
     {
@@ -641,7 +625,6 @@ EOD;
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function pushMessage($message, $ttr, $delay, $priority): string

@@ -26,7 +26,6 @@ class Module extends \yii\debug\Module
     public ?FsInterface $fs = null;
 
     /**
-     * @inheritdoc
      */
     public function bootstrap($app): void
     {
@@ -36,7 +35,6 @@ class Module extends \yii\debug\Module
     }
 
     /**
-     * @inheritdoc
      */
     public function renderToolbar($event): void
     {

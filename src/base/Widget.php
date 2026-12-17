@@ -20,7 +20,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     use WidgetTrait;
 
     /**
-     * @inheritdoc
      */
     public static function isSelectable(): bool
     {
@@ -38,7 +37,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -46,7 +44,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function maxColspan(): ?int
     {
@@ -54,7 +51,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -69,7 +65,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getTitle(): ?string
     {
@@ -78,7 +73,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getSubtitle(): ?string
     {
@@ -86,7 +80,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function getBodyHtml(): ?string
     {

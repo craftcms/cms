@@ -22,7 +22,6 @@ use yii\console\ExitCode;
 class ExecController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'exec';
 

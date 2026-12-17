@@ -24,7 +24,6 @@ use yii\base\NotSupportedException;
 class RegisterResourceNode extends Node implements NodeCaptureInterface
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

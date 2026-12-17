@@ -110,7 +110,6 @@ class ImageTransforms extends Component
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

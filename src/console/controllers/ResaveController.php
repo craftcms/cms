@@ -267,7 +267,6 @@ class ResaveController extends Controller
     public bool $ifInvalid = false;
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {
@@ -327,7 +326,6 @@ class ResaveController extends Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

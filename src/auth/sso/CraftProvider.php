@@ -31,7 +31,6 @@ use yii\web\Response;
 class CraftProvider extends BaseProvider
 {
     /**
-     * @inheritDoc
      */
     public function getSiteLoginHtml(): string
     {
@@ -46,7 +45,6 @@ class CraftProvider extends BaseProvider
     }
 
     /**
-     * @inheritDoc
      */
     public function handleRequest(Request $request, Response $response): Response
     {
@@ -54,7 +52,6 @@ class CraftProvider extends BaseProvider
     }
 
     /**
-     * @inheritDoc
      */
     public function handleResponse(Request $request, Response $response): bool
     {

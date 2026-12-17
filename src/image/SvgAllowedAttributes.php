@@ -19,7 +19,6 @@ use enshrined\svgSanitize\data\AttributeInterface;
 class SvgAllowedAttributes implements AttributeInterface
 {
     /**
-     * @inheritdoc
      */
     public static function getAttributes(): array
     {

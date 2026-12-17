@@ -71,7 +71,6 @@ class ColorData extends Model implements Serializable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function attributes()
     {
@@ -88,7 +87,6 @@ class ColorData extends Model implements Serializable, Stringable
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize(): mixed
     {

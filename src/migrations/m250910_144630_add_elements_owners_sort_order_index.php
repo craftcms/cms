@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250910_144630_add_elements_owners_sort_order_index extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -21,7 +20,6 @@ class m250910_144630_add_elements_owners_sort_order_index extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

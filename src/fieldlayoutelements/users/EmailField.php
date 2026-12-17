@@ -23,27 +23,22 @@ use yii\base\InvalidArgumentException;
 class EmailField extends TextField
 {
     /**
-     * @inheritdoc
      */
     public bool $mandatory = true;
 
     /**
-     * @inheritdoc
      */
     public string $attribute = 'email';
 
     /**
-     * @inheritdoc
      */
     public ?int $maxlength = 255;
 
     /**
-     * @inheritdoc
      */
     public bool $autofocus = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -62,7 +57,6 @@ class EmailField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -80,7 +74,6 @@ class EmailField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -88,7 +81,6 @@ class EmailField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     protected function warning(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -106,7 +98,6 @@ class EmailField extends TextField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -134,7 +125,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -149,7 +139,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     protected function errors(?ElementInterface $element = null): array
     {

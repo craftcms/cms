@@ -193,7 +193,6 @@ class Sites extends Component
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

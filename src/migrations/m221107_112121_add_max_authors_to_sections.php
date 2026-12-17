@@ -11,7 +11,6 @@ use craft\db\Table;
 class m221107_112121_add_max_authors_to_sections extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -26,7 +25,6 @@ class m221107_112121_add_max_authors_to_sections extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

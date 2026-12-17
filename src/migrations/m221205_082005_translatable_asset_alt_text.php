@@ -12,7 +12,6 @@ use craft\db\Table;
 class m221205_082005_translatable_asset_alt_text extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -35,7 +34,6 @@ class m221205_082005_translatable_asset_alt_text extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

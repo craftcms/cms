@@ -39,7 +39,6 @@ class BaseConfig extends Model
     }
 
     /**
-     * @inheritdoc
      */
     final public function __construct($config = [])
     {
@@ -51,7 +50,6 @@ class BaseConfig extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function __get($name)
     {
@@ -63,7 +61,6 @@ class BaseConfig extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -83,7 +80,6 @@ class BaseConfig extends Model
     }
 
     /**
-     * @inheritdoc
      */
     public function __isset($name)
     {

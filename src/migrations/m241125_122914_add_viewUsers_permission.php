@@ -13,7 +13,6 @@ use craft\db\Table;
 class m241125_122914_add_viewUsers_permission extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -54,7 +53,6 @@ class m241125_122914_add_viewUsers_permission extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

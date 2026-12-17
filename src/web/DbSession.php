@@ -19,7 +19,6 @@ use craft\behaviors\SessionBehavior;
 class DbSession extends \yii\web\DbSession
 {
     /**
-     * @inheritdoc
      */
     public function has($key): bool
     {

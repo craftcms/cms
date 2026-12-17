@@ -39,7 +39,6 @@ class Transform extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function create(): GqlDirective
     {
@@ -56,7 +55,6 @@ class Transform extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function name(): string
     {
@@ -64,7 +62,6 @@ class Transform extends Directive
     }
 
     /**
-     * @inheritdoc
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {

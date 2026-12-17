@@ -56,7 +56,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
     private int $canonicalLookups = 0;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -68,7 +67,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -132,7 +130,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

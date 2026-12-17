@@ -11,7 +11,6 @@ use craft\db\Table;
 class m250206_135036_search_index_queue extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -35,7 +34,6 @@ class m250206_135036_search_index_queue extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

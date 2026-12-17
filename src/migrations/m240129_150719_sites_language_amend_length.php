@@ -12,7 +12,6 @@ use craft\db\Table;
 class m240129_150719_sites_language_amend_length extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -24,7 +23,6 @@ class m240129_150719_sites_language_amend_length extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

@@ -48,7 +48,6 @@ class Number extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function serialize($value)
     {
@@ -69,7 +68,6 @@ class Number extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function parseValue($value)
     {
@@ -81,7 +79,6 @@ class Number extends ScalarType implements SingularTypeInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function parseLiteral($valueNode, ?array $variables = null)
     {

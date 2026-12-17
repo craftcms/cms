@@ -40,7 +40,6 @@ use yii\db\Schema;
 class Date extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -48,7 +47,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -56,7 +54,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -64,7 +61,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array|string
     {
@@ -75,7 +71,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
@@ -118,7 +113,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     public int $minuteIncrement = 30;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -154,7 +148,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -171,7 +164,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function attributeLabels(): array
     {
@@ -182,7 +174,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -194,7 +185,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -202,7 +192,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -252,7 +241,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getInputId(): string
     {
@@ -260,7 +248,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -320,7 +307,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -334,7 +320,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
@@ -342,7 +327,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -373,7 +357,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -384,7 +367,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -392,7 +374,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -429,7 +410,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
@@ -451,7 +431,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -459,7 +438,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -481,7 +459,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -497,7 +474,6 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

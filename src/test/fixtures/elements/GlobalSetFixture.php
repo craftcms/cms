@@ -23,7 +23,6 @@ use craft\records\GlobalSet as GlobalSetRecord;
 abstract class GlobalSetFixture extends BaseElementFixture
 {
     /**
-     * @inheritdoc
      */
     public function load(): void
     {
@@ -32,7 +31,6 @@ abstract class GlobalSetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     public function unload(): void
     {
@@ -41,7 +39,6 @@ abstract class GlobalSetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     protected function createElement(): ElementInterface
     {
@@ -49,7 +46,6 @@ abstract class GlobalSetFixture extends BaseElementFixture
     }
 
     /**
-     * @inheritdoc
      */
     protected function saveElement(ElementInterface $element): bool
     {

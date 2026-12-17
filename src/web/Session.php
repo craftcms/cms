@@ -84,7 +84,6 @@ class Session extends \yii\web\Session
     }
 
     /**
-     * @inheritdoc
      */
     public function has($key): bool
     {

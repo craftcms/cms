@@ -27,7 +27,6 @@ use yii\db\ActiveQueryInterface;
 class VolumeFolder extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public function rules(): array
     {
@@ -38,7 +37,6 @@ class VolumeFolder extends ActiveRecord
     }
 
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

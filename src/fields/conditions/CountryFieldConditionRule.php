@@ -18,7 +18,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
     use FieldConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -26,7 +25,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -38,7 +36,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementQueryParam(): ?array
     {
@@ -50,7 +47,6 @@ class CountryFieldConditionRule extends BaseMultiSelectConditionRule implements 
     }
 
     /**
-     * @inheritdoc
      */
     protected function matchFieldValue($value): bool
     {

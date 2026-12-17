@@ -21,7 +21,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 class OptionField extends Resolver
 {
     /**
-     * @inheritdoc
      */
     public static function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {

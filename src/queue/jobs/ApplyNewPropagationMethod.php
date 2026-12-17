@@ -46,7 +46,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     public array $duplicatedElementIds = [];
 
     /**
-     * @inheritdoc
      */
     protected function loadData(): Batchable
     {
@@ -67,7 +66,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
@@ -198,7 +196,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

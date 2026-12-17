@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230710_162700_element_activity extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -37,7 +36,6 @@ class m230710_162700_element_activity extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

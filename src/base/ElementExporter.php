@@ -16,7 +16,6 @@ namespace craft\base;
 abstract class ElementExporter extends Component implements ElementExporterInterface
 {
     /**
-     * @inheritdoc
      */
     public static function isFormattable(): bool
     {
@@ -29,7 +28,6 @@ abstract class ElementExporter extends Component implements ElementExporterInter
     protected string $elementType;
 
     /**
-     * @inheritdoc
      */
     public function setElementType(string $elementType): void
     {
@@ -37,7 +35,6 @@ abstract class ElementExporter extends Component implements ElementExporterInter
     }
 
     /**
-     * @inheritdoc
      */
     public function getFilename(): string
     {

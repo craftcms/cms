@@ -21,7 +21,6 @@ use Twig\Node\Node;
 class RequirePermissionNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

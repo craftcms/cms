@@ -87,7 +87,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      */
     public function behaviors(): array
     {
@@ -104,7 +103,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[$allowAnonymous]] is set to an invalid value
      */
     public function init(): void
@@ -727,7 +725,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @param string|array|null $url
      * @param int $statusCode
      */

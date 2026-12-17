@@ -21,7 +21,6 @@ use craft\web\assets\systemmessages\SystemMessagesAsset;
 class SystemMessages extends Utility
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -29,7 +28,6 @@ class SystemMessages extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function id(): string
     {
@@ -37,7 +35,6 @@ class SystemMessages extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): ?string
     {
@@ -45,7 +42,6 @@ class SystemMessages extends Utility
     }
 
     /**
-     * @inheritdoc
      */
     public static function contentHtml(): string
     {

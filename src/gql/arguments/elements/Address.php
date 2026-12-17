@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\Type;
 class Address extends ElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -47,7 +46,6 @@ class Address extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {
@@ -65,7 +63,6 @@ class Address extends ElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getRevisionArguments(): array
     {

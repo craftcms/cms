@@ -15,7 +15,6 @@ use yii\console\ExitCode;
 use yii\helpers\Console;
 
 /**
- * @inheritdoc
  * @property InvalidateTagsController $controller
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0

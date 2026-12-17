@@ -18,7 +18,6 @@ use craft\web\View;
 class PluginStoreAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public function init()
     {
@@ -41,7 +40,6 @@ class PluginStoreAsset extends AssetBundle
     }
 
     /**
-     * @inheritdoc
      */
     public function registerAssetFiles($view)
     {

@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240926_202248_track_entries_deleted_with_section extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m240926_202248_track_entries_deleted_with_section extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

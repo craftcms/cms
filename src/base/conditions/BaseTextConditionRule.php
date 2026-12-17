@@ -19,7 +19,6 @@ use yii\base\InvalidConfigException;
 abstract class BaseTextConditionRule extends BaseConditionRule
 {
     /**
-     * @inheritdoc
      */
     public string $operator = self::OPERATOR_EQ;
 
@@ -29,12 +28,10 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     public string $value = '';
 
     /**
-     * @inheritdoc
      */
     protected bool $reloadOnOperatorChange = true;
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -84,7 +81,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -143,7 +139,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

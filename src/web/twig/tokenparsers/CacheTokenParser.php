@@ -26,7 +26,6 @@ class CacheTokenParser extends AbstractTokenParser
     }
 
     /**
-     * @inheritdoc
      */
     public function parse(Token $token): CacheNode
     {

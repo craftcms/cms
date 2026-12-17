@@ -74,7 +74,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     private static array $_types;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -82,7 +81,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -90,7 +88,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function phpType(): string
     {
@@ -98,7 +95,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public static function dbType(): array
     {
@@ -199,7 +195,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     public bool $fullGraphqlData = true;
 
     /**
-     * @inheritdoc
      */
     public function __construct($config = [])
     {
@@ -245,7 +240,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function fields(): array
     {
@@ -255,7 +249,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -338,7 +331,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getSettingsHtml(): ?string
     {
@@ -346,7 +338,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function getReadOnlySettingsHtml(): ?string
     {
@@ -501,7 +492,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
@@ -618,7 +608,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -626,7 +615,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -846,7 +834,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementValidationRules(): array
     {
@@ -885,7 +872,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
@@ -903,7 +889,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getElementConditionRuleType(): array|string|null
     {
@@ -911,7 +896,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
@@ -920,7 +904,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
@@ -933,7 +916,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlType(): Type|array
     {
@@ -945,7 +927,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getContentGqlMutationArgumentType(): Type|array
     {
@@ -966,7 +947,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      */
     public function getRelationTargetIds(ElementInterface $element): array
     {
@@ -981,7 +961,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

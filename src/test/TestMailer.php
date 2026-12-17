@@ -33,7 +33,6 @@ class TestMailer extends Mailer
     public User|string|array|null $from = 'test@test.craft';
 
     /**
-     * @inheritdoc
      */
     protected function sendMessage($message): bool
     {
@@ -42,7 +41,6 @@ class TestMailer extends Mailer
     }
 
     /**
-     * @inheritdoc
      */
     protected function saveMessage($message): bool
     {

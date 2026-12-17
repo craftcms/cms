@@ -19,7 +19,6 @@ use craft\elements\Entry;
 class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -44,7 +41,6 @@ class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements Elem
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

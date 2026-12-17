@@ -26,7 +26,6 @@ use yii\base\InvalidArgumentException;
 class RecoveryCodes extends BaseAuthMethod
 {
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -34,7 +33,6 @@ class RecoveryCodes extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public static function description(): string
     {
@@ -42,7 +40,6 @@ class RecoveryCodes extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public function isActive(): bool
     {
@@ -52,7 +49,6 @@ class RecoveryCodes extends BaseAuthMethod
     }
 
     /**
-     * @inheritdoc
      */
     public function getSetupHtml(string $containerId): string
     {
@@ -66,7 +62,6 @@ JS, [$containerId]);
     }
 
     /**
-     * @inheritdoc
      */
     public function getAuthFormHtml(): string
     {
@@ -76,7 +71,6 @@ JS, [$containerId]);
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionMenuItems(): array
     {
@@ -91,7 +85,6 @@ JS, [$containerId]);
     }
 
     /**
-     * @inheritdoc
      */
     public function verify(mixed ...$args): bool
     {
@@ -120,7 +113,6 @@ JS, [$containerId]);
     }
 
     /**
-     * @inheritdoc
      */
     public function remove(): void
     {

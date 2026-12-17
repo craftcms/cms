@@ -24,7 +24,6 @@ use yii\db\ActiveQueryInterface;
 class Tag extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

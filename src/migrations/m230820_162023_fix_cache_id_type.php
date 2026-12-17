@@ -12,7 +12,6 @@ use craft\db\Table;
 class m230820_162023_fix_cache_id_type extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -24,7 +23,6 @@ class m230820_162023_fix_cache_id_type extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

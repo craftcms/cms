@@ -24,12 +24,10 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     use HintableConditionRuleTrait;
 
     /**
-     * @inheritdoc
      */
     protected bool $reloadOnOperatorChange = true;
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -37,7 +35,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -45,7 +42,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function operators(): array
     {
@@ -56,7 +52,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -69,7 +64,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -83,7 +77,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

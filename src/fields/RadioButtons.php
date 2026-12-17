@@ -21,22 +21,18 @@ use craft\fields\data\SingleOptionFieldData;
 class RadioButtons extends BaseOptionsField implements SortableFieldInterface
 {
     /**
-     * @inheritdoc
      */
     protected static bool $allowCustomOptions = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionIcons = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionColors = true;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -44,7 +40,6 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -52,7 +47,6 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     public function useFieldset(): bool
     {
@@ -60,7 +54,6 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -88,7 +81,6 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
     }
 
     /**
-     * @inheritdoc
      */
     protected function optionsSettingLabel(): string
     {

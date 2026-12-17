@@ -27,7 +27,6 @@ class GenerateImageTransform extends BaseJob
     public int $transformId;
 
     /**
-     * @inheritdoc
      */
     public function execute($queue): void
     {
@@ -48,7 +47,6 @@ class GenerateImageTransform extends BaseJob
     }
 
     /**
-     * @inheritdoc
      */
     protected function defaultDescription(): ?string
     {

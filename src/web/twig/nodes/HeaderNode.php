@@ -22,7 +22,6 @@ use Twig\Node\Node;
 class HeaderNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

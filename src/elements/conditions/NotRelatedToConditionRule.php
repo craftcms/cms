@@ -16,7 +16,6 @@ use craft\elements\db\ElementQueryInterface;
 class NotRelatedToConditionRule extends RelatedToConditionRule
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -24,7 +23,6 @@ class NotRelatedToConditionRule extends RelatedToConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -35,7 +33,6 @@ class NotRelatedToConditionRule extends RelatedToConditionRule
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

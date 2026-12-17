@@ -17,12 +17,10 @@ use craft\web\AssetBundle;
 class InputmaskAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'jquery.inputmask.bundle.js',

@@ -120,7 +120,6 @@ class Entry extends BaseElementLinkType
     }
 
     /**
-     * @inheritdoc
      */
     protected function elementSelectConfig(): array
     {

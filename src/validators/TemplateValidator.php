@@ -25,7 +25,6 @@ class TemplateValidator extends Validator
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -35,7 +34,6 @@ class TemplateValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      */
     public function validateValue($value): ?array
     {

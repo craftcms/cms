@@ -68,7 +68,6 @@ class FolderCriteria extends Model
     public mixed $uid = null;
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

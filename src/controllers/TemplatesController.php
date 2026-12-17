@@ -39,7 +39,6 @@ use yii\web\ServerErrorHttpException;
 class TemplatesController extends Controller
 {
     /**
-     * @inheritdoc
      */
     protected array|bool|int $allowAnonymous = [
         'offline' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -49,12 +48,10 @@ class TemplatesController extends Controller
     ];
 
     /**
-     * @inheritdoc
      */
     public $enableCsrfValidation = false;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

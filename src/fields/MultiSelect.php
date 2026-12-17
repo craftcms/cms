@@ -22,27 +22,22 @@ use craft\helpers\Cp;
 class MultiSelect extends BaseOptionsField
 {
     /**
-     * @inheritdoc
      */
     protected static bool $multi = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optgroups = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionIcons = true;
 
     /**
-     * @inheritdoc
      */
     protected static bool $optionColors = true;
 
     /**
-     * @inheritdoc
      */
     public static function displayName(): string
     {
@@ -50,7 +45,6 @@ class MultiSelect extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     public static function icon(): string
     {
@@ -58,7 +52,6 @@ class MultiSelect extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
@@ -79,7 +72,6 @@ class MultiSelect extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
@@ -96,7 +88,6 @@ class MultiSelect extends BaseOptionsField
     }
 
     /**
-     * @inheritdoc
      */
     protected function optionsSettingLabel(): string
     {

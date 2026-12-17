@@ -33,7 +33,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     public string $unit = self::UNIT_B;
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -41,7 +40,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function inputHtml(): string
     {
@@ -67,7 +65,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -75,7 +72,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -112,7 +108,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {
@@ -212,7 +207,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -302,7 +296,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     }
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {

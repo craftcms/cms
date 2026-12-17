@@ -13,7 +13,6 @@ use yii\di\Instance;
 use yii\mutex\Mutex as YiiMutex;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.30
  */
@@ -41,7 +40,6 @@ class Mutex extends YiiMutex
     public YiiMutex|array|string $mutex;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -59,7 +57,6 @@ class Mutex extends YiiMutex
     }
 
     /**
-     * @inheritdoc
      */
     protected function acquireLock($name, $timeout = 0): bool
     {
@@ -67,7 +64,6 @@ class Mutex extends YiiMutex
     }
 
     /**
-     * @inheritdoc
      */
     protected function releaseLock($name): bool
     {

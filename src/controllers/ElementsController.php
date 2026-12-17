@@ -108,7 +108,6 @@ class ElementsController extends Controller
     private ?bool $_updateSearchIndexImmediately = null;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

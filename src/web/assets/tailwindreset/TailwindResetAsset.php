@@ -15,19 +15,16 @@ use craft\web\AssetBundle;
 class TailwindResetAsset extends AssetBundle
 {
     /**
-     * @inheritdoc
      */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @inheritdoc
      */
     public $css = [
         'css/tailwind_reset.css',
     ];
 
     /**
-     * @inheritdoc
      */
     public $js = [
         'tailwind_reset.js',

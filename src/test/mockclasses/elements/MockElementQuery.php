@@ -131,7 +131,6 @@ class MockElementQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      */
     public function one($db = null): mixed
     {

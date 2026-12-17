@@ -53,7 +53,6 @@ class PersonalAccessTokens extends Component
     private array $factories = [];
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {

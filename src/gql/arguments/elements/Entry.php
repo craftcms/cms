@@ -24,7 +24,6 @@ use GraphQL\Type\Definition\Type;
 class Entry extends StructureElementArguments
 {
     /**
-     * @inheritdoc
      */
     public static function getArguments(): array
     {
@@ -113,7 +112,6 @@ class Entry extends StructureElementArguments
     }
 
     /**
-     * @inheritdoc
      */
     public static function getContentArguments(): array
     {

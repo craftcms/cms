@@ -31,7 +31,6 @@ interface ElementConditionRuleInterface extends ConditionRuleInterface
     /**
      * Modifies the given query with the condition rule.
      *
-     * @param ElementQueryInterface $query
      */
     public function modifyQuery(ElementQueryInterface $query): void;
 

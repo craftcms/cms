@@ -55,7 +55,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
     private Section $section;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -67,7 +66,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -168,7 +166,6 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

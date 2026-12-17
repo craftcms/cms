@@ -25,7 +25,6 @@ use yii\db\ActiveQueryInterface;
 class UserGroup extends ActiveRecord
 {
     /**
-     * @inheritdoc
      */
     public static function tableName(): string
     {

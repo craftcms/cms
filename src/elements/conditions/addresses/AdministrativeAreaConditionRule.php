@@ -24,7 +24,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     public string $countryCode = 'US';
 
     /**
-     * @inheritdoc
      */
     public function getConfig(): array
     {
@@ -34,7 +33,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -44,7 +42,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -52,7 +49,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -60,7 +56,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -76,7 +71,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -85,7 +79,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

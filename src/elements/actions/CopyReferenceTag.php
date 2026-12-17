@@ -20,7 +20,6 @@ use yii\base\Exception;
 class CopyReferenceTag extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -28,7 +27,6 @@ class CopyReferenceTag extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

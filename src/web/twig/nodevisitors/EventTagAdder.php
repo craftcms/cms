@@ -42,7 +42,6 @@ class EventTagAdder extends BaseEventTagVisitor
     }
 
     /**
-     * @inheritdoc
      */
     public function enterNode(Node $node, Environment $env): Node
     {
@@ -60,7 +59,6 @@ class EventTagAdder extends BaseEventTagVisitor
     }
 
     /**
-     * @inheritdoc
      */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
@@ -68,7 +66,6 @@ class EventTagAdder extends BaseEventTagVisitor
     }
 
     /**
-     * @inheritdoc
      */
     public function getPriority(): int
     {

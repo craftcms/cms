@@ -37,7 +37,6 @@ use yii\web\UnsupportedMediaTypeHttpException;
 class ExitNode extends Node
 {
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

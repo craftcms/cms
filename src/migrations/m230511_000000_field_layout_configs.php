@@ -12,7 +12,6 @@ use craft\db\Table;
 class m230511_000000_field_layout_configs extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -41,7 +40,6 @@ class m230511_000000_field_layout_configs extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

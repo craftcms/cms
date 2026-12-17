@@ -11,7 +11,6 @@ use craft\db\Table;
 class m260812_143000_drop_elementactivity_draftid_fk extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m260812_143000_drop_elementactivity_draftid_fk extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

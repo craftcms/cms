@@ -91,7 +91,6 @@ class Controller extends YiiController
     private ?string $_actionId = null;
 
     /**
-     * @inheritdoc
      */
     public function __isset($name)
     {
@@ -103,7 +102,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function __get($name)
     {
@@ -115,7 +113,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function __set($name, $value)
     {
@@ -128,7 +125,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -170,7 +166,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      * @return array<string,class-string|array{class:class-string,label:string,...}>
      */
     public function actions(): array
@@ -179,7 +174,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function options($actionID): array
     {
@@ -193,7 +187,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function run($route, $params = [])
     {
@@ -209,7 +202,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function runAction($id, $params = []): int
     {
@@ -238,7 +230,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function stdout($string)
     {
@@ -252,7 +243,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionHelpSummary($action): string
     {
@@ -265,7 +255,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionHelp($action): string
     {
@@ -277,7 +266,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionArgsHelp($action): array
     {
@@ -295,7 +283,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      */
     public function getActionOptionsHelp($action): array
     {

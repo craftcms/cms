@@ -32,7 +32,6 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
     }
 
     /**
-     * @inheritdoc
      */
     public static function configure($config): void
     {

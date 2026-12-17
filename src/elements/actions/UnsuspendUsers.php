@@ -22,7 +22,6 @@ use Throwable;
 class UnsuspendUsers extends ElementAction
 {
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -30,7 +29,6 @@ class UnsuspendUsers extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {
@@ -62,7 +60,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      */
     public function performAction(ElementQueryInterface $query): bool
     {

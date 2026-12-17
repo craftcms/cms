@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230524_000001_entry_type_icons extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m230524_000001_entry_type_icons extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

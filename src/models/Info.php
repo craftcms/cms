@@ -65,7 +65,6 @@ class Info extends Model
     public ?DateTime $dateCreated = null;
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {

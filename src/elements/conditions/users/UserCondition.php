@@ -14,7 +14,6 @@ use craft\elements\conditions\ElementCondition;
 class UserCondition extends ElementCondition
 {
     /**
-     * @inheritdoc
      */
     protected function selectableConditionRules(): array
     {

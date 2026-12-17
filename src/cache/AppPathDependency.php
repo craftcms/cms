@@ -24,7 +24,6 @@ class AppPathDependency extends Dependency
     public string $appPath;
 
     /**
-     * @inheritdoc
      */
     public function init(): void
     {
@@ -33,7 +32,6 @@ class AppPathDependency extends Dependency
     }
 
     /**
-     * @inheritdoc
      */
     protected function generateDependencyData($cache): string
     {

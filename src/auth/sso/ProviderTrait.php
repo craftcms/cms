@@ -25,7 +25,6 @@ trait ProviderTrait
     public ?string $handle = null;
 
     /**
-     * @inheritDoc
      */
     public function getHandle(): string
     {

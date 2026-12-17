@@ -22,7 +22,6 @@ use craft\helpers\Html;
 class LineBreak extends FieldLayoutElement
 {
     /**
-     * @inheritdoc
      */
     public function isMultiInstance(): bool
     {
@@ -30,7 +29,6 @@ class LineBreak extends FieldLayoutElement
     }
 
     /**
-     * @inheritdoc
      */
     public function selectorHtml(): string
     {
@@ -54,7 +52,6 @@ HTML;
     }
 
     /**
-     * @inheritdoc
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {

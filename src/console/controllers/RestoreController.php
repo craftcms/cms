@@ -20,7 +20,6 @@ use craft\helpers\Console;
 class RestoreController extends Controller
 {
     /**
-     * @inheritdoc
      */
     public $defaultAction = 'db';
 

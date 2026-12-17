@@ -116,7 +116,6 @@ class ErrorHandlerTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -130,7 +129,6 @@ class ErrorHandlerTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _after(): void
     {

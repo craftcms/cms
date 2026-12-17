@@ -29,7 +29,6 @@ class NewSiblingBefore extends ElementAction
     public ?string $newSiblingUrl = null;
 
     /**
-     * @inheritdoc
      */
     public function setElementType(string $elementType): void
     {
@@ -41,7 +40,6 @@ class NewSiblingBefore extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerLabel(): string
     {
@@ -49,7 +47,6 @@ class NewSiblingBefore extends ElementAction
     }
 
     /**
-     * @inheritdoc
      */
     public function getTriggerHtml(): ?string
     {

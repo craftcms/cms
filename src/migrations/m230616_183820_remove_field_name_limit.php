@@ -11,7 +11,6 @@ use craft\db\Table;
 class m230616_183820_remove_field_name_limit extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m230616_183820_remove_field_name_limit extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

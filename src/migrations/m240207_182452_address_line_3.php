@@ -11,7 +11,6 @@ use craft\db\Table;
 class m240207_182452_address_line_3 extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -20,7 +19,6 @@ class m240207_182452_address_line_3 extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

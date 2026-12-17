@@ -12,7 +12,6 @@ use yii\db\Exception as DbException;
 class m260120_120907_line_breaks_in_titles extends Migration
 {
     /**
-     * @inheritdoc
      */
     public function safeUp(): bool
     {
@@ -37,7 +36,6 @@ class m260120_120907_line_breaks_in_titles extends Migration
     }
 
     /**
-     * @inheritdoc
      */
     public function safeDown(): bool
     {

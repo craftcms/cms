@@ -25,7 +25,6 @@ class ContentBlockQuery extends ElementQuery implements NestedElementQueryInterf
     use NestedElementQueryTrait;
 
     /**
-     * @inheritdoc
      */
     protected function beforePrepare(): bool
     {

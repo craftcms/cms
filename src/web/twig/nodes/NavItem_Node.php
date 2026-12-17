@@ -37,7 +37,6 @@ class NavItem_Node extends Node
     }
 
     /**
-     * @inheritdoc
      */
     public function compile(Compiler $compiler): void
     {

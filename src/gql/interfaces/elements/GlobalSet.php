@@ -23,7 +23,6 @@ use GraphQL\Type\Definition\Type;
 class GlobalSet extends Element
 {
     /**
-     * @inheritdoc
      */
     public static function getTypeGenerator(): string
     {
@@ -31,7 +30,6 @@ class GlobalSet extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getType(): Type
     {
@@ -52,7 +50,6 @@ class GlobalSet extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getName(): string
     {
@@ -60,7 +57,6 @@ class GlobalSet extends Element
     }
 
     /**
-     * @inheritdoc
      */
     public static function getFieldDefinitions(): array
     {

@@ -22,7 +22,6 @@ use yii\base\InvalidConfigException;
 class ElementCondition extends BaseCondition implements ElementConditionInterface
 {
     /**
-     * @inheritdoc
      */
     public bool $sortable = false;
 
@@ -87,7 +86,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getFieldLayouts(): array
     {
@@ -108,7 +106,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      * @param \craft\models\FieldLayout[]|mixed[][] $fieldLayouts
      */
     public function setFieldLayouts(array $fieldLayouts): void
@@ -124,7 +121,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
@@ -155,7 +151,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function selectableConditionRules(): array
     {
@@ -232,7 +227,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function defineRules(): array
     {
@@ -242,7 +236,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function getBuilderConfig(): array
     {
@@ -254,7 +247,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     protected function config(): array
     {
@@ -262,7 +254,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -277,7 +268,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

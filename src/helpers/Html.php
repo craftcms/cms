@@ -162,7 +162,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * @inheritdoc
      */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
@@ -242,7 +241,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * @inheritdoc
      */
     public static function tag($name, $content = '', $options = [])
     {
@@ -250,7 +248,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * @inheritdoc
      */
     public static function beginTag($name, $options = [])
     {
@@ -258,7 +255,6 @@ class Html extends \yii\helpers\Html
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function a($text, $url = null, $options = []): string

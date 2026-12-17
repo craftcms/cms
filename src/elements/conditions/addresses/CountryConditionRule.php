@@ -19,7 +19,6 @@ use craft\elements\db\ElementQueryInterface;
 class CountryConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
     /**
-     * @inheritdoc
      */
     public function getLabel(): string
     {
@@ -27,7 +26,6 @@ class CountryConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function getExclusiveQueryParams(): array
     {
@@ -35,7 +33,6 @@ class CountryConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     protected function options(): array
     {
@@ -43,7 +40,6 @@ class CountryConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
@@ -52,7 +48,6 @@ class CountryConditionRule extends BaseMultiSelectConditionRule implements Eleme
     }
 
     /**
-     * @inheritdoc
      */
     public function matchElement(ElementInterface $element): bool
     {

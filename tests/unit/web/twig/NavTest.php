@@ -116,7 +116,6 @@ class NavTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {

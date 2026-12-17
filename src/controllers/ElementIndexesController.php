@@ -88,7 +88,6 @@ class ElementIndexesController extends BaseElementsController
     protected ?array $exporters = null;
 
     /**
-     * @inheritdoc
      */
     public function beforeAction($action): bool
     {

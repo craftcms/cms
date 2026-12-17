@@ -47,7 +47,6 @@ class NestedElementManagerTest extends TestCase
     protected Revisions $revisions;
 
     /**
-     * @inheritdoc
      */
     public function _fixtures(): array
     {
@@ -60,7 +59,6 @@ class NestedElementManagerTest extends TestCase
     }
 
     /**
-     * @inheritdoc
      */
     protected function _before(): void
     {
