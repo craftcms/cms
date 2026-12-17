@@ -380,6 +380,8 @@ it('registers confidential clients, which must authenticate at the token endpoin
         ->assertCreated()
         ->assertJsonPath('token_endpoint_auth_method', $authMethod)
         ->assertJsonPath('client_secret_expires_at', 0)
+        ->assertHeader('Pragma', 'no-cache')
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->json();
     $clientId = $registration['client_id'];
     $secret = $registration['client_secret'];

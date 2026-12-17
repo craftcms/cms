@@ -130,7 +130,11 @@ readonly class RegisterClientController
                 'client_secret' => $client->plainSecret,
                 'client_secret_expires_at' => 0,
             ] : []),
-        ], 201);
+        ], 201, [
+            // The response can include a client secret, which caches mustn’t store
+            'Cache-Control' => 'no-store',
+            'Pragma' => 'no-cache',
+        ]);
     }
 
     private function grantScopes(Model $client, OAuthResource $resource): void
