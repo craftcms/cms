@@ -127,6 +127,27 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     protected array $localMacros = [];
 
     /**
+     * Methods declared by this class that criteria can call, in addition to those with an {@see ElementQueryParam}
+     * attribute.
+     *
+     * @see isParamSetter()
+     */
+    private const array PARAM_SETTERS = [
+        'andNotRelatedTo',
+        'andRelatedTo',
+        'asArray',
+        'cache',
+        'canonicalsOnly',
+        'eagerly',
+        'ignorePlaceholders',
+        'inBulkOp',
+        'noCache',
+        'savedDraftsOnly',
+        'siblingOf',
+        'withCustomFields',
+    ];
+
+    /**
      * The properties that should be returned from query builder.
      *
      * @var string[]
@@ -1530,7 +1551,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return;
         }
 
-        if (method_exists($this, $name)) {
+        if ($this->isParamSetter($name)) {
             $this->{$name}($value);
 
             return;
@@ -1550,8 +1571,36 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     {
         return parent::canSetProperty($name)
             || $this->isCustomFieldHandle($name)
-            || method_exists($this, $name)
-            || in_array($name, $this->propertyPassthru);
+            || $this->isParamSetter($name);
+    }
+
+    /**
+     * Returns whether criteria can call a method by its name, such as `section` in `craft.entries({section: 'news'})`.
+     *
+     * Query builder and execution methods, such as `orWhere()` or `pluck()`, aren't params, so criteria from a request
+     * can't add raw conditions or columns through them. Methods declared by this class need an
+     * {@see ElementQueryParam} attribute or a place in {@see self::PARAM_SETTERS}. Methods only a subclass declares,
+     * such as a plugin's own params, count unless Laravel's query builder has a method of the same name.
+     */
+    private function isParamSetter(string $name): bool
+    {
+        if (str_starts_with($name, '__') || ! method_exists($this, $name)) {
+            return false;
+        }
+
+        $method = new ReflectionMethod($this, $name);
+
+        if (! $method->isPublic() || $method->isStatic()) {
+            return false;
+        }
+
+        $name = $method->getName();
+
+        if (isset(ElementQueryParam::all(static::class)[$name]) || in_array($name, self::PARAM_SETTERS, true)) {
+            return true;
+        }
+
+        return ! method_exists(self::class, $name) && ! method_exists(Builder::class, $name);
     }
 
     /**
