@@ -903,7 +903,6 @@ class ResaveController extends Controller
     /**
      * Returns whether all options passed to an action are supported.
      * Used by resave/all command.
-     *
      */
     private function doesActionSupportsAllOptions(string $actionId, array $params): bool
     {
@@ -919,7 +918,6 @@ class ResaveController extends Controller
 
     /**
      * Returns an array of options that are not supported by the action.
-     *
      */
     private function getUnsupportedOptions(string $actionId, array $params): array
     {

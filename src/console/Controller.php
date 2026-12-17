@@ -363,7 +363,6 @@ class Controller extends YiiController
 
     /**
      * Returns whether the given option is defined by a custom action.
-     *
      */
     private function _isCustomOption(string $name): bool
     {

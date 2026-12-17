@@ -633,7 +633,6 @@ class Html extends \yii\helpers\Html
 
     /**
      * Appends or prepends HTML to the beginning of a string.
-     *
      */
     private static function _addToTagInternal(string $tag, string $html, string $position, ?string $ifExists = null): string
     {

@@ -847,7 +847,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
 
     /**
      * Returns the field's input HTML.
-     *
      */
     private function _getInputHtml(mixed $value, ?ElementInterface $element, bool $static): string
     {

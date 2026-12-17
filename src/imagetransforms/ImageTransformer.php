@@ -339,7 +339,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns the URI for a transform, relative to the asset's folder.
-     *
      */
     protected function getTransformUri(Asset $asset, ImageTransformIndex $index): string
     {
@@ -593,7 +592,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Store a transform index data by it's model.
-     *
      */
     public function storeTransformIndexData(ImageTransformIndex $index): ImageTransformIndex
     {
@@ -639,7 +637,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Get a transform index model by a row id.
-     *
      */
     public function getTransformIndexModelById(int $transformId): ?ImageTransformIndex
     {

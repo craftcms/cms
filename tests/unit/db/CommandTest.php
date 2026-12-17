@@ -94,7 +94,6 @@ class CommandTest extends TestCase
 
     /**
      * Gets a session row
-     *
      */
     public function getSession(array $condition): array
     {

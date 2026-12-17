@@ -248,7 +248,6 @@ class HelpController extends BaseHelpController
 
     /**
      * Cleans up a comment.
-     *
      */
     protected function commentCleanup(string $comment): string
     {

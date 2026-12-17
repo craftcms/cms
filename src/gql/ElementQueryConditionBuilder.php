@@ -191,7 +191,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Extract the value from an argument node, even if it's an array or a GraphQL variable.
-     *
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
     {
@@ -237,7 +236,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Figure out whether a node in the parentfield is a special eager-loadable field.
-     *
      */
     private function _isAdditionalEagerLoadableNode(string $nodeName, mixed $parentField): bool
     {
@@ -265,7 +263,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Return true if the special field can be aliased when eager-loading.
-     *
      */
     private function _canSpecialFieldBeAliased(string $nodeName): bool
     {
@@ -316,7 +313,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Extract arguments from the node's directives, if any.
-     *
      */
     private function _extractTransformDirectiveArguments(Node $node): array
     {
@@ -338,7 +334,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Prepare a list of transform arguments for return.
-     *
      */
     private function _prepareTransformArguments(array $arguments): array
     {

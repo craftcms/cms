@@ -25,7 +25,6 @@ interface RelationalFieldInterface extends FieldInterface
 
     /**
      * Returns whether relations should be updated for the field.
-     *
      */
     public function forceUpdateRelations(ElementInterface $element): bool;
 

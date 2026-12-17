@@ -454,7 +454,6 @@ class UpdateController extends Controller
 
     /**
      * Installs Composer packages.
-     *
      */
     private function _performUpdate(array $requirements): bool
     {

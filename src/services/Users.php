@@ -1296,7 +1296,6 @@ class Users extends Component
      * setting, and if it is set to a valid duration, it will delete any user
      * accounts that were created that duration ago, and have still not
      * activated their account.
-     *
      */
     public function purgeExpiredPendingUsers(): void
     {
@@ -1628,7 +1627,6 @@ class Users extends Component
 
     /**
      * Determines if a user is within their invalid login window.
-     *
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {

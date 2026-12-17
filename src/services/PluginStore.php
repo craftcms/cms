@@ -164,7 +164,6 @@ class PluginStore extends Component
 
     /**
      * Deletes the token from its user ID.
-     *
      */
     public function deleteTokenByUserId(int $userId): bool
     {
@@ -183,7 +182,6 @@ class PluginStore extends Component
 
     /**
      * Returns the token by user ID.
-     *
      */
     public function getTokenByUserId(int $userId): ?CraftIdToken
     {

@@ -361,7 +361,6 @@ class View extends \yii\web\View
 
     /**
      * Returns the Twig environment.
-     *
      */
     public function getTwig(?string $templateMode = null): Environment
     {
@@ -851,7 +850,6 @@ class View extends \yii\web\View
 
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
-     *
      */
     public function normalizeObjectTemplate(string $template): string
     {
@@ -2397,7 +2395,6 @@ JS;
      * Registers all files provided by all registered asset bundles, including depending bundles files.
      *
      * Removes a bundle from [[assetBundles]] once files are registered.
-     *
      */
     protected function registerAllAssetFiles(): void
     {

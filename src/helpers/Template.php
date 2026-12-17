@@ -202,7 +202,6 @@ class Template
 
     /**
      * Returns a string wrapped in a \Twig\Markup object
-     *
      */
     public static function raw(string $value): Markup
     {
@@ -274,7 +273,6 @@ class Template
 
     /**
      * Returns the token name that should be used for a template profile.
-     *
      */
     private static function _profileToken(string $type, string $name, int $count): string
     {
@@ -378,7 +376,6 @@ class Template
      * compiles the template name to the same class. That class also depends on settings that can change while
      * rendering, such as the escaping strategy, so when no mode matches it, the path is used if only one mode resolves
      * the name.
-     *
      */
     private static function resolveSourcePath(TwigTemplate $template, string $compiledCode): ?string
     {

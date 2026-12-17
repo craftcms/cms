@@ -217,7 +217,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
     /**
      * Ensures that a rule can be added to this condition.
-     *
      */
     protected function validateConditionRule(ConditionRuleInterface $rule): bool
     {

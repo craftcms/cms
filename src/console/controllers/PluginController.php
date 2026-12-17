@@ -310,7 +310,6 @@ class PluginController extends Controller
 
     /**
      * Process installing plugin by handle
-     *
      */
     private function _installPluginByHandle(?string $handle, ?string $edition = null): int
     {
@@ -427,7 +426,6 @@ class PluginController extends Controller
 
     /**
      * Process disabling plugin by handle
-     *
      */
     private function _disablePluginByHandle(?string $handle = null): int
     {

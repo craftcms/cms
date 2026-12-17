@@ -98,7 +98,6 @@ class Paginate extends BaseObject
 
     /**
      * Returns the URL to a specific page
-     *
      */
     public function getPageUrl(int $page): ?string
     {
@@ -169,7 +168,6 @@ class Paginate extends BaseObject
 
     /**
      * Returns previous page URLs up to a certain distance from the current page.
-     *
      */
     public function getPrevUrls(?int $dist = null): array
     {
@@ -184,7 +182,6 @@ class Paginate extends BaseObject
 
     /**
      * Returns next page URLs up to a certain distance from the current page.
-     *
      */
     public function getNextUrls(?int $dist = null): array
     {

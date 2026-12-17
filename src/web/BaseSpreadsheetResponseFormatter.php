@@ -127,7 +127,6 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
     /**
      * Returns the writer object that should save out the spreadsheet file.
-     *
      */
     abstract protected function createWriter(Spreadsheet $spreadsheet): BaseWriter;
 }

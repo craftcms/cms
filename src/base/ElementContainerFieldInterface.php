@@ -32,7 +32,6 @@ interface ElementContainerFieldInterface extends FieldInterface
 
     /**
      * Returns the URI format for a nested element.
-     *
      */
     public function getUriFormatForElement(NestedElementInterface $element): ?string;
 
@@ -61,7 +60,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      *
      *  If they can view but not [[canSave()|save]], the edit form will either render statically,
      *  or be restricted to only saving changes as a draft, depending on [[canCreateDrafts()]].
-     *
      */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -69,7 +67,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      * Returns whether the given user is authorized to save an element in its current form.
      *
      * This will only be called if the element can be [[canView()|viewed]].
-     *
      */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -77,7 +74,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      * Returns whether the given user is authorized to duplicate an element.
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
-     *
      */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -85,7 +81,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      * Returns whether the given user is authorized to delete an element.
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
-     *
      */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool;
 
@@ -93,7 +88,6 @@ interface ElementContainerFieldInterface extends FieldInterface
      * Returns whether the given user is authorized to delete an element for its current site.
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
-     *
      */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool;
 }

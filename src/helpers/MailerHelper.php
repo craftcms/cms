@@ -179,7 +179,6 @@ class MailerHelper
 
     /**
      * Normalizes a list of emails and returns them in a comma-separated list.
-     *
      */
     private static function _emailList(mixed $emails): string
     {

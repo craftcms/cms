@@ -170,7 +170,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its ID.
-     *
      */
     public function getGroupById(int $groupId): ?CategoryGroup
     {
@@ -189,7 +188,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its handle.
-     *
      */
     public function getGroupByHandle(string $groupHandle, bool $withTrashed = false): ?CategoryGroup
     {
@@ -529,7 +527,6 @@ class Categories extends Component
 
     /**
      * Returns whether a group’s categories have URLs for the given site ID, and if the group’s template path is valid.
-     *
      */
     public function isGroupTemplateValid(CategoryGroup $group, int $siteId): bool
     {
@@ -716,7 +713,6 @@ SQL)->execute();
 
     /**
      * Creates a CategoryGroup with attributes from a CategoryGroupRecord.
-     *
      */
     private function _createCategoryGroupFromRecord(?CategoryGroupRecord $groupRecord = null): ?CategoryGroup
     {

@@ -26,7 +26,6 @@ class UrlHelper
 {
     /**
      * Returns whether a given string appears to be an absolute URL.
-     *
      */
     public static function isAbsoluteUrl(string $url): bool
     {
@@ -43,7 +42,6 @@ class UrlHelper
 
     /**
      * Returns whether a given string appears to be a protocol-relative URL.
-     *
      */
     public static function isProtocolRelativeUrl(string $url): bool
     {
@@ -52,7 +50,6 @@ class UrlHelper
 
     /**
      * Returns whether a given string appears to be a root-relative URL.
-     *
      */
     public static function isRootRelativeUrl(string $url): bool
     {
@@ -61,7 +58,6 @@ class UrlHelper
 
     /**
      * Returns whether a given string appears to be a "full" URL (absolute, root-relative or protocol-relative).
-     *
      */
     public static function isFullUrl(string $url): bool
     {
@@ -126,7 +122,6 @@ class UrlHelper
 
     /**
      * Returns a URL with additional query string parameters.
-     *
      */
     public static function urlWithParams(string $url, array|string $params): string
     {
@@ -356,7 +351,6 @@ class UrlHelper
 
     /**
      * Returns a control panel URL.
-     *
      */
     public static function cpUrl(string $path = '', array|string|null $params = null, ?string $scheme = null): string
     {
@@ -629,7 +623,6 @@ class UrlHelper
 
     /**
      * Parses a URL for the host info.
-     *
      */
     public static function hostInfo(string $url): string
     {
@@ -665,7 +658,6 @@ class UrlHelper
 
     /**
      * Returns a URL.
-     *
      */
     private static function _createUrl(
         string $path,
@@ -785,7 +777,6 @@ class UrlHelper
 
     /**
      * Rebuilds a URL with params and a fragment.
-     *
      */
     private static function _buildUrl(string $url, array $params, ?string $fragment): string
     {
@@ -802,7 +793,6 @@ class UrlHelper
 
     /**
      * Normalizes query string params.
-     *
      */
     private static function _normalizeParams(array|string|null $params): array
     {
@@ -832,7 +822,6 @@ class UrlHelper
 
     /**
      * Extracts the params and fragment from a given URL, and merges those with another set of params.
-     *
      */
     private static function _extractParams(string $url): array
     {

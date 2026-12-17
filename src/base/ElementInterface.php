@@ -781,7 +781,6 @@ interface ElementInterface extends
 
     /**
      * Returns the search keywords for a given search attribute.
-     *
      */
     public function getSearchKeywords(string $attribute): string;
 
@@ -1768,7 +1767,6 @@ interface ElementInterface extends
 
     /**
      * Performs actions after an element is deleted.
-     *
      */
     public function afterDelete(): void;
 

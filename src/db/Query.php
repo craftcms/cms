@@ -160,7 +160,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
 
     /**
      * Returns whether a given table has been joined in this query.
-     *
      */
     public function isJoined(string $table): bool
     {

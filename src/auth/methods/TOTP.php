@@ -183,7 +183,6 @@ JS, [
 
     /**
      * Returns user's 2fa secret from the database.
-     *
      */
     private static function secretFromDb(int $userId): ?string
     {
@@ -225,7 +224,6 @@ JS, [
 
     /**
      * Returns the totp's old timestamp.
-     *
      */
     private function lastUsedTimestamp(int $userId): ?int
     {
@@ -245,7 +243,6 @@ JS, [
 
     /**
      * Saves totp's old timestamp.
-     *
      */
     private function storeLastUsedTimestamp(int $userId, int $timestamp): void
     {
@@ -265,7 +262,6 @@ JS, [
 
     /**
      * Generates and returns a QR code based on given 2fa secret.
-     *
      */
     private function generateQrCode(string $secret): string
     {

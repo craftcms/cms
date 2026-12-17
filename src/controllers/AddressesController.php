@@ -26,7 +26,6 @@ class AddressesController extends Controller
 {
     /**
      * Returns address fields’ HTML (sans country) for the given country and subdivisions.
-     *
      */
     public function actionFields(
         string $namespace,

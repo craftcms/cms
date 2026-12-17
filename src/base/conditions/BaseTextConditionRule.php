@@ -188,7 +188,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns whether the condition rule matches the given value.
-     *
      */
     protected function matchValue(mixed $value): bool
     {

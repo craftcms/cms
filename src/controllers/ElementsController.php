@@ -1172,7 +1172,6 @@ JS, [
 
     /**
      * Return html for errors summary box
-     *
      */
     private function _errorSummary(ElementInterface $element): string
     {
@@ -1304,7 +1303,6 @@ JS, [
 
     /**
      * Returns an array of action menu items for the element.
-     *
      */
     private function _actionMenuItems(ElementInterface $element, array $previewTargets): array
     {
@@ -2960,7 +2958,6 @@ JS, [
      * Returns whether an element can be saved by the given user.
      *
      * If the element is a provisional draft, the canonical element will be used instead.
-     *
      */
     private function _canSave(ElementInterface $element, User $user): bool
     {

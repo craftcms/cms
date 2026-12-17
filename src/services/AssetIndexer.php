@@ -485,7 +485,6 @@ class AssetIndexer extends Component
 
     /**
      * Returns the next item to index in an indexing session.
-     *
      */
     public function getNextIndexEntry(AssetIndexingSession $session): ?AssetIndexData
     {

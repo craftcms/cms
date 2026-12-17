@@ -78,7 +78,6 @@ class Sequence
 
     /**
      * Returns the next value in the given sequence, without incrementing it.
-     *
      */
     private static function _next(string $name): int
     {
@@ -91,7 +90,6 @@ class Sequence
 
     /**
      * Possibly formats a number based on the given length.
-     *
      */
     private static function _format(int $num, ?int $length = null): int|string
     {

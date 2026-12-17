@@ -235,7 +235,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Parses a part of a relatedTo element query param and returns the condition or `false` if there's an issue.
-     *
      */
     private function _subparse(mixed $relCriteria): mixed
     {
@@ -488,7 +487,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Returns a field model based on its handle or ID.
-     *
      */
     private function _getField(mixed $field, ?array &$fieldHandleParts, bool $useElementQueryFields): ?FieldInterface
     {
