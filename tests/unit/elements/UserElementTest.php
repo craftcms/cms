@@ -435,6 +435,45 @@ class UserElementTest extends TestCase
         }
     }
 
+    public function testOnlyAdminsCanChangeOtherUsersUsernamesFromRequest(): void
+    {
+        $userSession = Craft::$app->getUser();
+        $editor = $this->inactiveUser;
+
+        try {
+            // Non-admins can't change other users’ usernames, but other attributes still apply
+            $userSession->setIdentity($editor);
+            $this->activeUser->setAttributesFromRequest([
+                'username' => 'renamedByEditor',
+                'firstName' => 'renamed',
+            ]);
+            self::assertSame('activeUser', $this->activeUser->username);
+            self::assertSame('renamed', $this->activeUser->firstName);
+
+            // Users can change their own username
+            $editor->setAttributesFromRequest(['username' => 'renamedSelf']);
+            self::assertSame('renamedSelf', $editor->username);
+
+            // Usernames can be set on new users
+            $newUser = new User();
+            $newUser->setAttributesFromRequest(['username' => 'newUser']);
+            self::assertSame('newUser', $newUser->username);
+
+            // Admins can change other users’ usernames
+            $editor->admin = true;
+            $this->activeUser->setAttributesFromRequest(['username' => 'renamedByAdmin']);
+            self::assertSame('renamedByAdmin', $this->activeUser->username);
+
+            // Without a logged-in user, existing usernames can't be changed
+            $userSession->setIdentity(null);
+            $this->activeUser->setAttributesFromRequest(['username' => 'renamedAnonymously']);
+            self::assertSame('renamedByAdmin', $this->activeUser->username);
+        } finally {
+            $userSession->setIdentity(null);
+            $editor->admin = false;
+        }
+    }
+
     /**
      * @inheritdoc
      */
