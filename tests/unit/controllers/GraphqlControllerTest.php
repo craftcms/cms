@@ -38,19 +38,22 @@ class GraphqlControllerTest extends TestCase
     {
         $token = $this->createToken('Expiring token', 'expiring-token');
 
-        $response = $this->runAction('save-token', [
-            'tokenId' => $token->id,
-            'name' => 'Renamed token',
-            'enabled' => '1',
-            'expiryDate' => self::UNREADABLE_DATE,
-        ]);
+        // PHP considers '0' empty, but it isn't a blank date
+        foreach ([self::UNREADABLE_DATE, ['date' => '0', 'time' => '', 'timezone' => 'America/New_York']] as $expiryDate) {
+            $response = $this->runAction('save-token', [
+                'tokenId' => $token->id,
+                'name' => 'Renamed token',
+                'enabled' => '1',
+                'expiryDate' => $expiryDate,
+            ]);
 
-        self::assertNull($response);
-        self::assertNotEmpty(Craft::$app->getUrlManager()->getRouteParams()['token']->getErrors('expiryDate'));
-        self::assertSame(
-            ['name' => 'Expiring token', 'expiryDate' => '2030-12-31 12:00:00'],
-            (new Query())->select(['name', 'expiryDate'])->from(Table::GQLTOKENS)->where(['id' => $token->id])->one(),
-        );
+            self::assertNull($response);
+            self::assertNotEmpty(Craft::$app->getUrlManager()->getRouteParams()['token']->getErrors('expiryDate'));
+            self::assertSame(
+                ['name' => 'Expiring token', 'expiryDate' => '2030-12-31 12:00:00'],
+                (new Query())->select(['name', 'expiryDate'])->from(Table::GQLTOKENS)->where(['id' => $token->id])->one(),
+            );
+        }
 
         $this->runAction('save-token', [
             'tokenId' => $token->id,
