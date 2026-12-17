@@ -686,26 +686,43 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // For each required count
-        foreach ($countedHandles as $countedHandle) {
-            $foundPlan = false;
+        foreach (array_unique($countedHandles) as $countedHandle) {
+            $countPlans = [];
 
-            // Check if we can just flag an existing plan to load the count as well
+            // Count the elements a selected list of the same field would query, so the count gets the same arguments
+            // (including the ones the schema enforces). Counts get their own plans, rather than flagging the list's plan,
+            // so the list is still eager-loaded with its own limit, and the count is stored under the field's handle
+            // rather than the list's alias, which is where the `_count` field looks for it.
             foreach ($plans as $plan) {
                 // Plans from entry type fragments have the entry type's prefix
-                if ($plan->handle === $countedHandle || str_ends_with((string)$plan->handle, ":$countedHandle")) {
-                    $plan->count = true;
-                    $foundPlan = true;
+                if ($plan->handle !== $countedHandle && !str_ends_with((string)$plan->handle, ":$countedHandle")) {
+                    continue;
                 }
+
+                // If the field is selected more than once, prefer the arguments of the selection that isn't aliased
+                if (isset($countPlans[$plan->handle]) && $plan->alias !== $plan->handle) {
+                    continue;
+                }
+
+                $countPlans[$plan->handle] = new EagerLoadPlan([
+                    'handle' => $plan->handle,
+                    'alias' => $plan->handle,
+                    'criteria' => $plan->criteria,
+                    'count' => true,
+                    'when' => $plan->when,
+                ]);
             }
 
-            // If not, create a new plan.
-            if (!$foundPlan) {
-                $plans[] = new EagerLoadPlan([
+            // If the field isn't selected, count all of its elements
+            if (empty($countPlans)) {
+                $countPlans[] = new EagerLoadPlan([
                     'handle' => $countedHandle,
                     'alias' => $countedHandle,
                     'count' => true,
                 ]);
             }
+
+            array_push($plans, ...array_values($countPlans));
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema

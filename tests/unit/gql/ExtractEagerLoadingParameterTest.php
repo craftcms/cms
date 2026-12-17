@@ -438,6 +438,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
                         'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
@@ -730,7 +734,10 @@ GQL;
             [
                 '{ entries { _count(field: "assetField") assetField { filename }}}',
                 [],
-                ['with' => [new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                ]],
                 '[EntryInterface]',
             ],
             [
