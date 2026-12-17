@@ -39,7 +39,8 @@ class GraphqlControllerTest extends TestCase
         $token = $this->createToken('Expiring token', 'expiring-token');
 
         // PHP considers '0' empty, but it isn't a blank date
-        foreach ([self::UNREADABLE_DATE, ['date' => '0', 'time' => '', 'timezone' => 'America/New_York']] as $expiryDate) {
+        foreach ([['not a date', ''], ['0', ''], ['0', '12:00'], ['2030-01-01', '0']] as [$date, $time]) {
+            $expiryDate = ['date' => $date, 'time' => $time, 'timezone' => 'America/New_York'];
             $response = $this->runAction('save-token', [
                 'tokenId' => $token->id,
                 'name' => 'Renamed token',

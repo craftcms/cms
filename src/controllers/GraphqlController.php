@@ -858,15 +858,21 @@ class GraphqlController extends Controller
             return true;
         }
 
-        $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
-
-        // A blank date clears the expiry, but one that can't be read (including '0') mustn't
+        // A blank date clears the expiry, but one that can't be read mustn't
         $parts = is_array($expiryDate)
             ? [$expiryDate['datetime'] ?? null, $expiryDate['date'] ?? null, $expiryDate['time'] ?? null]
             : [$expiryDate];
-        $blank = !array_filter($parts, fn($part): bool => $part !== null && $part !== '');
+        $filledParts = array_filter($parts, fn($part): bool => $part !== null && $part !== '');
 
-        if ($expiryDateTime === false && !$blank) {
+        if ($filledParts === []) {
+            $token->expiryDate = null;
+            return true;
+        }
+
+        $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
+
+        // toDateTime() skips parts PHP considers empty, such as '0', and fills in the current date or midnight instead
+        if (array_filter($filledParts, fn($part): bool => empty($part)) || $expiryDateTime === false) {
             $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
                 'attribute' => $token->getAttributeLabel('expiryDate'),
             ]));
@@ -874,7 +880,7 @@ class GraphqlController extends Controller
             return false;
         }
 
-        $token->expiryDate = $expiryDateTime ?: null;
+        $token->expiryDate = $expiryDateTime;
 
         return true;
     }
