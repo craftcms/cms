@@ -40,7 +40,8 @@ class DeleteElementController
         Gate::authorize('delete', $element);
 
         // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
-        if ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId()) {
+        // (a derivative copy owned by a draft keeps its canonicalId, but deleting it leaves the live entry alone)
+        if ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() && $element->getIsCanonical()) {
             Gate::authorize('saveCanonical', $element);
         }
 

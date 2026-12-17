@@ -435,6 +435,22 @@ describe('store', function () {
         $draftBlock->setOwnerId($draft->id);
         $draftBlock->setPrimaryOwnerId($owner->id);
         expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse();
+
+        // A draft's block that also belongs to the live entry is part of the live entry's content too
+        DB::table(Table::ELEMENTS_OWNERS)->insert([
+            'elementId' => $draftBlock->id,
+            'ownerId' => $owner->id,
+            'sortOrder' => 99,
+        ]);
+        $draftBlock = Entry::find()
+            ->id($draftBlock->id)
+            ->ownerId($draft->id)
+            ->status(null)
+            ->one();
+
+        expect($draftBlock->getPrimaryOwnerId())->toBe($draft->id)
+            ->and($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse()
+            ->and($adminGate->check('saveWithOwners', $draftBlock))->toBeTrue();
     });
 
     it('returns 500 when it cannot acquire a lock for an existing element', function () {
