@@ -42,11 +42,11 @@ class LinkDataTest extends TestCase
         $elementsService = Craft::$app->getElements();
         $collected = [];
 
-        foreach ([fn() => $link->getUrl(), fn() => $link->getUrl(), fn() => $link->getElement(), fn() => $link->getElement()] as $read) {
+        foreach ([fn(): string => $link->getUrl(), fn(): string => $link->getUrl(), $link->getElement(...), $link->getElement(...)] as $read) {
             $elementsService->startCollectingCacheInfo();
             $read();
             [$dependency] = $elementsService->stopCollectingCacheInfo();
-            $collected[] = in_array("element::$target->id", $dependency?->tags ?? [], true);
+            $collected[] = in_array("element::$target->id", $dependency->tags, true);
         }
 
         self::assertSame([true, true, true, true], $collected);
@@ -69,6 +69,6 @@ class LinkDataTest extends TestCase
         self::assertNull($type->element($value));
         [$dependency] = $elementsService->stopCollectingCacheInfo();
 
-        self::assertContains("element::$target->id", $dependency?->tags ?? []);
+        self::assertContains("element::$target->id", $dependency->tags);
     }
 }

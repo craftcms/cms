@@ -136,7 +136,7 @@ class ContentBlock extends Field implements
         }
 
         if ($fieldConditions === []) {
-            return $value === ':empty:' ? ['not', '0=1'] : ['0=1'];
+            return $value === ':empty:' ? ['not', '0=1'] : ['and', '0=1'];
         }
 
         // Alias the block's own rows as `elements` and `elements_sites`, which is where its fields look

@@ -207,12 +207,63 @@ class ContentBlockTest extends TestCase
             $ids[$key] = $entry->id;
         }
 
-        $query = fn(): EntryQuery => Entry::find()->id(array_values($ids))->siteId($this->_primarySiteId());
+        $matchingIds = function(mixed $value) use ($ids): array {
+            $query = Entry::find()->id(array_values($ids))->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
 
-        self::assertSame([$ids['filled']], $query()->testBlock(':notempty:')->ids());
-        self::assertSame([$ids['filled']], $query()->testBlock([':notempty:'])->ids());
-        self::assertSame([$ids['filled']], $query()->testBlock('not :empty:')->ids());
-        self::assertSame([$ids['empty']], $query()->testBlock(':empty:')->ids());
-        self::assertSame([$ids['empty']], $query()->testBlock([':empty:'])->ids());
+        self::assertSame([$ids['filled']], $matchingIds(':notempty:'));
+        self::assertSame([$ids['filled']], $matchingIds([':notempty:']));
+        self::assertSame([$ids['filled']], $matchingIds('not :empty:'));
+        self::assertSame([$ids['empty']], $matchingIds(':empty:'));
+        self::assertSame([$ids['empty']], $matchingIds([':empty:']));
+    }
+
+    /**
+     * A content block field without any fields has nothing to fill, so its blocks are always empty.
+     */
+    public function testEmptyParamsWithoutBlockFields(): void
+    {
+        $field = new ContentBlock(['name' => 'Empty Block', 'handle' => 'emptyBlock']);
+        $field->setFieldLayout(new FieldLayout(['type' => ContentBlockElement::class]));
+        if (!Craft::$app->getFields()->saveField($field)) {
+            throw new RuntimeException('Could not save content block field.');
+        }
+
+        try {
+            $entryType = new EntryType(['name' => 'Empty Block Entry Type', 'handle' => 'emptyBlockEntryType']);
+            $entryType->setFieldLayout($this->_makeFieldLayout(Entry::class, new CustomField($field)));
+            if (!Craft::$app->getEntries()->saveEntryType($entryType)) {
+                throw new RuntimeException('Could not save entry type.');
+            }
+            $this->section->setEntryTypes([$this->entryType, $entryType]);
+            if (!Craft::$app->getEntries()->saveSection($this->section)) {
+                throw new RuntimeException('Could not save section.');
+            }
+
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $entryType->id,
+                'title' => 'Entry',
+            ]);
+            if (!Craft::$app->getElements()->saveElement($entry)) {
+                throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+
+            $matchingIds = function(mixed $value) use ($entry): array {
+                $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
+                Craft::configure($query, ['emptyBlock' => $value]);
+                return $query->ids();
+            };
+
+            self::assertSame([], $matchingIds(':notempty:'));
+            self::assertSame([$entry->id], $matchingIds(':empty:'));
+        } finally {
+            if (isset($entryType)) {
+                Craft::$app->getEntries()->deleteEntryType($entryType);
+            }
+            Craft::$app->getFields()->deleteField($field);
+        }
     }
 }
