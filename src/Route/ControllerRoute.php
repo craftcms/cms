@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Route;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\View\PageLifecycle;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
@@ -12,7 +13,9 @@ use Illuminate\Routing\Router;
 use InvalidArgumentException;
 use ReflectionMethod;
 use ReflectionParameter;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * @since 6.0.0
@@ -64,9 +67,29 @@ class ControllerRoute
             $route->setParameter($name, $value);
         }
 
-        return Router::toResponse(
-            $request,
-            app(ControllerDispatcher::class)->dispatch($route, $controller, $method),
-        );
+        // Views returned by the controller render while Laravel turns them into a response, so doing that inside
+        // the page lifecycle fills in their @craftHead, @craftBeginBody, and @craftEndBody placeholders.
+        $response = null;
+        $content = app(PageLifecycle::class)->wrap(function () use ($request, $route, $controller, $method, &$response): string {
+            $response = Router::toResponse(
+                $request,
+                app(ControllerDispatcher::class)->dispatch($route, $controller, $method),
+            );
+
+            return $response instanceof StreamedResponse || $response instanceof BinaryFileResponse
+                ? ''
+                : (string) $response->getContent();
+        });
+
+        // A Twig view ended with `{% exit %}`, so the page lifecycle returned what it had rendered so far.
+        if ($response === null) {
+            return response($content);
+        }
+
+        if (! $response instanceof StreamedResponse && ! $response instanceof BinaryFileResponse && $content !== $response->getContent()) {
+            $response->setContent($content);
+        }
+
+        return $response;
     }
 }

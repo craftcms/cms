@@ -24,7 +24,8 @@ use yii\web\IdentityInterface;
  */
 class BasicHttpAuthLogin extends HttpBasicAuth
 {
-    use SiteFilterTrait, BasicHttpAuthTrait;
+    use SiteFilterTrait;
+    use BasicHttpAuthTrait;
 
     /**
      * @inheritdoc
