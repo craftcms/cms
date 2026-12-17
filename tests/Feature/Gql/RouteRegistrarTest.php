@@ -146,6 +146,15 @@ it('leaves an existing route at its endpoint alone, whichever methods it takes',
         ->and(new Settings(['enabled' => false, 'route' => '/custom-endpoint'])->validate())->toBeTrue();
 })->with(['PUT', 'PATCH']);
 
+it('leaves an existing route with an optional parameter at its endpoint alone', function () {
+    // The separator before an optional parameter is optional too, so this route also matches `/graphql`
+    Route::get('graphql.{format?}', fn () => 'custom')->name('custom-endpoint');
+    enableGql();
+
+    expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
+        ->and(new Settings(['enabled' => true, 'route' => '/graphql'])->validate())->toBeFalse();
+});
+
 it('rejects an endpoint that a control panel route already handles', function () {
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 

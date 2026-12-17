@@ -80,7 +80,7 @@ readonly class EndpointConflicts
      * Returns the paths that the route's URI pattern matches, as Laravel's UriValidator checks them.
      *
      * Compiling a route's pattern is slow, and the endpoints check every route when they register, so routes whose URI
-     * starts with other literal text are ruled out first.
+     * starts with other literal segments are ruled out first.
      *
      * @param  list<string>  $paths
      * @param  array<string, string>  $triggers  The trigger placeholders' values, from {@see triggers()}.
@@ -90,7 +90,10 @@ readonly class EndpointConflicts
     {
         $uri = strtr($route->uri(), $triggers);
         $parameter = strpos($uri, '{');
-        $literal = trim($parameter === false ? $uri : substr($uri, 0, $parameter), '/');
+        // Only whole segments before the first parameter, as the separator before an optional one is optional too, so
+        // `graphql.{format?}` matches `graphql`
+        $literal = $parameter === false ? $uri : substr($uri, 0, (int) strrpos(substr($uri, 0, $parameter), '/'));
+        $literal = trim($literal, '/');
         $paths = array_filter($paths, fn (string $path): bool => str_starts_with(ltrim($path, '/'), $literal));
 
         if ($paths === []) {
