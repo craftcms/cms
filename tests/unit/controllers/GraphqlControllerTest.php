@@ -75,7 +75,9 @@ class GraphqlControllerTest extends TestCase
         $controller = new GraphqlController('graphql', Craft::$app);
         $response = $controller->actionEditToken(token: $token);
 
-        self::assertSame('new-token', $response->getBehavior(TemplateResponseBehavior::NAME)->variables['accessToken']);
+        $behavior = $response->getBehavior(TemplateResponseBehavior::NAME);
+        self::assertInstanceOf(TemplateResponseBehavior::class, $behavior);
+        self::assertSame('new-token', $behavior->variables['accessToken']);
     }
 
     public function testSavePublicSchemaRejectsUnreadableExpiryDate(): void
