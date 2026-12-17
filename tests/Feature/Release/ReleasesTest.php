@@ -160,6 +160,10 @@ it('publishes changed disabled and unpublished entries together and retains immu
 });
 
 it('rejects a draft whose other enabled site has an invalid title instead of publishing a placeholder', function (string $title) {
+    if (strlen($title) > 255 && DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('Only SQLite stores titles longer than the column allows.');
+    }
+
     Date::setTestNow('2026-10-01 12:00:00');
     $secondSite = Site::factory()->create(['name' => 'Français']);
     Sites::refreshSites();
@@ -178,7 +182,7 @@ it('rejects a draft whose other enabled site has an invalid title instead of pub
     // Publication merges live changes into an outdated draft, which would restore the live title.
     Date::setTestNow(now()->addSecond());
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
-    // Saves can't store either title, but SQLite keeps one written directly at any length.
+    // Saves can't store either title, so write it directly.
     DB::table(Table::ELEMENTS_SITES)
         ->where('elementId', $draft->id)
         ->where('siteId', $secondSite->id)
