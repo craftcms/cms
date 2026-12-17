@@ -9,6 +9,7 @@
 - The `localized` GraphQL field now only returns elements from sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
 - Added `craft\gql\handlers\Language`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
+- `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
@@ -28,8 +29,8 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7)
-- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
 
 ## 5.12.6 - 2026-12-10
 
