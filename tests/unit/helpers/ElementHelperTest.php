@@ -13,8 +13,12 @@ use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
+use craft\web\View;
 use crafttests\fixtures\EntryFixture;
+use DateTime;
+use DateTimeZone;
 use Exception;
+use Twig\Extension\CoreExtension;
 use UnitTester;
 
 /**
@@ -96,6 +100,43 @@ class ElementHelperTest extends TestCase
 
         foreach ($expected as $key => $res) {
             self::assertSame($res, $example->$key);
+        }
+    }
+
+    public function testSetUniqueUriRendersDatesInTheSystemTimeZone(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldConfigTimeZone = $generalConfig->timezone;
+        $oldTimeZone = Craft::$app->getTimeZone();
+        $formatter = Craft::$app->getFormatter();
+        $oldFormatterTimeZone = $formatter->timeZone;
+        $core = Craft::$app->getView()->getTwig(View::TEMPLATE_MODE_SITE)->getExtension(CoreExtension::class);
+        $oldTwigTimeZone = $core->getTimezone();
+
+        // Control panel requests use the user’s preferred time zone, a day ahead of the system’s here
+        $generalConfig->timezone = 'America/Los_Angeles';
+        Craft::$app->setTimeZone('Pacific/Kiritimati');
+        $formatter->timeZone = 'Pacific/Kiritimati';
+        $core->setTimezone('Pacific/Kiritimati');
+
+        try {
+            $element = new ExampleElement([
+                'uriFormat' => 'news/{dateCreated|date("Y/m/d")}/{dateCreated|atom|slice(0, 10)}/{slug}',
+                'slug' => 'launch',
+                'dateCreated' => (new DateTime('1995-12-10 13:37', new DateTimeZone('America/Los_Angeles')))
+                    ->setTimezone(new DateTimeZone('Pacific/Kiritimati')),
+            ]);
+            ElementHelper::setUniqueUri($element);
+
+            self::assertSame('news/1995/12/10/1995-12-10/launch', $element->uri);
+            self::assertSame('Pacific/Kiritimati', Craft::$app->getTimeZone());
+            self::assertSame('Pacific/Kiritimati', $formatter->timeZone);
+            self::assertSame('Pacific/Kiritimati', $core->getTimezone()->getName());
+        } finally {
+            $generalConfig->timezone = $oldConfigTimeZone;
+            Craft::$app->setTimeZone($oldTimeZone);
+            $formatter->timeZone = $oldFormatterTimeZone;
+            $core->setTimezone($oldTwigTimeZone);
         }
     }
 
