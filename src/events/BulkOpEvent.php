@@ -84,23 +84,7 @@ class BulkOpEvent extends ElementQueryEvent
             }, append: false);
 
             Craft::$app->on(Application::EVENT_AFTER_REQUEST, function(): void {
-                // keep track of any event triggers that haven’t been handled yet
-                if (self::$triggers !== []) {
-                    $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
-                    $db = Craft::$app->getElements()->bulkOpDb;
-                    foreach (self::$triggers as $key => $triggers) {
-                        foreach ($triggers as $class => $eventNames) {
-                            foreach (array_keys($eventNames) as $eventName) {
-                                Db::upsert(Table::BULKOPEVENTS, [
-                                    'key' => $key,
-                                    'senderClass' => $class,
-                                    'eventName' => $eventName,
-                                    'timestamp' => $timestamp,
-                                ], db: $db);
-                            }
-                        }
-                    }
-                }
+                self::storeTriggers();
             }, append: false);
         }
 
@@ -111,6 +95,36 @@ class BulkOpEvent extends ElementQueryEvent
                 self::$triggers[$key][$class][$name] = true;
             }
         }, append: false);
+    }
+
+    /**
+     * Stores the deferred event triggers that haven’t been handled yet, so the request that ends their bulk operation
+     * can handle them.
+     *
+     * @internal
+     */
+    public static function storeTriggers(): void
+    {
+        if (empty(self::$triggers)) {
+            return;
+        }
+
+        $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
+        $db = Craft::$app->getElements()->bulkOpDb;
+        foreach (self::$triggers as $key => $triggers) {
+            foreach ($triggers as $class => $eventNames) {
+                foreach (array_keys($eventNames) as $eventName) {
+                    Db::upsert(Table::BULKOPEVENTS, [
+                        'key' => $key,
+                        'senderClass' => $class,
+                        'eventName' => $eventName,
+                        'timestamp' => $timestamp,
+                    ], db: $db);
+                }
+            }
+        }
+
+        self::$triggers = [];
     }
 
     /**

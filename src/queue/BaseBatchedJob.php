@@ -9,6 +9,7 @@ namespace craft\queue;
 
 use Craft;
 use craft\base\Batchable;
+use craft\events\BulkOpEvent;
 use craft\helpers\ConfigHelper;
 use craft\helpers\Queue as QueueHelper;
 use craft\i18n\Translation;
@@ -167,6 +168,9 @@ abstract class BaseBatchedJob extends BaseJob
         if ($this->itemOffset < $this->totalItems()) {
             $nextJob = clone $this;
             $nextJob->batchIndex++;
+            // Store this batch’s deferred bulk operation events first, as another worker could take the next batch
+            // and end the bulk operation before this request ends
+            BulkOpEvent::storeTriggers();
             QueueHelper::push($nextJob, $this->priority, 0, $this->ttr, $queue);
         } else {
             $this->after();
