@@ -10,11 +10,13 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\Events\AssetsUploadedFilesLocating;
@@ -134,6 +136,25 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
             ->and(Storage::disk('upload-destination')->allFiles())->toBe([])
             ->and(Storage::disk('temp-assets')->allFiles())->toBe([]);
+    });
+
+    it('keeps uploads when a draft fails validation, so it can be saved anyway', function () {
+        $this->entry = app(Drafts::class)->createDraft($this->entry);
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        $this->entry->title = '';
+        $this->entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+
+        expect(Elements::saveElement($this->entry))->toBeFalse();
+
+        Event::forget(AssetsUploadedFilesLocating::class);
+        $this->entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+
+        expect(Elements::saveElement($this->entry, runValidation: false))->toBeTrue();
+
+        $uploaded = AssetElement::find()->filename('uploaded.txt')->one();
+        expect($uploaded)->not->toBeNull()
+            ->and($this->entry::find()->id($this->entry->id)->drafts()->status(null)->one()->getFieldValue('images')->ids())->toBe([$uploaded->id])
+            ->and($uploaded->getVolume()->sourceDisk()->exists($uploaded->getPath()))->toBeTrue();
     });
 
     it('removes earlier uploads when a later one throws', function () {

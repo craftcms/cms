@@ -607,26 +607,29 @@ class Assets extends BaseRelationField
                     $assets = [];
                     $assetIds = [];
 
-                    // The files are saved before the element is validated, so remove them if it isn’t saved
-                    $originalValue = $query;
-                    $uploadedDataFiles = $this->_uploadedDataFiles;
-                    app(ElementWrites::class)->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
-                        foreach ($assets as $asset) {
-                            // Skip uploads that weren’t saved, or whose save was rolled back
-                            if (! $asset->id || ! Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
-                                continue;
+                    // The files are saved before the element is validated, so remove them if it isn’t saved. A draft
+                    // that can’t be applied is saved anyway, with its uploads, so they’re kept for drafts.
+                    if (! $rootElement->getIsDraft()) {
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        app(ElementWrites::class)->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                // Skip uploads that weren’t saved, or whose save was rolled back
+                                if (! $asset->id || ! Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                    continue;
+                                }
+
+                                try {
+                                    Elements::deleteElement($asset, hardDelete: true);
+                                } catch (Throwable $e) {
+                                    report($e);
+                                }
                             }
 
-                            try {
-                                Elements::deleteElement($asset, hardDelete: true);
-                            } catch (Throwable $e) {
-                                report($e);
-                            }
-                        }
-
-                        $element->setFieldValue($this->handle, $originalValue);
-                        $this->_uploadedDataFiles = $uploadedDataFiles;
-                    });
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+                    }
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
