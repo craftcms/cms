@@ -484,7 +484,8 @@
   /* The tab strip spaces itself from the panels, so the gap would double it. */
   .ui-node-list > .ui-node-list__tabs {
     margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
     );
   }
 
