@@ -10,10 +10,10 @@
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
-- Markdown fields now have an “HTML Sanitizer Input Limit” setting, and no longer validate values whose rendered HTML is longer than their HTML sanitizer reads.
-- Added `CraftCms\Cms\Field\Data\MarkdownData::exceedsHtmlSanitizerInputLimit()`.
-- Added `CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager::withMaxInputLength()`.
-- Added `CraftCms\Cms\Ui\Controls\Markdown::fieldId()`.
+- Markdown fields now have an “HTML Sanitizer Input Limit” setting, and no longer validate values whose rendered HTML is longer than their HTML sanitizer reads. ([#21818](https://github.com/craftcms/cms/pull/21818))
+- Added `CraftCms\Cms\Field\Data\MarkdownData::exceedsHtmlSanitizerInputLimit()`. ([#21818](https://github.com/craftcms/cms/pull/21818))
+- Added `CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager::withMaxInputLength()`. ([#21818](https://github.com/craftcms/cms/pull/21818))
+- Added `CraftCms\Cms\Ui\Controls\Markdown::fieldId()`. ([#21818](https://github.com/craftcms/cms/pull/21818))
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
@@ -183,7 +183,7 @@
 - Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
-- Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer.
+- Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer. ([#21818](https://github.com/craftcms/cms/pull/21818))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
