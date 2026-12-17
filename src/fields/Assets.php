@@ -531,6 +531,18 @@ class Assets extends BaseRelationField
                     $assets = [];
                     $assetIds = [];
 
+                    // The files are saved before the element is validated, so remove them if it isn’t saved
+                    $originalValue = $query;
+                    $uploadedDataFiles = $this->_uploadedDataFiles;
+                    Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                        foreach ($assets as $asset) {
+                            Craft::$app->getElements()->deleteElement($asset, true);
+                        }
+
+                        $element->setFieldValue($this->handle, $originalValue);
+                        $this->_uploadedDataFiles = $uploadedDataFiles;
+                    });
+
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
                         switch ($file['type']) {
@@ -565,18 +577,6 @@ class Assets extends BaseRelationField
                     }
 
                     if ($assetIds !== []) {
-                        // The files are saved before the element is validated, so remove them if it isn’t saved.
-                        $originalValue = $query;
-                        $uploadedDataFiles = $this->_uploadedDataFiles;
-                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, $assets, $originalValue, $uploadedDataFiles): void {
-                            foreach ($assets as $asset) {
-                                Craft::$app->getElements()->deleteElement($asset, true);
-                            }
-
-                            $element->setFieldValue($this->handle, $originalValue);
-                            $this->_uploadedDataFiles = $uploadedDataFiles;
-                        });
-
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);

@@ -10,20 +10,28 @@ namespace crafttests\unit\fields;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\User;
+use craft\events\DeleteElementEvent;
+use craft\events\ElementEvent;
 use craft\events\LocateUploadedFilesEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Assets as AssetsField;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
+use craft\models\Volume;
+use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
+use RuntimeException;
 use yii\base\Event;
 
 class AssetsUploadTest extends TestCase
 {
-    private ?AssetsField $field = null;
+    /** @var AssetsField[] */
+    private array $fields = [];
     private ?FieldLayout $originalLayout = null;
     private ?string $originalSubpath = null;
+    private Volume $volume;
+    private Asset $owner;
 
     public function _fixtures(): array
     {
@@ -32,66 +40,150 @@ class AssetsUploadTest extends TestCase
 
     public function testUploadsAreRemovedWhenTheElementFailsValidation(): void
     {
-        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
-        $this->field = new AssetsField([
-            'name' => 'Files',
-            'handle' => 'files',
-            'defaultUploadLocationSource' => "volume:$volume->uid",
-            'defaultUploadLocationSubpath' => 'field-upload-test',
-        ]);
-        self::assertTrue(Craft::$app->getFields()->saveField($this->field));
+        $this->upload(['files' => ['uploaded.txt']]);
+        $this->owner->title = '';
 
-        $this->originalLayout = $volume->getFieldLayout();
-        $this->originalSubpath = $volume->getSubpath(false, false);
-        $layout = new FieldLayout(['type' => Asset::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $layout]);
-        $tab->setElements([new CustomField($this->field)]);
-        $layout->setTabs([$tab]);
-        $volume->setFieldLayout($layout);
-        $volume->setSubpath('volume-1000');
-        self::assertTrue(Craft::$app->getVolumes()->saveVolume($volume), json_encode($volume->getErrors()));
+        self::assertFalse(Craft::$app->getElements()->saveElement($this->owner));
+        self::assertTrue($this->owner->hasErrors('title'));
+        self::assertSame([], $this->owner->getFieldValue('files')->ids());
+        self::assertFalse(Asset::find()->filename('uploaded*')->exists());
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
+    }
 
-        $path = tempnam(sys_get_temp_dir(), 'upload');
-        file_put_contents($path, 'uploaded');
-        $owner = Asset::find()->filename('shinybrad.png')->one();
-        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) use ($owner, $path): void {
-            if ($event->element === $owner) {
-                $event->files[] = ['filename' => 'uploaded.txt', 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
+    public function testEarlierUploadsAreRemovedWhenALaterOneThrows(): void
+    {
+        $this->upload(['files' => ['uploaded.txt', 'uploaded-broken.txt']]);
+        Event::on(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT, function(ElementEvent $event): void {
+            if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded-broken.txt') {
+                throw new RuntimeException('Upload failed');
             }
         });
 
-        $owner->title = '';
+        try {
+            Craft::$app->getElements()->saveElement($this->owner);
+            self::fail('The save should have thrown.');
+        } catch (RuntimeException $e) {
+            self::assertSame('Upload failed', $e->getMessage());
+        }
 
-        self::assertFalse(Craft::$app->getElements()->saveElement($owner));
-        self::assertTrue($owner->hasErrors('title'));
-        self::assertSame([], $owner->getFieldValue('files')->ids());
         self::assertFalse(Asset::find()->filename('uploaded*')->exists());
-        self::assertFalse($volume->fileExists('field-upload-test/uploaded.txt'));
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
+    }
+
+    public function testOtherUploadsAreRemovedWhenRemovingOneThrows(): void
+    {
+        $this->upload(['files' => ['uploaded.txt'], 'moreFiles' => ['uploaded-more.txt']]);
+        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, function(DeleteElementEvent $event): void {
+            if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Delete failed');
+            }
+        });
+        $this->owner->title = '';
+
+        self::assertFalse(Craft::$app->getElements()->saveElement($this->owner));
+        self::assertFalse(Asset::find()->filename('uploaded-more.txt')->exists());
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded-more.txt'));
+    }
+
+    public function testUploadsAreKeptWhenSomethingThrowsAfterTheElementIsSaved(): void
+    {
+        $this->upload(['files' => ['uploaded.txt']]);
+        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function(ElementEvent $event): void {
+            if ($event->element === $this->owner) {
+                throw new RuntimeException('Listener failed');
+            }
+        });
+
+        try {
+            Craft::$app->getElements()->saveElement($this->owner);
+            self::fail('The save should have thrown.');
+        } catch (RuntimeException $e) {
+            self::assertSame('Listener failed', $e->getMessage());
+        }
+
+        $owner = Asset::find()->id($this->owner->id)->one();
+        $uploaded = Asset::find()->filename('uploaded.txt')->one();
+        self::assertNotNull($uploaded);
+        self::assertSame([$uploaded->id], $owner->getFieldValue('files')->ids());
+        self::assertTrue($this->volume->fileExists('field-upload-test/uploaded.txt'));
+    }
+
+    /**
+     * Uploads files to the owner’s Assets fields when it’s next saved.
+     *
+     * @param array<string, string[]> $filenames Filenames by field handle
+     */
+    private function upload(array $filenames): void
+    {
+        $files = [];
+
+        foreach ($filenames as $handle => $names) {
+            foreach ($names as $name) {
+                $path = tempnam(sys_get_temp_dir(), 'upload');
+                file_put_contents($path, $name);
+                $files[$handle][] = ['filename' => $name, 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
+            }
+        }
+
+        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) use ($files): void {
+            if ($event->element === $this->owner) {
+                /** @var AssetsField $field */
+                $field = $event->sender;
+                array_push($event->files, ...$files[$field->handle] ?? []);
+            }
+        });
     }
 
     protected function _before(): void
     {
         parent::_before();
         Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+
+        $this->volume = Craft::$app->getVolumes()->getVolumeById(1000);
+
+        foreach (['files', 'moreFiles'] as $handle) {
+            $field = new AssetsField([
+                'name' => $handle,
+                'handle' => $handle,
+                'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
+                'defaultUploadLocationSubpath' => 'field-upload-test',
+            ]);
+            self::assertTrue(Craft::$app->getFields()->saveField($field));
+            $this->fields[] = $field;
+        }
+
+        $this->originalLayout = $this->volume->getFieldLayout();
+        $this->originalSubpath = $this->volume->getSubpath(false, false);
+        $layout = new FieldLayout(['type' => Asset::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $layout]);
+        $tab->setElements(array_map(fn(AssetsField $field): \craft\fieldlayoutelements\CustomField => new CustomField($field), $this->fields));
+        $layout->setTabs([$tab]);
+        $this->volume->setFieldLayout($layout);
+        $this->volume->setSubpath('volume-1000');
+        self::assertTrue(Craft::$app->getVolumes()->saveVolume($this->volume), json_encode($this->volume->getErrors()));
+
+        $this->owner = Asset::find()->filename('shinybrad.png')->one();
     }
 
     protected function _after(): void
     {
         Event::off(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES);
+        Event::off(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT);
+        Event::off(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT);
+        Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT);
 
         foreach (Asset::find()->filename('uploaded*')->all() as $asset) {
             Craft::$app->getElements()->deleteElement($asset, true);
         }
 
         if ($this->originalLayout) {
-            $volume = Craft::$app->getVolumes()->getVolumeById(1000);
-            $volume->setFieldLayout($this->originalLayout);
-            $volume->setSubpath($this->originalSubpath);
-            Craft::$app->getVolumes()->saveVolume($volume);
+            $this->volume->setFieldLayout($this->originalLayout);
+            $this->volume->setSubpath($this->originalSubpath);
+            Craft::$app->getVolumes()->saveVolume($this->volume);
         }
 
-        if ($this->field) {
-            Craft::$app->getFields()->deleteField($this->field);
+        foreach ($this->fields as $field) {
+            Craft::$app->getFields()->deleteField($field);
         }
 
         Craft::$app->getUser()->setIdentity(null);

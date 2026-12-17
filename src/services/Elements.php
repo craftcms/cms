@@ -4024,7 +4024,11 @@ class Elements extends Component
 
                 if (!$saved) {
                     foreach ($saveFailureCallbacks as $callback) {
-                        $callback();
+                        try {
+                            $callback();
+                        } catch (Throwable $e) {
+                            Craft::$app->getErrorHandler()->logException($e);
+                        }
                     }
                 }
             }
@@ -4037,7 +4041,8 @@ class Elements extends Component
      * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
      * uploaded with it as an asset, in case the save doesn’t succeed.
      *
-     * The callback runs once the element’s current save returns `false` or throws, and is discarded when it succeeds.
+     * The callback runs once the element’s current save returns `false` or throws before it’s committed, and is
+     * discarded once it’s committed. A callback that throws is logged, and the remaining callbacks still run.
      *
      * @internal
      */
@@ -4510,6 +4515,9 @@ class Elements extends Component
                 }
 
                 $transaction->commit();
+
+                // The element is saved now, so nothing done for it may be undone, even if something below throws
+                unset($this->_saveFailureCallbacks[$element]);
             } catch (Throwable $e) {
                 $transaction->rollBack();
                 $element->firstSave = $originalFirstSave;
