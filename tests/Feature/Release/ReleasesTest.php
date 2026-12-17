@@ -159,6 +159,44 @@ it('publishes changed disabled and unpublished entries together and retains immu
     Event::assertDispatched(fn (ReleasePublished $event): bool => $event->release->is($published));
 });
 
+it('rejects a draft whose other enabled site has an invalid title instead of publishing a placeholder', function (string $title) {
+    Date::setTestNow('2026-10-01 12:00:00');
+    $secondSite = Site::factory()->create(['name' => 'Français']);
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create(['titleTranslationMethod' => 'site']);
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($secondSite)->create();
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $canonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Live title']);
+    expect(Elements::saveElement($canonical))->toBeTrue();
+    $secondLive = EntryElement::find()->id($canonical->id)->siteId($secondSite->id)->status(null)->one();
+    $secondLive->title = 'Titre en direct';
+    $secondLive->setEnabledForSite(true);
+    expect(Elements::saveElement($secondLive))->toBeTrue();
+
+    // Publication merges live changes into an outdated draft, which would restore the live title.
+    Date::setTestNow(now()->addSecond());
+    $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
+    // Saves can't store either title, but SQLite keeps one written directly at any length.
+    DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $draft->id)
+        ->where('siteId', $secondSite->id)
+        ->update(['title' => $title]);
+
+    $release = $this->releases->create('Translated release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+
+    expect(fn () => $this->releases->publish($release, $this->actor))
+        ->toThrow(ReleaseException::class, 'Validation errors for site: “Français”');
+
+    expect(EntryElement::find()->id($canonical->id)->siteId($secondSite->id)->status(null)->one()->title)->toBe('Titre en direct')
+        ->and(EntryElement::find()->draftId($draft->draftId)->status(null)->one())->not()->toBeNull();
+})->with([
+    'blank' => '',
+    'too long' => str_repeat('a', 256),
+]);
+
 it('rolls back every member and notifies release managers when a later draft fails during publication', function () {
     Event::fake([ReleasePublished::class]);
     Notification::fake();
