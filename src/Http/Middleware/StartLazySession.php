@@ -149,7 +149,7 @@ readonly class StartLazySession
             $response = $startSession->handle($request, $next, ...$parameters);
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::applyNoCache($response);
             }
 
             return $response;
@@ -186,7 +186,7 @@ readonly class StartLazySession
             $bufferedHandler->flush();
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::applyNoCache($response);
             }
 
             $this->report($request, $keys, $regenerated, $tokenLocation);

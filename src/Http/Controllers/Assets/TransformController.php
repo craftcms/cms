@@ -94,7 +94,7 @@ readonly class TransformController
                 $request->query->has('transformId')
             ) {
                 CacheDependencyCollector::expireNow();
-                ResponseHeaders::noCache();
+                ResponseHeaders::cacheControl()->setPrivate()->setNoStore();
             }
 
             return $response;
