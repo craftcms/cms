@@ -220,3 +220,44 @@ it('resolves the deprecated sourceId and sourceUid fields to the canonical entry
         ]);
 });
 
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength) {
+    $field = Field::factory()->create([
+        'handle' => 'related',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fixture = createResolverEntryFixture();
+    $fixture['entryType']->update(['fieldLayoutId' => $fieldLayout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entries = EntryModel::factory(4)
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->create()
+        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->all();
+    $source = array_shift($entries);
+    $targets = $entries;
+    $source->setFieldValue('related', array_column($targets, 'id'));
+    Elements::saveElement($source);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
+
+    $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            $listKey => array_slice($targetIds, 0, $listLength),
+            '_count' => 3,
+        ]);
+})->with([
+    'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
+    'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
+    'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],
+    'aliased limited list' => ['items: related(limit: 1) { id } _count(field: "related")', 'items', 1],
+]);

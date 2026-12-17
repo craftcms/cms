@@ -310,7 +310,19 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     ],
     'count of a field selected in a root fragment' => [
         '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } } } }',
-        [['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true]],
+        [
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
+    ],
+    'count of an attribute selected in fragments on different types' => [
+        '{ entry { _count(field: "drafts") ... on plain_Entry { drafts(id: 1) { id } } ... on link_Entry { drafts(id: 2) { id } } } }',
+        [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
     ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
