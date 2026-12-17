@@ -9,6 +9,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
+use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
@@ -75,6 +76,9 @@ if (PHP_OS_FAMILY !== 'Windows' && version_compare(InstalledVersions::getVersion
 // MCP routes follow the MCP settings, and tests start from cached routes registered before any settings existed.
 pest()->beforeEach(fn () => enableMcp())->in('Feature/Mcp');
 
+// GraphQL is disabled by default, and its routes follow its settings.
+pest()->beforeEach(fn () => enableGql())->in('Feature/Gql', 'Feature/Http/Controllers/Gql', 'Feature/Console/Commands/Gql');
+
 // Tests that exercise the external MCP server explicitly clear this cache.
 pest()->beforeEach(fn () => cache()->put('craftcms-mcp-tools', []))->in('Feature/Ai');
 
@@ -138,6 +142,20 @@ function enableMcp(array $settings = []): void
     Route::setRoutes($routes);
     app(UrlGenerator::class)->setRoutes($routes);
     app(RouteRegistrar::class)->register();
+}
+
+/**
+ * Enables the GraphQL API and re-registers its routes for the new settings.
+ *
+ * @param  array{enabled?: bool, authenticatedEnabled?: bool, route?: string}  $settings
+ */
+function enableGql(array $settings = []): void
+{
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings['enabled'] ?? true);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', $settings['authenticatedEnabled'] ?? true);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', $settings['route'] ?? '/graphql');
+    app(GqlRouteRegistrar::class)->refresh();
 }
 
 // Read capture swaps PHP's file:// stream wrapper for one written in PHP, so

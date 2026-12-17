@@ -8,7 +8,6 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Http\Controllers\Gql\GraphiqlController;
 use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\Support\Facades\UserPermissions;
-use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Testing\AssertableInertia;
@@ -48,7 +47,7 @@ it('loads the graphiql inertia page and rejects invalid schema uids', function (
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('graphql/Explore')
-            ->where('endpoint', Url::actionUrl('graphql/api'))
+            ->where('endpoint', route('craft.cp.graphql.api'))
             ->where('selectedSchema.schema', '*')
             ->where('schemaOptions.0.value', '*')
             ->where('schemaOptions', fn ($schemaOptions) => collect($schemaOptions)

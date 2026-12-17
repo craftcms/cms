@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Gql;
 
-use CraftCms\Cms\Cms;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 
 use function CraftCms\Cms\t;
 
@@ -15,6 +15,6 @@ abstract readonly class GqlController
 {
     protected function ensureGqlEnabled(): void
     {
-        abort_unless(Cms::config()->gql->enabled, 404, t('Page not found.'));
+        abort_unless(app(GqlSettings::class)->enabled, 404, t('Page not found.'));
     }
 }
