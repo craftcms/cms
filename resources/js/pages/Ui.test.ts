@@ -10,7 +10,12 @@ import {
   type ComponentPublicInstance,
 } from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
-import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
+import type {
+  UiChange,
+  UiNodePayload,
+  UiPayload,
+  UiValue,
+} from '@/modules/ui/types';
 import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
 import {ScreenContextKey} from '@/common/composables/screen';
 import {SlideoutControllerKey} from '@/common/slideouts/types';
@@ -40,6 +45,8 @@ const state = vi.hoisted<{
   currentValues: UiPayload['values'];
   confirmElevation: ReturnType<typeof vi.fn>;
   activeTab?: {value: string | null} | null;
+  /** Reports a payload the renderer refreshed on its own, as `UiRenderer` does. */
+  updatePayload?: (payload: UiPayload) => void;
 }>(() => ({
   layout: vi.fn(),
   post: vi.fn(),
@@ -106,11 +113,12 @@ vi.mock('@/modules/auth/elevated-session', () => ({
 vi.mock('@/modules/ui/UiRenderer.vue', () => ({
   default: defineComponent({
     props: ['payload', 'refresh'],
-    emits: ['change', 'update:mutation'],
+    emits: ['change', 'update:mutation', 'update:payload'],
     setup: (props, {emit, expose, slots}) => {
       state.refresh = props.refresh;
       state.activeTab = inject(UiActiveTab, null);
       state.change = (change, values) => emit('change', change, values);
+      state.updatePayload = (payload) => emit('update:payload', payload);
       expose({
         advanceBaseline: vi.fn(),
         currentValues: () => structuredClone(state.currentValues),
@@ -268,6 +276,31 @@ it('hides the footer and the save shortcut while a tab with nothing to save is s
   state.activeTab!.value = 'settings';
   await nextTick();
   expect(hideFooter()).toBe(false);
+});
+
+it('hides the footer for a tab that a refresh adds', async () => {
+  const tab = (uid: string, hideFooter?: boolean): UiNodePayload => ({
+    type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+    component: 'craft:tab',
+    props: hideFooter ? {label: uid, hideFooter} : {label: uid},
+    uid,
+    children: [],
+  });
+  app = createApp(UiPage, {
+    ui: {...payload, nodes: [tab('settings')]},
+    submit: {method: 'post', url: '/settings/graphql'},
+  });
+  app.mount(container);
+
+  // Such as turning the GraphQL API on, which adds its Schemas tab
+  state.updatePayload!({
+    ...payload,
+    nodes: [tab('settings'), tab('listing', true)],
+  });
+  state.activeTab!.value = 'listing';
+  await nextTick();
+
+  expect(state.layout.mock.lastCall?.[0].hideFooter).toBe(true);
 });
 
 it('keeps the save shortcut when the page hides the footer', async () => {

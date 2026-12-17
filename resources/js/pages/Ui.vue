@@ -94,6 +94,11 @@
   }>();
   const page = usePage();
   const shownUi = shownPayload(() => props.ui);
+  /** The payload as the form shows it, with its own refreshes, which can add and remove tabs. */
+  const renderedUi = shallowRef(shownUi.value);
+  watch(shownUi, (ui) => {
+    renderedUi.value = ui;
+  });
   const shownSidebarUi = shownPayload(() => props.sidebarUi);
   const inertiaForm = useForm({});
   const {advanceBaseline, errorPath, errors, onMutation, renderer} =
@@ -126,7 +131,7 @@
 
   /** Whether the selected tab has nothing to save, so it hides the footer and the save shortcut. */
   const activeTabHidesFooter = computed(() =>
-    withoutScopes(shownUi.value.nodes).some(
+    withoutScopes(renderedUi.value.nodes).some(
       (node) =>
         node.component === 'craft:tab' &&
         node.uid === activeTab.value &&
@@ -300,8 +305,8 @@
   /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
   const hasTabs = computed(
     () =>
-      shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
-        .length > (shownUi.value.alwaysShowTabs ? 0 : 1)
+      renderedUi.value.nodes.filter((node) => node.component === 'craft:tab')
+        .length > (renderedUi.value.alwaysShowTabs ? 0 : 1)
   );
 
   useAppLayout(() => ({
@@ -477,6 +482,7 @@
             :payload="shownUi"
             :refresh="refreshUrl ? refresh : undefined"
             :errors="errors"
+            @update:payload="renderedUi = $event"
             @update:mutation="onMutation"
             @change="onChange"
           >
