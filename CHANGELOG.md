@@ -5,10 +5,10 @@
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - GraphQL requests authenticated with OAuth access tokens can no longer save, delete, or create drafts of nested entries owned by tags.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
-- The `language` GraphQL element query argument now only matches sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
-- The `localized` GraphQL field now only returns elements from sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
-- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
-- The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
+- The `language` GraphQL element query argument now only matches sites the GraphQL schema can read.
+- The `localized` GraphQL field now only returns elements from sites the GraphQL schema can read.
+- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
+- The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
 - Added `craft\gql\handlers\Language`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
