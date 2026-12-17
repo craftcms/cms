@@ -12,8 +12,6 @@ use DateTime;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class DateRange
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.3.0
  */

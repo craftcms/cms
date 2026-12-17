@@ -161,8 +161,6 @@ class Volume extends Model implements
     private ?string $_transformFsHandle = null;
 
     /**
-     * Constructor
-     *
      * @param array $config
      */
     public function __construct($config = [])

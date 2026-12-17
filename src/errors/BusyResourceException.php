@@ -10,8 +10,6 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class BusyResourceException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.35
  */

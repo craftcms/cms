@@ -16,8 +16,6 @@ use craft\gql\GqlEntityRegistry;
 use craft\gql\types\TableRow;
 
 /**
- * Class TableRowType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

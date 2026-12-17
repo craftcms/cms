@@ -11,8 +11,6 @@ use craft\elements\User;
 use craft\gql\base\RelationArgumentHandler;
 
 /**
- * Class RelatedUsers
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

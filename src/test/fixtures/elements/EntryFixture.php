@@ -12,8 +12,6 @@ use craft\base\ElementInterface;
 use craft\elements\Entry;
 
 /**
- * Class EntryFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Robuust digital | Bob Olde Hampsink <bob@robuust.digital>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>

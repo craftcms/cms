@@ -13,8 +13,6 @@ use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
 /**
- * RedirectController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.13
  * @deprecated in 5.6.0. `config/redirects.php` should be used instead.

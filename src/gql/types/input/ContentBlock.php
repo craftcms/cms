@@ -14,8 +14,6 @@ use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */

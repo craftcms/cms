@@ -15,8 +15,6 @@ use Twig\Node\NodeCaptureInterface;
 use yii\base\NotSupportedException;
 
 /**
- * Class RegisterResourceNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

@@ -12,8 +12,6 @@ use craft\gql\types\input\File;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

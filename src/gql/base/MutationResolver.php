@@ -17,8 +17,6 @@ use Exception;
 use GraphQL\Error\Error;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

@@ -14,8 +14,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 
 /**
- * Class SaveGlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

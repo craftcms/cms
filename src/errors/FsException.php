@@ -10,8 +10,6 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class FsException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

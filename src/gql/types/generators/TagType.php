@@ -19,8 +19,6 @@ use craft\gql\types\elements\Tag;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class TagType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

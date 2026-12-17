@@ -21,9 +21,6 @@ use yii\base\Exception;
  */
 class MissingAssetException extends Exception
 {
-    /**
-     * Constructor
-     */
     public function __construct(public AssetIndexData $indexEntry, public Volume $volume, public VolumeFolder $folder, public string $filename, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);

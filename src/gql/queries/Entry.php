@@ -24,8 +24,6 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

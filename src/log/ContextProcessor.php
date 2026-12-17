@@ -20,8 +20,6 @@ use yii\web\Request;
 use yii\web\Session;
 
 /**
- * Class ContextProcessor
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

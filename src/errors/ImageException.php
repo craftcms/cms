@@ -10,8 +10,6 @@ namespace craft\errors;
 use yii\base\UserException;
 
 /**
- * Class ImageException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

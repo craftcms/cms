@@ -12,8 +12,6 @@ use craft\base\Component;
 use craft\events\DefineGqlTypeFieldsEvent;
 
 /**
- * Class TypeManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.0
  */

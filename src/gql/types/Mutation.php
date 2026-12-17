@@ -11,8 +11,6 @@ use craft\errors\GqlException;
 use craft\gql\base\GqlTypeTrait;
 
 /**
- * Class Mutation
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

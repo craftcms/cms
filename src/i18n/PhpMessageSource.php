@@ -12,8 +12,6 @@ use craft\helpers\App;
 use yii\base\Exception;
 
 /**
- * Class PhpMessageSource
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

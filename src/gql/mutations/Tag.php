@@ -20,8 +20,6 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Tag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

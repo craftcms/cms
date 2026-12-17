@@ -10,8 +10,6 @@ namespace craft\elements\conditions;
 use Craft;
 
 /**
- * HintableConditionRuleTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.9.0
  */

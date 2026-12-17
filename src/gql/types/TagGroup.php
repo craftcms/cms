@@ -14,8 +14,6 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class TagGroup
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */

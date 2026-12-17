@@ -18,8 +18,6 @@ use Money\Parser\IntlMoneyParser;
 use NumberFormatter;
 
 /**
- * Class MoneyHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

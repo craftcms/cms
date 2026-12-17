@@ -21,8 +21,6 @@ use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
- * Trait EditUserTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.1.0
  * @mixin Controller

@@ -19,8 +19,6 @@ use craft\gql\types\elements\Category;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class CategoryType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

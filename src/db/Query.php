@@ -20,8 +20,6 @@ use yii\base\UnknownPropertyException;
 use yii\db\Connection as YiiConnection;
 
 /**
- * Class Query
- *
  * @template TKey of array-key
  * @template TValue
  * @implements ArrayAccess<TKey, TValue>

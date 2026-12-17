@@ -10,8 +10,6 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class StaleResourceException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.35
  */

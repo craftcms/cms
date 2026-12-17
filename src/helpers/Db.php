@@ -31,8 +31,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

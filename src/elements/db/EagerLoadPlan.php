@@ -11,8 +11,6 @@ use Closure;
 use yii\base\BaseObject;
 
 /**
- * Class EagerLoadPlan
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

@@ -18,8 +18,6 @@ use craft\gql\interfaces\elements\Address as AddressInterface;
 use craft\gql\types\elements\Address;
 
 /**
- * Class AddressType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

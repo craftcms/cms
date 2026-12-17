@@ -24,8 +24,6 @@ use yii\base\InvalidArgumentException;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

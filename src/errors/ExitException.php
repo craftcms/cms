@@ -11,8 +11,6 @@ use Throwable;
 use yii\base\ExitException as YiiExitException;
 
 /**
- * ExitException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.5.8
  */

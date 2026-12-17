@@ -26,8 +26,6 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

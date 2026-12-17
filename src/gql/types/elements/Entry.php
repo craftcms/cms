@@ -17,8 +17,6 @@ use craft\helpers\Gql;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

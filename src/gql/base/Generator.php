@@ -16,8 +16,6 @@ use craft\models\FieldLayout;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Generator
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

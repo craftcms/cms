@@ -11,8 +11,6 @@ use craft\helpers\ArrayHelper;
 use DateTime;
 
 /**
- * Class QueryParam
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */

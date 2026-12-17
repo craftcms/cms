@@ -19,9 +19,6 @@ namespace craft\mcp;
  */
 final readonly class McpOutputContext
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         public bool $public = false,
         public bool $requested = false,

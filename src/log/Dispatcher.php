@@ -13,8 +13,6 @@ use Illuminate\Support\Collection;
 use Psr\Log\LogLevel;
 
 /**
- * Class Dispatcher
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

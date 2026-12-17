@@ -55,8 +55,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     private array $_memoized = [];
 
     /**
-     * Constructor
-     *
      * @param array $elements The items to be memoized
      * @param callable|null $normalizer A method that the items should be normalized with when first returned by
      * [[all()]] or [[firstWhere()]].

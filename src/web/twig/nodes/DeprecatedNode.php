@@ -23,9 +23,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class DeprecatedNode extends Node
 {
-    /**
-     * Constructor
-     */
     public function __construct(AbstractExpression $expr, int $lineno)
     {
         parent::__construct(['expr' => $expr], [], $lineno);

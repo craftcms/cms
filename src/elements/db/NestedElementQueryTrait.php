@@ -17,8 +17,6 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 
 /**
- * Trait NestedElementQueryTrait
- *
  * @mixin ElementQuery
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.5.0

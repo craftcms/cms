@@ -16,8 +16,6 @@ use craft\gql\types\ColorData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class ColorDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */

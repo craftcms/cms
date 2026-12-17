@@ -8,8 +8,6 @@
 namespace craft\errors;
 
 /**
- * Class InvalidVolumeException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

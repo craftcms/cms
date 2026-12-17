@@ -18,8 +18,6 @@ use yii\base\Exception;
 class InvalidLicenseKeyException extends Exception
 {
     /**
-     * Constructor.
-     *
      * @param string $licenseKey The invalid license key
      * @param string|null $message The error message
      * @param int $code The error code

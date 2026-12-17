@@ -11,8 +11,6 @@ use craft\elements\Category;
 use craft\gql\base\RelationArgumentHandler;
 
 /**
- * Class RelatedCategories
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

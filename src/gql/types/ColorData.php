@@ -12,8 +12,6 @@ use craft\gql\base\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class ColorData
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */

@@ -120,9 +120,6 @@ class Money extends Field implements
 
     private readonly ISOCurrencies $_isoCurrencies;
 
-    /**
-     * Constructor
-     */
     public function __construct($config = [])
     {
         $this->_isoCurrencies = new ISOCurrencies();

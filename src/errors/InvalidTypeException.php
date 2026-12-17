@@ -10,16 +10,12 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class InvalidTypeException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class InvalidTypeException extends Exception
 {
     /**
-     * Constructor.
-     *
      * @param class-string $class The class that doesn’t exist or doesn’t extend/implement $requiredType
      * @param class-string $requiredType The base class or interface that $class was supposed to be
      * @param string|null $message The error message

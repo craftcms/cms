@@ -79,8 +79,6 @@ class Paginator extends BaseObject
     private ?array $_pageResults = null;
 
     /**
-     * Constructor
-     *
      * @param QueryInterface $query The query that should be paginated
      */
     public function __construct(protected QueryInterface $query, array $config = [])

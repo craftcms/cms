@@ -18,8 +18,6 @@ use yii\db\Expression;
 class FixedOrderExpression extends Expression
 {
     /**
-     * Constructor
-     *
      * @param string $column The column name that contains the values.
      * @param array $values The column values, in the order in which the rows should be returned in.
      * @param Connection $db The DB connection

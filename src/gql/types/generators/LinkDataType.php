@@ -21,8 +21,6 @@ use craft\gql\types\LinkData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class LinkDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */

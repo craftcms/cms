@@ -13,8 +13,6 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class ExpiresNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.2.0
  */

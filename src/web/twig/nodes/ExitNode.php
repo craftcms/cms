@@ -28,8 +28,6 @@ use yii\web\UnprocessableEntityHttpException;
 use yii\web\UnsupportedMediaTypeHttpException;
 
 /**
- * Class ExitNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

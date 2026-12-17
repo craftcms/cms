@@ -19,8 +19,6 @@ use craft\web\twig\AllowedInSandbox;
 use yii\base\InvalidConfigException;
 
 /**
- * NestedElementTrait
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID

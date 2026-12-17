@@ -11,8 +11,6 @@ use craft\elements\Tag;
 use craft\gql\base\RelationArgumentHandler;
 
 /**
- * Class RelatedTags
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

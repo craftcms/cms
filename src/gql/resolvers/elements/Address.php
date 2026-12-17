@@ -19,8 +19,6 @@ use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
 /**
- * Class Address
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

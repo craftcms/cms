@@ -11,8 +11,6 @@ use craft\base\FieldInterface;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class Mutation
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

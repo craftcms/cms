@@ -88,9 +88,6 @@ class UrlManager extends \yii\web\UrlManager
 
     private mixed $_matchedElementRoute = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(array $config = [])
     {
         $config['showScriptName'] = !Craft::$app->getConfig()->getGeneral()->omitScriptNameInUrls;

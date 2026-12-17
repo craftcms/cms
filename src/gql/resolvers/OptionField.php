@@ -13,8 +13,6 @@ use craft\gql\base\Resolver;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class OptionField
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.6
  */

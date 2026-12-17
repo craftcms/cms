@@ -24,8 +24,6 @@ class InvalidFieldException extends Exception
     public string $handle;
 
     /**
-     * Constructor.
-     *
      * @param string $handle The field handle
      * @param string|null $message The error message
      * @param int $code The error code

@@ -16,7 +16,6 @@ use craft\db\Table;
  * @property string $provider Provider
  * @property string $identityId Handle
  * @property int $userId User ID
-
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.3.0
  */

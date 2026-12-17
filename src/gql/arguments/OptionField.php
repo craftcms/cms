@@ -11,8 +11,6 @@ use craft\gql\base\Arguments;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class OptionField
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.6
  */

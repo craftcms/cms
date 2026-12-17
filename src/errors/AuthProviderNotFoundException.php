@@ -10,8 +10,6 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class RouteNotFoundException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */

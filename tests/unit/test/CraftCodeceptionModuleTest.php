@@ -24,8 +24,6 @@ use UnitTester;
 use yii\base\Event;
 
 /**
- * CraftCodeceptionModuleTest
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

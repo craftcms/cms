@@ -17,8 +17,6 @@ namespace craft\search;
 class SearchQueryTermGroup
 {
     /**
-     * Constructor
-     *
      * @param SearchQueryTerm[] $terms
      */
     public function __construct(

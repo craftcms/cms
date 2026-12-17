@@ -33,9 +33,6 @@ class MockElementQuery extends ElementQuery
      */
     protected array $properties = [];
 
-    /**
-     * MockElementQuery constructor.
-     */
     public function __construct()
     {
         parent::__construct(ExampleElement::class);

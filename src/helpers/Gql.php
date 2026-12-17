@@ -39,8 +39,6 @@ use GraphQL\Utils\AST;
 use WeakMap;
 
 /**
- * Class Gql
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

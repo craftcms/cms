@@ -11,8 +11,6 @@ use Craft;
 use Illuminate\Support\Collection;
 
 /**
- * Class ArrayHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

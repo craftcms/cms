@@ -614,8 +614,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     private array $_columnsToCast = [];
 
     /**
-     * Constructor
-     *
      * @param class-string<TElement> $elementType The element type class associated with this query
      * @param array $config Configurations to be applied to the newly created query object
      */

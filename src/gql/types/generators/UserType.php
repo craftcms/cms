@@ -18,8 +18,6 @@ use craft\gql\interfaces\elements\User as UserInterface;
 use craft\gql\types\elements\User;
 
 /**
- * Class UserType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

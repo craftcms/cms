@@ -10,8 +10,6 @@ namespace craft\gql;
 use Craft;
 
 /**
- * Class GqlEntityRegistry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

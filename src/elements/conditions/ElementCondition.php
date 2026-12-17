@@ -63,8 +63,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     private array $_fieldLayouts;
 
     /**
-     * Constructor.
-     *
      * @param class-string<ElementInterface>|null $elementType
      */
     public function __construct(?string $elementType = null, array $config = [])

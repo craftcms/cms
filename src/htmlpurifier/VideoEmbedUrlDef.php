@@ -10,8 +10,6 @@ namespace craft\htmlpurifier;
 use HTMLPurifier_AttrDef_URI;
 
 /**
- * Class VideoEmbedUrlDef
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.3.9
  */

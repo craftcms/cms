@@ -15,8 +15,6 @@ use Throwable;
 use yii\db\Exception;
 
 /**
- * Class Sequence
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.31
  */

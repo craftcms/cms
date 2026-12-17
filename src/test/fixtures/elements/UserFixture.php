@@ -11,8 +11,6 @@ use craft\base\ElementInterface;
 use craft\elements\User;
 
 /**
- * Class UserFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0

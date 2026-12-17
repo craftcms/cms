@@ -53,8 +53,6 @@ class ColorData extends Model implements Serializable, Stringable
     private array $_hsl;
 
     /**
-     * Constructor.
-     *
      * @param string $hex hex color value, beginning with `#`, optionally including an alpha channel (e.g. `#ff000080`).
      * (Shorthand is not supported, e.g. `#f00`.)
      * @param array $config name-value pairs that will be used to initialize the object properties

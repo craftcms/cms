@@ -24,8 +24,6 @@ use yii\web\Response;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MatrixController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */

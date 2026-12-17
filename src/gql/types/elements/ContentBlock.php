@@ -13,8 +13,6 @@ use craft\gql\interfaces\elements\ContentBlock as ContentBlockInterface;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */

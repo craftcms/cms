@@ -17,8 +17,6 @@ use craft\helpers\Gql;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class GlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

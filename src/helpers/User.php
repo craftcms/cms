@@ -11,8 +11,6 @@ use Craft;
 use craft\elements\User as UserElement;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  */

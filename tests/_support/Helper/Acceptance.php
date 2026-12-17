@@ -10,8 +10,6 @@ namespace Helper;
 use Codeception\Module;
 
 /**
- * Class Acceptance
- *
  * Here you can define custom actions.
  * All public methods declared in this helper class will be available in $I
  *

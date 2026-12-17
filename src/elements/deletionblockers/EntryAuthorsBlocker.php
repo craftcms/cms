@@ -14,8 +14,6 @@ use craft\helpers\Html;
 use Illuminate\Support\Collection;
 
 /**
- * Class EntryAuthorsBlocker
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */

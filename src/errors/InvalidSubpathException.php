@@ -11,16 +11,12 @@ use Throwable;
 use yii\base\Exception;
 
 /**
- * Class InvalidSubpathException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class InvalidSubpathException extends Exception
 {
     /**
-     * Constructor.
-     *
      * @param string $subpath The invalid subpath
      * @param string|null $message The error message
      * @param int $code The error code

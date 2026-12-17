@@ -20,8 +20,6 @@ use craft\base\ElementInterface;
 class MoveDown extends ElementAction
 {
     /**
-     * Constructor
-     *
      * @param ElementInterface $owner The owner element
      * @param string $attribute The attribute name that nested elements are accessible by, from the owner element.
      */

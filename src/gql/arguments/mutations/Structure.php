@@ -10,8 +10,6 @@ namespace craft\gql\arguments\mutations;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Structure
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

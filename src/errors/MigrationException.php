@@ -20,8 +20,6 @@ use yii\db\Migration;
 class MigrationException extends UserException
 {
     /**
-     * Constructor.
-     *
      * @param Migration $migration The migration being executed
      * @param string|null $output The migration output
      * @param string|null $message The error message

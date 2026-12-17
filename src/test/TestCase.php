@@ -15,8 +15,6 @@ use ReflectionObject;
 use yii\test\Fixture;
 
 /**
- * Class TestCase
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0

@@ -23,9 +23,6 @@ use Twig\Template;
 #[YieldReady]
 class NavItem_Node extends Node
 {
-    /**
-     * NavItem_Node constructor.
-     */
     public function __construct(AssignContextVariable $valueTarget, ?Node $indent, ?Node $outdent, ?Node $lowerBody, int $lineno)
     {
         parent::__construct([

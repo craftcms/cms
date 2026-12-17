@@ -25,9 +25,6 @@ class NavNode extends ForNode
 {
     protected ?NavItem_Node $navItemNode = null;
 
-    /**
-     * NavNode constructor.
-     */
     public function __construct(AssignContextVariable $keyTarget, AssignContextVariable $valueTarget, AbstractExpression $seq, Node $upperBody, ?Node $lowerBody, ?Node $indent, ?Node $outdent, int $lineno)
     {
         $this->navItemNode = new NavItem_Node($valueTarget, $indent, $outdent, $lowerBody, $lineno);

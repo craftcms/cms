@@ -35,8 +35,6 @@ use yii\base\InvalidConfigException;
 use yii\base\NotSupportedException;
 
 /**
- * Class ElementHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

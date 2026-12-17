@@ -20,8 +20,6 @@ use craft\helpers\Gql as GqlHelper;
 use craft\models\Volume;
 
 /**
- * Class AssetType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
