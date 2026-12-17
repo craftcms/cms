@@ -112,6 +112,7 @@
 - Added a required `CraftCms\Cms\Cache\CacheInvalidator` parameter to the constructors of `CraftCms\Cms\Element\Elements` and `CraftCms\Cms\Element\ElementCaches`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Private image transforms served with a transform token are now cacheable for one day instead of one year. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Deprecated `CraftCms\Cms\View\CacheCollectors\DependencyCollector` and removed it from `CraftCms\Cms\View\TemplateCacheCollectors`. `CraftCms\Cms\Cache\CacheDependencyCollector` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Fixed a bug where the body of a GET or HEAD request could select an action.
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))

@@ -56,7 +56,10 @@ readonly class ActionRouteResolver
     /** @return list<string>|null */
     private function segmentsFromActionParam(Request $request): ?array
     {
-        $actionParam = $request->input('action');
+        // A GET or HEAD body isn't part of the cache key, so only the query string may select the action.
+        $actionParam = in_array($request->method(), ['GET', 'HEAD'], true)
+            ? $request->query('action')
+            : $request->input('action');
 
         if ($actionParam === null) {
             return null;

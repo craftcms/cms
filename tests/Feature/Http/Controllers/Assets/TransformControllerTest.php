@@ -66,10 +66,6 @@ describe('generate', function () {
         parse_str((string) parse_url($result->url, PHP_URL_QUERY), $params);
         $this->json('GET', Url::actionUrl('assets/generate-transform'), ['transformToken' => $params['transformToken']])
             ->assertOk()->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
-        app()->forgetScopedInstances();
-        $this->json('GET', '/?'.http_build_query($params), ['action' => 'assets/generate-transform'])
-            ->assertOk()->assertHeader('Content-Type', 'image/jpeg')
-            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
 
         $index = app(ImageTransformer::class)->getTransformIndex($asset, ['width' => 100]);
         $url = Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
