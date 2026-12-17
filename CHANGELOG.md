@@ -22,6 +22,9 @@
 - Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when it had already been fetched. ([#21804](https://github.com/craftcms/cms/pull/21804))
 - Fixed a bug where files uploaded with an element were saved as assets even if the element failed validation. ([#21805](https://github.com/craftcms/cms/pull/21805))
 - Fixed a bug where forcing an asset to move under a new filename could replace or delete the wrong file, including the asset’s own file when it stayed in the same folder. ([#21805](https://github.com/craftcms/cms/pull/21805))
+- Fixed a bug where restoring a deleted Structure section moved its nested entries to the top level. ([#21806](https://github.com/craftcms/cms/pull/21806))
+- Fixed a bug where entries moved to another section weren’t added to the new section’s other sites. ([#21806](https://github.com/craftcms/cms/pull/21806))
+- Fixed a bug where entries’ drafts and revisions kept sites their new section didn’t support after the entries were moved, and archived drafts stayed in the old section. ([#21806](https://github.com/craftcms/cms/pull/21806))
 - Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
 - Updated pixelandtonic/graphql-php to 14.11.10.3, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution.
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21811](https://github.com/craftcms/cms/pull/21811))

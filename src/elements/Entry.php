@@ -1232,14 +1232,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             $section->propagationMethod === PropagationMethod::Custom
         ) {
             if ($this->id) {
-                $currentSites = self::find()
-                    ->status(null)
-                    ->id($this->id)
-                    ->site('*')
-                    ->select('elements_sites.siteId')
-                    ->drafts(null)
-                    ->provisionalDrafts(null)
-                    ->revisions($this->getIsRevision())
+                // Read the rows directly, so the element’s unsaved archived or trashed state doesn’t hide them
+                $currentSites = (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $this->id])
                     ->column();
             } else {
                 $currentSites = [];
@@ -3301,7 +3298,13 @@ JS;
         ], ['id' => $this->id]);
 
         $section = $this->getSection();
-        if ($section?->type === Section::TYPE_STRUCTURE) {
+        // Entries deleted along with their section keep their structure nodes
+        $hasNode = $section?->type === Section::TYPE_STRUCTURE && (new Query())
+            ->from(Table::STRUCTUREELEMENTS)
+            ->where(['structureId' => $section->structureId, 'elementId' => $this->id])
+            ->exists();
+
+        if ($section?->type === Section::TYPE_STRUCTURE && !$hasNode) {
             // Add the entry back into its structure
             /** @var self|null $parent */
             $parent = self::find()
