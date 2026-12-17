@@ -187,4 +187,32 @@ class ContentBlockTest extends TestCase
             self::assertSame($contentBlock->siteId, $owner->siteId);
         }
     }
+
+    /**
+     * A content block counts as empty when none of its fields have a value.
+     */
+    public function testEmptyParams(): void
+    {
+        $ids = [];
+        foreach (['filled' => 'Text', 'empty' => ''] as $key => $text) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => $key,
+            ]);
+            $entry->setFieldValue('testBlock', ['fields' => ['blockText' => $text]]);
+            if (!Craft::$app->getElements()->saveElement($entry)) {
+                throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+            $ids[$key] = $entry->id;
+        }
+
+        $query = fn(): EntryQuery => Entry::find()->id(array_values($ids))->siteId($this->_primarySiteId());
+
+        self::assertSame([$ids['filled']], $query()->testBlock(':notempty:')->ids());
+        self::assertSame([$ids['filled']], $query()->testBlock([':notempty:'])->ids());
+        self::assertSame([$ids['filled']], $query()->testBlock('not :empty:')->ids());
+        self::assertSame([$ids['empty']], $query()->testBlock(':empty:')->ids());
+        self::assertSame([$ids['empty']], $query()->testBlock([':empty:'])->ids());
+    }
 }
