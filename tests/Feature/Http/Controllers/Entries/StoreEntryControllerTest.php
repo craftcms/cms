@@ -474,6 +474,68 @@ it('returns the correct entry when duplication or saving fails', function (bool 
     }
 })->with([true, false])->with([true, false]);
 
+it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate) {
+    $author = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', ...$permissions],
+    ))->createElement();
+    actingAs($author);
+
+    $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
+        'title' => 'Original title',
+    ]);
+    $source->setAuthorIds([$author->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $data = [
+        'entryId' => $source->id,
+        'duplicate' => $duplicate,
+        'title' => 'Copy title',
+    ];
+    $response = $json ? postJson(action(StoreEntryController::class), $data) : post(action(StoreEntryController::class), $data);
+
+    if ($canDuplicate) {
+        $json ? $response->assertOk() : $response->assertRedirect();
+        expect(Entry::find()->status(null)->id(['not', $source->id])->one()?->title)->toBe('Copy title');
+    } else {
+        $response->assertForbidden();
+        expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
+    }
+
+    expect(Entry::find()->id($source->id)->status(null)->one()->title)->toBe('Original title');
+})->with([
+    'can create and save' => [['createEntries', 'saveEntries'], true],
+    'cannot create' => [['saveEntries'], false],
+    'cannot save' => [['createEntries'], false],
+])->with([
+    'JSON true' => [true, true],
+    'JSON 1' => [true, 1],
+    'form 1' => [false, '1'],
+]);
+
+it('does not duplicate entries the user cannot view', function () {
+    $peer = User::factory()->createElement();
+    $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
+        'title' => 'Peer title',
+    ]);
+    $source->setAuthorIds([$peer->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $user = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', 'createEntries', 'saveEntries'],
+    ))->createElement();
+    actingAs($user);
+
+    postJson(action(StoreEntryController::class), [
+        'entryId' => $source->id,
+        'duplicate' => true,
+        'authorIds' => [$user->id],
+    ])->assertForbidden();
+
+    expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
+});
+
 it('handles provisional drafts', function () {
     // 1. Create a live entry
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
