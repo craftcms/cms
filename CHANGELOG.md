@@ -7,6 +7,8 @@
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - The `language` GraphQL element query argument now only matches sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
 - The `localized` GraphQL field now only returns elements from sites the GraphQL schema can read. (GHSA-6jcf-8f8p-c8c7)
+- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
+- The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
 - Added `craft\gql\handlers\Language`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
@@ -31,8 +33,6 @@
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
-- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
-- The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
 
 ## 5.12.6 - 2026-12-10
 
