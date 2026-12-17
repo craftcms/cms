@@ -533,26 +533,29 @@ class Assets extends BaseRelationField
                     $assets = [];
                     $assetIds = [];
 
-                    // The files are saved before the element is validated, so remove them if it isn’t saved
-                    $originalValue = $query;
-                    $uploadedDataFiles = $this->_uploadedDataFiles;
-                    Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
-                        foreach ($assets as $asset) {
-                            try {
-                                if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
-                                    Craft::$app->getElements()->deleteElement($asset, true);
-                                } elseif ($asset->folderId) {
-                                    // Its file was stored, but its save was rolled back
-                                    $asset->getVolume()->deleteFile($asset->getPath());
+                    // The files are saved before the element is validated, so remove them if it isn’t saved. A draft
+                    // that can’t be applied is saved anyway, with its uploads, so they’re kept for drafts.
+                    if (!$rootElement->getIsDraft()) {
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                try {
+                                    if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                        Craft::$app->getElements()->deleteElement($asset, true);
+                                    } elseif ($asset->folderId) {
+                                        // Its file was stored, but its save was rolled back
+                                        $asset->getVolume()->deleteFile($asset->getPath());
+                                    }
+                                } catch (Throwable $e) {
+                                    Craft::$app->getErrorHandler()->logException($e);
                                 }
-                            } catch (Throwable $e) {
-                                Craft::$app->getErrorHandler()->logException($e);
                             }
-                        }
 
-                        $element->setFieldValue($this->handle, $originalValue);
-                        $this->_uploadedDataFiles = $uploadedDataFiles;
-                    });
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+                    }
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);

@@ -8,6 +8,7 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\base\Element;
 use craft\elements\Asset;
 use craft\elements\User;
 use craft\events\DeleteElementEvent;
@@ -48,6 +49,24 @@ class AssetsUploadTest extends TestCase
         self::assertSame([], $this->owner->getFieldValue('files')->ids());
         self::assertFalse(Asset::find()->filename('uploaded*')->exists());
         self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
+    }
+
+    public function testUploadsAreKeptWhenADraftFailsValidation(): void
+    {
+        $this->owner = Craft::$app->getDrafts()->createDraft($this->owner);
+        $this->upload(['files' => ['uploaded.txt']]);
+        $this->owner->title = '';
+        $this->owner->setScenario(Element::SCENARIO_LIVE);
+
+        self::assertFalse(Craft::$app->getElements()->saveElement($this->owner));
+
+        Event::off(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES);
+        self::assertTrue(Craft::$app->getElements()->saveElement($this->owner, false));
+
+        $uploaded = Asset::find()->filename('uploaded.txt')->one();
+        self::assertNotNull($uploaded);
+        self::assertSame([$uploaded->id], Asset::find()->id($this->owner->id)->drafts()->status(null)->one()->getFieldValue('files')->ids());
+        self::assertTrue($uploaded->getVolume()->fileExists($uploaded->getPath()));
     }
 
     public function testEarlierUploadsAreRemovedWhenALaterOneThrows(): void
