@@ -90,7 +90,7 @@ class DashboardCustomizer
      */
     public function resolve(array $widgets, array ...$diffs): array
     {
-        $widgets = array_map(fn (array $widget) => $widget + ['settings' => [], 'hidden' => false, 'tab' => self::MAIN_TAB], $widgets);
+        $widgets = array_map(fn (array $widget): array => $widget + ['settings' => [], 'hidden' => false, 'tab' => self::MAIN_TAB], $widgets);
 
         foreach ($diffs as $diff) {
             $widgets = $this->applyDiff($widgets, $diff);
@@ -109,7 +109,7 @@ class DashboardCustomizer
      */
     public function resolveTabs(array $tabs, array ...$diffs): array
     {
-        $tabs = array_map(fn (array $tab) => $tab + ['hidden' => false], $tabs);
+        $tabs = array_map(fn (array $tab): array => $tab + ['hidden' => false], $tabs);
 
         foreach ($diffs as $diff) {
             foreach ($diff['tabs'] ?? [] as $key => $config) {
@@ -141,7 +141,7 @@ class DashboardCustomizer
      */
     public function byTab(array $widgets, array $tabs): array
     {
-        $byTab = array_map(fn () => [], array_filter($tabs, fn (array $tab) => ! $tab['hidden']));
+        $byTab = array_map(fn (): array => [], array_filter($tabs, fn (array $tab): bool => ! $tab['hidden']));
         $byTab[self::MAIN_TAB] ??= [];
 
         foreach ($widgets as $key => $widget) {
@@ -206,7 +206,7 @@ class DashboardCustomizer
             ) {
                 $widgets[$key] = array_filter(
                     Arr::only($widget, ['type', 'settings', 'colspan', 'color', 'tab']),
-                    fn (mixed $value, string $attribute) => $value !== []
+                    fn (mixed $value, string $attribute): bool => $value !== []
                         && ($value !== null || $attribute === 'color')
                         && ($attribute !== 'tab' || $value !== self::MAIN_TAB),
                     ARRAY_FILTER_USE_BOTH,
@@ -230,13 +230,13 @@ class DashboardCustomizer
 
         $currentOrder = array_keys(array_filter(
             $this->resolve($inherited, ['widgets' => $widgets]),
-            fn (array $widget) => ! $widget['hidden'],
+            fn (array $widget): bool => ! $widget['hidden'],
         ));
 
         // Kept where it differs, and always where the customization adds
         // widgets: project config may hand `widgets` back in another order.
         $keepOrder = $order !== array_values(array_intersect($currentOrder, $order))
-            || array_any($widgets, fn (array $widget) => isset($widget['type']));
+            || array_any($widgets, fn (array $widget): bool => isset($widget['type']));
 
         return array_filter([
             'order' => $keepOrder ? $order : [],
@@ -254,7 +254,7 @@ class DashboardCustomizer
     public function summarize(array $customization): string
     {
         $counts = collect($customization['widgets'] ?? [])
-            ->map(fn (array $widget) => match (true) {
+            ->map(fn (array $widget): string => match (true) {
                 isset($widget['type']) => 'added',
                 ! empty($widget['hidden']) => 'removed',
                 isset($widget['hidden']) => 'restored',
@@ -305,7 +305,7 @@ class DashboardCustomizer
                 $changes = array_filter([
                     'name' => $name !== null && $name !== $inherited[$key]['name'] ? $name : null,
                     'hidden' => $hidden !== $inherited[$key]['hidden'] ? $hidden : null,
-                ], fn (mixed $value) => $value !== null);
+                ], fn (mixed $value): bool => $value !== null);
 
                 if ($changes !== []) {
                     $tabs[$key] = $changes;
@@ -323,10 +323,10 @@ class DashboardCustomizer
 
         $currentOrder = array_keys(array_filter(
             $this->resolveTabs($inherited, ['tabs' => $tabs]),
-            fn (array $tab) => ! $tab['hidden'],
+            fn (array $tab): bool => ! $tab['hidden'],
         ));
         $keepOrder = $order !== array_values(array_intersect($currentOrder, $order))
-            || array_any(array_keys($tabs), fn (string $key) => ! isset($inherited[$key]));
+            || array_any(array_keys($tabs), fn (string $key): bool => ! isset($inherited[$key]));
 
         return [$tabs, $keepOrder ? $order : []];
     }
@@ -380,7 +380,7 @@ class DashboardCustomizer
         $inheritedSettings = $inherited['settings'] ?? [];
         $settings = array_filter(
             (array) ($edited['settings'] ?? []),
-            fn (mixed $value, string $name) => ! array_key_exists($name, $inheritedSettings) || ! $this->same($value, $inheritedSettings[$name]),
+            fn (mixed $value, string $name): bool => ! array_key_exists($name, $inheritedSettings) || ! $this->same($value, $inheritedSettings[$name]),
             ARRAY_FILTER_USE_BOTH,
         );
 

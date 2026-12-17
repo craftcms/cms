@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasColumn(Table::WIDGETS, 'inheritedKey')) {
-            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table): void {
                 $table->string('inheritedKey')->nullable()->after('userId');
                 $table->boolean('hidden')->default(false)->after('settings');
             });
@@ -27,13 +27,13 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasIndex(Table::WIDGETS, ['userId', 'inheritedKey'], 'unique')) {
-            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table): void {
                 $table->dropUnique(Schema::indexName(Table::WIDGETS, ['userId', 'inheritedKey']));
             });
         }
 
         if (Schema::hasColumn(Table::WIDGETS, 'inheritedKey')) {
-            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table): void {
                 $table->dropColumn(['inheritedKey', 'hidden']);
             });
         }

@@ -83,7 +83,7 @@ class CustomDashboards
     /** @return GroupDashboard|null */
     public function getGroupDashboard(string $groupUid): ?array
     {
-        return $this->getGroupDashboards()->first(fn (array $dashboard) => $dashboard['userGroup']->uid === $groupUid);
+        return $this->getGroupDashboards()->first(fn (array $dashboard): bool => $dashboard['userGroup']->uid === $groupUid);
     }
 
     /** @param DashboardDiff $dashboard */
@@ -95,7 +95,7 @@ class CustomDashboards
         $this->projectConfig->set(sprintf('%s.%s', self::PATH_GROUPS, $group->uid), array_filter([
             'sortOrder' => $sortOrder,
             'dashboard' => $dashboard,
-        ], fn ($value) => $value !== []), "Save the dashboard for “{$group->name}”");
+        ], fn ($value): bool => $value !== []), "Save the dashboard for “{$group->name}”");
     }
 
     public function deleteGroupDashboard(string $groupUid): void
@@ -139,10 +139,10 @@ class CustomDashboards
             return collect();
         }
 
-        $groupUids = array_map(fn (UserGroup $group) => $group->uid, $user->asElement()->getGroups());
+        $groupUids = array_map(fn (UserGroup $group): ?string => $group->uid, $user->asElement()->getGroups());
 
         return $this->getGroupDashboards()
-            ->filter(fn (array $dashboard) => in_array($dashboard['userGroup']->uid, $groupUids, true))
+            ->filter(fn (array $dashboard): bool => in_array($dashboard['userGroup']->uid, $groupUids, true))
             ->values();
     }
 

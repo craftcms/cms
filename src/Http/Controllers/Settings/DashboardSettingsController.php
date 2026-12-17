@@ -155,7 +155,7 @@ class DashboardSettingsController
         Validator::validate($widget->getSettings(), $widget->getRules());
 
         return new JsonResponse([
-            'info' => $this->asGroup($group, fn () => $this->builderWidget($widget, (int) $data['id'], $data['key'], false, false))['widget'],
+            'info' => $this->asGroup($group, fn (): array => $this->builderWidget($widget, (int) $data['id'], $data['key'], false, false))['widget'],
         ]);
     }
 
@@ -193,11 +193,11 @@ class DashboardSettingsController
             ->inertiaPage('settings/dashboard/Edit', [
                 'isDefault' => $group === null,
                 'groupName' => $group?->name,
-                'widgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...[...$base, $own]), $tabs)),
-                'defaultWidgets' => fn () => $this->asGroup($group, fn () => $this->builderWidgets($this->customizer->resolve($defaults, ...$base), $inheritedTabs)),
+                'widgets' => fn (): mixed => $this->asGroup($group, fn (): array => $this->builderWidgets($this->customizer->resolve($defaults, ...[...$base, $own]), $tabs)),
+                'defaultWidgets' => fn (): mixed => $this->asGroup($group, fn (): array => $this->builderWidgets($this->customizer->resolve($defaults, ...$base), $inheritedTabs)),
                 'dashboardTabs' => $this->builderTabs($tabs),
                 'defaultDashboardTabs' => $this->builderTabs($inheritedTabs),
-                'widgetTypes' => fn () => $this->asGroup($group, fn () => $this->widgetTypeInfo()),
+                'widgetTypes' => fn (): mixed => $this->asGroup($group, fn (): array => $this->widgetTypeInfo()),
                 'widgetColors' => array_column(Color::cases(), 'value'),
                 'readOnly' => $this->readOnly,
                 'saveUrl' => $group === null
@@ -300,8 +300,8 @@ class DashboardSettingsController
         $groupDashboards = $this->customDashboards->getGroupDashboards();
         $taken = $groupDashboards->map(fn (array $dashboard) => $dashboard['userGroup']->uid)->all();
         $newItems = $this->userGroups->getAllGroups()
-            ->reject(fn (UserGroup $group) => in_array($group->uid, $taken, true))
-            ->map(fn (UserGroup $group) => [
+            ->reject(fn (UserGroup $group): bool => in_array($group->uid, $taken, true))
+            ->map(fn (UserGroup $group): array => [
                 'label' => $group->name,
                 'url' => route('craft.cp.settings.dashboard.edit', ['groupUid' => $group->uid]),
             ])
@@ -331,12 +331,12 @@ class DashboardSettingsController
                 ->emptyMessage(t('No user groups have their own dashboard yet.'))
                 ->appearance(TableAppearance::Aligned)
                 ->unless($this->readOnly, fn (Table $table) => $table
-                    ->when($newItems !== [], fn (Table $table) => $table->createActionMenu(t('New dashboard'), $newItems))
+                    ->when($newItems !== [], fn (Table $table): Table => $table->createActionMenu(t('New dashboard'), $newItems))
                     ->when(
                         $groupDashboards->count() > 1,
-                        fn (Table $table) => $table->reorderable(route('craft.cp.settings.dashboard.reorder'), t('New order saved.')),
+                        fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.dashboard.reorder'), t('New order saved.')),
                     )
-                    ->when($groupDashboards->isNotEmpty(), fn (Table $table) => $table->deletable())),
+                    ->when($groupDashboards->isNotEmpty(), fn (Table $table): Table => $table->deletable())),
         ]), new UiContext);
     }
 
@@ -407,7 +407,7 @@ class DashboardSettingsController
     private function builderTabs(array $tabs): array
     {
         return array_values(array_map(
-            fn (string $key, array $tab) => ['key' => $key, 'name' => $tab['name'], 'hidden' => $tab['hidden']],
+            fn (string $key, array $tab): array => ['key' => $key, 'name' => $tab['name'], 'hidden' => $tab['hidden']],
             array_keys($tabs),
             $tabs,
         ));
@@ -515,7 +515,7 @@ class DashboardSettingsController
             ]), true);
         }
 
-        uasort($info, fn (array $a, array $b) => strcasecmp($a['info']->name, $b['info']->name));
+        uasort($info, fn (array $a, array $b): int => strcasecmp($a['info']->name, $b['info']->name));
 
         return $info;
     }

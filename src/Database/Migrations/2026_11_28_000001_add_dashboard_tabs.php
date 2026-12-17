@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasColumn(Table::WIDGETS, 'tab')) {
-            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table): void {
                 $table->string('tab')->nullable()->after('inheritedKey');
             });
         }
 
         if (! Schema::hasTable(Table::DASHBOARD_TABS)) {
-            Schema::create(Table::DASHBOARD_TABS, function (Blueprint $table) {
+            Schema::create(Table::DASHBOARD_TABS, function (Blueprint $table): void {
                 $table->integer('id', true);
                 $table->integer('userId');
                 $table->string('key');
@@ -39,7 +39,7 @@ return new class extends Migration
         Schema::dropIfExists(Table::DASHBOARD_TABS);
 
         if (Schema::hasColumn(Table::WIDGETS, 'tab')) {
-            Schema::table(Table::WIDGETS, function (Blueprint $table) {
+            Schema::table(Table::WIDGETS, function (Blueprint $table): void {
                 $table->dropColumn('tab');
             });
         }

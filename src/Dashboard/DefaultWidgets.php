@@ -52,8 +52,8 @@ class DefaultWidgets
         ];
 
         $this->customWidgets->all()
-            ->filter(fn (CustomWidgetDefinition $definition) => $definition->showByDefault)
-            ->each(function (CustomWidgetDefinition $definition) use (&$widgets) {
+            ->filter(fn (CustomWidgetDefinition $definition): bool => $definition->showByDefault)
+            ->each(function (CustomWidgetDefinition $definition) use (&$widgets): void {
                 $widgets[self::customWidgetKey($definition)] = [
                     'type' => Custom::class,
                     'settings' => ['definitionId' => $definition->id],
