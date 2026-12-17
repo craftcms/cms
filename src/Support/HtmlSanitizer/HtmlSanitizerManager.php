@@ -151,6 +151,27 @@ class HtmlSanitizerManager extends Manager
         throw new InvalidArgumentException("HTML sanitizer [$name] not supported.");
     }
 
+    /**
+     * Returns a sanitizer that reads up to a different number of bytes of input, or `null` if the sanitizer was registered as an instance.
+     */
+    public function withMaxInputLength(?string $name, int $maxInputLength): ?HtmlSanitizerInterface
+    {
+        $name ??= $this->getDefaultDriver();
+        $key = "$name@$maxInputLength";
+
+        if (! isset($this->drivers[$key])) {
+            $config = $this->config($name);
+
+            if ($config === null) {
+                return null;
+            }
+
+            $this->drivers[$key] = new HtmlSanitizer($config->withMaxInputLength($maxInputLength));
+        }
+
+        return $this->drivers[$key];
+    }
+
     #[Override]
     protected function createDriver($driver): HtmlSanitizerInterface
     {
