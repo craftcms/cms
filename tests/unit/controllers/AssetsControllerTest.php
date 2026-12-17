@@ -11,9 +11,11 @@ use Craft;
 use craft\controllers\AssetsController;
 use craft\elements\Asset;
 use craft\elements\User;
+use craft\models\VolumeFolder;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use UnitTester;
+use yii\web\Response;
 
 /**
  * Unit tests for AssetsController
@@ -66,6 +68,52 @@ class AssetsControllerTest extends TestCase
         self::assertNull(Asset::find()->id($conflictingAsset->id)->one(), 'The conflicting asset was replaced.');
     }
 
+    public function testForcedMoveReplacesOnlyTheAssetWithTheNewFilename(): void
+    {
+        $assetsService = Craft::$app->getAssets();
+        $root = $assetsService->getFolderById(1000);
+        $banners = $assetsService->ensureFolderByFullPathAndVolume('Banners', $root->getVolume(), false);
+        $asset = $this->createAsset($banners, 'photo.txt', 'moved');
+        $sameName = $this->createAsset($root, 'photo.txt', 'same name');
+        $newName = $this->createAsset($root, 'My-Photo.txt', 'new name');
+
+        $response = $this->moveAsset([
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'My Photo.txt',
+            'force' => true,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertArrayNotHasKey('conflict', (array)$response->data);
+
+        $movedAsset = Asset::find()->id($asset->id)->one();
+        self::assertSame($root->id, $movedAsset->folderId);
+        self::assertSame('My-Photo.txt', $movedAsset->getFilename());
+        self::assertNotNull(Asset::find()->id($sameName->id)->one());
+        self::assertNull(Asset::find()->id($newName->id)->one());
+        self::assertSame('same name', $root->getVolume()->read($root->path . 'photo.txt'));
+        self::assertSame('moved', $root->getVolume()->read($root->path . 'My-Photo.txt'));
+    }
+
+    public function testForcedMoveRenamesAnAssetWithinItsFolder(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $asset = $this->createAsset($root, 'photo.txt', 'contents');
+
+        $response = $this->moveAsset([
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'renamed.txt',
+            'force' => true,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('renamed.txt', Asset::find()->id($asset->id)->one()?->getFilename());
+        self::assertSame('contents', $root->getVolume()->read($root->path . 'renamed.txt'));
+        self::assertFalse($root->getVolume()->fileExists($root->path . 'photo.txt'));
+    }
+
     /**
      * @see https://github.com/craftcms/cms/issues/20601
      */
@@ -104,6 +152,32 @@ class AssetsControllerTest extends TestCase
         $newAsset = Asset::find()->id($response->data['newAssetId'])->one();
         self::assertSame(227, $newAsset->width);
         self::assertSame(460, $newAsset->height);
+    }
+
+    private function createAsset(VolumeFolder $folder, string $filename, string $contents): Asset
+    {
+        $tempPath = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . uniqid() . '.txt';
+        file_put_contents($tempPath, $contents);
+
+        $asset = new Asset();
+        $asset->tempFilePath = $tempPath;
+        $asset->setFilename($filename);
+        $asset->newFolderId = $folder->id;
+        $asset->setVolumeId($folder->volumeId);
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+
+        return $asset;
+    }
+
+    private function moveAsset(array $params): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams($params);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        return (new AssetsController('assets', Craft::$app))->actionMoveAsset();
     }
 
     protected function _before(): void
