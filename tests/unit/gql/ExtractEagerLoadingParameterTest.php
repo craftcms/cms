@@ -482,6 +482,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
                         'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
@@ -522,6 +526,19 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                     new EagerLoadPlan([
                         'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count in a fragment on one type beside a list in a fragment on another' => [
+                '{ entry { ... on plain_Entry { children(id: 10) { id } } ... on custom_Entry { _count(field: "children") } }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => [], 'count' => true, 'siteIds' => [],
                     ]),
                 ],
             ],
