@@ -185,6 +185,9 @@
 - Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21812](https://github.com/craftcms/cms/pull/21812))
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21817](https://github.com/craftcms/cms/pull/21817))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21817](https://github.com/craftcms/cms/pull/21817))
+- Fixed a bug where `:empty:` and `:notempty:` element query params had no effect on Content Block fields. ([#21813](https://github.com/craftcms/cms/pull/21813))
+- Fixed a bug where sorting element indexes by a field placed in several field layouts only sorted by its values in the first one. ([#21813](https://github.com/craftcms/cms/pull/21813))
+- Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when the link’s URL had already been read. ([#21813](https://github.com/craftcms/cms/pull/21813))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
