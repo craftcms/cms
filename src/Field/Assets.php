@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
@@ -601,7 +602,21 @@ class Assets extends BaseRelationField
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    /** @var Asset[] $assets */
+                    $assets = [];
                     $assetIds = [];
+
+                    // The files are saved before the element is validated, so remove them if it isn’t saved
+                    $originalValue = $query;
+                    $uploadedDataFiles = $this->_uploadedDataFiles;
+                    app(ElementWrites::class)->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                        foreach ($assets as $asset) {
+                            Elements::deleteElement($asset, hardDelete: true);
+                        }
+
+                        $element->setFieldValue($this->handle, $originalValue);
+                        $this->_uploadedDataFiles = $uploadedDataFiles;
+                    });
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
@@ -629,6 +644,7 @@ class Assets extends BaseRelationField
                         $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
 
                         if (Elements::saveElement($asset)) {
+                            $assets[] = $asset;
                             $assetIds[] = $asset->id;
                         } else {
                             Log::warning('Couldn’t save uploaded asset due to validation errors: '.implode(', ', $asset->getFirstErrors()), [__METHOD__]);

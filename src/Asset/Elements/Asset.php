@@ -4282,6 +4282,24 @@ CSS,
                     'visibility' => $newDisk->getConfig()['visibility'] ?? 'private',
                 ]);
             }
+
+            // Disks aren’t part of the transaction, so put the file back if the save is rolled back
+            DB::afterRollBack(function () use ($oldVolume, $newVolume, $oldDisk, $newDisk, $oldPath, $newPath): void {
+                try {
+                    if ($oldVolume->id === $newVolume->id) {
+                        $newDisk->move($newPath, $oldPath);
+                    } else {
+                        new MountManager([
+                            'source' => $newDisk->getDriver(),
+                            'destination' => $oldDisk->getDriver(),
+                        ])->move("source://$newPath", "destination://$oldPath", [
+                            'visibility' => $oldDisk->getConfig()['visibility'] ?? 'private',
+                        ]);
+                    }
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
         }
 
         if (

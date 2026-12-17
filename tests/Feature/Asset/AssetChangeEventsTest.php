@@ -139,15 +139,18 @@ it('reports nothing when a new asset is saved with its folder already set', func
         ->and(($this->of)(AssetFileChanged::class))->toHaveCount(0);
 });
 
-it('does not report a move that was rolled back', function () {
+it('moves the file back without reporting the move when the move is rolled back', function () {
     $asset = ($this->image)();
     $root = app(Folders::class)->getFolderById($this->rootId);
 
     DB::beginTransaction();
-    app(Assets::class)->moveAsset($asset, $root);
+    expect(app(Assets::class)->moveAsset($asset, $root))->toBeTrue()
+        ->and($this->disk->exists('a-b.jpg'))->toBeTrue();
     DB::rollBack();
 
-    expect(($this->of)(AssetFileChanged::class))->toHaveCount(0);
+    expect(($this->of)(AssetFileChanged::class))->toHaveCount(0)
+        ->and($this->disk->exists('My Photos/a b.jpg'))->toBeTrue()
+        ->and($this->disk->exists('a-b.jpg'))->toBeFalse();
 });
 
 it('reports deleted files unless the file is kept', function () {
