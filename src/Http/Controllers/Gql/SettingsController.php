@@ -59,15 +59,20 @@ readonly class SettingsController
         return $this->screen($settings);
     }
 
-    /** Rebuilds the settings Ui for the submitted form values, so the endpoint's notice follows it. */
-    public function renderUi(Request $request): JsonResponse
+    /**
+     * Rebuilds the settings Ui for the submitted form values, so the endpoint's notice follows it.
+     *
+     * The form only holds the values of the fields it shows, so the saved values fill in the fields that turning the API
+     * on reveals.
+     */
+    public function renderUi(Request $request, Settings $settings): JsonResponse
     {
         $request->validate([
             'values' => ['required', 'array'],
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
-        $values = $request->array('values');
+        $values = [...$this->savedValues($settings), ...$request->array('values')];
 
         return new JsonResponse([
             'ui' => $this->uiResolver->resolve($this->ui($values), new UiContext(
@@ -142,13 +147,7 @@ readonly class SettingsController
     private function screen(Settings $settings): CpScreenResponse
     {
         $editable = $this->generalConfig->allowAdminChanges;
-        $publicToken = $this->gql->getPublicToken();
-        $values = [
-            ...$settings->toArray(),
-            'publicSchemaEnabled' => (bool) $publicToken?->enabled,
-            'publicSchemaExpiryDate' => ReleaseDateGroup::dateTimeValue($publicToken?->expiryDate),
-            'publicSchemaScope' => $publicToken?->getSchema()->scope ?? [],
-        ];
+        $values = $this->savedValues($settings);
 
         return new CpScreenResponse()
             ->title(t('GraphQL Settings'))
@@ -171,6 +170,19 @@ readonly class SettingsController
                     'url' => route('craft.cp.settings.graphql.store'),
                 ],
             ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function savedValues(Settings $settings): array
+    {
+        $publicToken = $this->gql->getPublicToken();
+
+        return [
+            ...$settings->toArray(),
+            'publicSchemaEnabled' => (bool) $publicToken?->enabled,
+            'publicSchemaExpiryDate' => ReleaseDateGroup::dateTimeValue($publicToken?->expiryDate),
+            'publicSchemaScope' => $publicToken?->getSchema()->scope ?? [],
+        ];
     }
 
     /** @param array<string, mixed> $values The form's current values, which decide which notices show. */

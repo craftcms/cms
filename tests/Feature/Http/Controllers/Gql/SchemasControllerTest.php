@@ -293,6 +293,22 @@ it('shows the public schema’s settings on the settings screen', function () {
         ->and($response->inertiaProps('ui.values.publicSchemaScope'))->toBe(Gql::getPublicSchema()->scope);
 });
 
+it('shows the saved settings in the fields that turning the API on reveals', function () {
+    Gql::getPublicToken();
+    enableGql(['enabled' => false, 'route' => '/saved-endpoint']);
+
+    $values = postJson(action([GqlSettingsController::class, 'renderUi']), [
+        'values' => ['enabled' => true],
+        'scope' => [],
+    ])->assertOk()->json('ui.values');
+
+    expect($values)->toMatchArray([
+        'enabled' => true,
+        'route' => '/saved-endpoint',
+        'publicSchemaScope' => Gql::getPublicSchema()->scope,
+    ]);
+});
+
 it('saves the public schema’s scope and expiry date from the settings screen', function () {
     Gql::getPublicToken();
     $expiryDate = ['date' => '2026-12-31', 'time' => '15:30', 'timezone' => Cms::timezone()];
