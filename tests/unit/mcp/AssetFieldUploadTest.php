@@ -265,7 +265,7 @@ class AssetFieldUploadTest extends TestCase
                 'clientInfo' => ['name' => 'asset-field-upload-test', 'version' => '1.0'],
             ]],
             ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
-            ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]],
+            ['jsonrpc' => '2.0', 'id' => 'call', 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => (object)$arguments]],
         ] as $message) {
             fwrite($input, json_encode($message) . "\n");
         }
