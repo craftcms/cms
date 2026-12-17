@@ -1,0 +1,42 @@
+import {ArgTypes, Canvas, Meta} from '@storybook/addon-docs/blocks';
+import * as IconTextStories from './icon-text.stories';
+
+<Meta of={IconTextStories} name="Docs" />
+
+# Icon Text
+
+`<craft-icon-text>` puts an icon beside text and centers it on the text's first line.
+
+<Canvas of={IconTextStories.Default} sourceState="shown" />
+
+## Wrapping
+
+When the text wraps, the icon stays with the first line:
+
+<Canvas of={IconTextStories.Wrapping} sourceState="shown" />
+
+## Headings
+
+<Canvas of={IconTextStories.Headings} sourceState="shown" />
+
+Inside a heading, the icon is centered exactly.
+Around one, the two share a baseline, so with a heading much larger than the text around it the icon sits slightly off center.
+
+## Icon Sizes
+
+The icon's size doesn't matter, so there's nothing to set when it changes:
+
+<Canvas of={IconTextStories.IconSizes} sourceState="shown" />
+
+## Styling
+
+`--c-icon-text-gap` sets the space between the icon and the text.
+
+## Accessibility
+
+Give the icon a `label` if it says something the text doesn't, like a status.
+Otherwise leave it without one, so it's hidden from screen readers.
+
+## Properties
+
+<ArgTypes of={IconTextStories} />

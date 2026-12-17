@@ -56,9 +56,24 @@ describe('with the workbench content', function () {
         'ui kitchen sink' => ['workbench/ui', 'Address control'],
         'chips' => ['workbench/chips', 'Chips'],
         'headings' => ['workbench/headings', 'Headings'],
+        'health: all passed' => ['workbench/health/passed', 'All passed'],
+        'health: not checked yet' => ['workbench/health/pending', 'Not checked yet'],
+        'health: no checks' => ['workbench/health/empty', 'No checks'],
         'layout slots' => ['workbench/layout-slots', 'Layout Slots plugin page'],
     ]);
 });
+
+/** Not checked for accessibility issues, since axe flags the code block in a sample message as a scrollable region. */
+it('renders health checks with every kind of result', function (string $state, string $heading) {
+    test()->withoutExceptionHandling();
+
+    assertNoJavaScriptErrors(visitCp("workbench/health/$state"))
+        ->assertSeeIn('#main h1', $heading)
+        ->assertSeeIn('section[aria-labelledby="health-attention"]', 'Failed, with every kind of action');
+})->with([
+    'admin' => ['all', 'Every kind of check'],
+    'not an admin' => ['non-admin', 'Not an admin'],
+]);
 
 /**
  * The workbench's samples of pages outside the control panel layout. The standalone preview renders a site template,

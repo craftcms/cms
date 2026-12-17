@@ -9,8 +9,8 @@
    */
   import {t} from '@craftcms/ui';
   import {computed, nextTick, shallowReactive, useId} from 'vue';
+  import CollapsibleCard from '@/common/components/CollapsibleCard.vue';
   import CpLink from '@/common/components/CpLink.vue';
-  import AssistantCard from './AssistantCard.vue';
   import ChangeComparison from '@/modules/ui/ChangeComparison.vue';
   import {
     applyAssistantProposal,
@@ -117,9 +117,10 @@
 
 <template>
   <div class="assistant-proposals">
-    <AssistantCard
+    <CollapsibleCard
       v-for="(proposal, index) in proposals"
       :key="proposal.key"
+      size="small"
       :heading-id="`${idPrefix}-${index}`"
       :label="`${proposal.element} › ${proposal.label}`"
       :expanded="isExpanded(proposal)"
@@ -165,7 +166,7 @@
           {{ openLabel(proposal) }}
         </template>
       </p>
-    </AssistantCard>
+    </CollapsibleCard>
 
     <div v-if="unapplied.length > 1">
       <craft-button

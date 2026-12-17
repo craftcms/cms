@@ -138,7 +138,8 @@
 :root,
 [data-theme],
 :where(
-  craft-card[data-color='black'] > *,
+  craft-card[data-color='black']:not([appearance='alt']) > *,
+  craft-card[data-color='black'][appearance='alt'] > [slot],
   craft-chip[data-color='black']:not([appearance~='plain']) > *,
   craft-badge[fill='black'] > *,
   craft-tooltip > [slot='content'] > *,
@@ -161,6 +162,20 @@
  * item's flyout). Registered so the fade animates rather than jumping; a
  * scroller with nothing to scroll leaves both at 0.
  */
+/* Registered so a card's body padding resolves to a length on the card, rather
+   than its container units resolving against whatever inherits it. */
+@property --_card-body-padding-inline {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_card-body-padding-block {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @property --c-scroll-fade-start {
   syntax: '<length>';
   inherits: false;

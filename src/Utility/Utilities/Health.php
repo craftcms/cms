@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Health\Contracts\HealthCheckInterface;
 use CraftCms\Cms\Health\Enums\HealthCheckStatus;
 use CraftCms\Cms\Health\HealthChecks;
+use CraftCms\Cms\Health\HealthCheckSchedule;
 use CraftCms\Cms\Health\HealthCheckTypes;
 use CraftCms\Cms\Notification\Settings as NotificationSettings;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -82,7 +83,7 @@ class Health extends Utility
      *
      * `status` is `pending` for a check that hasn’t run yet.
      *
-     * @return list<array{handle: string, label: string, status: string, statusLabel: string, messageHtml: string, dateChecked: string|null, actions: list<array<string, mixed>>, notification: array{label: string, enabled: bool, editUrl: string|null}|null}>
+     * @return list<array{handle: string, label: string, status: string, statusLabel: string, messageHtml: string, dateChecked: string|null, nextCheck: string, actions: list<array<string, mixed>>, notification: array{label: string, enabled: bool, editUrl: string|null}|null}>
      */
     public static function checks(): array
     {
@@ -103,6 +104,7 @@ class Health extends Utility
                 'statusLabel' => $status?->label() ?? t('Not checked yet'),
                 'messageHtml' => Markdown::parse(Html::encode($result->message ?? $check::description() ?? '')),
                 'dateChecked' => $dateChecked instanceof DateTimeInterface ? $dateChecked->format(DATE_ATOM) : null,
+                'nextCheck' => HealthCheckSchedule::nextRun($check)->format(DATE_ATOM),
                 'actions' => $result?->actions ? Json::decode($result->actions) : [],
                 'notification' => self::notificationData($check, $canEditNotifications),
             ];

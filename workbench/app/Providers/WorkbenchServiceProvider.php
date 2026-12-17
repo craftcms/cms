@@ -27,6 +27,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\AiManager;
 use Workbench\App\Ai\WorkbenchAiProvider;
 use Workbench\App\Http\Controllers\ErrorPagesController;
+use Workbench\App\Http\Controllers\HealthController;
 use Workbench\App\Http\Controllers\PortedPagesController;
 use Workbench\App\Http\Controllers\SpecialPagesController;
 use Workbench\App\Notifications\WebhookChannel;
@@ -155,6 +156,16 @@ class WorkbenchServiceProvider extends ServiceProvider
                         ->label('Layout Slots')
                         ->href('workbench/layout-slots')
                         ->icon('table-layout'),
+                    new NavItem()
+                        ->label('Health')
+                        ->href('workbench/health')
+                        ->icon('heart-pulse')
+                        ->subnav(collect(HealthController::STATES)
+                            ->map(fn (string $label, string $state) => new NavItem()
+                                ->label($label)
+                                ->href("workbench/health/{$state}"))
+                            ->values()
+                            ->all()),
                     new NavItem()
                         ->label('Special Pages')
                         ->href('workbench/special-pages')

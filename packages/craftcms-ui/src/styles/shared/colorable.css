@@ -583,7 +583,8 @@
 
 [data-theme='dark'],
 :where(
-  craft-card[data-color='black'] > *,
+  craft-card[data-color='black']:not([appearance='alt']) > *,
+  craft-card[data-color='black'][appearance='alt'] > [slot],
   craft-chip[data-color='black']:not([appearance~='plain']) > *,
   craft-badge[fill='black'] > *,
   craft-tooltip > [slot='content'] > *,
@@ -984,7 +985,8 @@
 :root,
 [data-theme],
 :where(
-  craft-card[data-color='black'] > *,
+  craft-card[data-color='black']:not([appearance='alt']) > *,
+  craft-card[data-color='black'][appearance='alt'] > [slot],
   craft-chip[data-color='black']:not([appearance~='plain']) > *,
   craft-badge[fill='black'] > *,
   craft-tooltip > [slot='content'] > *,

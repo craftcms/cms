@@ -283,6 +283,17 @@ export const Default: Story = {
 /** The `label` attribute alone brings in the header region. */
 export const WithLabel: Story = {};
 
+/** `appearance` picks the card's visual style. */
+export const Appearance: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div style="display: grid; gap: 1rem;">
+      <craft-card appearance="default" label="Default">${BODY}</craft-card>
+      <craft-card appearance="alt" label="Alt">${BODY}</craft-card>
+    </div>
+  `,
+};
+
 /** Buttons in the `actions` slot sit at the end of the header. */
 export const WithActions: Story = {
   args: {

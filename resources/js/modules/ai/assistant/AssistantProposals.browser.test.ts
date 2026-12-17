@@ -90,11 +90,9 @@ function mount(): HTMLElement {
 
 /** Each card’s toggle, and whether its change is showing. */
 function cards(host: HTMLElement): {toggle: HTMLElement; open: boolean}[] {
-  return [...host.querySelectorAll('article')].map((article) => ({
-    toggle: article.querySelector<HTMLElement>('h3 button')!,
-    open: article
-      .querySelector<HTMLElement>('craft-text-diff')!
-      .checkVisibility(),
+  return [...host.querySelectorAll('section')].map((card) => ({
+    toggle: card.querySelector<HTMLElement>('[aria-controls]')!,
+    open: card.querySelector<HTMLElement>('craft-text-diff')!.checkVisibility(),
   }));
 }
 
@@ -120,7 +118,7 @@ it('shows changes until they’re applied, then collapses them, after reloads to
   await vi.waitFor(() => expect(cards(host)[1]!.open).toBe(true));
 
   await userEvent.click(
-    host.querySelector<HTMLElement>('article craft-button')!
+    host.querySelector<HTMLElement>('[slot="actions"] craft-button')!
   );
 
   await vi.waitFor(() =>

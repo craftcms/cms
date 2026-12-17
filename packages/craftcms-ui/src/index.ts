@@ -48,6 +48,7 @@ export {default as CraftEmpty} from './components/empty/empty.js';
 export {default as CraftField} from './components/field/field.js';
 export {default as CraftFieldGroup} from './components/field-group/field-group.js';
 export {default as CraftIcon} from './components/icon/icon.js';
+export {default as CraftIconText} from './components/icon-text/icon-text.js';
 export {default as CraftIndicator} from './components/indicator/indicator.js';
 export {default as CraftInfoIcon} from './components/info-icon/info-icon.js';
 export {default as CraftInputColor} from './components/input-color/input-color.js';

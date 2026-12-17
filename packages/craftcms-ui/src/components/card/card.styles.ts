@@ -9,7 +9,8 @@ export default css`
   /* On a tinted card links take the card's text color, and are underlined so
      they still stand apart from it. Neutral cards keep the default link
      styling (black's contents take the dark theme's). */
-  ${tintedHost()} {
+  ${tintedHost(":not([appearance='alt'])")},
+  ${tintedHost("[appearance='alt']")} :is(.card__header, .card__footer) {
     --c-text-link: currentColor;
     --c-link-decoration: underline;
     --c-link-decoration-hover: none;
@@ -17,8 +18,10 @@ export default css`
 
   /* What's in a tinted card takes the card's color rather than gray, as its
      body does: neutral controls and hairlines, the selected tab's indicator,
-     form control and checkbox borders, UI text, and input placeholders. */
-  ${tintedHost()} ::slotted(*) {
+     form control and checkbox borders, UI text, and input placeholders. An
+     alt card's body has a surface of its own, so what's in it is left alone. */
+  ${tintedHost(":not([appearance='alt'])")} ::slotted(*),
+  ${tintedHost("[appearance='alt']")} :is(.card__header, .card__footer) ::slotted(*) {
     --c-color-neutral-fill-quiet: var(--_colorable-fill-quiet);
     --c-color-neutral-fill-normal: var(--_colorable-fill-normal);
     --c-color-neutral-fill-loud: var(--_colorable-fill-loud);
@@ -97,14 +100,18 @@ export default css`
   }
 
   .card {
-    color: var(--c-color-on-quiet, var(--c-color-neutral-on-quiet));
-    background-color: color-mix(
+    --_card-fill: color-mix(
       var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)),
       transparent 70%
     );
-    border: var(--c-card-border-width, 1px) solid
+    --_card-radius: var(--c-card-radius, var(--c-radius-md));
+    --_card-border: var(--c-card-border-width, 1px) solid
       var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
-    border-radius: var(--c-card-radius, var(--c-radius-md));
+
+    color: var(--c-color-on-quiet, var(--c-color-neutral-on-quiet));
+    background-color: var(--_card-fill);
+    border: var(--_card-border);
+    border-radius: var(--_card-radius);
     box-shadow: var(--c-card-shadow, var(--c-shadow-sm));
     position: relative;
     box-sizing: border-box;
@@ -211,8 +218,8 @@ export default css`
 
   .card__footer {
     border-block-start-width: 1px;
-    border-end-start-radius: var(--c-card-radius, var(--c-radius-md));
-    border-end-end-radius: var(--c-card-radius, var(--c-radius-md));
+    border-end-start-radius: var(--_card-radius);
+    border-end-end-radius: var(--_card-radius);
   }
 
   /* Collapsed: only the header is left, so it takes the whole card's shape —
@@ -294,8 +301,11 @@ export default css`
   }
 
   /* The body's padding grows with the card: 16px up to 400px wide, 24px
-     from 800px. */
-  .card-body {
+     from 800px. It's set on each region, rather than the card, as the card is
+     the container its width is measured from. */
+  .card__header,
+  .card-body,
+  .card__footer {
     --_body-padding: clamp(
       var(--c-spacing-lg),
       2cqi + var(--c-spacing-md),
@@ -303,6 +313,15 @@ export default css`
     );
     --_body-padding-inline: var(--c-card-padding-inline, var(--_body-padding));
     --_body-padding-block: var(--c-card-padding-block, var(--_body-padding));
+    /* Passed on to the card's content, as resolved lengths (see
+       variables.css). */
+    --_card-body-padding-inline: var(--_body-padding-inline);
+    --_card-body-padding-block: var(--_body-padding-block);
+    --c-card-body-padding-inline: var(--_card-body-padding-inline);
+    --c-card-body-padding-block: var(--_card-body-padding-block);
+  }
+
+  .card-body {
     /* Fields in the card mark changes along its edge. */
     --c-field-indicator-inset: var(--_body-padding-inline);
     gap: var(--c-spacing-md);
@@ -354,6 +373,30 @@ export default css`
     grid-area: main;
   }
 
+  :host([appearance='alt']) .card {
+    --_card-fill: color-mix(
+      var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)),
+      transparent 10%
+    );
+
+    border-color: transparent;
+    box-shadow: 0 0 0 var(--_card-radius) var(--_card-fill);
+  }
+
+  :host([appearance='alt']) .card__header {
+    border-color: transparent;
+    background-color: transparent;
+    margin-block-start: calc(var(--_card-radius) * -1);
+  }
+
+  :host([appearance='alt']) .card-body {
+    color: var(--c-text-default);
+    border: 1px solid
+      color-mix(var(--c-color-neutral-border-quiet), transparent 20%);
+    border-radius: var(--_card-radius);
+    background-color: var(--c-surface-overlay);
+  }
+
   /* Classes are repeated to outrank the color and selection rules above. */
   :host .card.card--cover.card--cover {
     display: grid;
@@ -387,8 +430,8 @@ export default css`
      bar, or to what's under it. */
   .card--cover .card__header {
     grid-area: 1 / 1;
-    border-start-start-radius: var(--c-card-radius, var(--c-radius-md));
-    border-start-end-radius: var(--c-card-radius, var(--c-radius-md));
+    border-start-start-radius: var(--_card-radius);
+    border-start-end-radius: var(--_card-radius);
     min-height: calc(
       var(--c-card-header-min-height, var(--_header-height)) +
         var(--_cover-edge)
@@ -399,6 +442,12 @@ export default css`
     );
     padding-inline: calc(
       var(--c-card-padding-inline, var(--c-spacing-md)) + var(--_cover-edge)
+    );
+  }
+
+  .card--cover :is(.card__header, .card-body, .card__footer) {
+    --_card-body-padding-inline: calc(
+      var(--_body-padding-inline) + var(--_cover-edge)
     );
   }
 
@@ -477,7 +526,7 @@ export default css`
     position: relative;
     display: block;
     color: var(--_body-ink);
-    padding-inline: calc(var(--_body-padding-inline) + var(--_cover-edge));
+    padding-inline: var(--_card-body-padding-inline);
     padding-block-start: calc(var(--_body-padding-block) + var(--_fade));
     background: linear-gradient(
       to top,
@@ -518,8 +567,8 @@ export default css`
   }
 
   :host .card--cover .card-body.card-body:last-child::before {
-    border-end-start-radius: var(--c-card-radius, var(--c-radius-md));
-    border-end-end-radius: var(--c-card-radius, var(--c-radius-md));
+    border-end-start-radius: var(--_card-radius);
+    border-end-end-radius: var(--_card-radius);
   }
 
   :host .card.card--cover .card__footer.card__footer {

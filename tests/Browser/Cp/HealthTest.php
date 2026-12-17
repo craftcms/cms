@@ -47,3 +47,17 @@ it('focuses a check and announces its new status once one of its actions fixes i
         ->assertScript("document.activeElement?.id ?? ''", 'health-check-test:fixable')
         ->assertSeeIn('section[aria-labelledby="health-passed"]', 'Fixable');
 });
+
+it('runs one check from its menu, then focuses it and announces its status', function () {
+    actingAs(User::first());
+    app(HealthCheckTypes::class)->register(FixableHealthCheck::class);
+
+    visitCp('utilities/health')
+        ->click('[aria-label="Actions for Fixable"]')
+        ->click('craft-action-menu[open] craft-action-item')
+        ->assertSeeIn('[role="status"]', 'Fixable: Failed')
+        ->assertScript("document.activeElement?.id ?? ''", 'health-check-test:fixable')
+        ->assertSee('Something is wrong.');
+
+    expect(app(HealthChecks::class)->results()->keys()->all())->toBe(['test:fixable']);
+});

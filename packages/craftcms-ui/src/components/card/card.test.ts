@@ -56,6 +56,17 @@ describe('craft-card header/footer presence', () => {
   });
 });
 
+describe('craft-card appearance', () => {
+  it('reflects its appearance, which is default unless it’s set', async () => {
+    const element = await createCard();
+    expect(element.getAttribute('appearance')).toBe('default');
+
+    element.appearance = 'alt';
+    await element.updateComplete;
+    expect(element.getAttribute('appearance')).toBe('alt');
+  });
+});
+
 describe('craft-card thumbnail', () => {
   const thumb = '<img slot="thumbnail" src="data:," alt="">Body';
 

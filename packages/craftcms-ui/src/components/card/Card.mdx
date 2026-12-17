@@ -93,6 +93,13 @@ A focused control gets a black and white ring, so it shows against any image.
 
 If the image fails to load, the card falls back to a normal one, with its thumbnail.
 
+## Appearance
+
+`appearance` picks the card's visual style, `default` or `alt`.
+It's independent of the card's color and state, so it combines with `data-color`, `active` and `collapsed`.
+
+<Canvas of={CardStories.Appearance} sourceState="shown" />
+
 ## Colors
 
 `data-color` tints the card with a palette color.
@@ -121,7 +128,7 @@ It does not make the card focusable or announce a selection, so a selectable lis
 
 Leave it unset and each region keeps its own default — the header is tighter than the body — which is what a card in an index renders with.
 
-For the rest, the card exposes eight CSS parts and four `--c-card-*` custom properties, both listed in full under [Properties](#properties).
+For the rest, the card exposes CSS parts and `--c-card-*` custom properties, both listed in full under [Properties](#properties).
 
 <Canvas of={CardStories.CustomProperties} sourceState="shown" />
 
@@ -131,6 +138,19 @@ craft-card {
   --c-card-shadow: none;
 }
 ```
+
+The body's padding grows with the card, so the card passes its current value on to everything slotted into it, the header and footer included, as `--c-card-body-padding-inline` and `--c-card-body-padding-block`.
+In the header or footer, use them to line something up with the body.
+In the body, use them to run something out to the card's edges and keep its content lined up with the rest:
+
+```css
+.full-width-row {
+  margin-inline: calc(var(--c-card-body-padding-inline) * -1);
+  padding-inline: var(--c-card-body-padding-inline);
+}
+```
+
+They're for reading only. To change the padding, set `padding` or `--c-card-padding-inline` and `--c-card-padding-block`.
 
 The card draws its own chrome but leaves attributes on the host alone, so an `id`, `style` custom properties, and `data-*` metadata can all be set on it directly.
 
