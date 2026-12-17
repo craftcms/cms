@@ -265,6 +265,16 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return null;
         }
 
+        // Was this submitted with a locale ID?
+        if (isset($value['locale'], $value['value'])) {
+            $value = I18N::normalizeNumber($value['value'], $value['locale']);
+        }
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        if (is_string($value) && $value !== '' && ! is_numeric($value)) {
+            return $value;
+        }
+
         return $this->_normalizeNumber($value);
     }
 
@@ -355,9 +365,11 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return '';
         }
 
-        $formatted = match ($this->previewFormat) {
-            self::FORMAT_DECIMAL => I18N::getFormatter()->asDecimal($value, $this->decimals),
-            self::FORMAT_CURRENCY => I18N::getFormatter()->asCurrency($value, $this->previewCurrency, ! $this->decimals),
+        $formatted = match (true) {
+            // Input that isn't a number is kept as entered until it fails validation, so show it as text
+            ! is_numeric($value) => Html::encode((string) $value),
+            $this->previewFormat === self::FORMAT_DECIMAL => I18N::getFormatter()->asDecimal($value, $this->decimals),
+            $this->previewFormat === self::FORMAT_CURRENCY => I18N::getFormatter()->asCurrency($value, $this->previewCurrency, ! $this->decimals),
             default => (string) $value,
         };
 

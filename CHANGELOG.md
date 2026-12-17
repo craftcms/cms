@@ -187,6 +187,8 @@
 - Fixed a bug where Eloquent models lost their elements after being added to `Relation::morphMap()`, and `craft:eloquent-elements:sync` gave them new ones. ([#21808](https://github.com/craftcms/cms/pull/21808))
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21812](https://github.com/craftcms/cms/pull/21812))
 - Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21812](https://github.com/craftcms/cms/pull/21812))
+- Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21817](https://github.com/craftcms/cms/pull/21817))
+- Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21817](https://github.com/craftcms/cms/pull/21817))
 - Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer. ([#21818](https://github.com/craftcms/cms/pull/21818))
 
 ## 6.0.0-beta.4 - 2026-12-10
