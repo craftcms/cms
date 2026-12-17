@@ -72,7 +72,7 @@ class AssetsUploadTest extends TestCase
 
     public function testOtherUploadsAreRemovedWhenRemovingOneThrows(): void
     {
-        $this->upload(['files' => ['uploaded.txt'], 'moreFiles' => ['uploaded-more.txt']]);
+        $this->upload(['files' => ['uploaded.txt', 'uploaded-second.txt'], 'moreFiles' => ['uploaded-more.txt']]);
         Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, function(DeleteElementEvent $event): void {
             if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Delete failed');
@@ -81,8 +81,31 @@ class AssetsUploadTest extends TestCase
         $this->owner->title = '';
 
         self::assertFalse(Craft::$app->getElements()->saveElement($this->owner));
+        self::assertSame([], $this->owner->getFieldValue('files')->ids());
+        self::assertFalse(Asset::find()->filename('uploaded-second.txt')->exists());
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded-second.txt'));
         self::assertFalse(Asset::find()->filename('uploaded-more.txt')->exists());
         self::assertFalse($this->volume->fileExists('field-upload-test/uploaded-more.txt'));
+    }
+
+    public function testUploadsAreRemovedWhenSomethingThrowsAfterOneIsSaved(): void
+    {
+        $this->upload(['files' => ['uploaded.txt']]);
+        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function(ElementEvent $event): void {
+            if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Listener failed');
+            }
+        });
+
+        try {
+            Craft::$app->getElements()->saveElement($this->owner);
+            self::fail('The save should have thrown.');
+        } catch (RuntimeException $e) {
+            self::assertSame('Listener failed', $e->getMessage());
+        }
+
+        self::assertFalse(Asset::find()->filename('uploaded*')->exists());
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
     }
 
     public function testUploadsAreKeptWhenSomethingThrowsAfterTheElementIsSaved(): void

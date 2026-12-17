@@ -37,6 +37,7 @@ use craft\services\ElementSources;
 use craft\services\Gql as GqlService;
 use craft\web\UploadedFile;
 use GraphQL\Type\Definition\Type;
+use Throwable;
 
 /**
  * Assets represents an Assets field.
@@ -537,7 +538,16 @@ class Assets extends BaseRelationField
                     $uploadedDataFiles = $this->_uploadedDataFiles;
                     Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
                         foreach ($assets as $asset) {
-                            Craft::$app->getElements()->deleteElement($asset, true);
+                            // Skip uploads that weren’t saved, or whose save was rolled back
+                            if (!$asset->id || !Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                continue;
+                            }
+
+                            try {
+                                Craft::$app->getElements()->deleteElement($asset, true);
+                            } catch (Throwable $e) {
+                                Craft::$app->getErrorHandler()->logException($e);
+                            }
                         }
 
                         $element->setFieldValue($this->handle, $originalValue);
@@ -569,8 +579,10 @@ class Assets extends BaseRelationField
                         $asset->avoidFilenameConflicts = true;
                         $asset->setScenario(Asset::SCENARIO_CREATE);
 
+                        // Track it before saving it, in case something throws once it’s saved
+                        $assets[] = $asset;
+
                         if (Craft::$app->getElements()->saveElement($asset)) {
-                            $assets[] = $asset;
                             $assetIds[] = $asset->id;
                         } else {
                             Craft::warning('Couldn’t save uploaded asset due to validation errors: ' . implode(', ', $asset->getFirstErrors()), __METHOD__);
