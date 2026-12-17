@@ -230,6 +230,7 @@
 - Fixed a bug where rolling back a save that moved an asset left its file at the new location. ([#21815](https://github.com/craftcms/cms/pull/21815))
 - Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer. ([#21818](https://github.com/craftcms/cms/pull/21818))
 - Fixed a database error that occurred when parsing reference tags with decimal IDs on PostgreSQL. ([#21818](https://github.com/craftcms/cms/pull/21818))
+- Fixed a bug where saving a GraphQL token with an invalid expiry date removed its expiry date. ([#21830](https://github.com/craftcms/cms/pull/21830))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
