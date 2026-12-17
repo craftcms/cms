@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cc366f8b319f5da7efdbf737a84c9d75",
+    "content-hash": "81e83372432796f8e2cfe3d4fa8679d3",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -488,7 +488,7 @@
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "0b70d7545eb455c3dab3870ed5c0095b3e4d5104"
+                "reference": "1d1beb51e436fbfa00daea387365840b8f9234e6"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
@@ -541,7 +541,7 @@
                 "twig/twig": "~3.31.1",
                 "voku/portable-ascii": "^2.0",
                 "web-auth/webauthn-lib": "~5.3.18",
-                "webonyx/graphql-php": "~15.53.0",
+                "webonyx/graphql-php": "~15.54.6",
                 "yiisoft/arrays": "^3.2",
                 "yiisoft/html": "^4.1",
                 "yiisoft/translator": "^3.2",
@@ -567,7 +567,7 @@
                 "laravel/socialite": "^5.23",
                 "league/flysystem-aws-s3-v3": "^3.35",
                 "orchestra/testbench": "^11.0",
-                "pestphp/pest": "^5.0",
+                "pestphp/pest": "5.x-dev#e662d4478b29dda7f7f64743a40c56e98d6ce0b8 as 5.4.0",
                 "pestphp/pest-plugin-agent": "^5.0",
                 "pestphp/pest-plugin-arch": "^5.0",
                 "pestphp/pest-plugin-browser": "^5.2",
@@ -599,6 +599,8 @@
                         "Assets": "CraftCms\\Cms\\Support\\Facades\\Assets",
                         "AuthMethods": "CraftCms\\Cms\\Support\\Facades\\AuthMethods",
                         "BulkOps": "CraftCms\\Cms\\Support\\Facades\\BulkOps",
+                        "CacheDependencyCollector": "CraftCms\\Cms\\Support\\Facades\\CacheDependencyCollector",
+                        "CacheInvalidator": "CraftCms\\Cms\\Support\\Facades\\CacheInvalidator",
                         "Conditions": "CraftCms\\Cms\\Support\\Facades\\Conditions",
                         "DeltaRegistry": "CraftCms\\Cms\\Support\\Facades\\DeltaRegistry",
                         "Deprecator": "CraftCms\\Cms\\Support\\Facades\\Deprecator",
@@ -3462,16 +3464,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.13",
+            "version": "2.10.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99"
+                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/3c3d4c57b257654f0d582cc06585717b8bd1dd99",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
+                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
                 "shasum": ""
             },
             "require": {
@@ -3561,8 +3563,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-16T03:04:03+00:00",
-            "published-time": "2026-12-16T03:08:07+00:00"
+            "time": "2026-12-17T13:36:52+00:00",
+            "published-time": "2026-12-17T13:42:52+00:00"
         },
         {
             "name": "league/config",
@@ -11644,16 +11646,16 @@
         },
         {
             "name": "webonyx/graphql-php",
-            "version": "v15.53.0",
+            "version": "v15.54.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webonyx/graphql-php.git",
-                "reference": "fa25d30c9509625ea62704456775d8efb3caf63d"
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/fa25d30c9509625ea62704456775d8efb3caf63d",
-                "reference": "fa25d30c9509625ea62704456775d8efb3caf63d",
+                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
                 "shasum": ""
             },
             "require": {
@@ -11706,7 +11708,7 @@
             ],
             "support": {
                 "issues": "https://github.com/webonyx/graphql-php/issues",
-                "source": "https://github.com/webonyx/graphql-php/tree/v15.53.0"
+                "source": "https://github.com/webonyx/graphql-php/tree/v15.54.6"
             },
             "funding": [
                 {
@@ -11718,8 +11720,8 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-12-16T13:46:08+00:00",
-            "published-time": "2026-12-16T13:46:31+00:00"
+            "time": "2026-12-17T13:33:59+00:00",
+            "published-time": "2026-12-17T13:34:08+00:00"
         },
         {
             "name": "yiisoft/aliases",
@@ -15362,16 +15364,16 @@
         },
         {
             "name": "orchestra/sidekick",
-            "version": "v1.2.23",
+            "version": "v1.2.24",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/sidekick.git",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00"
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/cbdfe583afc069be2ca6790489e9dda007d14d00",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00",
+                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
                 "shasum": ""
             },
             "require": {
@@ -15415,10 +15417,10 @@
             "description": "Packages Toolkit Utilities and Helpers for Laravel",
             "support": {
                 "issues": "https://github.com/orchestral/sidekick/issues",
-                "source": "https://github.com/orchestral/sidekick/tree/v1.2.23"
+                "source": "https://github.com/orchestral/sidekick/tree/v1.2.24"
             },
-            "time": "2026-09-29T13:27:26+00:00",
-            "published-time": "2026-09-29T13:36:25+00:00"
+            "time": "2026-12-17T07:13:39+00:00",
+            "published-time": "2026-12-17T07:14:49+00:00"
         },
         {
             "name": "orchestra/testbench",
@@ -15573,16 +15575,16 @@
         },
         {
             "name": "orchestra/workbench",
-            "version": "v11.3.0",
+            "version": "v11.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/workbench.git",
-                "reference": "660046639af4538d6c56373c9222ca4c93055c42"
+                "reference": "d31d452351c6acfb7fd73631955d83d16c7b1edf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/workbench/zipball/660046639af4538d6c56373c9222ca4c93055c42",
-                "reference": "660046639af4538d6c56373c9222ca4c93055c42",
+                "url": "https://api.github.com/repos/orchestral/workbench/zipball/d31d452351c6acfb7fd73631955d83d16c7b1edf",
+                "reference": "d31d452351c6acfb7fd73631955d83d16c7b1edf",
                 "shasum": ""
             },
             "require": {
@@ -15634,10 +15636,10 @@
             ],
             "support": {
                 "issues": "https://github.com/orchestral/workbench/issues",
-                "source": "https://github.com/orchestral/workbench/tree/v11.3.0"
+                "source": "https://github.com/orchestral/workbench/tree/v11.3.1"
             },
-            "time": "2026-09-23T23:52:50+00:00",
-            "published-time": "2026-09-23T23:55:19+00:00"
+            "time": "2026-12-17T05:59:44+00:00",
+            "published-time": "2026-12-17T05:59:54+00:00"
         },
         {
             "name": "pestphp/pest",
