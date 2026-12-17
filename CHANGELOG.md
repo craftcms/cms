@@ -250,6 +250,7 @@
 - Fixed a bug where entry type override settings’ slideout titles included the entry type’s description. ([#21861](https://github.com/craftcms/cms/pull/21861))
 - Fixed a bug where element indexes linked titles and thumbnails to edit pages the user wasn’t allowed to view.
 - Fixed a bug where inline-editing inputs provided by `CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving` listeners weren’t saved.
+- Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden.
 
 ## 6.0.0-beta.4 - 2026-12-10
 

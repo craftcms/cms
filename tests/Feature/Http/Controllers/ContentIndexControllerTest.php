@@ -20,8 +20,11 @@ use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexViewStateController;
 use CraftCms\Cms\Http\Controllers\StructuresController;
 use CraftCms\Cms\Image\Data\ImageTransform;
@@ -34,6 +37,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
@@ -1422,6 +1426,32 @@ it('serializes sort options with string values and default directions', function
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
+        );
+});
+
+it('labels a field with its own name where a layout hides its label', function () {
+    $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
+    $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid, 'label' => $label]),
+        ]))
+        ->create())->create();
+    $hidden = $section('__blank__');
+    $section('Summary');
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    get(route('craft.cp.content.index', ['page' => 'entries', 'sectionHandle' => $hidden->handle]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+        );
+
+    // Its layouts label it differently, so the All entries column goes by the field's name
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 });
 
