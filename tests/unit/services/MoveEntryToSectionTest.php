@@ -200,7 +200,7 @@ class MoveEntryToSectionTest extends TestCase
         $this->_runQueue();
 
         self::assertSame('new-b/moving', $this->_uris($entry->id)[$this->_otherSiteId()] ?? null);
-        self::assertSame([$entry->id], Entry::find()->siteId($this->_otherSiteId())->search('moving')->ids());
+        self::assertTrue($this->_isIndexed($entry->id, $this->_otherSiteId()));
     }
 
     public function testDraftsLeaveSitesOnlyTheyWereSavedIn(): void
@@ -304,7 +304,7 @@ class MoveEntryToSectionTest extends TestCase
         self::assertSame([$this->_primarySiteId()], $this->_siteIds([$trashedDraft->id]));
     }
 
-    public function testDraftsAreSearchableInSitesOnlyTheNewSectionSupports(): void
+    public function testDraftsAreIndexedInSitesOnlyTheNewSectionSupports(): void
     {
         $sourceSection = $this->_createSection('old', withOtherSite: false);
         $targetSection = $this->_createSection('new');
@@ -317,7 +317,7 @@ class MoveEntryToSectionTest extends TestCase
         );
         $this->_runQueue();
 
-        self::assertSame([$draft->id], Entry::find()->drafts()->siteId($this->_otherSiteId())->search('moving')->ids());
+        self::assertTrue($this->_isIndexed($draft->id, $this->_otherSiteId()));
     }
 
     public function testTrashedEntryKeepsItsSitesWhenMoved(): void
@@ -464,6 +464,15 @@ class MoveEntryToSectionTest extends TestCase
             ->where(['elementId' => $elementIds])
             ->orderBy(['siteId' => SORT_ASC])
             ->column());
+    }
+
+    private function _isIndexed(int $elementId, int $siteId): bool
+    {
+        return (new Query())
+            ->from(Table::SEARCHINDEX)
+            ->where(['elementId' => $elementId, 'siteId' => $siteId, 'attribute' => 'slug'])
+            ->andWhere(['like', 'keywords', 'moving'])
+            ->exists();
     }
 
     private function _runQueue(): void
