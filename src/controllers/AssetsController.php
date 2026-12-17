@@ -183,6 +183,8 @@ class AssetsController extends Controller
      */
     public function actionSaveAsset(): ?Response
     {
+        $this->requirePostRequest();
+
         if (UploadedFile::getInstanceByName('assets-upload') !== null) {
             Craft::$app->getDeprecator()->log(__METHOD__, 'Uploading new files via `assets/save-asset` has been deprecated. Use `assets/upload` instead.');
             return $this->runAction('upload');

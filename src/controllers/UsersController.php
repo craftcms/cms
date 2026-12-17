@@ -790,6 +790,7 @@ class UsersController extends Controller
      */
     public function actionRequirePasswordReset(): ?Response
     {
+        $this->requirePostRequest();
         $this->requirePermission('administrateUsers');
 
         $userId = $this->request->getRequiredParam('userId');
@@ -819,6 +820,7 @@ class UsersController extends Controller
      */
     public function actionRemovePasswordResetRequirement(): ?Response
     {
+        $this->requirePostRequest();
         $this->requirePermission('administrateUsers');
 
         $userId = $this->request->getRequiredParam('userId');
