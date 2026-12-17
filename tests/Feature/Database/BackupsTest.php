@@ -148,7 +148,7 @@ it('returns a generated backup path and writes the backup file', function () {
     expect(is_file($backupPath))->toBeTrue();
     expect(file_get_contents($backupPath))->toBe('generated-backup');
 
-    @unlink($backupPath);
+    File::delete($backupPath);
 });
 
 it('increments generated backup path names when a collision exists', function () {
@@ -162,7 +162,7 @@ it('increments generated backup path names when a collision exists', function ()
     expect($nextPath)->not->toBe($firstPath);
     expect($nextPath)->toEndWith('--1.sql');
 
-    @unlink($firstPath);
+    File::delete($firstPath);
 });
 
 it('throws when backups are disabled in config', function () {
@@ -495,7 +495,7 @@ it('writes the connection’s SSL options to the mysql defaults file', function 
             'ssl_key=/etc/ssl/key.pem',
         );
     } finally {
-        unlink($path);
+        File::delete($path);
     }
 });
 

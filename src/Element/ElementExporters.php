@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -314,7 +315,7 @@ class ElementExporters
         $writerFactory($spreadsheet)->save($handle);
         fclose($handle);
         $content = file_get_contents($path);
-        unlink($path);
+        File::delete($path);
 
         return $content;
     }

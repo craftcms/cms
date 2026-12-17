@@ -186,7 +186,7 @@ class CpModalResponse implements Responsable
 
             abort_unless((bool) $containerId, 400, 'Request missing the X-Craft-Container-Id header.');
 
-            InputNamespace::with($namespace, fn () => call_user_func($this->prepareModal, $this, $containerId));
+            InputNamespace::with($namespace, fn (): mixed => call_user_func($this->prepareModal, $this, $containerId));
         }
 
         $content = InputNamespace::namespaceInputs(function (): string {
