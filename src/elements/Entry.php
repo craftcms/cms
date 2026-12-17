@@ -946,6 +946,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     private ?int $_oldTypeId = null;
 
     /**
+     * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
+     * @see setAttributesFromRequest()
+     */
+    private array $_unparsableDateAttributes = [];
+
+    /**
      * @var EntryType|null Entry Type
      * @see getType()
      */
@@ -1129,6 +1135,21 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $authorIds = ArrayHelper::remove($values, 'authorIds');
         $authorId = ArrayHelper::remove($values, 'authorId');
 
+        // Normalizing would turn a date that can't be parsed into null, clearing the date, so keep the current one
+        // and have validation report it
+        $this->_unparsableDateAttributes = [];
+        foreach (['postDate', 'expiryDate'] as $attribute) {
+            $value = $values[$attribute] ?? null;
+            $isEmpty = is_array($value)
+                ? empty($value['datetime']) && empty($value['date']) && empty($value['time'])
+                : !$value;
+
+            if (!$isEmpty && !DateTimeHelper::toDateTime($value)) {
+                $this->_unparsableDateAttributes[] = $attribute;
+                unset($values[$attribute]);
+            }
+        }
+
         parent::setAttributesFromRequest($values);
 
         // Only set the author if the user has permission to change it
@@ -1150,6 +1171,20 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         // Did the entry type just change?
         if (isset($this->_typeId, $this->_oldTypeId) && $this->_typeId !== $this->_oldTypeId) {
             $this->handleChangedTypeId();
+        }
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function afterValidate(): void
+    {
+        parent::afterValidate();
+
+        foreach ($this->_unparsableDateAttributes as $attribute) {
+            $this->addError($attribute, Craft::t('app', '{attribute} must be a date.', [
+                'attribute' => $this->getAttributeLabel($attribute),
+            ]));
         }
     }
 
