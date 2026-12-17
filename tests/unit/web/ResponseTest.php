@@ -36,9 +36,6 @@ class ResponseTest extends TestCase
         self::assertSame($expected, $this->response->getContentType());
     }
 
-    /**
-     *
-     */
     public function testSetCacheHeaders(): void
     {
         DateTimeHelper::pause();
@@ -52,9 +49,6 @@ class ResponseTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSetLastModifiedHeader(): void
     {
         // Use the current file

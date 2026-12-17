@@ -49,9 +49,6 @@ class ArrayHelperTest extends TestCase
         self::assertSame($expected, $array);
     }
 
-    /**
-     *
-     */
     public function testWhere(): void
     {
         $array = [
@@ -316,17 +313,11 @@ class ArrayHelperTest extends TestCase
         self::assertSame($expected, ArrayHelper::onlyContains($array, $key, $value, $strict));
     }
 
-    /**
-     *
-     */
     public function testFilterEmptyStringsFromArray(): void
     {
         self::assertSame([0 => 1, 1 => 2, 4 => null, 5 => 5], ArrayHelper::filterEmptyStringsFromArray([0 => 1, 1 => 2, 3 => '', 4 => null, 5 => 5]));
     }
 
-    /**
-     *
-     */
     public function testFirstKey(): void
     {
         self::assertNull(ArrayHelper::firstKey([]));

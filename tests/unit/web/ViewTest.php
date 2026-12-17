@@ -55,9 +55,6 @@ class ViewTest extends TestCase
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
     }
 
-    /**
-     *
-     */
     public function testDoesTemplateExistWithCustomSite(): void
     {
         // Ensure that the current site is the one with the testSite3 handle
@@ -228,9 +225,6 @@ class ViewTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testTemplateModeException(): void
     {
         $this->tester->expectThrowable(Exception::class, function(): void {
@@ -238,9 +232,6 @@ class ViewTest extends TestCase
         });
     }
 
-    /**
-     *
-     */
     public function testRegisterTranslations(): void
     {
         Craft::$app->language = 'nl';
@@ -251,9 +242,6 @@ class ViewTest extends TestCase
         $this->view->registerTranslations('app', ['Save', 'Cancel']);
     }
 
-    /**
-     *
-     */
     public function testHookInvocation(): void
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [

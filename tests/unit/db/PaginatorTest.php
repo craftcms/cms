@@ -30,9 +30,6 @@ class PaginatorTest extends TestCase
 
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testTotalResults(): void
     {
         $this->setPaginator([], [], 10);
@@ -40,9 +37,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testTotalResultsWithQueryLimit(): void
     {
         $this->setPaginator(['limit' => 10], [], 25);
@@ -50,9 +44,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testTotalResultsWithQueryOffset(): void
     {
         $this->setPaginator(['offset' => 5], [], 10);
@@ -60,9 +51,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testTotalPages(): void
     {
         $this->setPaginator([], ['pageSize' => '25']);
@@ -70,9 +58,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testTotalPagesWithOneOverflow(): void
     {
         $this->setPaginator([], ['pageSize' => '25'], 101);
@@ -80,9 +65,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testGetPageResults(): void
     {
         $this->setPaginator([], ['pageSize' => '2']);
@@ -92,9 +74,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testGetPageResultsSlices(): void
     {
         $this->setPaginator([], ['pageSize' => '2'], 10);
@@ -110,9 +89,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testGetPageResultsIncompleteResults(): void
     {
         $this->setPaginator([], ['pageSize' => '2'], 1);
@@ -122,9 +98,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testGetPageOffset(): void
     {
         $this->setPaginator([], [], 10);
@@ -132,9 +105,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testSetPageResultValidation(): void
     {
         $this->setPaginator([], [], 10);
@@ -143,9 +113,6 @@ class PaginatorTest extends TestCase
         $this->resetPaginator();
     }
 
-    /**
-     *
-     */
     public function testSetPageResultValidationLastPage(): void
     {
         $this->setPaginator([], ['pageSize' => '5'], 10);

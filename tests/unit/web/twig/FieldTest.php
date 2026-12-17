@@ -23,9 +23,6 @@ class FieldTest extends TestCase
 {
     protected View $view;
 
-    /**
-     *
-     */
     public function testBlocks(): void
     {
         $template = <<<TWIG

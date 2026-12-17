@@ -75,9 +75,6 @@ class FileHelperTest extends TestCase
         self::assertTrue(FileHelper::isDirectoryEmpty($copyIntoDir));
     }
 
-    /**
-     *
-     */
     public function testClearException(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -118,9 +115,6 @@ class FileHelperTest extends TestCase
         self::assertSame($expected, FileHelper::isDirectoryEmpty($dir));
     }
 
-    /**
-     *
-     */
     public function testIsDirEmptyExceptions(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -205,9 +199,6 @@ class FileHelperTest extends TestCase
         FileHelper::unlink($file);
     }
 
-    /**
-     *
-     */
     public function testWriteToFileExceptions(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {

@@ -53,9 +53,6 @@ class InputTypeTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testMatrixInput(): void
     {
         $matrixField = new MatrixField([

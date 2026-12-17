@@ -185,9 +185,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::hostInfo($url));
     }
 
-    /**
-     *
-     */
     public function testSchemeForTokenizedBasedOnConfig(): void
     {
         // Run down the logic to see what we will need to require.
@@ -208,9 +205,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::siteUrl($path, $params, $scheme, $siteId));
     }
 
-    /**
-     *
-     */
     public function testTokenizedSiteUrl(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -259,9 +253,6 @@ class UrlHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testSiteUrlExceptions(): void
     {
         $this->tester->expectThrowable(Exception::class, function(): void {

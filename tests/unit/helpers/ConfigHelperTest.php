@@ -45,9 +45,6 @@ class ConfigHelperTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testDurationSecondsException(): void
     {
         $this->tester->expectThrowable(

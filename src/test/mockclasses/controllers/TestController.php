@@ -23,16 +23,10 @@ class TestController extends Controller
      */
     protected array|bool|int $allowAnonymous = ['allow-anonymous'];
 
-    /**
-     *
-     */
     public function actionNotAllowAnonymous()
     {
     }
 
-    /**
-     *
-     */
     public function actionAllowAnonymous()
     {
     }

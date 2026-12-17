@@ -17,9 +17,6 @@ use yii\base\Exception;
 
 class GqlCest
 {
-    /**
-     *
-     */
     public function _fixtures(): array
     {
         return [

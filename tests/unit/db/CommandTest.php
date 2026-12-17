@@ -36,9 +36,6 @@ class CommandTest extends TestCase
         'token' => 'test',
     ];
 
-    /**
-     *
-     */
     public function testEnsureCommand(): void
     {
         self::assertInstanceOf(Command::class, Craft::$app->getDb()->createCommand());

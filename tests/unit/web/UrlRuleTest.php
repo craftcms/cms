@@ -20,9 +20,6 @@ use craft\web\UrlRule;
  */
 class UrlRuleTest extends TestCase
 {
-    /**
-     *
-     */
     public function testUrlRule(): void
     {
         $rule = new UrlRule(['template' => 'templates/index', 'pattern' => '{handle}', 'variables' => ['2', '22']]);

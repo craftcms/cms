@@ -43,9 +43,6 @@ class UserElementTest extends TestCase
 
     protected User $inactiveUser;
 
-    /**
-     *
-     */
     public function testValidateUnverifiedEmail(): void
     {
         $validator = new InlineValidator();
@@ -147,9 +144,6 @@ class UserElementTest extends TestCase
         Session::reset();
     }
 
-    /**
-     *
-     */
     public function testGetAuthKeyException(): void
     {
         $this->tester->mockCraftMethods('session', [
@@ -272,9 +266,6 @@ class UserElementTest extends TestCase
         self::assertNull($this->activeUser->getRemainingCooldownTime());
     }
 
-    /**
-     *
-     */
     public function testChangePasswordNukesSessions(): void
     {
         Craft::$app->getDb()->createCommand()
@@ -298,9 +289,6 @@ class UserElementTest extends TestCase
         self::assertFalse($exists);
     }
 
-    /**
-     *
-     */
     public function testNotAllowedToSwitchStatusValues(): void
     {
         // Change locked
@@ -325,9 +313,6 @@ class UserElementTest extends TestCase
         $this->activeUser->pending = false;
     }
 
-    /**
-     *
-     */
     public function testAuthenticate(): void
     {
         self::assertTrue($this->activeUser->authenticate('password'));
@@ -336,9 +321,6 @@ class UserElementTest extends TestCase
         $this->inactiveUser->authError = null;
     }
 
-    /**
-     *
-     */
     public function testIsCredentialed(): void
     {
         self::assertTrue($this->activeUser->getIsCredentialed());

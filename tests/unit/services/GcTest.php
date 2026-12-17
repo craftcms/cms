@@ -70,9 +70,6 @@ class GcTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testRunForDeletedEntriesWithDefaultDuration(): void
     {
         $this->_doEntryTest(1, [
@@ -80,9 +77,6 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testRunForDeletedEntriesWithCustomDuration(): void
     {
         // 5 Days
@@ -94,9 +88,6 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testRunDeleteAllTrashed(): void
     {
         $this->gc->deleteAllTrashed = true;
@@ -122,9 +113,6 @@ class GcTest extends TestCase
         self::assertSame((string)ArrayHelper::firstValue($items)['id'], $leftoverId);
     }
 
-    /**
-     *
-     */
     public function testRunForExpiringUsers(): void
     {
         // 2 days

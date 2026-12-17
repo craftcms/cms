@@ -163,9 +163,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testInstanceOfTest(): void
     {
         $this->testRenderResult(
@@ -186,9 +183,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMissingTest(): void
     {
         $this->testRenderResult(
@@ -256,9 +250,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEmptyTest(): void
     {
         $this->testRenderResult('empty', '{{ foo is empty ? "empty" : "not empty" }}', [
@@ -289,9 +280,6 @@ class ExtensionTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testTranslateFilter(): void
     {
         $this->testRenderResult(
@@ -330,9 +318,6 @@ class ExtensionTest extends TestCase
         $this->view->renderString('{{ "Source message"|t("invalidCategory") }}');
     }
 
-    /**
-     *
-     */
     public function testTruncateFilter(): void
     {
         $this->testRenderResult(
@@ -345,9 +330,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUcfirstFilter(): void
     {
         $this->testRenderResult(
@@ -367,9 +349,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testLcfirstFilter(): void
     {
         $this->testRenderResult(
@@ -447,9 +426,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testKebabFilter(): void
     {
         $this->testRenderResult(
@@ -458,9 +434,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testCamelFilter(): void
     {
         $this->testRenderResult(
@@ -469,9 +442,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPascalFilter(): void
     {
         $this->testRenderResult(
@@ -480,9 +450,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSnakeFilter(): void
     {
         $this->testRenderResult(
@@ -491,9 +458,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testJsonEncodeFilter(): void
     {
         $this->testRenderResult(
@@ -537,9 +501,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testAttrFilter(): void
     {
         $this->testRenderResult(
@@ -554,9 +515,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testBase64DecodeFilter(): void
     {
         $encoded = base64_encode('foo');
@@ -566,9 +524,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testBase64EncodeFilter(): void
     {
         $this->testRenderResult(
@@ -577,9 +532,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testParseAttrFilter(): void
     {
         $this->testRenderResult(
@@ -594,9 +546,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testParseRefsFilter(): void
     {
         $this->testRenderResult(
@@ -605,9 +554,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testAppendFilter(): void
     {
         $this->testRenderResult(
@@ -620,9 +566,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPrependFilter(): void
     {
         $this->testRenderResult(
@@ -635,9 +578,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPurifyFilter(): void
     {
         $this->testRenderResult(
@@ -646,9 +586,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPushFilter(): void
     {
         $this->testRenderResult(
@@ -657,9 +594,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUnshiftFilter(): void
     {
         $this->testRenderResult(
@@ -668,9 +602,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRemoveClassFilter(): void
     {
         $this->testRenderResult('<div>', '{{ \'<div class="foo">\'|removeClass("foo") }}');
@@ -679,9 +610,6 @@ class ExtensionTest extends TestCase
         $this->testRenderResult('foo', '{{ \'foo\'|removeClass("foo") }}');
     }
 
-    /**
-     *
-     */
     public function testReplaceFilter(): void
     {
         $this->testRenderResult(
@@ -721,9 +649,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testDateFilter(): void
     {
         // DateInterval
@@ -757,9 +682,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testTimeFilter(): void
     {
         $d = new DateTime('2021-01-20 10:00:00');
@@ -784,9 +706,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testDatetimeFilter(): void
     {
         $d = new DateTime('2021-01-20 10:00:00');
@@ -811,9 +730,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testAtomFilter(): void
     {
         $d = new DateTime();
@@ -824,9 +740,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRssFilter(): void
     {
         $d = new DateTime();
@@ -837,9 +750,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testHttpdateFilter(): void
     {
         $d = new DateTime();
@@ -850,18 +760,12 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEncencFilter(): void
     {
         $enc = $this->view->renderString('{{ "foo"|encenc }}');
         self::assertStringStartsWith('base64:', $enc);
     }
 
-    /**
-     *
-     */
     public function testFilterFilter(): void
     {
         $this->testRenderResult(
@@ -875,9 +779,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testGroupFilter(): void
     {
         $this->testRenderResult(
@@ -1229,9 +1130,6 @@ class ExtensionTest extends TestCase
         ]), ['rows' => [new ArrayObject([7]), new ArrayObject([8])]]));
     }
 
-    /**
-     *
-     */
     public function testHashFilter(): void
     {
         $this->testRenderResult(
@@ -1281,9 +1179,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testLiteralFilter(): void
     {
         $this->testRenderResult(
@@ -1292,9 +1187,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMarkdownFilter(): void
     {
         $this->testRenderResult(
@@ -1335,9 +1227,6 @@ class ExtensionTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testMergeFilter(): void
     {
         $this->testRenderResult(
@@ -1356,9 +1245,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testMultisortFilter(): void
     {
         $this->testRenderResult(
@@ -1367,9 +1253,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testCurrencyFilter(): void
     {
         $this->testRenderResult(
@@ -1394,9 +1277,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testFilesizeFilter(): void
     {
         $this->testRenderResult(
@@ -1416,9 +1296,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testNumberFilter(): void
     {
         $this->testRenderResult(
@@ -1448,9 +1325,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPercentageFilter(): void
     {
         $this->testRenderResult(
@@ -1475,17 +1349,11 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testWidontFilter(): void
     {
         $this->testRenderResult('foo bar&nbsp;baz', '{{ "foo bar baz"|widont }}');
     }
 
-    /**
-     *
-     */
     public function testDefaultFilter(): void
     {
         $this->testRenderResult('default', '{{ foo|default("default") }}');
@@ -1526,9 +1394,6 @@ class ExtensionTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testCloneFunction(): void
     {
         $this->testRenderResult(
@@ -1658,9 +1523,6 @@ class ExtensionTest extends TestCase
         self::assertSame('created', trim($this->view->renderTemplate('create.twig', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE)));
     }
 
-    /**
-     *
-     */
     public function testDataUrlFunction(): void
     {
         $path = '@root/.github/workflows/ci.yml';
@@ -1701,9 +1563,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testGqlFunction(): void
     {
         $this->testRenderResult(
@@ -1712,9 +1571,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testPluginFunction(): void
     {
         $this->testRenderResult(
@@ -1749,9 +1605,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSvgFunction(): void
     {
         $path = dirname(__DIR__, 3) . '/_data/assets/files/craft-logo.svg';
@@ -1774,9 +1627,6 @@ class ExtensionTest extends TestCase
         self::assertStringContainsString('class="foobar"', $svg);
     }
 
-    /**
-     *
-     */
     public function testTagFunction(): void
     {
         $this->testRenderResult(
@@ -1805,9 +1655,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testHeadingFunctions(): void
     {
         for ($i = 1; $i <= 6; $i++) {

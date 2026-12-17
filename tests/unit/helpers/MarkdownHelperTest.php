@@ -18,9 +18,6 @@ use craft\test\TestCase;
  */
 class MarkdownHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testListStartNumber(): void
     {
         $md = <<<MD

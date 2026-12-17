@@ -34,9 +34,6 @@ class CraftCodeceptionModuleTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testEventHandler(): void
     {
         $component = new EventTriggeringComponent();
@@ -60,9 +57,6 @@ class CraftCodeceptionModuleTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEventHandlerWithStdClass(): void
     {
         $component = new EventTriggeringComponent();
