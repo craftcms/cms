@@ -44,9 +44,9 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 
 beforeEach(function (): void {
     Edition::set(Edition::Pro);

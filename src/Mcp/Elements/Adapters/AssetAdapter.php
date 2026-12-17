@@ -18,7 +18,7 @@ use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0

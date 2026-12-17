@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Tests\Support\McpCapabilities\Example;
+use CraftCms\Cms\Tests\Support\McpCapabilities\LegacyExample;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -376,6 +377,23 @@ it('discovers plugin capabilities in settings and requires approval before servi
     'resource template' => ['publicResourceTemplates', 'example://visitors/{name}', 'Visitor greeting', 'resources/read', ['uri' => 'example://visitors/Ada'], 'result.contents.0.text', 'Welcome, Ada'],
     'prompt' => ['publicPrompts', 'example-introduce', 'Introduce a visitor', 'prompts/get', ['name' => 'example-introduce', 'arguments' => ['name' => 'Ada']], 'result.messages.0.content.text', 'Introduce Ada'],
 ]);
+
+it('runs plugin tools that import the mcp/sdk 0.9 class names', function (): void {
+    app(CapabilityRegistry::class)->register(LegacyExample::class);
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    Passport::actingAs(UserModel::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
+
+    postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'legacy_greet', 'arguments' => ['name' => 'Ada']]), McpRequest::headers('tools/call', 'legacy_greet'))
+        ->assertOk()
+        ->assertJsonPath('result.content.0.text', 'Hello, Ada!');
+
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+    postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'legacy_fail']), McpRequest::headers('tools/call', 'legacy_fail'))
+        ->assertOk()
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Legacy tool failed.');
+});
 
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
     app(CapabilityRegistry::class)->register(Example::class);
