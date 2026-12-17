@@ -198,3 +198,25 @@ it('narrows entries to those related to all relatedToAll ids', function () {
     expect($result['errors'] ?? null)->toBeNull()
         ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
 });
+
+it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
+    $fixture = createResolverEntryFixture();
+    $canonical = EntryModel::factory()
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, User::findOne()->id);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(draftId: {$draft->draftId}) { id sourceId sourceUid } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            'id' => (string) $draft->id,
+            'sourceId' => $canonical->id,
+            'sourceUid' => $canonical->uid,
+        ]);
+});
+

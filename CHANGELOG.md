@@ -237,6 +237,7 @@
 - Fixed a bug where relation fields that maintain hierarchy didn’t indent nested elements. ([#21838](https://github.com/craftcms/cms/pull/21838))
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21843](https://github.com/craftcms/cms/pull/21843))
 - Fixed an error that occurred when applying project config changes that install or uninstall plugins from the control panel. ([#21833](https://github.com/craftcms/cms/pull/21833))
+- Fixed a bug where the deprecated `sourceId` and `sourceUid` GraphQL entry fields returned `null` with errors.
 
 ## 6.0.0-beta.4 - 2026-12-10
 
