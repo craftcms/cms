@@ -268,7 +268,7 @@
             :key="check.handle"
             :class="{
               'pbs-(--c-card-body-padding-block)': idx !== 0,
-              'pbe-(--c-card-body-padding-block) border-b border-b-quiet':
+              'pbe-(--c-card-body-padding-block) border-b border-b-neutral-border-quiet':
                 idx !== group.checks.length - 1,
             }"
           >
