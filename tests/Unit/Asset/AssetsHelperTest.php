@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Events\SetAssetFilename;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Path;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     Cms::setIsInstalled(false);
@@ -510,7 +511,7 @@ describe('tempFilePath', function () {
         expect(file_exists($path))->toBeTrue();
 
         // Cleanup
-        @unlink($path);
+        File::delete($path);
     });
 });
 

@@ -392,7 +392,7 @@ it('logs and falls back when a referenced attribute cannot be converted to a str
         ->once()
         ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'An exception was thrown when parsing the ref tag "{test:error:problem || fallback}"')
             && str_contains($message, 'could not be converted to string')
-            && $context === ['CraftCms\\Cms\\Element\\Operations\\ElementRefs::getRefTokenReplacement']);
+            && $context === [ElementRefs::class.'::getRefTokenReplacement']);
 
     expectParseRefsElementType();
     expectParseRefsQueries($query);

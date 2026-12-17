@@ -71,6 +71,7 @@ use Tpetry\QueryExpressions\Language\Alias;
  * @method static orderByDesc($column)
  * @method static reorder($column = null, $direction = 'asc')
  * @method static rightJoin($table, $first, $operator = null, $second = null)
+ * @method static whereBool($column, bool $value)
  * @method static whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static whereNotIn($column, $values, $boolean = 'and')
  * @method static whereNotNull($columns, $boolean = 'and')

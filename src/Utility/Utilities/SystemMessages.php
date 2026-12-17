@@ -9,6 +9,7 @@ use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessages as SystemMessagesService;
+use CraftCms\Cms\Ui\Controls\Concerns\HasTextExpander;
 use CraftCms\Cms\Ui\Enums\Spacing;
 use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Card;
@@ -23,6 +24,8 @@ use function CraftCms\Cms\t;
 
 /**
  * Lists the system messages, each of which opens in a slideout to be edited.
+ *
+ * @phpstan-import-type TextExpanderTriggers from HasTextExpander
  *
  * @since 6.0.0
  */
@@ -85,7 +88,7 @@ class SystemMessages extends Utility
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return TextExpanderTriggers
      */
     public static function textExpanderTriggersFor(SystemMessage $message): array
     {
@@ -94,7 +97,7 @@ class SystemMessages extends Utility
 
     /**
      * @param  array<string, string>  $variables
-     * @return list<array<string, mixed>>
+     * @return TextExpanderTriggers
      */
     private static function textExpanderTriggers(array $variables): array
     {

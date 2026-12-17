@@ -2022,7 +2022,7 @@ class Asset extends Element
 
         foreach ($sizes as $size) {
             if ($size === '1x') {
-                $urls[$size] = $result !== null ? $result->url : $this->getUrl();
+                $urls[$size] = $result->url ?? $this->getUrl();
 
                 continue;
             }
@@ -3318,7 +3318,7 @@ CSS,
             t('Copyright') => fn (): string|false => $this->embeddedMetadataHtml('copyright') ?: false,
             t('Date taken') => fn (): string|false => $this->embeddedMetadataHtml('dateTaken') ?: false,
             t('Camera') => fn (): string|false => $this->embeddedMetadataHtml('camera') ?: false,
-            t('Location') => fn () => $this->photoLocationHtml() ?: false,
+            t('Location') => fn (): array|false => $this->photoLocationHtml() ?: false,
         ];
     }
 
