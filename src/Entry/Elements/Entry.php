@@ -275,6 +275,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     private ?int $_oldTypeId = null;
 
     /**
+     * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
+     *
+     * @see setAttributesFromRequest()
+     */
+    private array $unparsableDateAttributes = [];
+
+    /**
      * @var EntryType|null Entry Type
      *
      * @see getType()
@@ -1107,6 +1114,21 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $authorIds = Arr::pull($values, 'authorIds');
         $authorId = Arr::pull($values, 'authorId');
 
+        // Typecasting would turn a date that can't be parsed into null, clearing the date, so keep the current one
+        // and have validation report it
+        $this->unparsableDateAttributes = [];
+        foreach (['postDate', 'expiryDate'] as $attribute) {
+            $value = $values[$attribute] ?? null;
+            $isEmpty = is_array($value)
+                ? empty($value['datetime']) && empty($value['date']) && empty($value['time'])
+                : ! $value;
+
+            if (! $isEmpty && ! DateTimeHelper::toDateTime($value)) {
+                $this->unparsableDateAttributes[] = $attribute;
+                unset($values[$attribute]);
+            }
+        }
+
         parent::setAttributesFromRequest($values);
 
         // Only set the author if the user has permission to change it
@@ -1129,6 +1151,16 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         if (isset($this->_typeId, $this->_oldTypeId) && $this->_typeId !== $this->_oldTypeId) {
             $this->handleChangedTypeId();
         }
+    }
+
+    /**
+     * Returns whether the posted value for a date attribute couldn’t be parsed, so the attribute kept its value.
+     *
+     * @internal
+     */
+    public function hasUnparsableDate(string $attribute): bool
+    {
+        return in_array($attribute, $this->unparsableDateAttributes, true);
     }
 
     #[Override]
@@ -1177,14 +1209,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $section->propagationMethod === PropagationMethod::Custom
         ) {
             if ($this->id) {
-                $currentSites = self::find()
-                    ->status(null)
-                    ->id($this->id)
-                    ->site('*')
-                    ->drafts(null)
-                    ->provisionalDrafts(null)
-                    ->revisions($this->getIsRevision())
-                    ->pluck('elements_sites.siteId')
+                // Read the rows directly, so the element’s unsaved archived or trashed state doesn’t hide them
+                $currentSites = DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $this->id)
+                    ->pluck('siteId')
                     ->all();
             } else {
                 $currentSites = [];
@@ -3198,7 +3226,13 @@ JS;
 
         $section = $this->getSection();
 
-        if ($section?->type === SectionType::Structure) {
+        // Entries deleted along with their section keep their structure nodes
+        $hasNode = $section?->type === SectionType::Structure && StructureElementModel::query()
+            ->where('structureId', $section->structureId)
+            ->where('elementId', $this->id)
+            ->exists();
+
+        if ($section?->type === SectionType::Structure && ! $hasNode) {
             // Add the entry back into its structure
             /** @var self|null $parent */
             $parent = self::find()

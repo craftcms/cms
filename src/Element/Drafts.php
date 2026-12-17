@@ -176,11 +176,14 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
+            // Trashed nested elements keep their placements, so restoring them can't add them to the draft
             DB::table(Table::ELEMENTS_OWNERS)->insertUsing(
                 columns: ['elementId', 'ownerId', 'sortOrder'],
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
+                    ->join(Table::ELEMENTS.' as e', 'e.id', '=', 'o.elementId')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
+                    ->whereNull('e.dateDeleted')
                     ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
