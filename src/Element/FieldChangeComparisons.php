@@ -79,19 +79,46 @@ readonly class FieldChangeComparisons
     /**
      * Returns the Compare screen’s URL for a version of an element, comparing it with what it was based on, or null
      * when there’s nothing to compare it with, as with the first revision, or it can’t be compared: an unpublished
-     * draft. A nested element’s is its root owner’s.
+     * draft. A nested element with its own revision history can be compared independently.
      *
      * @param  bool|null  $hasBase  Whether the version is known to have something to compare with, which spares looking.
      */
     public function compareUrl(ElementInterface $element, ?bool $hasBase = null): ?string
     {
-        $element = $element->getRootOwner();
+        return $this->versionCompareUrl($this->comparisonVersion($element), $hasBase);
+    }
 
-        if (! ($hasBase ?? $this->baseOf($element) !== null)) {
+    /**
+     * A revision listed in the Versions panel belongs to the entry’s own history, even if an owner save created it.
+     */
+    public function versionCompareUrl(ElementInterface $element, ?bool $hasBase = null): ?string
+    {
+        if (! ($hasBase ?? $this->screenBaseOf($element) !== null)) {
             return null;
         }
 
         return $this->compareScreenUrl($element, ['revisionId' => $element->revisionId]);
+    }
+
+    private function comparisonVersion(ElementInterface $element): ElementInterface
+    {
+        $root = $element;
+        $version = null;
+
+        // The outermost draft or revision sets the comparison, even when it’s nested in a current entry.
+        while ($root instanceof NestedElementInterface && ($owner = $root->getOwner())) {
+            if ($owner->getIsRevision() || $owner->getIsDraft()) {
+                $version = $owner;
+            }
+
+            $root = $owner;
+        }
+
+        if ($version !== null) {
+            return $version;
+        }
+
+        return $root !== $element && ! $element->getIsDraft() && $element->hasRevisions() ? $element : $root;
     }
 
     /**
@@ -132,9 +159,17 @@ readonly class FieldChangeComparisons
     }
 
     /**
+     * On the Compare screen the selected element is the subject, not a field inside its owner’s revision.
+     */
+    public function screenBaseOf(ElementInterface $element): ?ElementInterface
+    {
+        return $element->getIsRevision() ? $this->previousElementRevision($element) : $this->baseOf($element);
+    }
+
+    /**
      * Returns what a version of an element is compared with by default: the current element for a draft or an element
      * nested in one, and the revision before for a revision, or for the current element, the revision before its
-     * current one. It’s what the “Compare changes” field action and the Compare screen both compare with.
+     * current one.
      */
     public function baseOf(ElementInterface $element): ?ElementInterface
     {
@@ -163,8 +198,9 @@ readonly class FieldChangeComparisons
         }
 
         $revision = $element->getCurrentRevision();
+        $previous = $revision ? $this->previousElementRevision($revision) : null;
 
-        return $revision ? $this->previousRevision($revision) : [null, null];
+        return [$previous, $previous];
     }
 
     /**
@@ -313,12 +349,12 @@ readonly class FieldChangeComparisons
      */
     public function label(ElementInterface $element): string
     {
-        $root = $element->getRootOwner();
+        $version = $this->comparisonVersion($element);
 
         return match (true) {
-            $root->getIsRevision() => $root->getRevisionLabel(),
-            $root->getIsDraft() && $root->isProvisionalDraft => t('Your changes'),
-            $root->getIsDraft() => $root->draftName ?: t('Draft'),
+            $version->getIsRevision() => $version->getRevisionLabel(),
+            $version->getIsDraft() && $version->isProvisionalDraft => t('Your changes'),
+            $version->getIsDraft() => $version->draftName ?: t('Draft'),
             default => t('Current'),
         };
     }
@@ -379,6 +415,7 @@ readonly class FieldChangeComparisons
             uid: $node->uid,
             control: $node->control,
             children: $node->children,
+            gridItem: $node->gridItem,
         );
     }
 
@@ -611,6 +648,8 @@ readonly class FieldChangeComparisons
                 ->fieldId($revision->getField()?->id)
                 ->siteId($revision->siteId)
                 ->revisions(null)
+                // Removing a nested element trashes its revisions along with it.
+                ->trashed(null)
                 ->status(null)
                 ->where(fn (Builder $query) => $query
                     ->where('elements.id', $canonicalId)
@@ -620,14 +659,19 @@ readonly class FieldChangeComparisons
             return [$base, $previous];
         }
 
-        $previous = $revision::find()
+        $previous = $this->previousElementRevision($revision);
+
+        return [$previous, $previous];
+    }
+
+    private function previousElementRevision(ElementInterface $revision): ?ElementInterface
+    {
+        return $revision::find()
             ->revisionOf($revision->getCanonicalId())
             ->siteId($revision->siteId)
             ->status(null)
             ->where('revisions.num', '<', $revision->revisionNum)
             ->orderByDesc('revisions.num')
             ->one();
-
-        return [$previous, $previous];
     }
 }

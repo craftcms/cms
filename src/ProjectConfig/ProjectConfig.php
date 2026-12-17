@@ -6,7 +6,10 @@ namespace CraftCms\Cms\ProjectConfig;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Database\Migration;
+use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\Events\ChangesApplied;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
@@ -101,6 +104,8 @@ class ProjectConfig
 
     public const string PATH_CP_NAV = 'cpNav';
 
+    public const string PATH_DASHBOARD = 'dashboard';
+
     public const string PATH_DATE_MODIFIED = 'dateModified';
 
     public const string PATH_ELEMENT_SOURCES = 'elementSources';
@@ -127,7 +132,19 @@ class ProjectConfig
 
     public const string PATH_ROUTES = 'routes';
 
-    public const string PATH_SCHEMA_VERSION = self::PATH_SYSTEM.'.schemaVersion';
+    /**
+     * The path to the hash of the Craft migrations the config was saved with.
+     *
+     * @see Migrator::getMigrationsHash()
+     */
+    public const string PATH_MIGRATIONS_HASH = self::PATH_SYSTEM.'.migrationsHash';
+
+    /**
+     * The path to the names of the Craft migrations whose project config changes are already in the config.
+     *
+     * @see Migration::changeProjectConfig()
+     */
+    public const string PATH_CONFIG_MIGRATIONS = self::PATH_SYSTEM.'.configMigrations';
 
     public const string PATH_SECTIONS = 'sections';
 
@@ -223,7 +240,7 @@ class ProjectConfig
     /** @var array<string, true> */
     private array $claimedPaths = [];
 
-    /** @var array<string, true> */
+    /** @var array<string, bool> Processed paths, true if the path itself was added. */
     private array $processedPaths = [];
 
     /** @var list<array{added?: array<string, mixed>, removed?: array<string, mixed>, message?: string}> */
@@ -240,6 +257,8 @@ class ProjectConfig
     private bool $yamlDirty = false;
 
     private ?Lock $lock = null;
+
+    private bool $saving = true;
 
     private readonly ChangeHandlers $handlers;
 
@@ -296,6 +315,75 @@ class ProjectConfig
         $this->generation++;
         $this->resetClaimedPaths();
         $this->handlers->reset();
+    }
+
+    /**
+     * Runs a callback without saving project config changes, such as a migration preview.
+     *
+     * Changes made during the callback are discarded, along with changes to `readOnly` and
+     * `writeYamlAutomatically`, and nothing is written to the database, YAML files, or config deltas.
+     * Changes made before the callback are kept. When the database connection is pretending, such as
+     * during a migration preview, saves still run their queries, so the preview lists them.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     *
+     * @internal
+     */
+    public function withoutSaving(callable $callback): mixed
+    {
+        $state = [
+            $this->saving,
+            $this->generation,
+            $this->readOnly,
+            $this->writeYamlAutomatically,
+            $this->waitingToUpdateParsedConfigTimes,
+            $this->isApplyingExternalChanges,
+            $this->current,
+            $this->external,
+            $this->original,
+            $this->changes,
+            $this->persistedChanges,
+            $this->loggedChanges,
+            $this->processedPaths,
+            $this->claimedPaths,
+            $this->timestampUpdated,
+            $this->yamlDirty,
+        ];
+        $deferred = $this->handlers->getDeferred();
+        $hadLock = $this->lock !== null;
+        $this->saving = false;
+
+        try {
+            return $callback();
+        } finally {
+            [
+                $this->saving,
+                $this->generation,
+                $this->readOnly,
+                $this->writeYamlAutomatically,
+                $this->waitingToUpdateParsedConfigTimes,
+                $this->isApplyingExternalChanges,
+                $this->current,
+                $this->external,
+                $this->original,
+                $this->changes,
+                $this->persistedChanges,
+                $this->loggedChanges,
+                $this->processedPaths,
+                $this->claimedPaths,
+                $this->timestampUpdated,
+                $this->yamlDirty,
+            ] = $state;
+            $this->handlers->setDeferred($deferred);
+            $this->storage->reset();
+
+            if (! $hadLock) {
+                $this->releaseLock();
+            }
+        }
     }
 
     /**
@@ -625,7 +713,7 @@ class ProjectConfig
         $oldValue = $previousConfig === null ? $this->get($path) : ProjectConfigHelper::traverseDataArray($previousConfig, $path);
         $changed = $triggerUpdate || ProjectConfigHelper::encodeValueAsString($oldValue) !== ProjectConfigHelper::encodeValueAsString($value)
             || ($this->forceUpdate && ($oldValue !== null || $value !== null));
-        $this->processedPaths[$path] = true;
+        $this->processedPaths[$path] = $oldValue === null && $value !== null;
 
         if ($changed && ! $this->muteEvents) {
             event($this->changeEvent($path, $oldValue, $value, before: true));
@@ -642,7 +730,7 @@ class ProjectConfig
         $parent = $path;
 
         while (($parent = ProjectConfigHelper::pathWithoutLastSegment($parent)) !== null) {
-            $this->processedPaths[$parent] = true;
+            $this->processedPaths[$parent] ??= false;
         }
 
         if ($changed) {
@@ -749,6 +837,20 @@ class ProjectConfig
 
     private function persistModifiedConfigData(): void
     {
+        if (! $this->saving) {
+            // A pretending connection only records the queries, so previews can list them
+            if ($this->persistedChanges < count($this->changes) && DB::connection()->pretending()) {
+                $info = Info::fetch();
+                $version = $info->configVersion;
+                $this->storage->save(array_slice($this->changes, $this->persistedChanges));
+                $this->persistedChanges = count($this->changes);
+                $info->configVersion = $version;
+                $info->syncOriginalAttribute('configVersion');
+            }
+
+            return;
+        }
+
         $end = count($this->changes);
 
         if ($this->persistedChanges < $end) {
@@ -925,6 +1027,10 @@ class ProjectConfig
      */
     public function writeYamlFiles(bool $force = false): void
     {
+        if (! $this->saving) {
+            return;
+        }
+
         if (! $force && ! $this->yamlDirty) {
             return;
         }
@@ -967,6 +1073,10 @@ class ProjectConfig
      */
     public function updateParsedConfigTimes(): bool
     {
+        if (! $this->saving) {
+            return false;
+        }
+
         return $this->storage->updateParsedTime($this->folderName);
     }
 
@@ -1073,8 +1183,9 @@ class ProjectConfig
 
             foreach (['removedItems', 'changedItems', 'newItems'] as $category) {
                 foreach ($changes[$category] as $path) {
-                    // A path can contain both changed and new values; new items still need their handlers.
-                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $category === 'newItems');
+                    // An earlier change can include new values without running their handlers.
+                    $triggerUpdate = $category === 'newItems' && ! ($this->processedPaths[$path] ?? false);
+                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $triggerUpdate);
                 }
             }
 
@@ -1147,27 +1258,71 @@ class ProjectConfig
     }
 
     /**
-     * Returns whether all schema versions stored in the config match the current codebase.
-     * The schemas must match exactly to avoid applying project config changes while migrations are pending.
+     * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the same
+     * plugin schema versions, including for plugins the config would install or enable.
+     * They must match exactly to avoid applying project config changes while migrations are pending.
      *
-     * @param  list<array{cause: string, existing: string, incoming: mixed}>  $issues  Populated with incompatible schema versions.
+     * @param  list<array{cause: string, existing: string, incoming: string}>  $issues  Populated with the mismatches.
      */
-    public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
+    public function getIsConfigCompatible(array &$issues = []): bool
     {
-        $incoming = $this->get(self::PATH_SCHEMA_VERSION, true);
+        $this->checkMigrationsHash(
+            'Craft CMS',
+            app(Migrator::class)->track('craft')->getMigrationsHash(),
+            $this->get(self::PATH_MIGRATIONS_HASH, true),
+            $issues,
+        );
 
-        if (version_compare(Cms::SCHEMA_VERSION, (string) $incoming, '!=')) {
-            $issues[] = ['cause' => 'Craft CMS', 'existing' => Cms::SCHEMA_VERSION, 'incoming' => $incoming];
+        $pluginsService = app(Plugins::class);
+        $plugins = $pluginsService->getAllPlugins();
+
+        // Plugins the incoming config would install or enable
+        foreach (array_keys((array) ($this->get(self::PATH_PLUGINS, true) ?? [])) as $handle) {
+            if (
+                isset($plugins[$handle]) ||
+                ($pluginsService->isPluginInstalled($handle) && ! $this->get(self::PATH_PLUGINS.".$handle.enabled", true))
+            ) {
+                continue;
+            }
+
+            try {
+                $plugin = $pluginsService->createPlugin($handle);
+            } catch (InvalidPluginException) {
+                $plugin = null;
+            }
+
+            if ($plugin !== null) {
+                $plugins[$handle] = $plugin;
+            }
         }
 
-        foreach (app(Plugins::class)->getAllPlugins() as $plugin) {
-            $incoming = $this->get(self::PATH_PLUGINS.'.'.$plugin->handle.'.schemaVersion', true);
+        foreach ($plugins as $plugin) {
+            $name = $plugin->name ?? $plugin->handle;
+            $path = self::PATH_PLUGINS.'.'.$plugin->handle;
+            $incoming = $this->get("$path.schemaVersion", true);
 
             if ($incoming !== null && version_compare($plugin->schemaVersion, (string) $incoming, '!=')) {
-                $issues[] = ['cause' => $plugin->name ?? $plugin->handle, 'existing' => $plugin->schemaVersion, 'incoming' => $incoming];
+                $issues[] = ['cause' => $name, 'existing' => "schema version $plugin->schemaVersion", 'incoming' => "schema version $incoming"];
+            }
+
+            // Configs saved before plugin migration hashes existed don’t have one
+            if (($incoming = $this->get("$path.migrationsHash", true)) !== null) {
+                $this->checkMigrationsHash($name, $plugin->getMigrator()->getMigrationsHash(), $incoming, $issues);
             }
         }
 
         return $issues === [];
+    }
+
+    /** @param list<array{cause: string, existing: string, incoming: string}> $issues */
+    private function checkMigrationsHash(string $cause, string $existing, mixed $incoming, array &$issues): void
+    {
+        if ($existing !== $incoming) {
+            $issues[] = [
+                'cause' => $cause,
+                'existing' => 'migrations '.substr($existing, 0, 7),
+                'incoming' => is_string($incoming) ? 'migrations '.substr($incoming, 0, 7) : 'no migrations hash',
+            ];
+        }
     }
 }

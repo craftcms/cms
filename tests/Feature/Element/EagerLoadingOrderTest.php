@@ -172,10 +172,10 @@ it('collects cache tags when a query uses elements eagerly loaded before collect
     $entries = entryQuery()->id($this->sourceIds)->orderBy('elements.id')->all();
     $entries[0]->getFieldValue('entriesField')->eagerly()->$method();
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $query = $entries[1]->getFieldValue('entriesField')->eagerly();
     $query->$method();
-    [$dependency] = ElementCaches::stopCollectingCacheInfo();
+    [$dependency] = stopCacheCollection();
 
     expect($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"))->toBeTrue()
         ->and($dependency)->not->toBeNull()

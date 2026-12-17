@@ -73,7 +73,7 @@ class ElementActions
         $actions = array_values($actions);
 
         if ($elementQuery->trashed) {
-            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b) => match (true) {
+            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b): int => match (true) {
                 $a instanceof Restore => -1,
                 $b instanceof Restore => 1,
                 default => 0,
@@ -222,8 +222,13 @@ class ElementActions
                 'body' => ['elementAction' => $action::class] + $action->getSettings(),
             ];
 
-            if (($confirm = $action->getConfirmationMessage()) !== null) {
-                $item['action']['confirm'] = $confirm;
+            // The dialog that asks the question is named after the action.
+            if (($confirm = $action->getConfirmationMessage()) !== null && $confirm !== '') {
+                $item['action']['confirm'] = [
+                    'message' => $confirm,
+                    'label' => $item['label'],
+                    ...($destructive ? ['variant' => 'danger'] : []),
+                ];
             }
 
             $items[] = $item;

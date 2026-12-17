@@ -12,7 +12,9 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\TypeConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -22,6 +24,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
@@ -426,4 +429,28 @@ it('aligns field columns to the end for quantities', function () {
         'price' => 'end',
         'rating' => 'end',
     ]);
+});
+
+it('sorts by a field placed in several field layouts using each layout’s value', function () {
+    $field = Field::factory()->create(['handle' => 'sortText', 'type' => PlainText::class]);
+    Fields::refreshFields();
+    $firstType = EntryType::factory()->withField($field)->create();
+    $secondType = EntryType::factory()->withField($field)->create();
+    $section = Section::factory()->withEntryTypes($firstType, $secondType)->create(['type' => SectionType::Channel]);
+
+    $ids = collect(['a' => $firstType, 'c' => $secondType, 'b' => $firstType])
+        ->map(function (EntryType $type, string $text) use ($section) {
+            $entry = EntryModel::factory()->forSection($section)->forEntryType($type)->createElement();
+            $entry->setFieldValue('sortText', $text);
+            expect(Elements::saveElement($entry))->toBeTrue();
+
+            return $entry->id;
+        });
+
+    $orderBy = $this->elementSources
+        ->getSourceSortOptions(Entry::class, "section:$section->uid")
+        ->get("field:$field->uid")['orderBy'];
+
+    expect(Entry::find()->id($ids->all())->orderBy($orderBy)->ids())
+        ->toBe([$ids['a'], $ids['b'], $ids['c']]);
 });

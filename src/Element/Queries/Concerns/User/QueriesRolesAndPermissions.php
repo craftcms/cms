@@ -72,7 +72,7 @@ trait QueriesRolesAndPermissions
 
     protected function initQueriesRolesAndPermissions(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAdmin($userQuery, $userQuery->admin);
 
             if ($userQuery->admin !== true) {
@@ -192,7 +192,7 @@ trait QueriesRolesAndPermissions
         if ($permittedUserIds->isEmpty()) {
             $query->whereBool('users.admin', true);
         } else {
-            $query->where(function (Builder $q) use ($permittedUserIds) {
+            $query->where(function (Builder $q) use ($permittedUserIds): void {
                 $q->whereBool('users.admin', true)
                     ->orWhereIn('users.id', $permittedUserIds);
             });

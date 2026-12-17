@@ -41,6 +41,7 @@ export default defineConfig({
           // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
           clearMocks: false,
           name: 'utilities',
+          exclude: ['**/*.browser.test.ts'],
           root: './src/utilities',
           environment: 'happy-dom',
           setupFiles: ['../../test/hidden.setup.ts'],
@@ -237,8 +238,11 @@ export default defineConfig({
           // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
           clearMocks: false,
           name: 'components-browser',
-          root: './src/components',
-          include: ['**/*.browser.test.ts'],
+          root: './src',
+          include: [
+            'components/**/*.browser.test.ts',
+            'utilities/**/*.browser.test.ts',
+          ],
           browser: {
             locators: {
               // Vitest v4 compatibility: keep partial, case-insensitive locator matching.

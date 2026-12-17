@@ -160,7 +160,7 @@ class Compiler extends TwigCompiler
         }
 
         $prefix = str_starts_with($source, '<?php') ? '' : '<?php ';
-        $tokens = array_values(array_filter(PhpToken::tokenize($prefix.$source), fn (PhpToken $token) => ! $token->isIgnorable()));
+        $tokens = array_values(array_filter(PhpToken::tokenize($prefix.$source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
         $logged = [];
 
         foreach ($tokens as $i => $token) {
@@ -175,7 +175,7 @@ class Compiler extends TwigCompiler
 
             // The innermost node whose code contains the call
             $position = $token->pos - strlen($prefix);
-            $node = array_find($this->nodeRanges, fn (array $range) => $range[0] <= $position && $position < $range[1])[2] ?? null;
+            $node = array_find($this->nodeRanges, fn (array $range): bool => $range[0] <= $position && $position < $range[1])[2] ?? null;
 
             if ($node === null || isset($logged[$node::class]) || $this->isTwigClass($node::class)) {
                 continue;

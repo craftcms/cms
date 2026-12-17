@@ -28,6 +28,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\Controls\EntryTypeSelect as EntryTypeSelectControl;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\View\HtmlStack;
@@ -97,9 +98,9 @@ class EntryTypesController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No entry types exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('entry-type'));
 
@@ -355,7 +356,7 @@ class EntryTypesController
         $namespace = Str::random(10, extendedChars: false);
 
         $html = InputNamespace::namespaceInputs(
-            fn () => template('settings/entry-types/_selection-settings', [
+            fn (): string => template('settings/entry-types/_selection-settings', [
                 'entryType' => $entryType,
             ]),
             $namespace,
@@ -390,7 +391,7 @@ class EntryTypesController
 
             $entryType->validateHandleUniqueness = false;
 
-            if (! $entryType->validate($settings)) {
+            if (! $entryType->validate(array_keys($settings))) {
                 return $this->asModelFailure($entryType, t('Couldn’t apply changes.'), 'entryType');
             }
         }

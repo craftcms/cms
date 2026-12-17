@@ -103,7 +103,7 @@ readonly class Enforce2fa
             TemplateMode::set(TemplateMode::Cp);
 
             $response = response()->view('_special/setup-2fa');
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
 
             return $response;
         }

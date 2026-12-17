@@ -60,7 +60,7 @@ readonly class PreviewHtml
             }
             $html .= Html::tag('craft-button', '+'.$this->i18N->getFormatter()->asInteger(count($elements)), [
                 'type' => 'button',
-                'title' => implode(', ', array_map(fn (ElementInterface $element) => $element->id, $elements)),
+                'title' => implode(', ', array_map(fn (ElementInterface $element): ?int => $element->id, $elements)),
                 'size' => 'small',
                 'variant' => 'plain',
                 'data' => [
@@ -94,7 +94,7 @@ readonly class PreviewHtml
             }
             $html .= Html::tag('craft-button', '+'.$this->i18N->getFormatter()->asInteger(count($components)), [
                 'type' => 'button',
-                'title' => implode(', ', array_map(fn (Chippable $component) => $component->getId(), $components)),
+                'title' => implode(', ', array_map(fn (Chippable $component): string|int|null => $component->getId(), $components)),
                 'size' => 'small',
                 'variant' => 'plain',
                 'data' => [

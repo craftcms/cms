@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Condition;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Condition\Concerns\LegacyConstants;
 use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
@@ -24,7 +25,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-abstract class BaseCondition extends Component implements ConditionInterface
+abstract class BaseCondition extends Component implements ConditionInterface, ProjectConfigCompatible
 {
     use LegacyConstants;
 
@@ -118,9 +119,9 @@ abstract class BaseCondition extends Component implements ConditionInterface
     final public function getSelectableConditionRules(): array
     {
         $this->_selectableConditionRules ??= Collection::make($this->selectableConditionRuleTypes())
-            ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
-            ->map(fn ($type) => $this->createConditionRule($type))
-            ->filter(fn (ConditionRuleInterface $rule) => $this->isConditionRuleSelectable($rule))
+            ->keyBy(fn ($type): string|false => is_string($type) ? $type : Json::encode($type))
+            ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+            ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
             ->all();
 
         return $this->_selectableConditionRules;
@@ -291,7 +292,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return true;
         }
 
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule) => $ruleClass === $selectableRule::class);
+        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $ruleClass === $selectableRule::class);
     }
 
     #[Override]

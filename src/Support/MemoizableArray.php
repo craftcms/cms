@@ -43,9 +43,9 @@ class MemoizableArray implements Countable, IteratorAggregate
     private array $memoized = [];
 
     /**
-     * @param  array<T>  $elements  The items to be memoized
-     * @param  callable|null  $normalizer  A method that the items should be normalized with when first
-     *                                     returned by `all()` or `firstWhere()`.
+     * @param  array<mixed>  $elements  The items to be memoized
+     * @param  (callable(mixed, array-key): T)|null  $normalizer  A method that the items should be normalized with when first
+     *                                                            returned by `all()` or `firstWhere()`.
      */
     public function __construct(
         private readonly array $elements,
@@ -108,7 +108,7 @@ class MemoizableArray implements Countable, IteratorAggregate
 
         return $this->memoized[$memKey] = new self(
             $filtered,
-            isset($this->normalizer) ? fn ($element, $key) => $this->normalizeByKey($key) : null,
+            isset($this->normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
     }
 
@@ -143,7 +143,7 @@ class MemoizableArray implements Countable, IteratorAggregate
 
         return $this->memoized[$memKey] = new self(
             $filtered,
-            isset($this->normalizer) ? fn ($element, $key) => $this->normalizeByKey($key) : null,
+            isset($this->normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
     }
 

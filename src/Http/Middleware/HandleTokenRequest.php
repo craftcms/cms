@@ -23,6 +23,8 @@ readonly class HandleTokenRequest
 
     public const string HAD_TOKEN_KEY = 'craft.token.hadToken';
 
+    public const string IS_PREVIEW_KEY = 'craft.token.isPreview';
+
     public const string TOKEN_HEADER = 'X-Craft-Token';
 
     public const string ROUTE_RESOLVED_ATTRIBUTE = 'craft.token.routeResolved';
@@ -46,20 +48,19 @@ readonly class HandleTokenRequest
 
         $tokenRoute = $this->tokens->getTokenRoute($token);
 
-        if ($tokenRoute === false) {
-            return $next($request);
-        }
+        // Unknown and expired tokens too, so a stale tokenized URL isn't served as if it had no token
+        abort_if($tokenRoute === false, 400, 'Invalid token');
 
         Context::addHidden(self::TOKEN_KEY, $token);
         Context::addHidden(self::HAD_TOKEN_KEY, true);
 
-        // The preview params stay: they're how the rest of the request knows
-        // it's a preview (`Request::isPreview()`).
         $originalUri = $request->uri()->withoutQuery([
             $this->generalConfig->routing->tokenParam,
         ]);
 
         if ($this->isPreviewRoute((string) $tokenRoute[0])) {
+            // The token is how the rest of the request knows it's a preview (`Request::isPreview()`)
+            Context::addHidden(self::IS_PREVIEW_KEY, true);
             $this->previews->prepare((array) ($tokenRoute[1] ?? []));
 
             $newRequest = $request->duplicateWithUri(
@@ -80,7 +81,7 @@ readonly class HandleTokenRequest
         // such as when the token came in a header. SetHeaders can't set them, as token routes can be outside the
         // `craft` group.
         if ($response instanceof Response) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
         }
 
         return $response;

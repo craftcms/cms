@@ -10,11 +10,14 @@ use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Data\CustomWidgetDefinition;
+use CraftCms\Cms\Dashboard\Data\WidgetData;
 use CraftCms\Cms\Dashboard\Data\WidgetTypeData;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
+use CraftCms\Cms\Dashboard\Widgets\Markdown;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,11 +38,19 @@ readonly class DashboardController
         private WidgetTypes $widgetTypes,
     ) {}
 
-    public function index(): Response
+    /**
+     * The dashboard, showing one tab's widgets: the `tab` query param's, or
+     * the first tab's.
+     */
+    public function index(Request $request): Response
     {
         $widgets = $this->dashboard->getAllWidgets();
+        $tabs = $this->dashboard->getTabs();
+        $selectedTab = array_key_exists((string) $request->query('tab'), $tabs)
+            ? (string) $request->query('tab')
+            : (string) array_key_first($tabs);
 
-        /** @var Collection<string, class-string<WidgetInterface>|array{type: class-string<Custom>, settings: array{definitionId: string}}> $widgetConfigs */
+        /** @var Collection<string, class-string<WidgetInterface>|array<string, mixed>> $widgetConfigs */
         $widgetConfigs = Collection::make();
 
         foreach ($this->widgetTypes->types() as $widgetType) {
@@ -50,9 +61,9 @@ readonly class DashboardController
 
         $this->customWidgets->all()
             ->reject(fn (CustomWidgetDefinition $definition) => $widgets->contains(
-                fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $definition->id,
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $definition->id,
             ))
-            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs) {
+            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs): void {
                 $widgetConfigs->put($definition->type(), [
                     'type' => Custom::class,
                     'settings' => [
@@ -60,6 +71,15 @@ readonly class DashboardController
                     ],
                 ]);
             });
+
+        // Markdown widgets admins added that the user can have, other than those on their dashboard.
+        foreach ($this->dashboard->getAvailableCustomWidgets() as $key => $config) {
+            $type = Markdown::class.':'.$key;
+
+            if ($widgets->doesntContain(fn (WidgetInterface $widget): bool => $widget->getType() === $type)) {
+                $widgetConfigs->put($type, [...$config, 'settings' => [...$config['settings'] ?? [], 'key' => $key]]);
+            }
+        }
 
         /** @var Collection<string, array<string, mixed>> $widgetTypeInfo */
         $widgetTypeInfo = Collection::make();
@@ -88,22 +108,52 @@ readonly class DashboardController
             }
         }
 
-        $widgetTypeInfo = $widgetTypeInfo->sortBy(fn (array $info) => $info['name']);
+        $widgetTypeInfo = $widgetTypeInfo->sortBy(fn (array $info): mixed => $info['name']);
 
         return Inertia::render('Dashboard', [
             'title' => t('Dashboard'),
-            'crumbs' => fn () => [
+            'crumbs' => fn (): array => [
                 new ActionItem()->label(t('Dashboard')),
             ],
             // Skip widgets the user is no longer allowed to use
-            'widgets' => fn () => $widgets
-                ->filter(fn (WidgetInterface $widget) => $this->canUseWidget($widget))
-                ->map(fn (WidgetInterface $widget) => $this->getWidgetData($widget))
+            'widgets' => fn () => collect($tabs[$selectedTab]['widgets'])
+                ->filter(fn (WidgetInterface $widget): bool => $this->canUseWidget($widget))
+                ->map(fn (WidgetInterface $widget): WidgetData|false => $this->getWidgetData($widget))
                 ->filter()
                 ->values(),
-            'widgetTypes' => $widgetTypeInfo->map(fn (array $info) => new WidgetTypeData(...$info)),
+            // Not `tabs`, which control panel screens use for their own.
+            'dashboardTabs' => array_values(array_map(
+                fn (string $key, array $tab): array => [
+                    'key' => $key,
+                    'name' => $tab['name'],
+                    'own' => str_starts_with($key, Dashboard::OWN_TAB_PREFIX),
+                    // Enough for the widget settings to list each tab's widgets, without rendering them.
+                    'widgets' => collect($tab['widgets'])
+                        ->filter(fn (WidgetInterface $widget): bool => $this->canUseWidget($widget))
+                        ->map(fn (WidgetInterface $widget): array => [
+                            'id' => $widget->id,
+                            'type' => $widget->getType(),
+                            'name' => $widget->getDisplayName(),
+                            'title' => $widget->getTitle(),
+                            'colspan' => min($widget->colspan ?: 1, $widget->getMaxColspan() ?: 4),
+                            'maxColspan' => $widget->getMaxColspan() ?: 4,
+                            'color' => Color::tryFrom((string) $widget->color)?->value,
+                            'settings' => $widget->getSettings(),
+                            // Their settings form loads when it's opened.
+                            'hasSettings' => $this->widgetHasSettings($widget),
+                        ])
+                        ->values()
+                        ->all(),
+                ],
+                array_keys($tabs),
+                $tabs,
+            )),
+            'selectedTab' => $selectedTab,
+            'widgetTypes' => $widgetTypeInfo->map(fn (array $info): WidgetTypeData => new WidgetTypeData(...$info)),
             // Offered for widgets, as for entry types; the color select's own palette is wider.
             'widgetColors' => array_column(Color::cases(), 'value'),
+            // Refreshed by every reload, as most changes to the dashboard reload part of it.
+            'customized' => Inertia::always(fn (): bool => $this->dashboard->isCustomized()),
         ]);
     }
 

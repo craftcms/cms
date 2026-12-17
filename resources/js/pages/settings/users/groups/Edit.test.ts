@@ -4,6 +4,9 @@ import type {ActionItemButton} from '@/common/types';
 import type {UiPayload} from '@/modules/ui/types';
 import Edit from './Edit.vue';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
 const state = vi.hoisted(() => ({
   layoutProps: {} as Record<string, unknown>,
   delete: vi.fn(),
@@ -51,9 +54,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('offers the delete action in the Save menu', () => {
-  const confirm = vi.fn(() => true);
-  vi.stubGlobal('confirm', confirm);
+it('offers the delete action in the Save menu', async () => {
+  confirmInDialog.mockResolvedValue(true);
   app = createApp(() =>
     h(Edit, {
       ui,
@@ -72,6 +74,12 @@ it('offers the delete action in the Save menu', () => {
 
   expect(deleteItem?.variant).toBe('danger');
   deleteItem?.onClick?.(new MouseEvent('click'));
-  expect(confirm).toHaveBeenCalledWith('Are you sure?');
-  expect(state.delete).toHaveBeenCalledWith('/actions/user-groups/1');
+  expect(confirmInDialog).toHaveBeenCalledWith({
+    label: 'Delete group',
+    message: 'Are you sure?',
+    confirmLabel: 'Delete',
+  });
+  await vi.waitFor(() =>
+    expect(state.delete).toHaveBeenCalledWith('/actions/user-groups/1')
+  );
 });

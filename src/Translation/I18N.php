@@ -232,7 +232,7 @@ class I18N
      */
     public function getAllLocales(): Collection
     {
-        return $this->getAllLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->getAllLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -263,7 +263,7 @@ class I18N
         // make sure we've defined $this->_localeAliases
         $this->getAllLocaleIds();
 
-        return $this->appLocales ??= $this->getAppLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->appLocales ??= $this->getAppLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -345,7 +345,7 @@ class I18N
     public function getSiteLocaleIds(): Collection
     {
         return Sites::getAllSites()
-            ->map(fn (Site $site) => $site->getLanguage())
+            ->map(fn (Site $site): string => $site->getLanguage())
             ->unique()
             ->values();
     }
@@ -360,7 +360,7 @@ class I18N
         // make sure we've defined $this->_localeAliases
         $this->getAllLocaleIds();
 
-        return $this->getSiteLocaleIds()->map(fn (string $localeId) => new Locale(...array_merge([
+        return $this->getSiteLocaleIds()->map(fn (string $localeId): Locale => new Locale(...array_merge([
             'id' => $localeId,
         ], $this->localeAliases[$localeId] ?? [])));
     }
@@ -386,7 +386,7 @@ class I18N
      */
     public function getEditableLocaleIds(): Collection
     {
-        return $this->getEditableLocales()->map(fn (Locale $locale) => $locale->id);
+        return $this->getEditableLocales()->map(fn (Locale $locale): string => $locale->id);
     }
 
     /**
@@ -523,7 +523,7 @@ class I18N
             // Filter out untranslated messages (where translation === source key)
             $categoryTranslations = array_filter(
                 $categoryTranslations,
-                fn (string $translation, string $key) => $translation !== $key,
+                fn (string $translation, string $key): bool => $translation !== $key,
                 ARRAY_FILTER_USE_BOTH,
             );
 

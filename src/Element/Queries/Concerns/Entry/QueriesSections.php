@@ -45,7 +45,7 @@ trait QueriesSections
 
     protected function initQueriesSections(): void
     {
-        $this->beforeQuery(static function (EntryQuery $entryQuery) {
+        $this->beforeQuery(static function (EntryQuery $entryQuery): void {
             $entryQuery->normalizeSectionId($entryQuery);
 
             static::applySectionId($entryQuery, $entryQuery->sectionId, $entryQuery);
@@ -103,7 +103,7 @@ trait QueriesSections
             }
         } elseif ($value === '*') {
             $this->sectionId = Sections::getAllSectionIds()->values()->all();
-        } elseif (Query::normalizeParam($value, function ($item) {
+        } elseif (Query::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Sections::getSectionByHandle($item);
             }

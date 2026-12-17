@@ -50,7 +50,7 @@ class ElementRefs
         $allRefTagTokens = [];
         $str = preg_replace_callback(
             Elements::REF_TAG_PATTERN,
-            function (array $matches) use ($defaultSiteId, &$allRefTagTokens) {
+            function (array $matches) use ($defaultSiteId, &$allRefTagTokens): string {
                 $fullMatch = $matches[0];
                 $elementType = $matches['elementType'];
                 $ref = $matches['ref'];
@@ -70,7 +70,7 @@ class ElementRefs
                     return $fallback;
                 }
 
-                $refType = is_numeric($ref) ? 'id' : 'ref';
+                $refType = ctype_digit($ref) ? 'id' : 'ref';
                 $token = '{'.Str::random(9).'}';
                 $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
@@ -199,7 +199,7 @@ class ElementRefs
     {
         $oldTargetIds = array_flip(array_map(intval(...), $oldTargetIds));
 
-        return preg_replace_callback(Elements::REF_TAG_PATTERN, function (array $matches) use ($oldTargetIds, $newTargetId, $defaultSiteId) {
+        return preg_replace_callback(Elements::REF_TAG_PATTERN, function (array $matches) use ($oldTargetIds, $newTargetId, $defaultSiteId): string {
             $targetId = $this->targetIdForRefTag($matches, $defaultSiteId);
 
             if ($targetId === null || ! isset($oldTargetIds[$targetId])) {

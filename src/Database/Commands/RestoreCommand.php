@@ -94,7 +94,7 @@ class RestoreCommand extends Command
             }
         }
 
-        $this->components->task('Restoring database backup', function () use ($backups, $path, $connection) {
+        $this->components->task('Restoring database backup', function () use ($backups, $path, $connection): void {
             $restoreFormat = null;
 
             if ($connection->isPgsql()) {
@@ -114,7 +114,7 @@ class RestoreCommand extends Command
         });
 
         if (isset($tempDir)) {
-            $this->components->task('Deleting the temp directory', function () use ($tempDir) {
+            $this->components->task('Deleting the temp directory', function () use ($tempDir): void {
                 File::deleteDirectory($tempDir);
             });
         }
@@ -141,7 +141,7 @@ class RestoreCommand extends Command
         return select(
             label: 'Select a database backup to restore',
             options: collect($backupPaths)
-                ->mapWithKeys(fn (string $backupPath) => [$backupPath => basename($backupPath)])
+                ->mapWithKeys(fn (string $backupPath): array => [$backupPath => basename($backupPath)])
                 ->all(),
         );
     }
@@ -159,12 +159,12 @@ class RestoreCommand extends Command
 
         $backupExtensions = ['sql', 'dump', 'tar'];
         $paths = collect($backupExtensions)
-            ->flatMap(fn (string $extension) => [
+            ->flatMap(fn (string $extension): array => [
                 ...(File::glob("$backupPath/*.$extension") ?: []),
                 ...(File::glob("$backupPath/*.$extension.zip") ?: []),
             ])
             ->unique()
-            ->filter(fn (string $candidatePath) => File::isFile($candidatePath) || File::isDirectory($candidatePath))
+            ->filter(fn (string $candidatePath): bool => File::isFile($candidatePath) || File::isDirectory($candidatePath))
             ->sortByDesc(fn (string $candidatePath) => File::lastModified($candidatePath))
             ->values()
             ->all();

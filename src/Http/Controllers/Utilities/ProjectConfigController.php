@@ -36,11 +36,6 @@ readonly class ProjectConfigController
         }
     }
 
-    public function diff(Request $request): string
-    {
-        return ProjectConfigHelper::diff($request->boolean('invert'));
-    }
-
     public function rebuild(ProjectConfig $projectConfig, Request $request): Response
     {
         abort_if($projectConfig->readOnly, 403, 'Rebuilding the project config is not allowed while it’s in read-only mode.');
@@ -97,7 +92,7 @@ readonly class ProjectConfigController
 
         Storage::disk('craft-tmp')->delete($filename);
 
-        return response()->streamDownload(function () use ($contents) {
+        return response()->streamDownload(function () use ($contents): void {
             echo $contents;
         }, 'project.zip', [
             'content-type' => 'application/zip',

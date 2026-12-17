@@ -39,12 +39,6 @@ readonly class UpdateFieldLayoutController
             $element = $this->createElement();
         }
 
-        // Prevalidate?
-        if ($this->request->boolean('prevalidate') && $element->enabled && $element->getEnabledForSite()) {
-            $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
-            $element->validate();
-        }
-
         /**
          * see https://github.com/craftcms/cms/issues/14635#issuecomment-2349006694 for details
          *
@@ -70,7 +64,16 @@ readonly class UpdateFieldLayoutController
         // Make sure nothing just changed that would prevent the user from saving
         Gate::authorize('view', $element);
 
+        $prevalidate = $this->request->boolean('prevalidate') && $element->enabled && $element->getEnabledForSite();
+        if ($prevalidate) {
+            $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+            $element->validate();
+        }
+
         $data = $this->fieldLayoutData($element);
+        if ($prevalidate) {
+            $data['invalidNestedElementIds'] = $element->getInvalidNestedElementIds();
+        }
 
         $data += [
             'initialDeltaValues' => $this->deltaRegistry->getInitialValues(),

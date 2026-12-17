@@ -53,9 +53,9 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     protected function options(): array
     {
         return $this->nestedEntryFields()
-            ->keyBy(fn (ElementContainerFieldInterface $field) => $field->uid)
+            ->keyBy(fn (ElementContainerFieldInterface $field): ?string => $field->uid)
             ->map(
-                fn (ElementContainerFieldInterface $field) => $field->getUiLabel().($this->showLabelHint() ? " ($field->handle)" : '')
+                fn (ElementContainerFieldInterface $field): string => $field->getUiLabel().($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();
     }
@@ -80,7 +80,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
         if ($this->operator === self::OPERATOR_NOT_IN && $fieldIds !== null) {
             // Entries outside any field aren’t in the selected fields either.
-            $query->where(function (Builder $query) use ($fieldIds, $elementQuery) {
+            $query->where(function (Builder $query) use ($fieldIds, $elementQuery): void {
                 EntryQuery::applyFieldId($query, $fieldIds, $elementQuery);
                 $query->orWhereNull(EntryQuery::getFieldIdColumn());
             });

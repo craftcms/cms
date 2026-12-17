@@ -491,7 +491,7 @@ class File extends \Illuminate\Support\Facades\File
             }
 
             if ($i === $max) {
-                @unlink($thisFile);
+                \Illuminate\Support\Facades\File::delete($thisFile);
             } else {
                 @rename($thisFile, "$basePath.$i");
             }

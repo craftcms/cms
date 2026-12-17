@@ -44,11 +44,11 @@ class ProjectConfigServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        Event::listen(RequestHandled::class, function () {
+        Event::listen(RequestHandled::class, function (): void {
             $this->flushProjectConfig();
         });
 
-        Event::listen(CommandFinished::class, function () {
+        Event::listen(CommandFinished::class, function (): void {
             $this->flushProjectConfig();
         });
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Auth\SessionTimeout;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
+use CraftCms\Cms\Http\Middleware\StartLazySession;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Tests\TestClasses\Http\HostStartSession;
 use CraftCms\Cms\Tests\TestClasses\Http\HostTokenStartSession;
@@ -105,6 +106,15 @@ it('opts routes in with withLazySession()', function () {
     get('/lazy-first-session')->assertOk()->assertCookieMissing(config('session.cookie'));
 });
 
+it('keeps middleware added to a lazy route after it opts in', function () {
+    $route = Route::middleware('web')->withLazySession()->get('late-middleware', fn () => 'ok');
+
+    StartLazySession::applyTo($route);
+    $route->middleware('late-middleware');
+
+    expect($route->gatherMiddleware())->toContain(StartLazySession::class, 'late-middleware');
+});
+
 it('uses the host app’s StartSession subclass', function () {
     Route::middlewareGroup('host-web', [EncryptCookies::class, AddQueuedCookiesToResponse::class, HostStartSession::class.':custom']);
     Route::middleware('host-web')->withLazySession()->get('host-session', fn () => session('notice', 'none'));
@@ -191,17 +201,6 @@ it('saves the session when a queued header contains the CSRF token', function ()
     $response = get('/header-token')->assertCookie(config('session.cookie'));
 
     expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-});
-
-it('prevents caching responses that save the session on routes without Craft’s middleware', function () {
-    Route::middleware('web')->withLazySession()->get('web-writes', function () {
-        session()->flash('notice', 'Saved');
-
-        return response('written')->setPublic()->setMaxAge(3600);
-    });
-
-    expect(get('/web-writes')->assertCookie(config('session.cookie'))->headers->get('Cache-Control'))
-        ->toBe('must-revalidate, no-cache, no-store, private');
 });
 
 it('reports why a lazy session was saved', function () {

@@ -7,8 +7,11 @@ namespace CraftCms\Cms\Http\Mixins;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Http\Routing\ActionRouteResolver;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Auth\AuthenticationException;
@@ -160,6 +163,19 @@ class RequestMixin
         return fn (): bool => Context::getHidden(HandleTokenRequest::HAD_TOKEN_KEY) === true;
     }
 
+    /**
+     * Returns whether a site token selected the request's site.
+     *
+     * Cache integrations should check {@see ResponseCacheability::isCacheable()} instead, which is `false` for these
+     * responses.
+     *
+     * @internal
+     */
+    public function getHadSiteToken(): Closure
+    {
+        return fn (): bool => Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true;
+    }
+
     public function siteToken(): Closure
     {
         return function (): ?string {
@@ -232,6 +248,9 @@ class RequestMixin
         };
     }
 
+    /**
+     * @deprecated in 6.0.0. Use the `isPreview()` macro to tell whether this is a preview request.
+     */
     public function previewParam(): Closure
     {
         return function (): ?string {
@@ -242,6 +261,8 @@ class RequestMixin
              */
             $request = $this;
 
+            Deprecator::log('Request::previewParam()', 'The `Request::previewParam()` macro is deprecated. Use `Request::isPreview()` to tell whether this is a preview request.');
+
             $value = $request->input('x-craft-preview') ?? $request->input('x-craft-live-preview') ?? $request->header('X-Craft-Preview-Token');
 
             return is_string($value) ? $value : null;
@@ -250,27 +271,7 @@ class RequestMixin
 
     public function isPreview(): Closure
     {
-        return function (): bool {
-            /**
-             * @var Request $request
-             *
-             * @phpstan-ignore-next-line
-             */
-            $request = $this;
-            $previewParamValue = $request->previewParam();
-
-            if ($previewParamValue === null || $previewParamValue === '') {
-                return false;
-            }
-
-            try {
-                Crypt::decrypt($previewParamValue);
-            } catch (DecryptException) {
-                return false;
-            }
-
-            return Context::hasHidden(HandleTokenRequest::TOKEN_KEY);
-        };
+        return fn (): bool => Context::getHidden(HandleTokenRequest::IS_PREVIEW_KEY) === true;
     }
 
     public function actionSegments(): Closure

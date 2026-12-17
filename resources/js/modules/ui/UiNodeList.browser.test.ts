@@ -74,3 +74,85 @@ it('pushes the sidebar tabs it shows as ordinary tabs to the end of the strip', 
     expect(box('Visit').left - box('Related').right).toBeGreaterThan(100);
   });
 });
+
+const textField = (handle: string, width?: number): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+  component: 'craft:field',
+  props: {
+    label: handle,
+    instructions: null,
+    required: false,
+    ...(width ? {width} : {}),
+  },
+  control: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+    component: 'craft:text',
+    props: {},
+    path: [handle],
+    mode: 'editable',
+    deltaGroup: [handle],
+    readable: true,
+    writable: true,
+  },
+  gridItem: true,
+});
+
+it('leaves no space between a gapless layout’s fields', async () => {
+  const container = document.createElement('div');
+  container.style.width = '800px';
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes: [
+            {
+              type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+              component: 'craft:group',
+              uid: 'stack',
+              props: {
+                label: null,
+                layout: {direction: 'vertical', gap: 'none'},
+              },
+              gridItem: true,
+              children: [textField('a'), textField('b')],
+            },
+            {
+              type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+              component: 'craft:group',
+              uid: 'row',
+              props: {
+                label: null,
+                layout: {direction: 'horizontal', gap: 'none'},
+              },
+              gridItem: true,
+              children: [textField('c', 50), textField('d', 50)],
+            },
+          ],
+          values: {},
+          errors: [],
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+
+  const fields = () => [...container.querySelectorAll('craft-field')];
+  const box = (element: Element) => element.getBoundingClientRect();
+
+  await vi.waitFor(() => {
+    expect(fields()).toHaveLength(4);
+    expect(getComputedStyle(fields()[0]!.parentElement!).display).toBe('grid');
+    const [a, b, c, d] = fields().map(box);
+    const row = box(container.querySelector('.ui-layout--horizontal')!);
+
+    expect(b!.top - a!.bottom).toBe(0);
+    expect(c!.width).toBe(row.width / 2);
+    expect(d!.left).toBe(c!.right);
+  });
+});

@@ -26,6 +26,9 @@ class HtmlSanitizerManager extends Manager
     /** @var list<Closure> */
     private array $defaultCallbacks = [];
 
+    /** @var array<string, array<int, HtmlSanitizerInterface>> */
+    private array $limitedSanitizers = [];
+
     public function getDefaultDriver(): string
     {
         return 'default';
@@ -40,7 +43,7 @@ class HtmlSanitizerManager extends Manager
     {
         $creator = $definition instanceof Closure
             ? $definition
-            : static fn () => $definition;
+            : static fn (): HtmlSanitizerInterface|array => $definition;
 
         parent::extend($driver, $creator);
 
@@ -76,7 +79,7 @@ class HtmlSanitizerManager extends Manager
     public function all(): Collection
     {
         return collect($this->names())
-            ->mapWithKeys(fn (string $name) => [$name => $this->sanitizer($name)]);
+            ->mapWithKeys(fn (string $name): array => [$name => $this->sanitizer($name)]);
     }
 
     public function sanitize(string $html, HtmlSanitizerInterface|string|null $sanitizer = null): string
@@ -149,6 +152,34 @@ class HtmlSanitizerManager extends Manager
         }
 
         throw new InvalidArgumentException("HTML sanitizer [$name] not supported.");
+    }
+
+    /**
+     * Returns a sanitizer that reads up to a different number of bytes of input, or `null` if the sanitizer was registered as an instance.
+     */
+    public function withMaxInputLength(?string $name, int $maxInputLength): ?HtmlSanitizerInterface
+    {
+        $name ??= $this->getDefaultDriver();
+
+        if (! isset($this->limitedSanitizers[$name][$maxInputLength])) {
+            $config = $this->config($name);
+
+            if ($config === null) {
+                return null;
+            }
+
+            $this->limitedSanitizers[$name][$maxInputLength] = new HtmlSanitizer($config->withMaxInputLength($maxInputLength));
+        }
+
+        return $this->limitedSanitizers[$name][$maxInputLength];
+    }
+
+    #[Override]
+    public function forgetDrivers(): static
+    {
+        $this->limitedSanitizers = [];
+
+        return parent::forgetDrivers();
     }
 
     #[Override]

@@ -414,7 +414,7 @@ class CustomField extends BaseField
             return null;
         }
 
-        return new Thumb(fn (int $size, ImageTransformMode $mode) => $field->getThumbHtml($value, $element, $size, $mode));
+        return new Thumb(fn (int $size, ImageTransformMode $mode): ?string => $field->getThumbHtml($value, $element, $size, $mode));
     }
 
     #[Override]
@@ -645,8 +645,8 @@ class CustomField extends BaseField
             ...Arr::except(parent::fields(), 'oldFieldUid'),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
-            'editCondition' => fn () => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn () => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 
@@ -696,6 +696,23 @@ class CustomField extends BaseField
                     ...$this->noticeSettingsNodes($context),
                 ])->dependsOn('fieldId'),
             ]))),
+            // Group::make('custom-field-settings', array_values(array_filter([
+            //     $originalField === null ? null : Field::make(t('Field'), FieldSelect::make('fieldId')
+            //         ->limit(1)
+            //         ->value($originalField->id)
+            //         ->reactive())
+            //         ->warning(t('Changing this may result in data loss.')),
+            //     Group::make('custom-field-configuration', [
+            //         $this->labelSettingsNode($context),
+            //         Field::make(t('Handle'), Handle::make('handle')
+            //             ->maxLength(64)
+            //             ->value($this->handle)
+            //             ->placeholder($this->_originalHandle))
+            //             ->required(),
+            //         ...$this->instructionsSettingsNodes($context),
+            //         ...$this->noticeSettingsNodes($context),
+            //     ])->dependsOn('fieldId'),
+            // ]))),
         ];
     }
 

@@ -28,7 +28,7 @@ class LogoutAllCommand extends Command
     {
         $this->components->task(
             'Logging out all users',
-            fn () => $sessionManager->getHandler()->gc(0),
+            fn (): int|false => $sessionManager->getHandler()->gc(0),
         );
     }
 }

@@ -1,10 +1,16 @@
-import {ref} from 'vue';
+import {ref, type VNode} from 'vue';
+import {useCraftTable} from '@/common/table/craftTable';
+import {createCraftColumnHelper} from '@/common/table/createCraftColumnHelper';
 import {afterEach, describe, expect, it, vi, beforeEach} from 'vite-plus/test';
 import type {InlineAttributeUiHost} from '@/modules/ui/inline-attribute-ui-host';
 import {
   useInlineEditing,
+  type InlineEditableRow,
   type InlineEditingSaveResult,
 } from './useInlineEditing';
+
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
 
 const messages = vi.hoisted(() => ({
   showError: vi.fn(),
@@ -52,7 +58,7 @@ describe('useInlineEditing', () => {
     });
     const load = vi.fn(async () => {});
     vi.stubGlobal('Craft', {cp: {}});
-    const state = useInlineEditing({
+    const state = useInlineEditing<InlineEditableRow>({
       container: ref(container),
       editableRows: [
         {
@@ -77,6 +83,30 @@ describe('useInlineEditing', () => {
       input: container.querySelector<HTMLInputElement>('input')!,
     };
   }
+
+  // A draft's ID column shows its canonical ID, which the row sends in `cells`
+  // since its own `id` is the draft's.
+  it('renders cells without inline inputs through their column', async () => {
+    const {state} = setup();
+    await state.start();
+    const columnHelper = createCraftColumnHelper<InlineEditableRow>();
+    const table = useCraftTable<InlineEditableRow>({
+      data: [{id: 11, title: 'Original', cells: {id: '7'}}],
+      columns: [
+        columnHelper.html(
+          (row) => (row.cells as Record<string, string>).id ?? row.id,
+          {id: 'id', header: 'ID'}
+        ),
+      ],
+    });
+    const vnode = state.renderCell(
+      table.getRowModel().rows[0]!.getVisibleCells()[0]!.getContext(),
+      false
+    );
+    const [renderer] = vnode.children as VNode[];
+
+    expect(renderer!.props!.html).toBe('7');
+  });
 
   it('closes without a request when no inputs changed', async () => {
     const {state, save} = setup();
@@ -111,18 +141,14 @@ describe('useInlineEditing', () => {
     const {state, input} = setup();
     await state.start();
     input.value = 'Edited';
-    const confirm = vi
-      .fn()
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
-    vi.stubGlobal('confirm', confirm);
+    confirmInDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
-    state.cancel();
+    await state.cancel();
     expect(state.editingIds.value).toEqual([11]);
 
-    state.cancel();
+    await state.cancel();
     expect(state.editingIds.value).toEqual([]);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirmInDialog).toHaveBeenCalledTimes(2);
   });
 
   it('saves with Enter and Ctrl+S but leaves plain textarea Enter alone', async () => {
@@ -156,7 +182,7 @@ describe('useInlineEditing', () => {
 
   it('stops starting when the index is removed while its inputs load', async () => {
     const containerRef = ref<HTMLElement | null>(document.createElement('div'));
-    const state = useInlineEditing({
+    const state = useInlineEditing<InlineEditableRow>({
       container: containerRef,
       editableRows: [{id: 11, title: 'Original', inlineInputHtml: {title: ''}}],
       busy: false,

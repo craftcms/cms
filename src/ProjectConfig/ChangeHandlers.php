@@ -110,4 +110,24 @@ class ChangeHandlers
     {
         $this->deferred = [];
     }
+
+    /**
+     * @return list<array{event: ConfigEvent, handler: callable}>
+     *
+     * @internal
+     */
+    public function getDeferred(): array
+    {
+        return $this->deferred;
+    }
+
+    /**
+     * @param  list<array{event: ConfigEvent, handler: callable}>  $deferred
+     *
+     * @internal
+     */
+    public function setDeferred(array $deferred): void
+    {
+        $this->deferred = $deferred;
+    }
 }

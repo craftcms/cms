@@ -1431,6 +1431,33 @@ describe('ElementSelectControl', () => {
     expect(actionLabels(menus(root)[0])).toEqual(['Edit entry']);
   });
 
+  it('opens an element’s editor prevalidated when the field validates related elements', async () => {
+    const root = await mount({
+      props: {
+        prevalidate: true,
+        viewMode: 'cards',
+        elementDisplayName: 'entry',
+        elements: [
+          {
+            id: 5,
+            label: 'Some entry',
+            canEdit: true,
+            cpEditUrl: 'https://example.test/admin/entries/posts/5?site=de',
+          },
+        ],
+      },
+    });
+    root
+      .querySelector<HTMLElement>('craft-button[aria-label="Edit entry"]')!
+      .click();
+
+    // As Craft 5's selector did, so the editor shows what's invalid right away.
+    expect(stub.openSlideout).toHaveBeenCalledWith(
+      'https://example.test/admin/entries/posts/5?site=de&prevalidate=1',
+      expect.anything()
+    );
+  });
+
   it('offers no editor in a preview, which slideouts can’t open over', async () => {
     const root = await mount({
       editable: false,

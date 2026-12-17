@@ -66,7 +66,7 @@ class PruneOrphanedEntriesCommand extends Command
             foreach ($entries as $entry) {
                 $this->components->task(
                     sprintf('Deleting entry %s in %s', $entry->id, $site->getName()),
-                    function () use ($elements, $entry) {
+                    function () use ($elements, $entry): void {
                         $elements->deleteElementForSite($entry);
                     }
                 );

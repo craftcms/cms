@@ -573,7 +573,7 @@ class GeneralConfig extends BaseConfig
      *
      * Supported settings:
      *
-     * - `enabled` – Whether the GraphQL API should be enabled. It’s only available for Craft Pro. (Default is `true`.)
+     * - `enabled` – Deprecated. The GraphQL API’s status is set in Settings → GraphQL instead.
      * - `enableIntrospection` – Whether introspection queries are allowed. They’re always allowed in the control panel. (Default is `true`.)
      * - `enableCaching` – Whether Craft should cache the results of unique queries per access token. The cache is invalidated any time an element is saved, the site structure is updated, or a GraphQL schema is saved. (Default is `true`.)
      * - `setDatesToSystemTimeZone` – Whether dates should be set to the system time zone by default, rather than UTC. (Default is `false`.)

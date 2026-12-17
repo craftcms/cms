@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -27,7 +31,7 @@ class Table implements Node
 {
     use Conditionable;
 
-    /** @var list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool}> */
+    /** @var list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool, rowHeader?: bool}> */
     private array $columns = [];
 
     /** @var list<array<string, mixed>> */
@@ -58,7 +62,7 @@ class Table implements Node
     /** @var list<array{label: string, url: string}>|null */
     private ?array $createMenuItems = null;
 
-    private bool $createActionInPageHeader = false;
+    private CreateActionPosition $createActionPosition = CreateActionPosition::Toolbar;
 
     private ?string $reorderUrl = null;
 
@@ -98,6 +102,10 @@ class Table implements Node
 
     private ?TableAppearance $appearance = null;
 
+    private bool $fixedLayout = false;
+
+    private ?TableSpacing $spacing = null;
+
     private ?bool $showFooter = null;
 
     public function __construct(private readonly string $uid) {}
@@ -114,8 +122,9 @@ class Table implements Node
      * `thin` makes the column as narrow as its content, which doesn't wrap.
      * `headerSrOnly` hides only the visible header text.
      * `wrap` lets long cell content wrap instead of widening the column.
+     * `rowHeader` makes the column's cells headers for their rows, such as a setting's name.
      *
-     * @param  list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool}>  $columns
+     * @param  list<array{key: string, label: string, sortable?: bool, width?: string, thin?: bool, headerSrOnly?: bool, wrap?: bool, rowHeader?: bool}>  $columns
      */
     public function columns(array $columns): static
     {
@@ -128,9 +137,15 @@ class Table implements Node
      * Rows are keyed by column `key`, with an `id` when reordering or deleting.
      * Cells accept scalars, `['label' => string, 'url' => ?string]` links, lists of
      * links, `['label' => string, 'items' => list<links>]` menus, `['icon' => string,
-     * 'label' => ?string]` icons, `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
+     * 'label' => ?string, 'color' => ?string]` icons (`color` is a palette color such as `success`), `['date' => ISO timestamp]` dates, or `['html' => string]` markup. HTML is rendered
      * without sanitization in both renderers. Encode untrusted content with
      * {@see Html::encode()} before passing it.
+     *
+     * `['actions' => list<array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array, context?: string}>]`
+     * cells are buttons that post `params` to `url`, after confirming `confirm` if set, show the
+     * response's message, and reload the table. `context` names what the action applies to, such as
+     * the row's title, and follows the label in the button's accessible name, so each row's buttons
+     * can be told apart.
      *
      * A link with `'slideout' => true` opens its URL's screen in a slideout, and reloads the
      * table once that screen is saved. `'slideoutWidth'` sets that slideout's width as a CSS
@@ -303,14 +318,26 @@ class Table implements Node
     }
 
     /**
+     * Sets where the {@see createAction()} or {@see createActionMenu()} button goes.
+     */
+    public function createActionPosition(CreateActionPosition|string $position): static
+    {
+        $this->createActionPosition = is_string($position) ? CreateActionPosition::from($position) : $position;
+
+        return $this;
+    }
+
+    /**
      * Render the {@see createAction()} or {@see createActionMenu()} button in the page header
      * instead of the table's toolbar.
+     *
+     * @deprecated in 6.0.0. Use `createActionPosition(CreateActionPosition::Header)` instead.
      */
     public function createActionInPageHeader(bool $inPageHeader = true): static
     {
-        $this->createActionInPageHeader = $inPageHeader;
+        Deprecator::log(__METHOD__, '`Table::createActionInPageHeader()` is deprecated. Use `createActionPosition(CreateActionPosition::Header)` instead.');
 
-        return $this;
+        return $this->createActionPosition($inPageHeader ? CreateActionPosition::Header : CreateActionPosition::Toolbar);
     }
 
     /**
@@ -465,6 +492,27 @@ class Table implements Node
     }
 
     /**
+     * How much room the cells get. Strings are validated against
+     * {@see TableSpacing}. When unset, the table is spacious.
+     */
+    public function spacing(TableSpacing|string|null $spacing): static
+    {
+        $this->spacing = is_string($spacing) ? TableSpacing::from($spacing) : $spacing;
+
+        return $this;
+    }
+
+    /**
+     * Gives the columns equal widths, rather than sizing them to their content.
+     */
+    public function fixedLayout(bool $fixedLayout = true): static
+    {
+        $this->fixedLayout = $fixedLayout;
+
+        return $this;
+    }
+
+    /**
      * Override the automatic footer visibility for pagination and bulk actions.
      */
     public function showFooter(bool $showFooter = true): static
@@ -472,6 +520,54 @@ class Table implements Node
         $this->showFooter = $showFooter;
 
         return $this;
+    }
+
+    /** @param array{label: string, url: string, icon?: string, variant?: string, confirm?: string, params?: array<string, mixed>, context?: string} $action */
+    private static function actionHtml(array $action): string
+    {
+        $inputs = Html::csrfInput();
+
+        foreach (Form::flatten($action['params'] ?? []) as $name => $value) {
+            $inputs .= Html::hiddenInput($name, $value);
+        }
+
+        return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), array_filter([
+            'type' => 'submit',
+            'class' => 'btn small',
+            'aria-label' => isset($action['context']) ? "{$action['label']} {$action['context']}" : null,
+        ])), array_filter([
+            'method' => 'post',
+            'action' => $action['url'],
+            'class' => 'inline',
+            'data-confirm' => $action['confirm'] ?? null,
+        ]));
+    }
+
+    /**
+     * Links to the previous and next pages of a server-paginated table, so its
+     * other pages can be reached without JavaScript.
+     *
+     * @param  array{total: int, current_page: int, last_page: int, next_page_url: ?string, prev_page_url: ?string, from: ?int, to: ?int}|null  $pagination
+     */
+    private static function paginationHtml(?array $pagination): string
+    {
+        if ($pagination === null || $pagination['last_page'] <= 1) {
+            return '';
+        }
+
+        return Html::tag('nav', implode(' ', array_filter([
+            $pagination['prev_page_url'] !== null
+                ? Html::a(Html::encode(t('Previous page')), $pagination['prev_page_url'], ['rel' => 'prev'])
+                : null,
+            Html::encode(t('{first}-{last} of {total}', [
+                'first' => $pagination['from'],
+                'last' => $pagination['to'],
+                'total' => $pagination['total'],
+            ])),
+            $pagination['next_page_url'] !== null
+                ? Html::a(Html::encode(t('Next page')), $pagination['next_page_url'], ['rel' => 'next'])
+                : null,
+        ])), ['aria-label' => t('Pagination'), 'class' => ['flex', 'gap-2']]);
     }
 
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
@@ -486,7 +582,7 @@ class Table implements Node
                 ['class' => ['btn', 'submit', 'add', 'icon']],
             ),
             ! empty($node->props['createMenuItems']) => Html::encode($node->props['createLabel'] ?? '').': '.implode(', ', array_map(
-                fn (array $item) => Html::a(Html::encode($item['label']), $item['url']),
+                fn (array $item): string => Html::a(Html::encode($item['label']), $item['url']),
                 $node->props['createMenuItems'],
             )),
             default => '',
@@ -512,6 +608,7 @@ class Table implements Node
                 $value = $row[$column['key']] ?? '';
 
                 $rendered = match (true) {
+                    is_array($value) && array_key_exists('actions', $value) => implode(' ', array_map(self::actionHtml(...), $value['actions'])),
                     is_array($value) && array_key_exists('items', $value) => implode(', ', array_map($renderLink, $value['items'])),
                     is_array($value) && array_key_exists('icon', $value) => Html::encode($value['label'] ?? ''),
                     is_array($value) && array_key_exists('html', $value) => $value['html'],
@@ -529,16 +626,17 @@ class Table implements Node
             };
 
             $head = Html::tag('tr', implode('', array_map(
-                fn (array $column) => Html::tag('th', Html::encode($column['label']), [
+                fn (array $column): string => Html::tag('th', Html::encode($column['label']), [
                     'class' => ($column['thin'] ?? false) ? ['thin'] : null,
                 ]),
                 $columns,
             )));
 
             $body = implode('', array_map(
-                fn (array $row) => Html::tag('tr', implode('', array_map(
-                    fn (array $column) => Html::tag('td', $renderCell($column, $row), [
+                fn (array $row): string => Html::tag('tr', implode('', array_map(
+                    fn (array $column): string => Html::tag(($column['rowHeader'] ?? false) ? 'th' : 'td', $renderCell($column, $row), [
                         'class' => ($column['thin'] ?? false) ? ['thin'] : null,
+                        'scope' => ($column['rowHeader'] ?? false) ? 'row' : null,
                     ]),
                     $columns,
                 ))),
@@ -547,7 +645,7 @@ class Table implements Node
 
             $table = Html::tag('table', Html::tag('thead', $head).Html::tag('tbody', $body), [
                 'class' => ['data', 'fullwidth'],
-            ]);
+            ]).self::paginationHtml($node->props['pagination']);
         }
 
         return Html::tag('div', $createAction.$table, [
@@ -582,7 +680,9 @@ class Table implements Node
             'createSlideout' => $this->createSlideout,
             'createSlideoutWidth' => $this->createSlideoutWidth,
             'createMenuItems' => $this->createMenuItems,
-            'createActionInPageHeader' => $this->createActionInPageHeader,
+            'createActionPosition' => $this->createActionPosition->value,
+            // Deprecated in 6.0.0. Read `createActionPosition` instead.
+            'createActionInPageHeader' => $this->createActionPosition === CreateActionPosition::Header,
             'reorderUrl' => $this->reorderUrl,
             'reorderSuccessMessage' => $this->reorderSuccessMessage,
             'reorderFailMessage' => $this->reorderFailMessage,
@@ -600,6 +700,8 @@ class Table implements Node
             'searchable' => $this->searchable,
             'searchPlaceholder' => $this->searchPlaceholder,
             'appearance' => $this->appearance?->value,
+            'layout' => $this->fixedLayout ? 'fixed' : 'auto',
+            'spacing' => $this->spacing?->value,
             'showFooter' => $this->showFooter ?? (
                 $this->dataUrl !== null
                 || $this->pagination !== null
@@ -620,7 +722,7 @@ class Table implements Node
 
         return [
             ['value' => '', 'label' => t('All'), 'fill' => null],
-            ...array_map(fn (array $option) => [
+            ...array_map(fn (array $option): array => [
                 'value' => $option['value'],
                 'label' => $option['label'],
                 'fill' => $option['fill'] ?? app(StatusHtml::class)->indicatorFill($option['value']),

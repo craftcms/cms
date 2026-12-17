@@ -103,7 +103,7 @@ readonly class LoginController extends AuthenticationController
 
         $user = $this->retrieveLoginUser($request->input('loginName'));
 
-        return new Timebox()->call(function () use ($request, $provider, $user, $impersonation, $loginRateLimiter) {
+        return new Timebox()->call(function () use ($request, $provider, $user, $impersonation, $loginRateLimiter): Response {
             if (! $user || $user->getAuthPassword() === null) {
                 return $this->handleLoginFailure($request, AuthError::InvalidCredentials);
             }
@@ -150,7 +150,7 @@ readonly class LoginController extends AuthenticationController
         event($retrieving = new LoginUserRetrieving($loginName));
 
         $user = $retrieving->user ?? User::query()
-            ->where(function (Builder $query) use ($loginName) {
+            ->where(function (Builder $query) use ($loginName): void {
                 $loginName = mb_strtolower($loginName);
 
                 $query->where(new Lower('username'), $loginName)

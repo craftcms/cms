@@ -46,7 +46,7 @@ trait QueriesAuthors
 
     protected function initQueriesAuthors(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAuthors($userQuery, $userQuery->authors);
             static::applyAuthorOf($userQuery, $userQuery->authorOf);
         });

@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\RouteRegistrar;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Gate;
 use Override;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -81,7 +80,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public function allowsAccess(Request $request): bool
     {
         return $request->getHadToken()
-            || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true
+            || $request->getHadSiteToken()
             || Gate::check($request->isCpRequest()
                 ? 'accessCpWhenSystemIsOff'
                 : 'accessSiteWhenSystemIsOff');
@@ -106,7 +105,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public static function routeExceptionTemplates(iterable $routes): array
     {
         return collect($routes)
-            ->filter(fn (Route $route) => $route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true)
+            ->filter(fn (Route $route): bool => $route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true)
             ->map(fn (Route $route) => $route->uri())
             ->unique()
             ->values()
@@ -119,7 +118,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public static function registerRouteExceptions(?array $templates = null): void
     {
         self::$routeExceptions = collect($templates ?? self::routeExceptionTemplates(app(Router::class)->getRoutes()->getRoutes()))
-            ->map(fn (string $template) => self::exceptionPath($template))
+            ->map(fn (string $template): string => self::exceptionPath($template))
             ->unique()
             ->values()
             ->all();
