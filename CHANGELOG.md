@@ -236,6 +236,7 @@
 - Fixed a bug where some existing Markdown fields’ Selectable Assets Condition settings didn’t offer all asset rules. ([#21839](https://github.com/craftcms/cms/pull/21839))
 - Fixed a bug where relation fields that maintain hierarchy didn’t indent nested elements. ([#21838](https://github.com/craftcms/cms/pull/21838))
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21843](https://github.com/craftcms/cms/pull/21843))
+- Fixed an error that occurred when applying project config changes that install or uninstall plugins from the control panel. ([#21833](https://github.com/craftcms/cms/pull/21833))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
