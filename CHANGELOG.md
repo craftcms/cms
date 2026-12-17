@@ -35,6 +35,7 @@
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21842](https://github.com/craftcms/cms/pull/21842))
 - Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21854](https://github.com/craftcms/cms/pull/21854))
 - Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21854](https://github.com/craftcms/cms/pull/21854))
+- Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes.
 
 ## 5.12.6 - 2026-12-10
 
