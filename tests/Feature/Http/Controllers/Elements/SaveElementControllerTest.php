@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
@@ -383,7 +384,7 @@ describe('store', function () {
             ]);
         $entry->errors()->add('title', 'Title is invalid.');
 
-        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public function saveElement(
                 ElementInterface $element,
@@ -422,7 +423,7 @@ describe('store', function () {
                 'slug' => 'canonical-title',
             ]);
 
-        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public function saveElement(
                 ElementInterface $element,
@@ -461,7 +462,7 @@ describe('store', function () {
             ]);
         actingAs(UserModel::findOrFail(auth()->id()));
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public ?bool $capturedCrossSiteValidate = null;
 
@@ -719,7 +720,7 @@ describe('storeForDerivative', function () {
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public int $saveCalls = 0;
 
@@ -771,7 +772,7 @@ describe('storeForDerivative', function () {
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public int $saveCalls = 0;
 

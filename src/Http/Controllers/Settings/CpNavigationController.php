@@ -19,6 +19,7 @@ use CraftCms\Cms\Ui\Controls\IconPicker;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
@@ -113,7 +114,9 @@ class CpNavigationController
                 ->emptyMessage(t('No user groups have their own navigation yet.'))
                 ->appearance(TableAppearance::Aligned)
                 ->unless($this->readOnly, fn (Table $table) => $table
-                    ->when($newItems !== [], fn (Table $table): Table => $table->createActionMenu(t('New navigation'), $newItems))
+                    ->when($newItems !== [], fn (Table $table): Table => $table
+                        ->createActionMenu(t('New navigation'), $newItems)
+                        ->createActionPosition(CreateActionPosition::End))
                     ->when(
                         $groupNavigations->count() > 1,
                         fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.cp-nav.reorder'), t('New order saved.')),

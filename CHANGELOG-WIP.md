@@ -14,11 +14,16 @@
 - Element cards can now be cover cards, where the thumbnail image fills the card, with the header and content laid over it on a blurred bar, backing, or scrim that keeps them legible over any image: white on black, or black on white over light images. Cover cards’ attribute previews are limited to one line. Card view designers have a new “Thumb Style” setting, with “Normal”, “Cover”, and “Auto” options, which defaults to “Auto” for asset volumes. Other element types’ cards can be covered too, when their thumbnail is an asset’s image, such as a user’s photo, or an image from the first of their “Thumb Sources” that has a thumbnail, including fields within Content Blocks and related elements’ own thumbnails. Only images from assets can cover a card. With “Auto”, images smaller than 480×360, narrower than 3:4, wider than 2:1, or possibly transparent keep the normal card. ([#20148](https://github.com/craftcms/cms/pull/20148), [#20152](https://github.com/craftcms/cms/pull/20152), [#20181](https://github.com/craftcms/cms/pull/20181))
 - Element cards whose header has no label, such as asset cards, now show just their checkbox and action button over the card, without a header bar, and cards whose header has nothing in it no longer show one at all. Entry cards keep their header bar, with their entry type’s label and icon. ([#20148](https://github.com/craftcms/cms/pull/20148))
 - Plain links to control panel pages, such as those in elements’ metadata and other server-rendered HTML, now open with Inertia rather than reloading the page. ([#20118](https://github.com/craftcms/cms/pull/20118))
+- Most control panel confirmations and name prompts now appear in control panel dialogs, rather than the browser’s. ([#21704](https://github.com/craftcms/cms/pull/21704), [#21705](https://github.com/craftcms/cms/pull/21705), [#21706](https://github.com/craftcms/cms/pull/21706))
 - Added a “Theme” user preference, with “Light”, “Dark”, and “System” options. “System” is the default. Pages shown to logged-out users, such as the login page, use the theme of the last user who signed in on the browser, or “System” if nobody has. ([#19966](https://github.com/craftcms/cms/pull/19966))
 - Added a control panel notification center.
 - Added flyout menus to the global control panel nav, for accessing sub-pages of non-selected sections. ([#19648](https://github.com/craftcms/cms/pull/19648))
 - Added Settings → System → CP Navigation, where administrators can customize the control panel’s navigation: reorder items and move them between sections, rename them, change their icons, hide them, and add sections and links, such as links straight to a single’s entry, which can be limited to users who match a condition. ([#20247](https://github.com/craftcms/cms/pull/20247))
 - User groups can now have their own control panel navigations, which build on the default navigation and save only what they change, so changes to the default carry through to them. People in more than one group get the first of their groups’ navigations, in the order administrators put them in. (Craft Pro and Enterprise only.) ([#20247](https://github.com/craftcms/cms/pull/20247))
+- Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
+- Added the Markdown dashboard widget, which administrators can add in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Singles now have entry sources of their own, under a “Singles” heading, which can be put on any page or under any heading like other sections’ sources, and open the single’s entry. The shared “Singles” source has been removed. When upgrading, an enabled “Singles” source is replaced with a custom “Singles” source with “Section Type” and “Viewable” conditions, configured the same way and shown to the user groups that can view a single (Craft Pro and Enterprise), and existing singles’ own sources are added disabled, on a “Singles” page before the other pages, which is also listed before the other entry pages in a saved default control panel navigation. Entries, Link, and Markdown fields limited to the “Singles” source are limited to the custom source instead, and control panel navigation customizations of the “Singles” item carry over to it. Until a single’s own source is enabled, its entry is shown on the custom source’s page. Sources that were saved before they could be put on pages are put on the “Entries” page. Sources for singles created afterward are enabled. ([#20701](https://github.com/craftcms/cms/pull/20701))
 - Added the “Section Type” entry condition rule. ([#20701](https://github.com/craftcms/cms/pull/20701))
 - Entry sources that haven’t been placed in the Customize Sources modal yet, such as new sections’, are now put on the first page that has an enabled source, rather than the first page. ([#20701](https://github.com/craftcms/cms/pull/20701))
@@ -234,8 +239,11 @@
 - Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - The `configuration_*` MCP tools now accept a `scope` argument. ([#21228](https://github.com/craftcms/cms/pull/21228))
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
+- Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. The 0.9 class names still work, but are deprecated. ([#21836](https://github.com/craftcms/cms/pull/21836))
 
 #### General
+- GraphQL is now managed from Settings → GraphQL, which has the API’s status, its endpoint, the public schema’s settings, and the other schemas. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
+- The GraphQL API is now disabled by default. Upgraded sites keep it enabled if they have a private schema or an enabled public schema, unless `enableGql` was `false`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
@@ -245,7 +253,7 @@
 - Added the Yii2 Loose Ends utility, which the Yii adapter registers. It lists what in the project still depends on the adapter, including configuration, content, project code that has run the adapter’s compatibility features, and plugins and packages that require or suggest it, along with any updates that no longer need it. Items can be fixed in place, updated, or copied as a prompt for an AI agent, and once nothing is left, the utility lists the steps to uninstall the adapter. ([#20501](https://github.com/craftcms/cms/pull/20501))
 - Added the `autoEagerLoadElements` config setting (`true` by default), which determines whether element queries should be automatically lazy eager-loaded. ([#19637](https://github.com/craftcms/cms/pull/19637))
 - Added the `cp.iconPath` and `cp.logoPath` config settings, which replace the control panel icon and login logo uploads in General Settings. SVG files are rendered inline, so they can adapt to the selected light or dark theme, such as with the `light-dark()` CSS function. With the Yii adapter installed, previously uploaded images are still used until the settings are set. ([#20647](https://github.com/craftcms/cms/issues/20647))
-- Added the `gql` config setting, which holds the GraphQL API’s settings as a `CraftCms\Cms\Config\GqlConfig` object. It replaces the `enableGql`, `enableGraphqlIntrospection`, `enableGraphqlCaching`, `setGraphqlDatesToSystemTimeZone`, `gqlTypePrefix`, `prefixGqlRootTypes`, `lazyGqlTypes`, `maxGraphqlBatchSize`, `maxGraphqlComplexity`, `maxGraphqlDepth`, and `maxGraphqlResults` config settings, which are now `gql.enabled`, `gql.enableIntrospection`, `gql.enableCaching`, `gql.setDatesToSystemTimeZone`, `gql.typePrefix`, `gql.prefixRootTypes`, `gql.lazyTypes`, `gql.maxBatchSize`, `gql.maxComplexity`, `gql.maxDepth`, and `gql.maxResults`. The old settings and their environment variables still work, and log a deprecation warning.
+- Added the `gql` config setting, which holds the GraphQL API’s settings as a `CraftCms\Cms\Config\GqlConfig` object. It replaces the `enableGraphqlIntrospection`, `enableGraphqlCaching`, `setGraphqlDatesToSystemTimeZone`, `gqlTypePrefix`, `prefixGqlRootTypes`, `lazyGqlTypes`, `maxGraphqlBatchSize`, `maxGraphqlComplexity`, `maxGraphqlDepth`, and `maxGraphqlResults` config settings, which are now `gql.enableIntrospection`, `gql.enableCaching`, `gql.setDatesToSystemTimeZone`, `gql.typePrefix`, `gql.prefixRootTypes`, `gql.lazyTypes`, `gql.maxBatchSize`, `gql.maxComplexity`, `gql.maxDepth`, and `gql.maxResults`. The old settings and their environment variables still work, and log a deprecation warning.
 - Added the `images`, `backups`, and `queue` config settings, which hold image, database backup, and queue settings as `CraftCms\Cms\Config\ImagesConfig`, `BackupsConfig`, and `QueueConfig` objects. They replace these config settings, which still work and log a deprecation warning:
   - `imageDriver`, `defaultImageQuality`, `imageEditorRatios`, `optimizeImageFilesize`, `preserveCmykColorspace`, `preserveExifData`, `preserveImageColorProfiles`, `rotateImagesOnUploadByExifData`, `transformGifs`, `transformSvgs`, `upscaleImages`, and `brokenImagePath`, which are now `images.driver`, `images.defaultQuality`, `images.editorRatios`, `images.optimizeFilesize`, `images.preserveCmykColorspace`, `images.preserveExifData`, `images.preserveColorProfiles`, `images.rotateOnUploadByExifData`, `images.transformGifs`, `images.transformSvgs`, `images.upscale`, and `images.brokenPath`.
   - `backupOnUpdate`, `backupCommand`, `backupCommandFormat`, `restoreCommand`, and `maxBackups`, which are now `backups.onUpdate`, `backups.command`, `backups.commandFormat`, `backups.restoreCommand`, and `backups.max`.
@@ -313,8 +321,14 @@
 - Pages that print a CSRF token save the visitor’s session and are marked `no-cache`, so shared caches can’t store them. To make them cacheable, enable origin-only request forgery checks with `$middleware->preventRequestForgery(originOnly: true)`, and `csrfInput()` prints nothing. Requests from clients that send neither `Sec-Fetch-Site` nor `Origin` then get a 403 response. Sites can also remove `csrfInput()` from their own templates. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - Plugins that render forms should keep using `csrfInput()` rather than `csrf_field()`, so their forms follow the site’s request forgery settings. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - `csrfInput()` no longer accepts an `async` option or tag attributes. ([#20429](https://github.com/craftcms/cms/pull/20429))
+- Limited `max-age`, `s-maxage`, and `Expires` on front-end Craft GET and HEAD responses to the earliest cache dependency expiry, including the expiry of nested template caches. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Separated global `{% cache %}` blocks in the control panel from those on the front end. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Craft now fires `CraftCms\Cms\Cache\Events\CacheTagsInvalidated` whenever it invalidates cache tags: element tags when elements change, and custom tags invalidated with `CacheInvalidator::invalidateTags()`, the Caches utility or `craft:invalidate-tags`. Cache integrations purge the responses tagged with them. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Craft now marks responses on Craft’s and plugins’ routes `no-cache` when the `craft` driver generates a temporary transform URL. Generate the URL inside the `{% cache %}` block that uses it so Craft skips caching the block too. To avoid temporary URLs, set `generateTransformsBeforePageLoad` to `true`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 
 #### GraphQL
+- The GraphQL API is now served from its endpoint, `/graphql` by default, rather than `actions/graphql/api`. Upgraded sites get the endpoint from a custom route to the GraphQL API, if they have one. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
+- The GraphQL API now only accepts OAuth access tokens when “Enable authenticated access” is enabled in Settings → GraphQL. Upgraded sites have it enabled if they keep the GraphQL API enabled and a user group has authenticated GraphQL access. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - Added the `hasUrls` field to volumes in GraphQL queries.
 - The `level` GraphQL argument is now a `[QueryArgument]`, so it accepts the same values as the `level` element query param, such as `">= 2"` or `[1, 2]`. Queries that pass it from an `Int` variable must declare the variable as `[QueryArgument]`. ([#20209](https://github.com/craftcms/cms/pull/20209))
 - The `ref` GraphQL argument is now only available for entries, categories, and global sets, the element types it narrows results for. ([#21515](https://github.com/craftcms/cms/pull/21515))
@@ -338,6 +352,7 @@
 - Added `CraftCms\Cms\Database\Migration::archiveTableIfExists()`, the native equivalent of `craft\db\Migration::archiveTableIfExists()`. It also renames the archived table’s indexes and PostgreSQL sequence, and drops its foreign keys on MySQL, so install migrations can create the table again. Archived names are kept within the database’s identifier length limit, including the table prefix.
 
 #### Deprecations
+- Deprecated the `enableGql` config setting. The GraphQL API is enabled from Settings → GraphQL instead. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - Deprecated support for categories, global sets, and tags. ([#18009](https://github.com/craftcms/cms/pull/18009))
 - Deprecated setting general config settings with `CRAFT_` environment variables. They should be set in `config/craft/general.php` instead, with `env()`. ([#21018](https://github.com/craftcms/cms/pull/21018))
 - Deprecated the `elevatedSessionDuration` general config setting. The `auth.password_timeout` config value should be used instead. To disable password confirmation (elevated sessions), you now set this value to `-1` instead of `0`.
@@ -356,6 +371,7 @@
 - Deprecated the `defaultFileMode` general config setting. It only affects files written through the Yii adapter. A local disk’s `permissions` config should be used instead.
 - Deprecated the `rasterizeSvgThumbs` general config setting. It no longer has any effect.
 - Deprecated `craft.app.config.general` in Twig. `app.config.craft.general` should be used instead.
+- Deprecated the `{% expires %}` Twig tag in favor of `ResponseHeaders.cacheControl`. ([#21782](https://github.com/craftcms/cms/pull/21782))
 - Deprecated `craft.app.userPermissions`. `craft.userPermissions` should be used instead.
 - Deprecated `asset.setTransform()`. `asset.transform()` should be used instead. With the Yii adapter installed, `setTransform()` still works on assets returned by Assets fields and asset queries, but the transform only applies to the asset’s URL, not its width, height, or `getImg()` output. ([#20191](https://github.com/craftcms/cms/pull/20191))
 
@@ -440,6 +456,10 @@
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
 
 ##### Added
+- Added `CraftCms\Cms\Cache\CacheDependencyCollector` for collecting cache dependencies and `CraftCms\Cms\Cache\CacheInvalidator` for invalidating caches by tag. Custom tags, such as `my-plugin:nav`, added inside `{% cache %}` blocks are added again on cache hits. Craft doesn’t send tags itself; cache integrations such as `craftcms/http-cache` do. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\ResponseCacheability`, for reading the response’s cache tags and expiry date and checking whether a shared cache may store it. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\CollectCacheDependencies`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - The base `CraftCms\Cms\Plugin\Plugin` class is now a [Laravel ServiceProvider](https://laravel.com/docs/12.x/providers) which provides a new way to register components for your plugins.
 
 ##### Deprecations
@@ -725,6 +745,8 @@ Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://l
 - Added `CraftCms\Cms\Dashboard\Contracts\WidgetInterface::$color`, `CraftCms\Cms\Dashboard\Dashboard::changeWidgetColor()`, and the `dashboard/change-widget-color` action.
 - Added `CraftCms\Cms\Dashboard\Widgets\RecentEntries::getCondition()` and `setCondition()`, replacing `$siteId` and `$section`.
 - Added `CraftCms\Cms\Dashboard\Widgets\RecentEntries::$customTitle`.
+- Added `CraftCms\Cms\Component\Contracts\ProjectConfigCompatible`. Only widgets that implement it can be added to the dashboards set up in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Added `CraftCms\Cms\Dashboard\Widgets\Widget::isProjectConfigOnly()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Removed the `dashboard/send-support-request` action.
 - Added `EntryList`, `AvatarStack`, `TileContent`, `WidgetTile`, `SparklineStat`, `WidgetHeaderActions`, `useWidgetHeader()`, `useWidgetColor()`, and `isTintedColor()` to `@craftcms/cp`, for building plugins’ dashboard widgets from the same pieces as Craft’s own.
 
@@ -1066,12 +1088,12 @@ Craft 6 now uses [Laravel's authorization system](https://laravel.com/docs/12.x/
 
 #### Elements
 - Added `CraftCms\Cms\Element\ElementCaches` and `CraftCms\Cms\Support\Facades\ElementCaches`.
-  - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::isCollectingCacheInfo()` should be used instead.
-  - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()` should be used instead.
-  - Deprecated `craft\services\Elements::collectCacheTags()`. `CraftCms\Cms\Element\ElementCaches::collectCacheTags()` should be used instead.
-  - Deprecated `craft\services\Elements::setCacheExpiryDate()`. `CraftCms\Cms\Element\ElementCaches::setCacheExpiryDate()` should be used instead.
-  - Deprecated `craft\services\Elements::collectCacheInfoForElement()`. `CraftCms\Cms\Element\ElementCaches::collectCacheInfoForElement()` should be used instead.
-  - Deprecated `craft\services\Elements::stopCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::stopCollectingCacheInfo()` should be used instead.
+  - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::isCollecting()` should be used instead.
+  - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::start()` should be used instead.
+  - Deprecated `craft\services\Elements::collectCacheTags()`. `CraftCms\Cms\Cache\CacheDependencyCollector::addTags()` should be used instead.
+  - Deprecated `craft\services\Elements::setCacheExpiryDate()`. `CraftCms\Cms\Cache\CacheDependencyCollector::addExpiryDate()` should be used instead.
+  - Deprecated `craft\services\Elements::collectCacheInfoForElement()`. `CraftCms\Cms\Cache\CacheDependencyCollector::addElement()` should be used instead.
+  - Deprecated `craft\services\Elements::stopCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::stop()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateAllCaches()`. `CraftCms\Cms\Element\ElementCaches::invalidateAll()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateCachesForElementType()`. `CraftCms\Cms\Element\ElementCaches::invalidateForElementType()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateCachesForElement()`. `CraftCms\Cms\Element\ElementCaches::invalidateForElement()` should be used instead.
@@ -1559,7 +1581,6 @@ Moved the following controllers:
 - Added `CraftCms\Cms\View\TemplateMode` enum.
 - Added `CraftCms\Cms\View\TemplateRoots`.
 - Added `CraftCms\Cms\View\TemplateCaches`.
-- Added `CraftCms\Cms\View\CacheCollectors\DependencyCollector`.
 - Added `CraftCms\Cms\View\CacheCollectors\ResourceCollector`.
 - Added `CraftCms\Cms\View\Contracts\CacheCollectorInterface`.
 - Added `CraftCms\Cms\View\Data\TemplateCacheContext`.

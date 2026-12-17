@@ -9,6 +9,7 @@ use CraftCms\Cms\Tests\Feature\Queue\TestClasses\TestJsonlBatchedJob;
 use Illuminate\Queue\Jobs\DatabaseJob;
 use Illuminate\Queue\Jobs\DatabaseJobRecord;
 use Illuminate\Queue\QueueManager;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 
 it('has default batch size of 100', function () {
@@ -294,7 +295,7 @@ it('processes a CSV file across queued batches', function () {
         $jobs = [$job, ...Queue::pushed(TestCsvBatchedJob::class)->all()];
     }
 
-    unlink($path);
+    File::delete($path);
 
     expect($jobs)->toHaveCount(3)
         ->and(end($jobs)->processedItems)->toBe([
@@ -323,7 +324,7 @@ it('processes a JSONL file in reverse across queued batches', function () {
         $jobs = [$job, ...Queue::pushed(TestJsonlBatchedJob::class)->all()];
     }
 
-    unlink($path);
+    File::delete($path);
 
     expect($jobs)->toHaveCount(5)
         ->and(array_column(end($jobs)->processedItems, 'id'))->toBe([5, 4, 3, 2, 1]);

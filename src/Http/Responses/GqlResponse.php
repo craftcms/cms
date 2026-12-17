@@ -30,7 +30,7 @@ class GqlResponse extends JsonResponse
 
     public function noCache(): self
     {
-        ResponseHeaders::setNoCacheHeaders($this);
+        ResponseHeaders::applyNoCache($this);
 
         return $this;
     }

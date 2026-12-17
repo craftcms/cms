@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {ButtonVariant, t} from '@craftcms/ui';
   import {router, useForm} from '@inertiajs/vue3';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
@@ -8,7 +9,6 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
-  import CreateActionButton from '@/modules/admin-table/components/CreateActionButton.vue';
   import type {TableNodePayload} from '@/modules/ui/table-types';
   import type {UiPayload} from '@/modules/ui/types';
   import NavBuilder from '@/modules/cp-nav/components/NavBuilder.vue';
@@ -31,24 +31,6 @@
 
   const groupsTableNode = computed(
     () => (props.groupsTable?.nodes[0] as TableNodePayload | undefined) ?? null
-  );
-
-  /**
-   * The table without its create menu, which is shown below it instead, the
-   * way the builder's Add button is.
-   */
-  const groupsTableWithoutCreate = computed((): TableNodePayload | null =>
-    groupsTableNode.value
-      ? {
-          ...groupsTableNode.value,
-          props: {
-            ...groupsTableNode.value.props,
-            createLabel: null,
-            createUrl: null,
-            createMenuItems: null,
-          },
-        }
-      : null
   );
 
   /**
@@ -108,12 +90,14 @@
   }));
 
   /** Only resets the builder; nothing changes until the navigation is saved. */
-  function reset(): void {
+  async function reset(): Promise<void> {
     if (
       form.isDirty &&
-      !window.confirm(
-        t('Reset the navigation? Your unsaved changes will be lost.')
-      )
+      !(await confirmInDialog({
+        label: t('Reset navigation'),
+        message: t('Reset the navigation? Your unsaved changes will be lost.'),
+        confirmLabel: t('Reset'),
+      }))
     ) {
       return;
     }
@@ -163,17 +147,9 @@
         </p>
 
         <AdminTableNode
-          :node="groupsTableWithoutCreate!"
+          :node="groupsTableNode"
           :on-refresh="refreshGroupsTable"
         />
-
-        <div v-if="groupsTableNode.props.createMenuItems?.length" class="mt-lg">
-          <CreateActionButton
-            :label="groupsTableNode.props.createLabel"
-            :menu-items="groupsTableNode.props.createMenuItems"
-            variant="dashed"
-          />
-        </div>
       </section>
     </CpContainer>
   </div>

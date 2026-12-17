@@ -43,14 +43,33 @@ export function useScreenRegions(
     return Boolean(filledSlots[name]) || registry.has(name);
   }
 
+  /** Whether the details rail has any buttons. */
+  function hasRail(): boolean {
+    return (panels?.railPanels.value.length ?? 0) > 0;
+  }
+
+  /**
+   * Whether there are panels to show: ones in the rail, or an open one
+   * without a button. The open id can outlive its panel, so check it's here.
+   */
   function hasPanels(): boolean {
-    return (panels?.panels.value.length ?? 0) > 0;
+    if (hasRail()) {
+      return true;
+    }
+
+    const openId = panels?.openPanelId.value ?? null;
+
+    return (
+      openId !== null &&
+      (panels?.panels.value.some((panel) => panel.id === openId) ?? false)
+    );
   }
 
   return {
     has,
     footerSlots: () => FOOTER_SLOTS.filter((name) => filledSlots[name]),
     hasPanels,
+    hasRail,
     /**
      * The details column: the panels pages and the shell add with
      * `ScreenPanel`, or whatever a page puts in `content-details`.

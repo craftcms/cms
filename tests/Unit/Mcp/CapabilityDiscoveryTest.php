@@ -13,12 +13,12 @@ use CraftCms\Cms\User\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Laravel\Passport\AccessToken;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ToolReference;
 use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ToolReference;
 
 it('filters capabilities by their required Craft permissions', function (bool $allowed): void {
     $capability = new class

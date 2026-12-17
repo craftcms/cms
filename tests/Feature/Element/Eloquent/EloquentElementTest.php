@@ -44,6 +44,7 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
@@ -359,6 +360,23 @@ it('deletes elements whose model rows were deleted without model events', functi
         ->and(DB::table(Table::ELEMENTS_MODELS)->where('elementId', $goneElementId)->exists())->toBeFalse()
         ->and(CustomerElement::findForModel($kept))->not->toBeNull()
         ->and(CustomerElement::findForModel($trashed)?->trashed)->toBeTrue();
+});
+
+it('keeps a model’s element when the model joins the morph map', function () {
+    $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    $elementId = CustomerElement::findForModel($customer)->id;
+
+    Relation::morphMap(['customer' => Customer::class]);
+
+    try {
+        artisan('craft:eloquent-elements:sync')->assertSuccessful();
+
+        expect(CustomerElement::findForModel($customer)?->id)->toBe($elementId)
+            ->and(CustomerElement::find()->status(null)->one()->getModel()->is($customer))->toBeTrue()
+            ->and(CustomerElement::find()->status(null)->count())->toBe(1);
+    } finally {
+        Relation::morphMap([], false);
+    }
 });
 
 it('gives a new row that reuses a deleted row’s key an element of its own', function () {

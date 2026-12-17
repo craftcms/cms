@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Image\ImageMetadataReader;
+use Illuminate\Support\Facades\File;
 
 afterEach(function () {
     deleteMetadataJpegs();
@@ -177,7 +178,7 @@ it('finds nothing in files without metadata, or that aren’t images', function 
         expect(new ImageMetadataReader()->read(metadataJpeg()))->toEqual(new ImageMetadata)
             ->and(new ImageMetadataReader()->read($text))->toEqual(new ImageMetadata);
     } finally {
-        unlink($text);
+        File::delete($text);
     }
 });
 

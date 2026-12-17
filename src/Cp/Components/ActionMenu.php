@@ -378,24 +378,34 @@ class ActionMenu extends ViewComponent
             return null;
         }
 
-        // Already a client-side action descriptor — pass it through.
-        if (is_array($action)) {
-            return $action;
+        // A string is an action path; an array is already a client-side
+        // action descriptor.
+        if (! is_array($action)) {
+            $body = (array) ($item['params'] ?? []);
+            if ($item['redirect'] ?? false) {
+                $body['redirect'] = Crypt::encrypt((string) $item['redirect']);
+            }
+
+            $action = array_filter([
+                'type' => 'http',
+                'method' => 'POST',
+                'url' => Url::actionUrl((string) $action),
+                'body' => $body ?: null,
+                'confirm' => $item['confirm'] ?? null,
+                'requireElevatedSession' => ($item['requireElevatedSession'] ?? false) ?: null,
+            ], fn ($value): bool => $value !== null);
         }
 
-        $body = (array) ($item['params'] ?? []);
-        if ($item['redirect'] ?? false) {
-            $body['redirect'] = Crypt::encrypt((string) $item['redirect']);
+        // The dialog that asks the question is named after the item.
+        if (is_string($action['confirm'] ?? null) && $action['confirm'] !== '' && isset($item['label'])) {
+            $action['confirm'] = [
+                'message' => $action['confirm'],
+                'label' => (string) $item['label'],
+                ...(($item['destructive'] ?? false) ? ['variant' => 'danger'] : []),
+            ];
         }
 
-        return array_filter([
-            'type' => 'http',
-            'method' => 'POST',
-            'url' => Url::actionUrl((string) $action),
-            'body' => $body ?: null,
-            'confirm' => $item['confirm'] ?? null,
-            'requireElevatedSession' => ($item['requireElevatedSession'] ?? false) ?: null,
-        ], fn ($value): bool => $value !== null);
+        return $action;
     }
 
     /**

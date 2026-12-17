@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Console\Application as ConsoleApplication;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Commands\UpdateElementStatusesCommand;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementStatuses;
-use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementStatusChanged;
@@ -67,7 +67,7 @@ afterEach(function () {
 it('announces each entry going live once, from the first run in its post date’s minute', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:30');
     $invalidatedIds = [];
-    Event::listen(ElementCachesInvalidated::class, function (ElementCachesInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
         $invalidatedIds[] = $event->element?->id;
     });
 
@@ -282,7 +282,7 @@ it('announces an entry going live in its other sites after one of its sites is d
     expect(Elements::saveElement($entry))->toBeTrue();
     $this->changes = [];
     $invalidatedIds = [];
-    Event::listen(ElementCachesInvalidated::class, function (ElementCachesInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
         $invalidatedIds[] = $event->element?->id;
     });
 
@@ -329,7 +329,7 @@ it('announces a run’s change with what a later save in its transaction committ
 
 it('still announces a run’s change after a cache invalidation listener throws', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
-    Event::listen(ElementCachesInvalidated::class, function () {
+    Event::listen(CacheTagsInvalidated::class, function () {
         throw new RuntimeException;
     });
     Date::setTestNow('2026-10-01 12:05:00');
@@ -378,7 +378,7 @@ it('announces a save that a listener saves the entry again inside, in an outer t
 it('doesn’t report invalidated caches for a run that rolls back', function () {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $invalidatedIds = [];
-    Event::listen(ElementCachesInvalidated::class, function (ElementCachesInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
         $invalidatedIds[] = $event->element?->id;
     });
     Date::setTestNow('2026-10-01 12:05:00');

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use CraftCms\Cms\Auth\SessionAuth;
 
 test('it can authorize actions', function () {

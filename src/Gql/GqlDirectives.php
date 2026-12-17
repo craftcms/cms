@@ -52,7 +52,7 @@ class GqlDirectives extends TypeRegistry
     /** @return Collection<int, class-string<Directive>> */
     public function forSchema(?GqlSchema $schema): Collection
     {
-        $scope = $schema === null ? [] : $schema->scope;
+        $scope = $schema->scope ?? [];
 
         return parent::types()->reject(fn (string $directive): bool => match ($directive) {
             ParseRefs::class => ! in_array('directive:parseRefs', $scope, true),

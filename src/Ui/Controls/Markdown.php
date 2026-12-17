@@ -57,6 +57,8 @@ class Markdown extends Control implements ReadableValueControl, WritableValueCon
 
     private ?int $uploadSiteId = null;
 
+    private ?int $fieldId = null;
+
     public static function renderHtml(ControlPayload $control, mixed $value, array $attributes, UiHtmlRenderer $renderer): string
     {
         $markdown = Html::tag('craft-markdown-field', Html::encode((string) ($value ?? '')), [
@@ -77,6 +79,7 @@ class Markdown extends Control implements ReadableValueControl, WritableValueCon
             'asset-any-uploader' => (bool) ($control->props['assetAnyUploader'] ?? false),
             'upload-folder-id' => $attributes['name'] !== null ? ($control->props['uploadFolderId'] ?? null) : null,
             'upload-site-id' => $control->props['uploadSiteId'] ?? null,
+            'field-id' => $control->props['fieldId'] ?? null,
             'sanitize-html' => true,
             'disabled' => $attributes['name'] === null,
             'required' => $attributes['required'],
@@ -200,6 +203,16 @@ class Markdown extends Control implements ReadableValueControl, WritableValueCon
         return $this;
     }
 
+    /**
+     * Sets the Markdown field whose settings the preview renders with.
+     */
+    public function fieldId(?int $fieldId): static
+    {
+        $this->fieldId = $fieldId;
+
+        return $this;
+    }
+
     #[\Override]
     public function inputSchema(): array
     {
@@ -222,6 +235,7 @@ class Markdown extends Control implements ReadableValueControl, WritableValueCon
             'assetAnyUploader' => $this->assetAnyUploader,
             'uploadFolderId' => $this->uploadFolderId,
             'uploadSiteId' => $this->uploadSiteId,
+            'fieldId' => $this->fieldId,
             ...$this->linkFieldSettingsProps(),
             ...$this->textExpanderProps(),
         ]);

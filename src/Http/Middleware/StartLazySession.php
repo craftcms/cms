@@ -96,11 +96,31 @@ readonly class StartLazySession
 
     /**
      * Adds this middleware to a matched route if it was tagged by `withLazySession()`.
+     *
+     * `withoutMiddleware(StartSession::class)` only excludes {@see StartSession} and its subclasses when they have no
+     * parameters, so this excludes the route's parameterized ones, such as `HostStartSession:custom`, by name.
      */
     public static function applyTo(Route $route): void
     {
-        if (self::isAppliedTo($route)) {
-            $route->middleware(self::class);
+        if (! self::isAppliedTo($route)) {
+            return;
+        }
+
+        $route->middleware(self::class);
+
+        $parameterized = array_filter(
+            app(Router::class)->resolveMiddleware($route->gatherMiddleware()),
+            fn (mixed $middleware): bool => is_string($middleware)
+                && str_contains($middleware, ':')
+                && is_a(explode(':', $middleware, 2)[0], StartSession::class, true)
+                && ! in_array($middleware, $route->excludedMiddleware(), true),
+        );
+
+        // `gatherMiddleware()` caches its result, which would leave out middleware added to the route after this.
+        $route->computedMiddleware = null;
+
+        if ($parameterized !== []) {
+            $route->withoutMiddleware(array_values($parameterized));
         }
     }
 
@@ -129,7 +149,7 @@ readonly class StartLazySession
             $response = $startSession->handle($request, $next, ...$parameters);
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::applyNoCache($response);
             }
 
             return $response;
@@ -166,7 +186,7 @@ readonly class StartLazySession
             $bufferedHandler->flush();
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::applyNoCache($response);
             }
 
             $this->report($request, $keys, $regenerated, $tokenLocation);

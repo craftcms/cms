@@ -2026,7 +2026,7 @@ class Asset extends Element
 
         foreach ($sizes as $size) {
             if ($size === '1x') {
-                $urls[$size] = $result !== null ? $result->url : $this->getUrl();
+                $urls[$size] = $result->url ?? $this->getUrl();
 
                 continue;
             }
@@ -3322,7 +3322,7 @@ CSS,
             t('Copyright') => fn (): string|false => $this->embeddedMetadataHtml('copyright') ?: false,
             t('Date taken') => fn (): string|false => $this->embeddedMetadataHtml('dateTaken') ?: false,
             t('Camera') => fn (): string|false => $this->embeddedMetadataHtml('camera') ?: false,
-            t('Location') => fn () => $this->photoLocationHtml() ?: false,
+            t('Location') => fn (): array|false => $this->photoLocationHtml() ?: false,
         ];
     }
 
@@ -4286,6 +4286,35 @@ CSS,
                     'visibility' => $newDisk->getConfig()['visibility'] ?? 'private',
                 ]);
             }
+
+            // Disks aren’t part of the transaction, so put the file back if the save is rolled back
+            DB::afterRollBack(function () use ($oldVolume, $newVolume, $oldDisk, $newDisk, $oldPath, $newPath): void {
+                try {
+                    if ($oldVolume->id === $newVolume->id) {
+                        $newDisk->move($newPath, $oldPath);
+                    } else {
+                        new MountManager([
+                            'source' => $newDisk->getDriver(),
+                            'destination' => $oldDisk->getDriver(),
+                        ])->move("source://$newPath", "destination://$oldPath", [
+                            'visibility' => $oldDisk->getConfig()['visibility'] ?? 'private',
+                        ]);
+                    }
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
+        }
+
+        // A new asset’s file has nowhere to go back to, so delete it if the save, or one it’s part of, is rolled back
+        if ($isNew && ($this->uploadSource !== null || $tempPath !== null)) {
+            DB::afterRollBack(function () use ($newDisk, $newPath): void {
+                try {
+                    $newDisk->delete($newPath);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
         }
 
         if (
