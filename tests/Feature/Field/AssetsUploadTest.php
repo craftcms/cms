@@ -11,6 +11,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Events\ElementDeleting;
+use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -147,7 +148,7 @@ describe('uploads on a save that doesn’t finish', function () {
     });
 
     it('removes other uploads when removing one throws', function () {
-        ($this->upload)(['images' => ['uploaded.txt'], 'moreImages' => ['more.txt']]);
+        ($this->upload)(['images' => ['uploaded.txt', 'second.txt'], 'moreImages' => ['more.txt']]);
         Event::listen(ElementDeleting::class, function (ElementDeleting $event) {
             if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Delete failed');
@@ -156,8 +157,24 @@ describe('uploads on a save that doesn’t finish', function () {
         $this->entry->title = '';
 
         expect(Elements::saveElement($this->entry))->toBeFalse()
+            ->and($this->entry->getFieldValue('images')->ids())->toBe([])
+            ->and(AssetElement::find()->volumeId($this->volume->id)->filename('second.txt')->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->exists('second.txt'))->toBeFalse()
             ->and(AssetElement::find()->volumeId($this->volume->id)->filename('more.txt')->exists())->toBeFalse()
             ->and(Storage::disk('upload-destination')->exists('more.txt'))->toBeFalse();
+    });
+
+    it('removes uploads when something throws after one is saved', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        Event::listen(ElementSaved::class, function (ElementSaved $event) {
+            if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Listener failed');
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Listener failed')
+            ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
     });
 
     it('keeps uploads when something throws after the element is saved', function () {

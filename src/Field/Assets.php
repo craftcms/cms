@@ -62,6 +62,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Override;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\t;
@@ -611,7 +612,16 @@ class Assets extends BaseRelationField
                     $uploadedDataFiles = $this->_uploadedDataFiles;
                     app(ElementWrites::class)->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
                         foreach ($assets as $asset) {
-                            Elements::deleteElement($asset, hardDelete: true);
+                            // Skip uploads that weren’t saved, or whose save was rolled back
+                            if (! $asset->id || ! Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                continue;
+                            }
+
+                            try {
+                                Elements::deleteElement($asset, hardDelete: true);
+                            } catch (Throwable $e) {
+                                report($e);
+                            }
                         }
 
                         $element->setFieldValue($this->handle, $originalValue);
@@ -643,8 +653,10 @@ class Assets extends BaseRelationField
                         $asset->avoidFilenameConflicts = true;
                         $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
 
+                        // Track it before saving it, in case something throws once it’s saved
+                        $assets[] = $asset;
+
                         if (Elements::saveElement($asset)) {
-                            $assets[] = $asset;
                             $assetIds[] = $asset->id;
                         } else {
                             Log::warning('Couldn’t save uploaded asset due to validation errors: '.implode(', ', $asset->getFirstErrors()), [__METHOD__]);
