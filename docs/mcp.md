@@ -121,7 +121,7 @@ For example:
 <?php
 
 use craft\mcp\attributes\RequiresPermission;
-use Mcp\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 class MyCapabilities
 {

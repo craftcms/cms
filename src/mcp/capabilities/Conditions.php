@@ -13,10 +13,10 @@ use craft\mcp\ElementQueryFactory;
 use craft\mcp\McpActor;
 use craft\mcp\schema\ConditionSchema;
 use craft\services\Fields;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.13.0

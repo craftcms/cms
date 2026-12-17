@@ -3,9 +3,9 @@
 namespace craft\mcp;
 
 use Craft;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Server;
 
 class ServerFactory
 {

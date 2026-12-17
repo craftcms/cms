@@ -7,7 +7,7 @@ namespace craft\mcp\elements;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Exposes an element type through the `elements_*` MCP tools.

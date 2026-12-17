@@ -20,10 +20,10 @@ use craft\services\ElementSources as ElementSourcesService;
 use craft\services\ProjectConfig;
 use craft\services\Sites;
 use craft\services\UserGroups;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Reads and saves an element type’s index sidebar, as the control panel’s Customize Sources modal does.

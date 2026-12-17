@@ -19,7 +19,7 @@ use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\Transport\StdioTransport;
 use yii\web\ConflictHttpException;
 

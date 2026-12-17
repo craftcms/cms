@@ -10,7 +10,7 @@ use craft\elements\db\ElementQueryInterface;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
 use craft\services\Elements;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use yii\helpers\Inflector;
 
 /**

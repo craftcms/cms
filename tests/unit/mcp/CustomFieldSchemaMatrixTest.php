@@ -14,7 +14,7 @@ use craft\test\TestCase;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
 use crafttests\fixtures\SitesFixture;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use UnitTester;
 
 class CustomFieldSchemaMatrixTest extends TestCase
