@@ -70,7 +70,7 @@ class ElementRefs
                     return $fallback;
                 }
 
-                $refType = ctype_digit((string) $ref) ? 'id' : 'ref';
+                $refType = ctype_digit($ref) ? 'id' : 'ref';
                 $token = '{'.Str::random(9).'}';
                 $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
