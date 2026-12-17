@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Events\EntryMovedToSection;
@@ -328,11 +329,17 @@ class Entries
                 $existingSiteIds = [$entry->siteId, ...array_map(fn (Entry $localized): int => $localized->siteId, $localizedEntries)];
                 $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
-                foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
-                    $this->elements->propagateElement($entry, $siteId, false);
+                $siteElements = [$entry->siteId => $entry];
+
+                foreach ($localizedEntries as $localized) {
+                    $siteElements[$localized->siteId] = $localized;
                 }
 
-                $entry->afterPropagate(false);
+                foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
+                    $siteElements[$siteId] = $this->elements->propagateElement($entry, $siteId, false);
+                }
+
+                app(ElementWrites::class)->afterPropagate($entry, false, $siteElements);
                 $entry->newSiteIds = [];
 
                 // now assign drafts & revisions to the new section too, including archived and trashed ones
@@ -349,20 +356,33 @@ class Entries
                             'dateUpdated' => Query::prepareDateForDb(now()),
                         ]);
 
-                    // Resave them if the entry’s sites changed, so they drop or gain the same sites
-                    if (array_diff($oldSiteIds, $siteIds) || array_diff($siteIds, $oldSiteIds)) {
-                        dispatch(new ResaveElements(
-                            elementType: Entry::class,
-                            criteria: [
-                                'id' => $ids,
-                                'site' => '*',
-                                'unique' => true,
-                                'status' => null,
-                                'drafts' => null,
-                                'provisionalDrafts' => null,
-                                'revisions' => null,
-                            ],
-                        ))->afterCommit();
+                    // Resave them if the sites changed, so they drop or gain the same sites
+                    if (
+                        array_diff($oldSiteIds, $siteIds) ||
+                        array_diff($siteIds, $oldSiteIds) ||
+                        array_diff($oldSection->getSiteIds(), $section->getSiteIds()) ||
+                        array_diff($section->getSiteIds(), $oldSection->getSiteIds()) ||
+                        $oldSection->propagationMethod !== $section->propagationMethod
+                    ) {
+                        // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
+                        foreach ([false, true] as $archived) {
+                            dispatch(new ResaveElements(
+                                elementType: Entry::class,
+                                criteria: [
+                                    'id' => $ids,
+                                    'siteId' => $section->getSiteIds(),
+                                    'preferSites' => [$entry->siteId],
+                                    'unique' => true,
+                                    'status' => null,
+                                    'archived' => $archived,
+                                    'trashed' => null,
+                                    'drafts' => null,
+                                    'provisionalDrafts' => null,
+                                    'revisions' => null,
+                                ],
+                                updateSearchIndex: true,
+                            ))->afterCommit();
+                        }
                     }
                 }
 

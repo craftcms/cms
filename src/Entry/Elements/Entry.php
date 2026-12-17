@@ -1184,6 +1184,8 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->revisions($this->getIsRevision())
+                    ->archived($this->archived)
+                    ->trashed(null)
                     ->pluck('elements_sites.siteId')
                     ->all();
             } else {
@@ -3198,7 +3200,13 @@ JS;
 
         $section = $this->getSection();
 
-        if ($section?->type === SectionType::Structure) {
+        // Entries deleted along with their section keep their structure nodes
+        $hasNode = $section?->type === SectionType::Structure && StructureElementModel::query()
+            ->where('structureId', $section->structureId)
+            ->where('elementId', $this->id)
+            ->exists();
+
+        if ($section?->type === SectionType::Structure && ! $hasNode) {
             // Add the entry back into its structure
             /** @var self|null $parent */
             $parent = self::find()

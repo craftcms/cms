@@ -1148,11 +1148,7 @@ class Sections
                         ->select('elements.id'),
                 )
                 ->where('entries.sectionId', $section->id)
-                ->update(['deletedWithSection' => true, 'parentId' => null]);
-
-            if ($sectionModel->structureId) {
-                $this->rememberParentIds($section->id, $sectionModel->structureId);
-            }
+                ->update(['deletedWithSection' => true]);
 
             DB::table(Table::ELEMENTS, 'elements')
                 ->whereIn(
@@ -1186,38 +1182,6 @@ class Sections
 
         // Invalidate entry caches
         $this->elementCaches->invalidateForElementType(Entry::class);
-    }
-
-    /**
-     * Records the parent of each entry deleted with a Structure section, as `Entry::beforeDelete()` does,
-     * so restoring the section puts the entries back where they were.
-     */
-    private function rememberParentIds(int $sectionId, int $structureId): void
-    {
-        $nodes = DB::table(Table::STRUCTUREELEMENTS)
-            ->where('structureId', $structureId)
-            ->whereNotNull('elementId')
-            ->orderBy('lft')
-            ->get(['elementId', 'level']);
-
-        $elementIdsByLevel = [];
-        $childIdsByParentId = [];
-
-        foreach ($nodes as $node) {
-            $elementIdsByLevel[$node->level] = $node->elementId;
-
-            if ($node->level > 1) {
-                $childIdsByParentId[$elementIdsByLevel[$node->level - 1]][] = $node->elementId;
-            }
-        }
-
-        foreach ($childIdsByParentId as $parentId => $childIds) {
-            DB::table(Table::ENTRIES)
-                ->whereIn('id', $childIds)
-                ->where('sectionId', $sectionId)
-                ->where('deletedWithSection', true)
-                ->update(['parentId' => $parentId]);
-        }
     }
 
     /**

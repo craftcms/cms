@@ -505,13 +505,14 @@ it('can delete and restore a section by id', function () {
     Event::assertDispatchedOnce(SectionDeleted::class);
 });
 
-it('keeps a structure’s nesting when restoring a deleted section', function () {
+it('keeps a structure’s nesting when restoring a deleted section', function (bool $parentEnabled) {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
     $about = saveEntryWithSlug($section, $entryType, 'about', [$siteId]);
     $contact = saveEntryWithSlug($section, $entryType, 'contact', [$siteId]);
     $pricing = saveEntryWithSlug($section, $entryType, 'pricing', [$siteId], $about->id);
+    DB::table(Table::ELEMENTS)->where('id', $about->id)->update(['enabled' => $parentEnabled]);
     ProjectConfig::rebuild();
     $config = ProjectConfig::get("sections.$section->uid");
 
@@ -522,7 +523,10 @@ it('keeps a structure’s nesting when restoring a deleted section', function ()
 
     expect(array_map(fn (EntryElement $entry) => [$entry->id, $entry->level], $restored))
         ->toBe([[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]]);
-});
+})->with([
+    'enabled parent' => true,
+    'disabled parent' => false,
+]);
 
 it('deletes site sections belonging to a deleted site', function () {
     $siteSettings = SectionSiteSettings::factory()->create();
