@@ -80,6 +80,7 @@ use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
+use yii\validators\Validator;
 
 /**
  * Entry represents an entry element.
@@ -1058,6 +1059,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }];
         $rules[] = [['postDate', 'expiryDate'], DateTimeValidator::class];
         $rules[] = [['postDate', 'expiryDate'], DateTimeValidator::class];
+        $rules[] = [['postDate', 'expiryDate'], function(string $attribute, ?array $params, Validator $validator): void {
+            if (in_array($attribute, $this->_unparsableDateAttributes, true)) {
+                $validator->addError($this, $attribute, Craft::t('app', '{attribute} must be a date.'));
+            }
+        }, 'skipOnEmpty' => false];
         $rules[] = [
             ['postDate'],
             DateCompareValidator::class,
@@ -1171,20 +1177,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         // Did the entry type just change?
         if (isset($this->_typeId, $this->_oldTypeId) && $this->_typeId !== $this->_oldTypeId) {
             $this->handleChangedTypeId();
-        }
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function afterValidate(): void
-    {
-        parent::afterValidate();
-
-        foreach ($this->_unparsableDateAttributes as $attribute) {
-            $this->addError($attribute, Craft::t('app', '{attribute} must be a date.', [
-                'attribute' => $this->getAttributeLabel($attribute),
-            ]));
         }
     }
 

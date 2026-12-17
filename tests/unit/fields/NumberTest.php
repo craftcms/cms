@@ -51,6 +51,13 @@ class NumberTest extends TestCase
         ];
     }
 
+    public function testSettingsThatArentNumbersAreStillCast(): void
+    {
+        $field = new Number(['min' => ['locale' => 'en-US', 'value' => '1.2.3']]);
+
+        self::assertSame(1.2, $field->min);
+    }
+
     public function testPreviewPlaceholderHtmlCanSampleMax(): void
     {
         $field = new Number(['decimals' => 1, 'min' => 0.2, 'max' => 0.3, 'previewFormat' => Number::FORMAT_NONE]);

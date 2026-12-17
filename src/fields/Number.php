@@ -243,11 +243,6 @@ class Number extends Field implements
             return null;
         }
 
-        return $this->_normalizeNumber($value);
-    }
-
-    private function _normalizeNumber(mixed $value): float|int|string|null
-    {
         // Was this submitted with a locale ID?
         if (isset($value['locale'], $value['value'])) {
             $value = Localization::normalizeNumber($value['value'], $value['locale']);
@@ -256,6 +251,16 @@ class Number extends Field implements
         // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
         if (is_string($value) && $value !== '' && !is_numeric($value)) {
             return $value;
+        }
+
+        return $this->_normalizeNumber($value);
+    }
+
+    private function _normalizeNumber(mixed $value): float|int|null
+    {
+        // Was this submitted with a locale ID?
+        if (isset($value['locale'], $value['value'])) {
+            $value = Localization::normalizeNumber($value['value'], $value['locale']);
         }
 
         if (is_int($value) || is_float($value) || (is_string($value) && $value !== '')) {

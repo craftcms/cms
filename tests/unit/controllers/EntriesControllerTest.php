@@ -38,10 +38,10 @@ class EntriesControllerTest extends TestCase
     private ?string $originalRequestMethod = null;
 
     #[DataProvider('unparsableDateDataProvider')]
-    public function testSaveEntryRejectsDatesItCantParse(string $attribute, string|array $value): void
+    public function testSaveEntryRejectsDatesItCantParse(string $attribute, string|array $value, bool $hasExpiryDate = true): void
     {
         $postDate = new DateTime('2020-01-01 10:00:00');
-        $expiryDate = new DateTime('2030-01-01 10:00:00');
+        $expiryDate = $hasExpiryDate ? new DateTime('2030-01-01 10:00:00') : null;
         $entry = $this->_createEntry(['postDate' => $postDate, 'expiryDate' => $expiryDate]);
 
         $response = $this->_saveEntry([
@@ -55,16 +55,27 @@ class EntriesControllerTest extends TestCase
 
         $entry = Entry::find()->id($entry->id)->status(null)->one();
         self::assertSame($postDate->getTimestamp(), $entry->postDate->getTimestamp());
-        self::assertSame($expiryDate->getTimestamp(), $entry->expiryDate->getTimestamp());
+        self::assertSame($expiryDate?->getTimestamp(), $entry->expiryDate?->getTimestamp());
     }
 
     public static function unparsableDateDataProvider(): array
     {
         return [
             'expiry date' => ['expiryDate', 'bogus'],
+            'expiry date that wasn’t set' => ['expiryDate', 'bogus', false],
             'post date' => ['postDate', 'bogus'],
             'post date from the date picker' => ['postDate', ['date' => 'bogus', 'time' => '10:00 AM', 'timezone' => 'UTC']],
         ];
+    }
+
+    public function testUnparsableDatesOnlyFailValidationForThoseDates(): void
+    {
+        $entry = $this->_createEntry();
+        $entry->setAttributesFromRequest(['expiryDate' => 'bogus']);
+
+        self::assertTrue($entry->validate(['title']), implode(', ', $entry->getFirstErrors()));
+        self::assertFalse($entry->validate(['expiryDate']));
+        self::assertSame(['Expiry Date must be a date.'], $entry->getErrors('expiryDate'));
     }
 
     #[DataProvider('nonNumericValueDataProvider')]
