@@ -6,16 +6,20 @@ namespace CraftCms\Cms\Gql\Types\Elements;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Element as ElementInterface;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use GraphQL\Type\Definition\ResolveInfo;
+use Illuminate\Support\Collection;
 use Override;
 
 /**
@@ -73,6 +77,27 @@ class Element extends ObjectType
             $query->siteId($source->siteId);
 
             return $source->{'get'.ucfirst($fieldName)}($query);
+        }
+
+        if ($fieldName === 'localized') {
+            // Only return the elements for sites the schema can read, whether they were eager-loaded or not
+            $allowedSiteIds = array_map(fn (Site $site): int => $site->id, GqlHelper::getAllowedSites());
+            $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
+
+            // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
+            if ($localized instanceof ElementQueryInterface) {
+                return $localized
+                    ->siteId(array_values(array_diff($allowedSiteIds, [$source->siteId])))
+                    ->all();
+            }
+
+            /** @var iterable<int, BaseElementInterface> $localized */
+            $allowedSiteIds = array_flip($allowedSiteIds);
+
+            return Collection::make($localized)
+                ->filter(fn (BaseElementInterface $element): bool => isset($allowedSiteIds[$element->siteId]))
+                ->values()
+                ->all();
         }
 
         if ($fieldName === 'site') {
