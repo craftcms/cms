@@ -1209,14 +1209,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $section->propagationMethod === PropagationMethod::Custom
         ) {
             if ($this->id) {
-                $currentSites = self::find()
-                    ->status(null)
-                    ->id($this->id)
-                    ->site('*')
-                    ->drafts(null)
-                    ->provisionalDrafts(null)
-                    ->revisions($this->getIsRevision())
-                    ->pluck('elements_sites.siteId')
+                // Read the rows directly, so the element’s unsaved archived or trashed state doesn’t hide them
+                $currentSites = DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $this->id)
+                    ->pluck('siteId')
                     ->all();
             } else {
                 $currentSites = [];
@@ -3230,7 +3226,13 @@ JS;
 
         $section = $this->getSection();
 
-        if ($section?->type === SectionType::Structure) {
+        // Entries deleted along with their section keep their structure nodes
+        $hasNode = $section?->type === SectionType::Structure && StructureElementModel::query()
+            ->where('structureId', $section->structureId)
+            ->where('elementId', $this->id)
+            ->exists();
+
+        if ($section?->type === SectionType::Structure && ! $hasNode) {
             // Add the entry back into its structure
             /** @var self|null $parent */
             $parent = self::find()
