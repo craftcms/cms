@@ -8,6 +8,7 @@
 namespace crafttests\unit\fields;
 
 use Codeception\Attribute\DataProvider;
+use craft\elements\Entry;
 use craft\fields\Number;
 use craft\test\TestCase;
 
@@ -57,6 +58,23 @@ class NumberTest extends TestCase
         $field = new Number(['min' => ['locale' => 'en-US', 'value' => '1.2.3']]);
 
         self::assertSame(1.2, $field->min);
+    }
+
+    #[DataProvider('previewFormatDataProvider')]
+    public function testPreviewHtmlShowsValuesThatArentNumbersAsText(string $previewFormat): void
+    {
+        $field = new Number(['previewFormat' => $previewFormat, 'previewCurrency' => 'USD', 'decimals' => 2]);
+
+        self::assertSame('12&lt;b&gt;kg', $field->getPreviewHtml('12<b>kg', new Entry()));
+    }
+
+    public static function previewFormatDataProvider(): array
+    {
+        return [
+            'decimal' => [Number::FORMAT_DECIMAL],
+            'currency' => [Number::FORMAT_CURRENCY],
+            'unformatted' => [Number::FORMAT_NONE],
+        ];
     }
 
     public function testPreviewPlaceholderHtmlCanSampleMax(): void
