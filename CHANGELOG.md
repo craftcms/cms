@@ -8,6 +8,7 @@
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Email verification links sent before updating no longer work.
+- Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
@@ -82,6 +83,7 @@
 - Fixed an error that occurred when setting a variable with `craft:env:show NAME=value`. ([#21684](https://github.com/craftcms/cms/pull/21684))
 - Fixed a bug where comparing a Matrix entry’s revisions from the Versions panel showed its owner’s changes instead. ([#21698](https://github.com/craftcms/cms/pull/21698))
 - Fixed an error that occurred when comparing changes to a nested entry in an owner revision, if it had since been removed. ([#21730](https://github.com/craftcms/cms/pull/21730))
+- Fixed a bug where signing in with a remember cookie would start an elevated session.
 - Fixed a bug where the version menu could show a draft’s save time for the current version. ([#21730](https://github.com/craftcms/cms/pull/21730))
 - Fixed a bug where applying a draft didn’t identify which sites or nested entries had validation errors. ([#21711](https://github.com/craftcms/cms/pull/21711))
 - Fixed an error that occurred when saving a draft whose creator was in the trash. ([#21716](https://github.com/craftcms/cms/pull/21716))
@@ -128,6 +130,7 @@
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where the `migrate` action returned a 419 error when called as a post-deploy webhook. ([#21774](https://github.com/craftcms/cms/pull/21774))
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
+- Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6)
