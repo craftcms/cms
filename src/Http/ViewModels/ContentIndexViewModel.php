@@ -2044,12 +2044,9 @@ abstract class ContentIndexViewModel extends ViewModel
             ...($this->request->boolean('editable') ? [
                 'inlineInputHtml' => collect($attributes)
                     ->mapWithKeys(fn (string $attribute): array => [
-                        $attribute => InputNamespace::with(
-                            'inline',
-                            fn (): string => InputNamespace::namespaceInputs(
-                                fn (): string => (string) $element->getInlineAttributeInputHtml($attribute),
-                                "element-$element->id".(str_starts_with($attribute, 'field:') || str_starts_with($attribute, 'fieldInstance:') || str_starts_with($attribute, 'contentBlock:') ? '[fields]' : ''),
-                            ),
+                        $attribute => InputNamespace::namespaceInputs(
+                            fn (): string => (string) $element->getInlineAttributeInputHtml($attribute),
+                            "inline[element-$element->id]".(str_starts_with($attribute, 'field:') || str_starts_with($attribute, 'fieldInstance:') || str_starts_with($attribute, 'contentBlock:') ? '[fields]' : ''),
                         ),
                     ])
                     ->all(),

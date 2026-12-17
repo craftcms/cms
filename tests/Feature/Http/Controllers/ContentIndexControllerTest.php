@@ -12,6 +12,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
@@ -192,6 +193,27 @@ it('renders page inline inputs only for explicitly editable table rows the user 
             ->where('data.0.id', $entry->id)
             ->missing('data.0.inlineEditable')
             ->missing('data.0.inlineInputHtml')
+        );
+});
+
+it('namespaces inline input HTML from listeners where the index saves it', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'before']);
+
+    Event::listen(function (ElementInlineAttributeInputHtmlResolving $event): void {
+        if ($event->attribute === 'slug') {
+            $event->html = '<input name="slug" id="slug">';
+        }
+    });
+
+    get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => ['slug'],
+        'editable' => true,
+    ]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.0.id', $entry->id)
+            ->where('data.0.inlineInputHtml.slug', fn (string $html) => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
         );
 });
 

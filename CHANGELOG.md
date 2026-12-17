@@ -249,6 +249,7 @@
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21846](https://github.com/craftcms/cms/pull/21846))
 - Fixed a bug where entry type override settings’ slideout titles included the entry type’s description. ([#21861](https://github.com/craftcms/cms/pull/21861))
 - Fixed a bug where element indexes linked titles and thumbnails to edit pages the user wasn’t allowed to view.
+- Fixed a bug where inline-editing inputs provided by `CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving` listeners weren’t saved.
 
 ## 6.0.0-beta.4 - 2026-12-10
 
