@@ -81,7 +81,7 @@ readonly class HandleTokenRequest
         // such as when the token came in a header. SetHeaders can't set them, as token routes can be outside the
         // `craft` group.
         if ($response instanceof Response) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
         }
 
         return $response;

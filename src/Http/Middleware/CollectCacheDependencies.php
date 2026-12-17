@@ -46,7 +46,7 @@ readonly class CollectCacheDependencies
             ($request->isActionRequest() && $this->needsActionRestriction($request, $response)) ||
             $this->containsCsrfToken($request, $response)
         ) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
         } else {
             $this->restrictLifetime($response);
         }
@@ -124,7 +124,7 @@ readonly class CollectCacheDependencies
         $ttl = $expiryDate->getTimestamp() - now()->getTimestamp();
         if ($ttl <= 0) {
             // With max-age=0, caches could still serve stale content under stale-while-revalidate.
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
 
             return;
         }

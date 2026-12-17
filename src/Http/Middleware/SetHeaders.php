@@ -65,7 +65,7 @@ class SetHeaders
             $this->responseHeaders->reset();
         }
 
-        $this->responseHeaders->applyTo($response);
+        $this->responseHeaders->applyTo($response, $request);
 
         $this->setPoweredByHeader($response);
 

@@ -12,8 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Queues cache directives for the current request’s response. {@see ResponseHeaders::cacheControl()} returns one.
  *
  * Each method calls the Symfony `Response` method of the same name once the response exists, so directives
- * combine as they would on the response itself. {@see ResponseHeaders::noCache()} and
- * {@see ResponseHeaders::setCache()} replace the directives queued before them.
+ * combine as they would on the response itself. Symfony has no methods for the `no-cache`, `no-store`,
+ * `no-transform`, `must-revalidate` and `proxy-revalidate` directives, so their setters pass the matching option to
+ * `Response::setCache()`.
  *
  * @see Response
  * @since 6.0.0
@@ -43,6 +44,36 @@ readonly class CacheControl
     public function setImmutable(bool $immutable = true): static
     {
         return $this->queue(fn (Response $response): Response => $response->setImmutable($immutable));
+    }
+
+    /** Sets the `no-cache` directive, with `Response::setCache(['no_cache' => $noCache])`. */
+    public function setNoCache(bool $noCache = true): static
+    {
+        return $this->queue(fn (Response $response): Response => $response->setCache(['no_cache' => $noCache]));
+    }
+
+    /** Sets the `no-store` directive, with `Response::setCache(['no_store' => $noStore])`. */
+    public function setNoStore(bool $noStore = true): static
+    {
+        return $this->queue(fn (Response $response): Response => $response->setCache(['no_store' => $noStore]));
+    }
+
+    /** Sets the `no-transform` directive, with `Response::setCache(['no_transform' => $noTransform])`. */
+    public function setNoTransform(bool $noTransform = true): static
+    {
+        return $this->queue(fn (Response $response): Response => $response->setCache(['no_transform' => $noTransform]));
+    }
+
+    /** Sets the `must-revalidate` directive, with `Response::setCache(['must_revalidate' => $mustRevalidate])`. */
+    public function setMustRevalidate(bool $mustRevalidate = true): static
+    {
+        return $this->queue(fn (Response $response): Response => $response->setCache(['must_revalidate' => $mustRevalidate]));
+    }
+
+    /** Sets the `proxy-revalidate` directive, with `Response::setCache(['proxy_revalidate' => $proxyRevalidate])`. */
+    public function setProxyRevalidate(bool $proxyRevalidate = true): static
+    {
+        return $this->queue(fn (Response $response): Response => $response->setCache(['proxy_revalidate' => $proxyRevalidate]));
     }
 
     /** @see Response::setMaxAge() */

@@ -133,7 +133,7 @@ class ImageTransformer
 
                 CacheDependencyCollector::expireNow();
                 if (! app()->runningInConsole()) {
-                    ResponseHeaders::noCache();
+                    ResponseHeaders::cacheControl()->setPrivate()->setNoStore();
                 }
 
                 return Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
