@@ -22,6 +22,8 @@ concurrency:
 jobs:
   sync:
     name: Sync CMS assets
+    # Forks such as craftcms/cms-canary must not push to craftcms/cms-assets
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
