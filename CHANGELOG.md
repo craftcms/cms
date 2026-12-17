@@ -82,6 +82,7 @@
 - Fixed an error that occurred when setting a variable with `craft:env:show NAME=value`. ([#21684](https://github.com/craftcms/cms/pull/21684))
 - Fixed a bug where comparing a Matrix entry’s revisions from the Versions panel showed its owner’s changes instead. ([#21698](https://github.com/craftcms/cms/pull/21698))
 - Fixed an error that occurred when comparing changes to a nested entry in an owner revision, if it had since been removed. ([#21730](https://github.com/craftcms/cms/pull/21730))
+- Fixed a bug where signing in with a remember cookie would start an elevated session.
 - Fixed a bug where the version menu could show a draft’s save time for the current version. ([#21730](https://github.com/craftcms/cms/pull/21730))
 - Fixed a bug where applying a draft didn’t identify which sites or nested entries had validation errors. ([#21711](https://github.com/craftcms/cms/pull/21711))
 - Fixed an error that occurred when saving a draft whose creator was in the trash. ([#21716](https://github.com/craftcms/cms/pull/21716))
