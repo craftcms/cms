@@ -108,6 +108,26 @@ class AssetsUploadTest extends TestCase
         self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
     }
 
+    public function testFilesAreRemovedWhenAnUploadIsRolledBack(): void
+    {
+        $this->upload(['files' => ['uploaded.txt']]);
+        Event::on(Asset::class, Asset::EVENT_AFTER_SAVE, function(Event $event): void {
+            if ($event->sender->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Listener failed');
+            }
+        });
+
+        try {
+            Craft::$app->getElements()->saveElement($this->owner);
+            self::fail('The save should have thrown.');
+        } catch (RuntimeException $e) {
+            self::assertSame('Listener failed', $e->getMessage());
+        }
+
+        self::assertFalse(Asset::find()->filename('uploaded*')->exists());
+        self::assertFalse($this->volume->fileExists('field-upload-test/uploaded.txt'));
+    }
+
     public function testUploadsAreKeptWhenSomethingThrowsAfterTheElementIsSaved(): void
     {
         $this->upload(['files' => ['uploaded.txt']]);
@@ -194,6 +214,7 @@ class AssetsUploadTest extends TestCase
         Event::off(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT);
         Event::off(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT);
         Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT);
+        Event::off(Asset::class, Asset::EVENT_AFTER_SAVE);
 
         foreach (Asset::find()->filename('uploaded*')->all() as $asset) {
             Craft::$app->getElements()->deleteElement($asset, true);

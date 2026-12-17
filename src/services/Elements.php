@@ -4520,10 +4520,11 @@ class Elements extends Component
                     $this->trackElementInBulkOps($element);
                 }
 
-                $transaction->commit();
-
-                // The element is saved now, so nothing done for it may be undone, even if something below throws
+                // The element is about to be saved, so nothing done for it may be undone, even if something below throws,
+                // such as a callback that runs once the transaction is committed
                 unset($this->_saveFailureCallbacks[$element]);
+
+                $transaction->commit();
             } catch (Throwable $e) {
                 $transaction->rollBack();
                 $element->firstSave = $originalFirstSave;

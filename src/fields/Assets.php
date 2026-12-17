@@ -538,13 +538,13 @@ class Assets extends BaseRelationField
                     $uploadedDataFiles = $this->_uploadedDataFiles;
                     Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
                         foreach ($assets as $asset) {
-                            // Skip uploads that weren’t saved, or whose save was rolled back
-                            if (!$asset->id || !Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
-                                continue;
-                            }
-
                             try {
-                                Craft::$app->getElements()->deleteElement($asset, true);
+                                if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                    Craft::$app->getElements()->deleteElement($asset, true);
+                                } elseif ($asset->folderId) {
+                                    // Its file was stored, but its save was rolled back
+                                    $asset->getVolume()->deleteFile($asset->getPath());
+                                }
                             } catch (Throwable $e) {
                                 Craft::$app->getErrorHandler()->logException($e);
                             }
