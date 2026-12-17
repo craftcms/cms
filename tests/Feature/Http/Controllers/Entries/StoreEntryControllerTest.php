@@ -513,6 +513,29 @@ it('only duplicates entries for users who can create and save entries in the sec
     'form 1' => [false, '1'],
 ]);
 
+it('does not duplicate entries the user cannot view', function () {
+    $peer = User::factory()->createElement();
+    $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
+        'title' => 'Peer title',
+    ]);
+    $source->setAuthorIds([$peer->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $user = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', 'createEntries', 'saveEntries'],
+    ))->createElement();
+    actingAs($user);
+
+    postJson(action(StoreEntryController::class), [
+        'entryId' => $source->id,
+        'duplicate' => true,
+        'authorIds' => [$user->id],
+    ])->assertForbidden();
+
+    expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
+});
+
 it('handles provisional drafts', function () {
     // 1. Create a live entry
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();

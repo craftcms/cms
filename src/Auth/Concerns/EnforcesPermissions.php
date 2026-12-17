@@ -25,7 +25,21 @@ trait EnforcesPermissions
 
     protected function enforceEditEntryPermissions(Entry $entry, bool $duplicate = false): void
     {
-        Gate::authorize($duplicate ? 'duplicate' : 'save', $entry);
+        if (! $duplicate) {
+            Gate::authorize('save', $entry);
+
+            return;
+        }
+
+        // A duplicate is a new entry, so check whether the user can create one
+        $id = $entry->id;
+        $entry->id = null;
+
+        try {
+            Gate::authorize('save', $entry);
+        } finally {
+            $entry->id = $id;
+        }
     }
 
     protected function requireSessionAuthorization(string $permission): void
