@@ -52,7 +52,7 @@
     "mikehaertl/php-shellcommand": "^1.6.3",
     "moneyphp/money": "^4.0",
     "monolog/monolog": "^3.0",
-    "phpdocumentor/reflection-docblock": "^5.3",
+    "phpdocumentor/reflection-docblock": "^5.3|^6.0",
     "phpoffice/phpspreadsheet": "^5.3",
     "pixelandtonic/graphql-php": "~14.11.10.4",
     "pixelandtonic/imagine": "~1.5.2.1",
