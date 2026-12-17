@@ -4302,6 +4302,17 @@ CSS,
             });
         }
 
+        // A new asset’s file has nowhere to go back to, so delete it if the save, or one it’s part of, is rolled back
+        if ($isNew && ($this->uploadSource !== null || $tempPath !== null)) {
+            DB::afterRollBack(function () use ($newDisk, $newPath): void {
+                try {
+                    $newDisk->delete($newPath);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
+        }
+
         if (
             ($this->uploadSource !== null || $tempPath !== null) &&
             $oldDisk !== null &&

@@ -631,6 +631,7 @@ readonly class ElementWrites
                 $newSiteIds = $element->newSiteIds;
                 $element->newSiteIds = [];
 
+                $levelBeforeCommit = null;
                 DB::beginTransaction();
 
                 try {
@@ -781,11 +782,19 @@ readonly class ElementWrites
 
                     event(new ElementPersisted($element, $isNewElement));
 
+                    $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
 
                     // The element is saved now, so nothing done for it may be undone, even if something below throws
                     unset($this->saveFailureCallbacks[$element]);
                 } catch (Throwable $throwable) {
+                    // An after-commit callback threw once the element was committed, so there's nothing to roll back
+                    if ($levelBeforeCommit !== null && DB::transactionLevel() < $levelBeforeCommit) {
+                        unset($this->saveFailureCallbacks[$element]);
+
+                        throw $throwable;
+                    }
+
                     $connection = DB::connection();
                     if ($connection->getPdo()->inTransaction()) {
                         $connection->rollBack();

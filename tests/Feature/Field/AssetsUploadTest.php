@@ -11,6 +11,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Events\ElementDeleting;
+use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
@@ -23,6 +24,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile as HttpUploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -174,6 +176,34 @@ describe('uploads on a save that doesn’t finish', function () {
 
         expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Listener failed')
             ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
+    });
+
+    it('keeps uploads when an after-commit callback throws', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        Event::listen(ElementPersisted::class, function (ElementPersisted $event) {
+            if ($event->element === $this->entry) {
+                DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Callback failed');
+
+        $uploaded = AssetElement::find()->volumeId($this->volume->id)->filename('uploaded.txt')->one();
+        expect($uploaded)->not->toBeNull()
+            ->and($this->entry::find()->id($this->entry->id)->one()->getFieldValue('images')->ids())->toBe([$uploaded->id])
+            ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
+    });
+
+    it('removes uploaded files when an enclosing transaction is rolled back', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+
+        DB::beginTransaction();
+        expect(Elements::saveElement($this->entry))->toBeTrue()
+            ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
+        DB::rollBack();
+
+        expect(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
             ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
     });
 
