@@ -864,7 +864,7 @@ class GraphqlController extends Controller
         $parts = is_array($expiryDate)
             ? [$expiryDate['datetime'] ?? null, $expiryDate['date'] ?? null, $expiryDate['time'] ?? null]
             : [$expiryDate];
-        $blank = !array_filter($parts, fn($part) => $part !== null && $part !== '');
+        $blank = !array_filter($parts, fn($part): bool => $part !== null && $part !== '');
 
         if ($expiryDateTime === false && !$blank) {
             $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
