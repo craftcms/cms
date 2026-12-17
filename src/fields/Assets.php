@@ -528,6 +528,7 @@ class Assets extends BaseRelationField
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    /** @var Asset[] $assets */
                     $assets = [];
                     $assetIds = [];
 
