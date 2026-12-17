@@ -110,6 +110,9 @@ class LinkData implements Arrayable, Serializable, Stringable
         if (! isset($this->renderedValue)) {
             $this->loadElement();
             $this->renderedValue = $this->linkType->renderValue($this->value);
+        } elseif ($this->linkType instanceof BaseElementLinkType && CacheDependencyCollector::isCollecting()) {
+            // Rendering the value added the linked element to the active caches, so add it to any started since
+            $this->getElement();
         }
 
         return $this->renderedValue;

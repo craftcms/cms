@@ -144,3 +144,17 @@ it('gives content blocks queried for several sites the owner from their own site
         expect($contentBlock->getOwner())->toBe(collect($owners)->firstWhere('siteId', $contentBlock->siteId));
     }
 });
+
+it('matches empty and non-empty content blocks with empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $filledId = createContentBlockEntry($section, $entryType, 'filled')->id;
+    $emptyId = createContentBlockEntry($section, $entryType, '')->id;
+
+    $ids = fn (mixed $value) => EntryElement::find()->id([$filledId, $emptyId])->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([$filledId])
+        ->and($ids([':notempty:']))->toBe([$filledId])
+        ->and($ids('not :empty:'))->toBe([$filledId])
+        ->and($ids(':empty:'))->toBe([$emptyId])
+        ->and($ids([':empty:']))->toBe([$emptyId]);
+});
