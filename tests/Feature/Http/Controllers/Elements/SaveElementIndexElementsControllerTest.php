@@ -643,6 +643,33 @@ it('preserves the legacy action route contract for save-elements', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
 
+it('doesn’t let non-admins inline-edit other users’ usernames', function () {
+    Edition::set(Edition::Pro);
+
+    $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
+
+    actingAs(UserModel::factory()
+        ->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+        ->createElement());
+
+    postJson(action(SaveElementIndexElementsController::class), [
+        'elementType' => User::class,
+        'siteId' => $admin->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$admin->id" => [
+                'username' => 'renamed-by-editor',
+                'firstName' => 'Updated',
+            ],
+        ],
+    ])->assertOk();
+
+    $adminRecord = DB::table(Table::USERS)->where('id', $admin->id)->first();
+
+    expect($adminRecord->username)->toBe('original-admin')
+        ->and($adminRecord->firstName)->toBe('Updated');
+});
+
 it('rejects inline edits that post an element ID', function (string $attribute) {
     Edition::set(Edition::Pro);
     $allowedSection = Section::factory()->create();
