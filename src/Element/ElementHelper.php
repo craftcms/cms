@@ -1213,9 +1213,9 @@ class ElementHelper
                     ->on("$ownerSites.elementId", '=', "$owners.id")
                     ->on("$ownerSites.siteId", '=', 'elements_sites.siteId'))
                 ->leftJoin(Table::ENTRIES." as $ownerEntries", "$ownerEntries.id", '=', "$owners.id")
-                ->where("$owners.enabled", true)
-                ->where("$owners.archived", false)
-                ->where("$ownerSites.enabled", true)
+                ->whereBool("$owners.enabled", true)
+                ->whereBool("$owners.archived", false)
+                ->whereBool("$ownerSites.enabled", true)
                 ->where(fn (Builder $query) => $query
                     ->whereNull("$ownerEntries.id")
                     // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
