@@ -661,7 +661,7 @@
       :key="button.label"
       type="button"
       :variant="button.variant ?? 'outline'"
-      @click="dispatchBehavior(button.behavior, false, $event)"
+      @click="dispatchBehavior(button.behavior, false, $event, button.label)"
     >
       <craft-icon
         v-if="button.icon"

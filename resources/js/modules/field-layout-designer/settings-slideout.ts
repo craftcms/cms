@@ -70,7 +70,7 @@ export async function openLayoutComponentSettings(
   // SAFETY: The slideout host renders this imported Vue SFC exactly like its
   // Inertia page components; it does not require an Inertia page module.
   const slideoutComponent = LayoutComponentSettings as InertiaPageComponent;
-  const panel = openSlideoutWith(
+  const panel = await openSlideoutWith(
     slideoutComponent,
     {
       contextId,

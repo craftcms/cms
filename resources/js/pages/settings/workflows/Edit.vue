@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import {router} from '@inertiajs/vue3';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+  import {t} from '@craftcms/ui/utilities/translate';
   import type {FormAction} from '@/common/types';
   import type {UiPayload, UiValue} from '@/modules/ui/types';
   import WorkflowStagesInput from '@/modules/workflows/components/WorkflowStagesInput.vue';
@@ -28,9 +30,16 @@
         {
           label: props.deleteAction.label,
           variant: 'danger',
-          onClick: () => {
-            if (window.confirm(props.deleteAction!.confirm)) {
-              router.delete(props.deleteAction!.url);
+          onClick: async () => {
+            const {confirm, label, url} = props.deleteAction!;
+            if (
+              await confirmInDialog({
+                label,
+                message: confirm,
+                confirmLabel: t('Delete'),
+              })
+            ) {
+              router.delete(url);
             }
           },
         },

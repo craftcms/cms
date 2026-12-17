@@ -1,6 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
-import {autofocusField, focusDialogStart} from './dialog-focus';
+import {
+  autofocusField,
+  focusDialogStart,
+  shortFormFocusesField,
+} from './dialog-focus';
 import {standInCheckVisibility} from '@/test/check-visibility';
 
 const browser = vi.hoisted(() => ({mobile: false}));
@@ -46,8 +50,18 @@ beforeEach(() => {
   vi.stubGlobal('Craft', {});
 });
 
+/** Makes the browser say it's `userAgent`, with `touchPoints` touch points. */
+function standInBrowser(userAgent: string, touchPoints: number) {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+  vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(touchPoints);
+}
+
+const MAC_SAFARI =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   browser.mobile = false;
   document.body.innerHTML = '';
 });
@@ -236,4 +250,37 @@ describe('autofocusField', () => {
       )
     ).toBe('Verification code');
   });
+});
+
+describe('shortFormFocusesField', () => {
+  it('is true on a desktop browser, including a Mac', () => {
+    standInBrowser(MAC_SAFARI, 0);
+
+    expect(shortFormFocusesField()).toBe(true);
+  });
+
+  it('is false on a phone or tablet', () => {
+    browser.mobile = true;
+
+    expect(shortFormFocusesField()).toBe(false);
+  });
+
+  it('is false on an iPad whose Safari says it’s a Mac', () => {
+    standInBrowser(MAC_SAFARI, 5);
+
+    expect(shortFormFocusesField()).toBe(false);
+  });
+});
+
+it('focuses only the heading on an iPad whose Safari says it’s a Mac, even with autofocus preferred', async () => {
+  vi.stubGlobal('Craft', {autofocusPreferred: true});
+  standInBrowser(MAC_SAFARI, 5);
+  const {container, heading} = dialog(
+    '<craft-field><input aria-label="Name" autofocus></craft-field>'
+  );
+
+  focusDialogStart(container, heading);
+  await nextFrame();
+
+  expect(document.activeElement).toBe(heading);
 });

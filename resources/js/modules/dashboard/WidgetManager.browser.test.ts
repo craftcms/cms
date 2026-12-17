@@ -38,25 +38,34 @@ async function mountManager() {
   document.body.append(container);
   app = createApp({
     setup: () => () =>
-      h(WidgetManager, {
-        widgets: widgets.value,
-        columns: 2,
-        busy: busy.value,
-        colors: ['red', 'gray'],
-        opened: opened.value,
-        'onUpdate:opened': (value: boolean) => (opened.value = value),
-        async onReorder(from: number, to: number) {
-          busy.value = true;
-          await new Promise<void>((resolve) => (finishSave = resolve));
-          const order = [...widgets.value];
-          order.splice(to, 0, order.splice(from, 1)[0]!);
-          widgets.value = order;
-          busy.value = false;
+      h(
+        'craft-popover',
+        {
+          '.open': opened.value,
+          onCraftHide: () => (opened.value = false),
         },
-        onResize(resized: DashboardWidget, colspan: number) {
-          resizes.push([resized.id, colspan]);
-        },
-      }),
+        [
+          h('craft-button', {slot: 'invoker', icon: 'gear'}),
+          h(WidgetManager, {
+            slot: 'content-body',
+            widgets: widgets.value,
+            columns: 2,
+            busy: busy.value,
+            colors: ['red', 'gray'],
+            async onReorder(from: number, to: number) {
+              busy.value = true;
+              await new Promise<void>((resolve) => (finishSave = resolve));
+              const order = [...widgets.value];
+              order.splice(to, 0, order.splice(from, 1)[0]!);
+              widgets.value = order;
+              busy.value = false;
+            },
+            onResize(resized: DashboardWidget, colspan: number) {
+              resizes.push([resized.id, colspan]);
+            },
+          }),
+        ]
+      ),
   });
   app.mount(container);
   await nextTick();
@@ -122,7 +131,7 @@ function rowOf(title: string): HTMLLIElement {
   )!;
 }
 
-it('names each widget’s reorder and delete buttons after the widget, and describes its column picker by it', async () => {
+it('names each widget’s reorder and actions buttons after the widget, and describes its column picker by it', async () => {
   await mountManager();
   const row = rowOf('Updates');
   const reorder = row.querySelector('craft-reorder-button')!;
@@ -139,7 +148,7 @@ it('names each widget’s reorder and delete buttons after the widget, and descr
     )
     .toHaveAccessibleDescription('Updates');
   await expect
-    .element(page.getByRole('button', {name: 'Delete Updates', exact: true}))
+    .element(page.getByRole('button', {name: 'Actions Updates', exact: true}))
     .toBeInTheDocument();
 });
 

@@ -1,4 +1,5 @@
 import {markRaw, nextTick, reactive, shallowReadonly, toRaw} from 'vue';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {
   closestComposed,
   focusReturnFor,
@@ -27,6 +28,9 @@ import type {ScreenPageProps} from '@/common/composables/screen';
  */
 const panels = reactive<SlideoutInstance[]>([]);
 
+/** Closed panels, rendered only while they slide away. */
+const leaving = reactive<SlideoutInstance[]>([]);
+
 let nextId = 0;
 
 type SlideoutPageLoader = (
@@ -49,6 +53,20 @@ export function useSlideoutStack(): readonly SlideoutInstance[] {
 
 export function slideoutPanels(): SlideoutInstance[] {
   return panels;
+}
+
+/** See {@link leaving}. */
+export function leavingSlideoutPanels(): readonly SlideoutInstance[] {
+  return leaving;
+}
+
+/** Stops rendering a closed panel, once it has slid away. */
+export function slideoutLeft(id: string): void {
+  const index = leaving.findIndex((panel) => panel.id === id);
+
+  if (index !== -1) {
+    leaving.splice(index, 1);
+  }
 }
 
 export function findSlideout(id: string): SlideoutInstance | undefined {
@@ -77,6 +95,20 @@ export function setSlideoutDirtyCheck(
   }
 }
 
+/**
+ * Panels whose screens are saving. They stay open until the save finishes, so
+ * its result isn't lost with them, except when closed with `force`.
+ */
+const busyPanels = new Set<string>();
+
+export function setSlideoutBusy(id: string, busy: boolean): void {
+  if (busy) {
+    busyPanels.add(id);
+  } else {
+    busyPanels.delete(id);
+  }
+}
+
 function anyDirty(ids: string[]): boolean {
   return ids.some((id) => {
     try {
@@ -88,15 +120,20 @@ function anyDirty(ids: string[]): boolean {
   });
 }
 
-/** Returns false when the user chooses to keep editing. */
-function confirmDiscard(ids: string[]): boolean {
-  if (!anyDirty(ids)) {
-    return true;
-  }
+/** Whether any of the panels is saving, which keeps them open. */
+function anyBusy(ids: string[]): boolean {
+  return ids.some((id) => busyPanels.has(id));
+}
 
-  return window.confirm(
-    t('Are you sure you want to close this screen? Any changes will be lost.')
-  );
+/** Resolves with false when the user chooses to keep editing. */
+function confirmDiscard(): Promise<boolean> {
+  return confirmInDialog({
+    label: t('Discard changes'),
+    message: t(
+      'Are you sure you want to close this screen? Any changes will be lost.'
+    ),
+    confirmLabel: t('Discard'),
+  });
 }
 
 /**
@@ -118,7 +155,8 @@ export async function openSlideout(
   // Opening a slideout replaces whatever is stacked above whatever opened it.
   // Double-clicking a second row on an index swaps the panel rather than
   // stacking a second one; opening from inside a panel nests below it.
-  if (!discardPanels(panelsReplacedBy(opener))) {
+  const discarded = discardPanels(panelsReplacedBy(opener));
+  if (discarded !== true && !(await discarded)) {
     return null;
   }
 
@@ -161,18 +199,19 @@ export async function openSlideout(
  * Escape and dirty-checking all behave the same. `reload()` is a no-op: there
  * is nothing to re-fetch.
  */
-export function openSlideoutWith(
+export async function openSlideoutWith(
   component: InertiaPageComponent,
   props: ScreenPageProps = {},
   options: OpenSlideoutOptions = {}
-): SlideoutInstance | null {
+): Promise<SlideoutInstance | null> {
   const opener =
     options.opener ??
     (document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null);
 
-  if (!discardPanels(panelsReplacedBy(opener))) {
+  const discarded = discardPanels(panelsReplacedBy(opener));
+  if (discarded !== true && !(await discarded)) {
     return null;
   }
 
@@ -265,18 +304,28 @@ function panelsReplacedBy(opener: HTMLElement | null): string[] {
 }
 
 /**
- * Close the given panels, prompting first if any have unsaved changes.
+ * Close the given panels, asking first if any have unsaved changes.
  *
- * Returns false when the user was asked and declined, in which case nothing is
- * closed.
+ * Returns true once they're closed, or false when one is saving. When it has
+ * to ask, it returns a promise instead, which resolves with false if the user
+ * declined. Nothing is closed unless the result is true.
  */
-function discardPanels(ids: string[], {force = false} = {}): boolean {
+function discardPanels(
+  ids: string[],
+  {force = false} = {}
+): boolean | Promise<boolean> {
   if (!ids.length) {
     return true;
   }
 
-  if (!force && !confirmDiscard(ids)) {
+  if (!force && anyBusy(ids)) {
     return false;
+  }
+
+  if (!force && anyDirty(ids)) {
+    return confirmDiscard().then(
+      (confirmed) => confirmed && discardPanels(ids, {force: true})
+    );
   }
 
   for (const id of [...ids].reverse()) {
@@ -326,7 +375,10 @@ export async function reloadSlideout(
  * Pass `force` for programmatic closes that follow a successful save, where
  * the form may still look dirty until the page behind reloads.
  */
-export function closeSlideout(id: string, {force = false} = {}): void {
+export function closeSlideout(
+  id: string,
+  {force = false} = {}
+): void | Promise<void> {
   const index = panels.findIndex((panel) => panel.id === id);
 
   if (index === -1) {
@@ -336,11 +388,20 @@ export function closeSlideout(id: string, {force = false} = {}): void {
   // Closing a panel takes anything stacked on top of it with it — those were
   // opened from inside it and have nowhere to sit once it's gone. Ask about
   // all of them at once rather than prompting per panel.
-  if (!force && !confirmDiscard(panels.slice(index).map((p) => p.id))) {
+  const closing = panels.slice(index).map((p) => p.id);
+  if (!force && anyBusy(closing)) {
     return;
   }
 
-  discardPanels(panelsAbove(id), {force: true});
+  if (!force && anyDirty(closing)) {
+    return confirmDiscard().then((confirmed) => {
+      if (confirmed) {
+        void closeSlideout(id, {force: true});
+      }
+    });
+  }
+
+  void discardPanels(panelsAbove(id), {force: true});
   removePanel(id);
 }
 
@@ -352,7 +413,9 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   }
 
   const [panel] = panels.splice(index, 1);
+  if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
+  busyPanels.delete(id);
   panel?.onClosed?.();
 
   if (restoreFocus && panel) {
@@ -418,8 +481,11 @@ function returnFocusFrom(panel: SlideoutInstance): HTMLElement | null {
  */
 export function closeAllSlideouts(): void {
   while (panels.length) {
-    closeSlideout(panels[panels.length - 1]!.id, {force: true});
+    void closeSlideout(panels[panels.length - 1]!.id, {force: true});
   }
+
+  // Gone at once, rather than sliding away.
+  leaving.splice(0);
 }
 
 /**

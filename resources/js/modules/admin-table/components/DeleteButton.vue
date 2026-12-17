@@ -5,6 +5,7 @@
     VisitOptions,
   } from '@inertiajs/core';
   import {router} from '@inertiajs/vue3';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useId} from 'vue';
 
@@ -34,12 +35,19 @@
   );
   const tooltipId = useId();
 
-  function handleClick(): void {
+  async function handleClick(): Promise<void> {
     if (props.disabled || props.disabledReason) {
       return;
     }
 
-    if (props.confirm && !window.confirm(props.confirm)) {
+    if (
+      props.confirm &&
+      !(await confirmInDialog({
+        label: props.label,
+        message: props.confirm,
+        confirmLabel: t('Delete'),
+      }))
+    ) {
       return;
     }
 

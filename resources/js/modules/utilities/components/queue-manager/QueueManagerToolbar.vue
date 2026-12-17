@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui/utilities/translate';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {useMessages} from '@/modules/messages/useMessages';
   import {useForm} from '@inertiajs/vue3';
   import {
@@ -23,9 +24,13 @@
     });
   }
 
-  function releaseAll() {
+  async function releaseAll() {
     if (
-      !confirm(t('Are you sure you want to release all jobs in the queue?'))
+      !(await confirmInDialog({
+        label: t('Release all jobs'),
+        message: t('Are you sure you want to release all jobs in the queue?'),
+        confirmLabel: t('Release'),
+      }))
     ) {
       return;
     }

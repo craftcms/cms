@@ -10,6 +10,12 @@ import type {BuilderPayload, RulePayload, GroupConfig} from './types';
 import ConditionBuilder from './ConditionBuilder.vue';
 import {defineConditionBuilderHost} from './condition-builder-host';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
+/** Lets a confirm dialog's mocked answer arrive. */
+const answered = () => new Promise((resolve) => setTimeout(resolve));
+
 function rule(
   value = 'Alpha',
   uid: string = uuid(),
@@ -113,7 +119,7 @@ beforeEach(() => {
     configurable: true,
     value: () => ({setFormValue: vi.fn()}),
   });
-  vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
+  confirmInDialog.mockReset().mockResolvedValue(true);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: false}));
 
   form = document.createElement('form');
@@ -220,11 +226,10 @@ it('edits nested operators locally and prunes empty groups only in submitted val
   expect(submitted().rules).toBeUndefined();
   expect(post).not.toHaveBeenCalled();
 
-  const confirm = vi.spyOn(window, 'confirm');
   button('Remove group').click();
   await nextTick();
   expect(container.querySelectorAll('.condition-group')).toHaveLength(1);
-  expect(confirm).not.toHaveBeenCalled();
+  expect(confirmInDialog).not.toHaveBeenCalled();
 });
 
 it('adds repeated rules inside a group and confirms removal of a populated group', async () => {
@@ -245,15 +250,20 @@ it('adds repeated rules inside a group and confirms removal of a populated group
   expect(nested.rules).toHaveLength(2);
   expect(nested.rules[0]!.uid).not.toBe(nested.rules[1]!.uid);
 
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  confirmInDialog.mockResolvedValue(false);
   button('Remove group').click();
+  await answered();
   await nextTick();
+  expect(confirmInDialog).toHaveBeenCalledWith(
+    expect.objectContaining({message: 'Remove this group and all its rules?'})
+  );
   expect(container.querySelectorAll('.condition-rule')).toHaveLength(2);
 
-  confirm.mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   button('Remove group').click();
-  await nextTick();
-  expect(container.querySelectorAll('.condition-rule')).toHaveLength(0);
+  await vi.waitFor(() =>
+    expect(container.querySelectorAll('.condition-rule')).toHaveLength(0)
+  );
 });
 
 it('retains values while switching type and replaces the menu label', async () => {
