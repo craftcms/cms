@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "50f5f53860734beb6a50a2d61a36f83f",
+    "content-hash": "54e499fe4dcbe90e474a63823e224002",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -10194,21 +10194,21 @@
         },
         {
             "name": "mspirkov/yii2-phpstan",
-            "version": "0.21.1",
+            "version": "0.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mspirkov/yii2-phpstan.git",
-                "reference": "12a929c6e362cf9d2a03f88983379f5b5a853c39"
+                "reference": "091b17222e2bab689e7754eb617497069fb9910f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/12a929c6e362cf9d2a03f88983379f5b5a853c39",
-                "reference": "12a929c6e362cf9d2a03f88983379f5b5a853c39",
+                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/091b17222e2bab689e7754eb617497069fb9910f",
+                "reference": "091b17222e2bab689e7754eb617497069fb9910f",
                 "shasum": ""
             },
             "require": {
                 "php": ">=7.4",
-                "phpstan/phpstan": "^2.2",
+                "phpstan/phpstan": "^2.4",
                 "yiisoft/yii2": "^2.0.53"
             },
             "replace": {
@@ -10265,10 +10265,10 @@
             ],
             "support": {
                 "issues": "https://github.com/mspirkov/yii2-phpstan/issues",
-                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.21.1"
+                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.22.0"
             },
-            "time": "2026-12-06T07:54:01+00:00",
-            "published-time": "2026-12-06T07:56:20+00:00"
+            "time": "2026-12-12T09:58:37+00:00",
+            "published-time": "2026-12-12T10:00:43+00:00"
         },
         {
             "name": "myclabs/deep-copy",
