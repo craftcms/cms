@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
@@ -33,6 +34,7 @@ use CraftCms\Cms\Translation\Locale;
 use DateTimeInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +52,11 @@ use function CraftCms\Cms\renderObjectTemplate;
 class ElementHelper
 {
     private const int URI_MAX_LENGTH = 255;
+
+    /**
+     * How many levels of owners [[publicOwnerQuery()]] checks. Nested elements deeper than this don't match.
+     */
+    private const int PUBLIC_OWNER_MAX_DEPTH = 5;
 
     /**
      * The prefix the browser puts on nested element identities it minted itself, so the
@@ -1160,5 +1167,81 @@ class ElementHelper
         }
 
         self::setEditableFieldValuesFromRequest($element, $values);
+    }
+
+    /**
+     * Returns a query for `whereExists()` that matches when the nested element in `$elementIdColumn` has at least one
+     * owner that is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are
+     * allowed, enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested
+     * itself needs a public owner too.
+     *
+     * The query refers to the element query's `elements_sites.siteId` column.
+     *
+     * @param  string  $elementIdColumn  The column with the nested element's ID
+     * @param  bool  $allowDrafts  Whether owners may be drafts
+     * @param  bool  $allowRevisions  Whether owners may be revisions
+     * @param  bool  $allowInactive  Whether owners may be disabled, archived, pending or expired
+     *
+     * @internal
+     */
+    public static function publicOwnerQuery(
+        string $elementIdColumn,
+        bool $allowDrafts,
+        bool $allowRevisions,
+        bool $allowInactive,
+        int $depth = 1,
+    ): Builder {
+        $ownership = "public_owners_$depth";
+        $owners = "public_owner_elements_$depth";
+        $ownerSites = "public_owner_sites_$depth";
+        $ownerEntries = "public_owner_entries_$depth";
+        $ownerOwnership = "public_owner_owners_$depth";
+
+        $query = DB::table(Table::ELEMENTS_OWNERS, $ownership)
+            ->selectRaw('1')
+            ->join(Table::ELEMENTS." as $owners", "$owners.id", '=', "$ownership.ownerId")
+            ->whereColumn("$ownership.elementId", $elementIdColumn)
+            ->whereNull("$owners.dateDeleted")
+            ->unless($allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
+            ->unless($allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));
+
+        if (! $allowInactive) {
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = now()->endOfMinute();
+            $query
+                ->join(Table::ELEMENTS_SITES." as $ownerSites", fn (JoinClause $join) => $join
+                    ->on("$ownerSites.elementId", '=', "$owners.id")
+                    ->on("$ownerSites.siteId", '=', 'elements_sites.siteId'))
+                ->leftJoin(Table::ENTRIES." as $ownerEntries", "$ownerEntries.id", '=', "$owners.id")
+                ->whereBool("$owners.enabled", true)
+                ->whereBool("$owners.archived", false)
+                ->whereBool("$ownerSites.enabled", true)
+                ->where(fn (Builder $query) => $query
+                    ->whereNull("$ownerEntries.id")
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    ->when(
+                        Cms::config()->staticStatuses,
+                        fn (Builder $query) => $query->orWhere("$ownerEntries.status", Entry::STATUS_LIVE),
+                        fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                            ->where("$ownerEntries.postDate", '<=', $now)
+                            ->where(fn (Builder $query) => $query
+                                ->whereNull("$ownerEntries.expiryDate")
+                                ->orWhere("$ownerEntries.expiryDate", '>', $now))),
+                    ));
+        }
+
+        $ownerIsNested = DB::table(Table::ELEMENTS_OWNERS, $ownerOwnership)
+            ->selectRaw('1')
+            ->whereColumn("$ownerOwnership.elementId", "$owners.id");
+
+        if ($depth < self::PUBLIC_OWNER_MAX_DEPTH) {
+            $query->where(fn (Builder $query) => $query
+                ->whereNotExists($ownerIsNested)
+                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1)));
+        } else {
+            $query->whereNotExists($ownerIsNested);
+        }
+
+        return $query;
     }
 }
