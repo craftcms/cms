@@ -719,13 +719,17 @@ class AssetsController extends Controller
         $this->requirePeerVolumePermissionByAsset('savePeerAssets', $asset);
         $this->requirePeerVolumePermissionByAsset('deletePeerAssets', $asset);
 
-        if ($this->request->getBodyParam('force')) {
+        $result = $assetsService->moveAsset($asset, $folder, $filename);
+
+        // The conflicting filename is the new one as validation cleaned it, so it can differ from the posted one
+        if (!$result && $this->request->getBodyParam('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             // Check for a conflicting asset
             /** @var Asset|null $conflictingAsset */
             $conflictingAsset = Asset::find()
                 ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
-                ->folderId($folderId)
-                ->filename(Db::escapeParam($asset->getFilename()))
+                ->id(['not', $asset->id])
+                ->folderId($folder->id)
+                ->filename(Db::escapeParam($asset->conflictingFilename))
                 ->site('*')
                 ->unique()
                 ->one();
@@ -737,13 +741,13 @@ class AssetsController extends Controller
                 $this->requirePeerVolumePermissionByAsset('deletePeerAssets', $conflictingAsset);
 
                 Craft::$app->getElements()->mergeElementsByIds($conflictingAsset->id, $asset->id);
-            } else {
+            } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
-                $volume->deleteFile(rtrim($folder->path, '/') . '/' . $asset->getFilename());
+                $volume->deleteFile(rtrim($folder->path, '/') . '/' . $asset->conflictingFilename);
             }
-        }
 
-        $result = $assetsService->moveAsset($asset, $folder, $filename);
+            $result = $assetsService->moveAsset($asset, $folder, $filename);
+        }
 
         if (!$result) {
             // Get the corrected filename

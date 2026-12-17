@@ -25,8 +25,10 @@ use craft\fieldlayoutelements\CustomField;
 use craft\helpers\Gql as GqlHelper;
 use craft\i18n\Locale;
 use craft\services\ElementSources;
+use craft\web\View;
 use DateTime;
 use Throwable;
+use Twig\Extension\CoreExtension;
 use Twig\Markup;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
@@ -214,6 +216,50 @@ class ElementHelper
     }
 
     /**
+     * Runs a callback with dates shown in the system time zone, rather than the logged-in user’s preferred time zone,
+     * so URIs don’t depend on who saves the element.
+     */
+    private static function _withSystemTimeZone(callable $callback): mixed
+    {
+        $systemTimeZone = App::parseEnv(
+            Craft::$app->getConfig()->getGeneral()->timezone
+            ?? Craft::$app->getProjectConfig()->get('system.timeZone')
+            ?? (ini_get('date.timezone') ?: 'UTC')
+        );
+        $timeZone = Craft::$app->getTimeZone();
+
+        if ($systemTimeZone === $timeZone) {
+            return $callback();
+        }
+
+        $formatter = Craft::$app->getFormatter();
+        $formatterTimeZone = $formatter->timeZone;
+        // Get the site Twig environment in site mode, so it gets site extensions if this creates it
+        $view = Craft::$app->getView();
+        $templateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        try {
+            /** @var CoreExtension $core */
+            $core = $view->getTwig()->getExtension(CoreExtension::class);
+        } finally {
+            $view->setTemplateMode($templateMode);
+        }
+        $twigTimeZone = $core->getTimezone();
+
+        Craft::$app->setTimeZone($systemTimeZone);
+        $formatter->timeZone = $systemTimeZone;
+        $core->setTimezone($systemTimeZone);
+
+        try {
+            return $callback();
+        } finally {
+            Craft::$app->setTimeZone($timeZone);
+            $formatter->timeZone = $formatterTimeZone;
+            $core->setTimezone($twigTimeZone);
+        }
+    }
+
+    /**
      * Renders and normalizes a given element URI Format.
      *
      */
@@ -237,7 +283,9 @@ class ElementHelper
             }
         }
 
-        $uri = Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables);
+        $uri = self::_withSystemTimeZone(
+            fn() => Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables),
+        );
 
         // Remove any leading/trailing/double slashes
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
