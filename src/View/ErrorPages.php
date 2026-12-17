@@ -122,7 +122,7 @@ readonly class ErrorPages
             ], TemplateMode::Site), $statusCode, $httpException->getHeaders());
 
             // SetHeaders discards the queue for responses rendered from exceptions, so apply the error template’s own here.
-            ResponseHeaders::applyTo($response);
+            ResponseHeaders::applyTo($response, $request);
 
             return $response;
         } catch (Throwable $renderException) {

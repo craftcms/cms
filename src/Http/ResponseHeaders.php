@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -71,7 +72,8 @@ class ResponseHeaders
      *
      * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and the response has no
      * `Expires` header and no `Cache-Control` directives once everything else is applied, whether this class, a
-     * controller or middleware set them. ETags, `Last-Modified` and `Vary` don’t count.
+     * controller or middleware set them. ETags, `Last-Modified` and `Vary` don’t count. They also skip action requests
+     * and requests with an `Authorization` header.
      * A layout template can use them to cache pages that don’t choose their own policy, without caching redirects
      * or error pages.
      *
@@ -169,11 +171,15 @@ class ResponseHeaders
 
     /**
      * Applies everything queued to the response, in the order it was queued, and then the default cache directives
-     * if `Response::isSuccessful()` is `true` and nothing else set the response’s `Cache-Control` or `Expires` header.
+     * if `Response::isSuccessful()` is `true`, nothing else set the response’s `Cache-Control` or `Expires` header,
+     * and the request isn’t an action request and has no `Authorization` header.
+     *
+     * Action responses can be personal without setting a cookie, and RFC 9111 §3.5 lets shared caches store a response
+     * to a request with `Authorization` when it has `public` or `s-maxage`, so those responses need their own policy.
      *
      * @internal
      */
-    public function applyTo(Response $response): void
+    public function applyTo(Response $response, Request $request): void
     {
         foreach ($this->queue as $callback) {
             $callback($response);
@@ -181,6 +187,8 @@ class ResponseHeaders
 
         if (
             $this->defaults === [] ||
+            $request->isActionRequest() ||
+            $request->headers->has('Authorization') ||
             ! $response->isSuccessful() ||
             $response->headers->has('Expires') ||
             CacheControlInspector::isSet($response->headers)
