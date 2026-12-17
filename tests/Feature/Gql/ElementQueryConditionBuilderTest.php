@@ -329,6 +329,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         [
             ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
             ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
+            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'nested' => [], 'count' => true],
             ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
         ],
     ],
@@ -347,6 +348,13 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
             ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'nested' => [], 'count' => true],
             ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
+        ],
+    ],
+    'count in a fragment on one type beside a list in a fragment on another' => [
+        '{ entry { ... on plain_Entry { children(id: 10) { id } } ... on custom_Entry { _count(field: "children") } } }',
+        [
+            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
+            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [], 'count' => true],
         ],
     ],
     'count of a built-in handle in a root fragment' => [

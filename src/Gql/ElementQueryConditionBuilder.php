@@ -594,17 +594,23 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        // Count plans from nested fragments get rebuilt here, from every selection of their field at this level
+        // Count plans from nested fragments get applied first. If this level also counts their field, the counts rebuilt
+        // here from its selections at this level replace them for the elements those selections apply to.
         $nestedCountPlans = [];
         foreach ($plans as $i => $plan) {
             if ($plan->count) {
                 $countedHandle = Str::afterLast((string) $plan->handle, ':');
-                $countedHandles[] = $countedHandle;
                 $nestedCountPlans[$countedHandle][] = $plan;
                 unset($plans[$i]);
             }
         }
         $plans = array_values($plans);
+
+        foreach ($nestedCountPlans as $countedHandle => $countPlans) {
+            if (! in_array($countedHandle, $countedHandles, true)) {
+                array_push($plans, ...$countPlans);
+            }
+        }
 
         // For each required count
         foreach (array_unique($countedHandles) as $countedHandle) {
@@ -616,7 +622,7 @@ class ElementQueryConditionBuilder extends Component
             // rather than the list's alias, which is where the `_count` field looks for it.
             foreach ($plans as $plan) {
                 // Plans from entry type fragments have the entry type's prefix
-                if ($plan->handle !== $countedHandle && ! str_ends_with((string) $plan->handle, ":$countedHandle")) {
+                if ($plan->count || ($plan->handle !== $countedHandle && ! str_ends_with((string) $plan->handle, ":$countedHandle"))) {
                     continue;
                 }
 
@@ -640,15 +646,17 @@ class ElementQueryConditionBuilder extends Component
                 ];
             }
 
+            array_push($plans, ...($nestedCountPlans[$countedHandle] ?? []));
+
             if (empty($countPlans)) {
-                // If the field isn't selected, keep the counts of nested fragments, or count all of its elements
-                array_push($plans, ...($nestedCountPlans[$countedHandle] ?? [
-                    new EagerLoadPlan(
+                // If the field isn't selected, count all of its elements
+                if (! isset($nestedCountPlans[$countedHandle])) {
+                    $plans[] = new EagerLoadPlan(
                         handle: $countedHandle,
                         alias: $countedHandle,
                         count: true,
-                    ),
-                ]));
+                    );
+                }
 
                 continue;
             }
