@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Http\Controllers\Auth\PasskeyController;
 use CraftCms\Cms\Http\Controllers\Users\PasskeysController;
@@ -260,5 +261,43 @@ describe('delete', function () {
         ])->assertOk();
 
         expect(WebAuthn::whereKey($otherPasskey->id)->exists())->toBeTrue();
+    });
+});
+
+describe('while impersonating', function () {
+    beforeEach(function () {
+        $this->target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
+        actingAs(User::findOne(['id' => $this->target->id]));
+        Session::passwordConfirmed();
+    });
+
+    it('refuses creation options', function () {
+        app(Impersonation::class)->setImpersonatorId(User::find()->admin()->one()->id);
+
+        postJson(action([PasskeysController::class, 'creationOptions']))
+            ->assertForbidden();
+    });
+
+    it('refuses to verify a new passkey', function () {
+        app(Impersonation::class)->setImpersonatorId(User::find()->admin()->one()->id);
+
+        postJson(action([PasskeysController::class, 'verifyCreation']), [
+            'credentials' => Json::encode(['invalid' => 'data']),
+        ])->assertForbidden();
+
+        expect(WebAuthn::where('userId', $this->target->id)->exists())->toBeFalse();
+    });
+
+    it('still refuses after the impersonator loses impersonateUsers', function () {
+        // The impersonator no longer has any permissions, but the session is still signed in as the target
+        $formerImpersonator = UserModel::factory()->create(['admin' => false]);
+        app(Impersonation::class)->setImpersonatorId($formerImpersonator->id);
+        expect(app(Impersonation::class)->isImpersonating())->toBeFalse();
+
+        postJson(action([PasskeysController::class, 'creationOptions']))
+            ->assertForbidden();
+        postJson(action([PasskeysController::class, 'verifyCreation']), [
+            'credentials' => json_encode(['invalid' => 'data']),
+        ])->assertForbidden();
     });
 });
