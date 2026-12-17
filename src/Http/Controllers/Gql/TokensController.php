@@ -133,8 +133,11 @@ readonly class TokensController extends GqlController
     {
         $request->validate([
             'expiryDate' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
-                // A blank date clears the expiry, but one that can't be read mustn't
-                $blank = ! $value || (is_array($value) && empty($value['datetime']) && empty($value['date']) && empty($value['time']));
+                // A blank date clears the expiry, but one that can't be read (including '0') mustn't
+                $parts = is_array($value)
+                    ? [$value['datetime'] ?? null, $value['date'] ?? null, $value['time'] ?? null]
+                    : [$value];
+                $blank = ! array_filter($parts, fn (mixed $part): bool => $part !== null && $part !== '');
 
                 if (! $blank && DateTimeHelper::toDateTime($value, assumeSystemTimeZone: true) === false) {
                     $fail('validation.date')->translate();

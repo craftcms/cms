@@ -288,16 +288,19 @@ it('rejects an unreadable expiry date without clearing the existing one', functi
         'expiryDate' => new DateTimeImmutable('2026-12-31T12:00:00+00:00'),
     ]);
 
-    patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
-        'name' => 'Renamed Token',
-        'enabled' => true,
-        'schema' => $token->schemaId,
-        'expiryDate' => ['date' => 'not a date', 'time' => '', 'timezone' => 'America/New_York'],
-    ])->assertJsonValidationErrors('expiryDate');
+    // PHP considers '0' empty, but it isn't a blank date
+    foreach (['not a date', '0'] as $date) {
+        patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
+            'name' => 'Renamed Token',
+            'enabled' => true,
+            'schema' => $token->schemaId,
+            'expiryDate' => ['date' => $date, 'time' => '', 'timezone' => 'America/New_York'],
+        ])->assertJsonValidationErrors('expiryDate');
 
-    expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->first(['name', 'expiryDate']))
-        ->name->toBe($token->name)
-        ->expiryDate->toBe('2026-12-31 12:00:00');
+        expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->first(['name', 'expiryDate']))
+            ->name->toBe($token->name)
+            ->expiryDate->toBe('2026-12-31 12:00:00');
+    }
 
     patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
         'name' => $token->name,
