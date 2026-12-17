@@ -387,7 +387,7 @@ it('keeps temporary and request-specific transform URLs out of open caches', fun
     $response = $this->get("$origin/$path", $headers)->assertOk();
     app(CacheDependencyCollector::class)->stop($dependencies);
 
-    $response->assertHeader('Cache-Control', $cacheable ? 'max-age=3600, public' : 'must-revalidate, no-cache, no-store, private');
+    $response->assertHeader('Cache-Control', $cacheable ? 'max-age=3600, public' : 'no-store, private');
     expect($response->getContent())->toContain($volumeHasUrls ? 'transformId=' : 'transformToken=')
         ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($cacheable ? null : now()->getTimestamp());
 })->with([
