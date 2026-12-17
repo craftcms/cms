@@ -438,7 +438,6 @@ class Assets extends BaseRelationField
 
     /**
      * Resolve source path for uploading for this field.
-     *
      */
     public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
     {
@@ -872,7 +871,6 @@ class Assets extends BaseRelationField
 
     /**
      * Returns any files that were uploaded to the field.
-     *
      */
     private function _getUploadedFiles(ElementInterface $element): array
     {

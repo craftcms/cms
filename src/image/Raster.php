@@ -619,7 +619,6 @@ class Raster extends Image
 
     /**
      * Returns EXIF metadata for a file by its path.
-     *
      */
     public function getExifMetadata(string $filePath): array
     {
@@ -753,7 +752,6 @@ class Raster extends Image
 
     /**
      * Returns save options.
-     *
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array
     {

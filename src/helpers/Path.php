@@ -17,7 +17,6 @@ class Path
 {
     /**
      * Ensures that a relative path never goes deeper than its root directory.
-     *
      */
     public static function ensurePathIsContained(string $path): bool
     {

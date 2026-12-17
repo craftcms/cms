@@ -60,7 +60,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a locale by its ID.
-     *
      */
     public function getLocaleById(string $localeId): Locale
     {
@@ -170,7 +169,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Defines the list of supported app locale IDs.
-     *
      */
     private function _defineAppLocales(): void
     {

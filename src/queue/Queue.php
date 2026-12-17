@@ -872,7 +872,6 @@ EOD;
 
     /**
      * Returns a job's status.
-     *
      */
     private function _status(array|false $payload): int
     {
@@ -925,7 +924,6 @@ EOD;
     /**
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
-     *
      */
     private function _truncateErrorMessage(string $message): string
     {

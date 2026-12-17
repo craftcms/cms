@@ -239,7 +239,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Normalize argument values in a recursive manner
-     *
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -248,7 +247,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Traverse an argument list recursively and normalize the values.
-     *
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

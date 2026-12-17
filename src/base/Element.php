@@ -6214,7 +6214,6 @@ JS,
      *
      * (Separate from [[_getFieldFromAlternativeLayouts()]], which matches on the raw handle override
      * and so can’t resolve Content Blocks that keep their default handle.)
-     *
      */
     private function _contentBlockFieldFromLayoutElementUid(string $layoutElementUid): ?ContentBlockField
     {
@@ -6265,7 +6264,6 @@ JS,
 
     /**
      * Find field instance that matches the instance UID from another layout.
-     *
      */
     private function _getFieldFromAlternativeLayouts(string $layoutElementUid): ?FieldInterface
     {
@@ -7199,7 +7197,6 @@ JS,
 
     /**
      * Returns the field with a given handle.
-     *
      */
     protected function fieldByHandle(string $handle): ?FieldInterface
     {
@@ -7278,7 +7275,6 @@ JS,
 
     /**
      * Returns an element right before/after this one, from a given set of criteria.
-     *
      */
     private function _getRelativeElement(mixed $criteria, int $dir): ?ElementInterface
     {

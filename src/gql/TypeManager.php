@@ -73,7 +73,6 @@ class TypeManager extends Component
 
     /**
      * Register field definitions for a given type and give plugins a chance to modify them.
-     *
      */
     public function registerFieldDefinitions(array $fields, string $typeName): array
     {

@@ -46,7 +46,6 @@ class ImageTransforms
 
     /**
      * Create an AssetImageTransform model from a string.
-     *
      */
     public static function createTransformFromString(string $transformString): ImageTransform
     {
@@ -115,7 +114,6 @@ class ImageTransforms
 
     /**
      * Extend a transform by taking an existing transform and overriding its parameters.
-     *
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {

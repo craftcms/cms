@@ -69,7 +69,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Return stored resolution data.
-     *
      */
     public function getResolutionData(string $key): mixed
     {
@@ -78,7 +77,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Normalize a value according to stored normalizers.
-     *
      */
     protected function normalizeValue(string $argument, mixed $value): mixed
     {

@@ -630,7 +630,6 @@ class Application extends \yii\web\Application
      * If there is not cached app path or the existing cached app path does not match the current one, let’s run the
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
-     *
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {

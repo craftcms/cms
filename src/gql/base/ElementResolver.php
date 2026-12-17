@@ -29,7 +29,6 @@ abstract class ElementResolver extends Resolver
 {
     /**
      * Resolve an element query to a single result.
-     *
      */
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -50,7 +49,6 @@ abstract class ElementResolver extends Resolver
 
     /**
      * Resolve an element query to a total count of elements.
-     *
      */
     public static function resolveCount(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): mixed
     {

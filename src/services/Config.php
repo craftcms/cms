@@ -275,7 +275,6 @@ class Config extends Component
      * // get the values defined in config/foo.php
      * $settings = Craft::$app->config->getConfigFromFile('foo');
      * ```
-     *
      */
     public function getConfigFromFile(string $filename): array|callable|BaseConfig
     {

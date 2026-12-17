@@ -1590,7 +1590,6 @@ class Request extends \yii\web\Request
 
     /**
      * Gets whether the CSRF token is valid for the current user or not
-     *
      */
     protected function csrfTokenValidForCurrentUser(string $token): bool
     {
@@ -1636,7 +1635,6 @@ class Request extends \yii\web\Request
 
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
-     *
      */
     private function _normalizePath(string $path): string
     {
@@ -1711,7 +1709,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a site to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreSite(Site $site): int
     {
@@ -1731,7 +1728,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a URL to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreUrl(string $url): int
     {
@@ -1929,7 +1925,6 @@ class Request extends \yii\web\Request
      * Returns the named parameter value.
      *
      * The name may include dots, to specify the path to a nested param.
-     *
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {

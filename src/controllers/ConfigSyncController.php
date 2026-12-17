@@ -308,7 +308,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns a plugin’s name by its handle.
-     *
      */
     private function _pluginName(string $handle): string
     {

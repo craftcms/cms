@@ -789,7 +789,6 @@ JS, [
 
     /**
      * Returns whether a related element validates.
-     *
      */
     private static function _validateRelatedElement(ElementInterface $source, ElementInterface $target): bool
     {
@@ -1719,7 +1718,6 @@ JS, [
 
     /**
      * Returns an array of the source keys the field should be able to select elements from.
-     *
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
@@ -1805,7 +1803,6 @@ JS, [
 
     /**
      * Returns the site ID that target elements should have.
-     *
      */
     protected function targetSiteId(?ElementInterface $element = null): int
     {
@@ -1881,7 +1878,6 @@ JS, [
 
     /**
      * Returns a clone of the element query value, prepped to include disabled and cross-site elements.
-     *
      */
     private function _all(ElementQueryInterface $query, ?ElementInterface $element = null): ElementQueryInterface
     {

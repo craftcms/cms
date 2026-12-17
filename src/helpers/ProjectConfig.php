@@ -255,7 +255,6 @@ class ProjectConfig
 
     /**
      * Resets the static memoization variables.
-     *
      */
     public static function reset(): void
     {
@@ -595,7 +594,6 @@ class ProjectConfig
 
     /**
      * Returns whether the given project config item is an array of component configs, where each key is a UUID, and each item is a sub-array.
-     *
      */
     private static function isComponentArray(array $item): bool
     {

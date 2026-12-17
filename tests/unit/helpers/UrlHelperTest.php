@@ -834,7 +834,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Swaps URL tokens.
-     *
      */
     private function _prepExpectedUrl(string $url, string $scheme): string
     {

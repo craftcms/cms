@@ -344,7 +344,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the request's route.
-     *
      */
     private function _getRequestRoute(Request $request): mixed
     {
@@ -379,7 +378,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with an element in the database.
-     *
      */
     private function _getMatchedElementRoute(Request $request): mixed
     {
@@ -420,7 +418,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with the registered URL routes.
-     *
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {
@@ -451,7 +448,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with a “well-known” URL.
-     *
      */
     private function _getMatchedDiscoverableUrlRoute(Request $request): array|false
     {
@@ -538,7 +534,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns whether the current path is "public" (no segments that start with the privateTemplateTrigger).
-     *
      */
     private function _isPublicTemplatePath(Request $request): bool
     {
@@ -552,7 +547,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the path could be a public template path and if so, returns a route to that template.
-     *
      */
     private function _getTemplateRoute(Request $request): array|false
     {
@@ -580,7 +574,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the request has a token in it.
-     *
      */
     private function _getTokenRoute(Request $request): array|false
     {

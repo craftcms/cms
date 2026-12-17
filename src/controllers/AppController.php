@@ -627,7 +627,6 @@ class AppController extends Controller
 
     /**
      * Returns plugin license info.
-     *
      */
     private function _pluginLicenseInfo(?array $pluginLicenses = null): array
     {

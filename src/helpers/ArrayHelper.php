@@ -401,7 +401,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
 
     /**
      * Returns a copy of an array without items matching the given value.
-     *
      */
     public static function withoutValue(array $array, mixed $value): array
     {

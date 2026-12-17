@@ -130,7 +130,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
      */
     public static function canManipulateAsImage(string $extension): bool
     {

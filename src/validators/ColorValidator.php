@@ -20,7 +20,6 @@ class ColorValidator extends RegularExpressionValidator
 {
     /**
      * Normalizes a color value.
-     *
      */
     public static function normalizeColor(string $color): string
     {

@@ -361,7 +361,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions before the plugin is installed.
-     *
      */
     protected function beforeInstall(): void
     {
@@ -369,7 +368,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions after the plugin is installed.
-     *
      */
     protected function afterInstall(): void
     {
@@ -377,7 +375,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions before the plugin is uninstalled.
-     *
      */
     protected function beforeUninstall(): void
     {
@@ -385,7 +382,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions after the plugin is uninstalled.
-     *
      */
     protected function afterUninstall(): void
     {

@@ -156,7 +156,6 @@ class Template extends BaseUiElement
 
     /**
      * Renders an error message.
-     *
      */
     private function _error(string $error, string $errorClass): string
     {

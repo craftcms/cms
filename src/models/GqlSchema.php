@@ -86,7 +86,6 @@ class GqlSchema extends Model implements Stringable
 
     /**
      * Return whether this schema can perform an action
-     *
      */
     public function has(string $name): bool
     {
