@@ -154,6 +154,50 @@ class MoveEntryToSectionTest extends TestCase
         self::assertSame('new-b/fixed', $this->_uris($existing->id)[$otherSiteId]);
     }
 
+    public function testDraftsAndRevisionsLeaveSitesTheNewSectionDoesNotSupport(): void
+    {
+        $sourceSection = $this->_createSection('old');
+        $targetSection = $this->_createSection('new', withOtherSite: false);
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+        $archivedDraft = Craft::$app->getDrafts()->createDraft($entry, newAttributes: ['archived' => true]);
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry, force: true);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+        Craft::$app->getQueue()->run();
+
+        $siteIds = (new Query())
+            ->select('siteId')
+            ->distinct()
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => [$entry->id, $draft->id, $revisionId]])
+            ->column();
+        self::assertSame([$this->_primarySiteId()], array_map('intval', $siteIds));
+        self::assertSame($targetSection->id, (int)(new Query())
+            ->select('sectionId')
+            ->from(Table::ENTRIES)
+            ->where(['id' => $archivedDraft->id])
+            ->scalar());
+    }
+
+    public function testMovedEntryIsAddedToSitesOnlyTheNewSectionSupports(): void
+    {
+        $sourceSection = $this->_createSection('old', withOtherSite: false);
+        $targetSection = $this->_createSection('new');
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+
+        self::assertSame('new-b/moving', $this->_uris($entry->id)[$this->_otherSiteId()] ?? null);
+        self::assertSame([$entry->id], Entry::find()->siteId($this->_otherSiteId())->search('moving')->ids());
+    }
+
     private function _saveEntry(Section $section, string $slug): Entry
     {
         $entry = new Entry([
@@ -170,7 +214,7 @@ class MoveEntryToSectionTest extends TestCase
         return $entry;
     }
 
-    private function _createSection(string $prefix, ?string $otherSiteUriFormat = null): Section
+    private function _createSection(string $prefix, ?string $otherSiteUriFormat = null, bool $withOtherSite = true): Section
     {
         $section = new Section();
         $section->name = "Move Test $prefix";
@@ -178,18 +222,21 @@ class MoveEntryToSectionTest extends TestCase
         $section->type = Section::TYPE_CHANNEL;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$this->entryType]);
-        $section->setSiteSettings([
+        $siteSettings = [
             new Section_SiteSettings([
                 'siteId' => $this->_primarySiteId(),
                 'hasUrls' => true,
                 'uriFormat' => "$prefix-a/{slug}",
             ]),
-            new Section_SiteSettings([
+        ];
+        if ($withOtherSite) {
+            $siteSettings[] = new Section_SiteSettings([
                 'siteId' => $this->_otherSiteId(),
                 'hasUrls' => true,
                 'uriFormat' => $otherSiteUriFormat ?? "$prefix-b/{slug}",
-            ]),
-        ]);
+            ]);
+        }
+        $section->setSiteSettings($siteSettings);
         if (!Craft::$app->getEntries()->saveSection($section)) {
             throw new RuntimeException('Could not save section: ' . implode(', ', $section->getFirstErrors()));
         }

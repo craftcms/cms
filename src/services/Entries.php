@@ -30,6 +30,7 @@ use craft\helpers\AdminTable;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\helpers\Markdown;
@@ -1163,6 +1164,9 @@ class Entries extends Component
 [[elements.dateDeleted]] IS NULL
 SQL;
 
+            if ($sectionRecord->structureId) {
+                $this->_rememberParentIds($conditionSql, $sectionRecord->structureId);
+            }
 
             if ($db->getIsMysql()) {
                 $db->createCommand(<<<SQL
@@ -1217,6 +1221,51 @@ SQL)->execute();
 
         // Invalidate entry caches
         Craft::$app->getElements()->invalidateCachesForElementType(Entry::class);
+    }
+
+    /**
+     * Records the parent of each entry deleted with a Structure section, as `Entry::beforeDelete()` does,
+     * so restoring the section puts the entries back where they were.
+     */
+    private function _rememberParentIds(string $conditionSql, int $structureId): void
+    {
+        $entryIds = (new Query())
+            ->select('entries.id')
+            ->from(['entries' => Table::ENTRIES])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[entries.id]]')
+            ->where($conditionSql)
+            ->column();
+
+        if (empty($entryIds)) {
+            return;
+        }
+
+        Db::update(Table::ENTRIES, ['parentId' => null], ['id' => $entryIds], updateTimestamp: false);
+
+        $nodes = (new Query())
+            ->select(['elementId', 'level'])
+            ->from(Table::STRUCTUREELEMENTS)
+            ->where(['structureId' => $structureId])
+            ->andWhere(['not', ['elementId' => null]])
+            ->orderBy(['lft' => SORT_ASC])
+            ->all();
+
+        $elementIdsByLevel = [];
+        $childIdsByParentId = [];
+
+        foreach ($nodes as $node) {
+            $elementIdsByLevel[$node['level']] = $node['elementId'];
+
+            if ($node['level'] > 1) {
+                $childIdsByParentId[$elementIdsByLevel[$node['level'] - 1]][] = $node['elementId'];
+            }
+        }
+
+        foreach ($childIdsByParentId as $parentId => $childIds) {
+            Db::update(Table::ENTRIES, ['parentId' => $parentId], [
+                'id' => array_values(array_intersect($childIds, $entryIds)),
+            ], updateTimestamp: false);
+        }
     }
 
     /**
@@ -2180,6 +2229,7 @@ SQL)->execute();
         $entry->getFieldValues();
 
         $oldSection = $entry->getSection();
+        $oldSiteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
         // move to new section
         $entry->sectionId = $section->id;
@@ -2212,6 +2262,7 @@ SQL)->execute();
             $entry,
             $section,
             $oldSection,
+            $oldSiteIds,
             $elementsService,
         ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
@@ -2325,17 +2376,47 @@ SQL)->execute();
                     }
                 }
 
+                // Add the entry to the new section’s sites it isn’t in yet, as propagation would
                 $entry->newSiteIds = [];
-                $entry->afterPropagate(false);
+                $existingSiteIds = [$entry->siteId, ...array_map(fn(Entry $localized): int => $localized->siteId, $localizedEntries)];
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
-                // now assign drafts & revisions to the new section too
-                $ids = array_merge($draftsQuery->ids(), $revisionsQuery->ids());
+                foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
+                    $elementsService->propagateElement($entry, $siteId, false);
+                }
+
+                $entry->afterPropagate(false);
+                $entry->newSiteIds = [];
+
+                // now assign drafts & revisions to the new section too, including archived and trashed ones
+                $ids = (new Query())
+                    ->select('id')
+                    ->from(Table::ELEMENTS)
+                    ->where(['canonicalId' => $entry->id])
+                    ->column();
+
                 if ($ids !== []) {
                     Db::update(Table::ENTRIES, [
                         'sectionId' => $section->id,
                     ], [
                         'id' => $ids,
                     ]);
+
+                    // Resave them if the entry’s sites changed, so they drop or gain the same sites
+                    if (array_diff($oldSiteIds, $siteIds) || array_diff($siteIds, $oldSiteIds)) {
+                        Queue::push(new ResaveElements([
+                            'elementType' => Entry::class,
+                            'criteria' => [
+                                'id' => $ids,
+                                'site' => '*',
+                                'unique' => true,
+                                'status' => null,
+                                'drafts' => null,
+                                'provisionalDrafts' => null,
+                                'revisions' => null,
+                            ],
+                        ]));
+                    }
                 }
 
                 $transaction->commit();
