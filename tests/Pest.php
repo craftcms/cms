@@ -143,12 +143,13 @@ function enableMcp(array $settings = []): void
 /**
  * Enables the GraphQL API and re-registers its routes for the new settings.
  *
- * @param  array{enabled?: bool, route?: string}  $settings
+ * @param  array{enabled?: bool, authenticatedEnabled?: bool, route?: string}  $settings
  */
 function enableGql(array $settings = []): void
 {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings['enabled'] ?? true);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', $settings['authenticatedEnabled'] ?? true);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', $settings['route'] ?? '/graphql');
     app(GqlRouteRegistrar::class)->refresh();
 }

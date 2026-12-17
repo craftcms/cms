@@ -288,6 +288,7 @@ class ContentSeeder extends Seeder
                 'schemaId' => $schema->id,
             ])) || throw new RuntimeException('Failed to create the GraphQL token.');
             app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.enabled', true);
+            app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', true);
             app()->forgetInstance(GqlSettings::class);
         });
 

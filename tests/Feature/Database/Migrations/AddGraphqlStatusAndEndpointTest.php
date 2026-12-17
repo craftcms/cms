@@ -11,6 +11,7 @@ beforeEach(function () {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->muteEvents = true;
     $projectConfig->remove(ProjectConfig::PATH_GRAPHQL.'.enabled');
+    $projectConfig->remove(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled');
     $projectConfig->remove(ProjectConfig::PATH_GRAPHQL.'.route');
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL_SCHEMAS, []);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.enabled', false);
@@ -50,6 +51,27 @@ it('enables GraphQL only for sites that use it, unless the config setting disabl
     'an enabled public schema' => [true, ['a' => ['name' => 'Public Schema', 'isPublic' => true]], true, true],
     'a private schema' => [true, ['b' => ['name' => 'Front end', 'isPublic' => false]], false, true],
     'a private schema with gql.enabled false' => [false, ['b' => ['name' => 'Front end', 'isPublic' => false]], true, false],
+]);
+
+it('enables authenticated access with the API if a user group has the GraphQL permission', function (array $permissions, bool $apiEnabled, bool $expected) {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->muteEvents = true;
+    $projectConfig->set(ProjectConfig::PATH_USER_GROUPS, [
+        'g1' => ['name' => 'Writers', 'handle' => 'writers', 'permissions' => ['accesscp']],
+        'g2' => ['name' => 'Apps', 'handle' => 'apps', 'permissions' => $permissions],
+    ]);
+    $projectConfig->muteEvents = false;
+    Cms::config()->gql->enabled = true;
+
+    runAddGraphqlStatusAndEndpointMigration($apiEnabled ? ['b' => ['name' => 'Front end', 'isPublic' => false]] : []);
+
+    expect($projectConfig->get(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled'))->toBe($expected);
+})->with([
+    'a group with the permission' => [['accessGraphql'], true, true],
+    // Project config permissions are stored lowercase
+    'a group with the lowercase permission' => [['accessgraphql'], true, true],
+    'no group with the permission' => [['accessmcp'], true, false],
+    'the API disabled' => [['accessGraphql'], false, false],
 ]);
 
 it('takes the endpoint from a custom route to the GraphQL API', function () {

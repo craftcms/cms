@@ -31,7 +31,7 @@ class GqlServiceProvider extends ServiceProvider
         $this->app->scoped(Settings::class, function (): Settings {
             $config = $this->app->make(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL) ?? [];
 
-            return new Settings(array_intersect_key($config, array_flip(['enabled', 'route'])));
+            return new Settings(array_intersect_key($config, array_flip(Settings::CONFIG_KEYS)));
         });
     }
 
@@ -56,8 +56,8 @@ class GqlServiceProvider extends ServiceProvider
 
         // These factories resolve the settings from the current app, not `$this->app`, which is an Octane worker's
         // root app and keeps the settings it resolved at boot.
-        // Users with the GraphQL API’s permission can create personal access tokens for it while it’s enabled
-        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => app(Settings::class)->enabled ? new ScopeGroup(
+        // Users with the GraphQL API’s permission can create personal access tokens for it while authenticated access is enabled
+        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => app(Settings::class)->oauthEnabled() ? new ScopeGroup(
             handle: 'graphql',
             label: t('GraphQL API'),
             scopes: Settings::scopes(),
@@ -68,7 +68,7 @@ class GqlServiceProvider extends ServiceProvider
         $oauthResources->register('graphql', function (): ?OAuthResource {
             $settings = app(Settings::class);
 
-            return $settings->enabled ? $settings->oauthResource() : null;
+            return $settings->oauthEnabled() ? $settings->oauthResource() : null;
         });
 
         $setting = static fn (): array => [

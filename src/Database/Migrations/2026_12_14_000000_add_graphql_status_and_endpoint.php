@@ -6,6 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
@@ -13,8 +14,9 @@ use Illuminate\Routing\Router;
  * Moves the GraphQL API’s status and endpoint into the project config.
  *
  * The API stays enabled only if the `gql.enabled` config setting isn’t `false` and the site uses it: its public
- * schema is enabled, or it has another schema. Its endpoint comes from a custom route to the GraphQL API, if there
- * is one.
+ * schema is enabled, or it has another schema. Authenticated access, which users have had since Craft 5.12, stays
+ * enabled with it if a user group has the `accessGraphql` permission. Its endpoint comes from a custom route to the
+ * GraphQL API, if there is one.
  */
 return new class extends Migration
 {
@@ -28,7 +30,18 @@ return new class extends Migration
             );
             $publicSchemaEnabled = (bool) ($projectConfig->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.enabled') ?? false);
 
-            $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', Cms::config()->gql->enabled && ($publicSchemaEnabled || $hasPrivateSchema));
+            $enabled = Cms::config()->gql->enabled && ($publicSchemaEnabled || $hasPrivateSchema);
+            $groups = $projectConfig->get(ProjectConfig::PATH_USER_GROUPS) ?? [];
+            $groupHasAccess = array_any(
+                is_array($groups) ? $groups : [],
+                fn (mixed $group): bool => is_array($group) && in_array('accessgraphql', array_map(
+                    fn (mixed $permission): string => Str::lower((string) $permission),
+                    is_array($group['permissions'] ?? null) ? $group['permissions'] : [],
+                ), true),
+            );
+
+            $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $enabled);
+            $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', $enabled && $groupHasAccess);
             $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', '/'.($this->laravelRoute() ?? $this->craft5Route() ?? 'graphql'));
         });
     }

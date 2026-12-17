@@ -81,13 +81,14 @@ readonly class SettingsController
     {
         $input = $request->validate([
             'enabled' => ['boolean'],
+            'authenticatedEnabled' => ['boolean'],
             'route' => ['string'],
             'publicSchemaEnabled' => ['boolean'],
             'publicSchemaExpiryDate' => ['nullable'],
             'publicSchemaScope' => ['array'],
             'publicSchemaScope.*' => ['string'],
         ]);
-        Typecast::configure($settings, Arr::only($input, ['enabled', 'route']));
+        Typecast::configure($settings, Arr::only($input, Settings::CONFIG_KEYS));
 
         $publicToken = $this->gql->getPublicToken();
         $publicSchema = $publicToken?->getSchema();
@@ -103,6 +104,7 @@ readonly class SettingsController
         }
 
         $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings->enabled, 'Update the GraphQL API’s status.');
+        $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', $settings->authenticatedEnabled, 'Update the GraphQL API’s authenticated access.');
         $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', $settings->route, 'Update the GraphQL API’s endpoint.');
 
         if ($publicToken && $publicSchema) {
@@ -176,9 +178,18 @@ readonly class SettingsController
     {
         $settings = new Settings(['route' => (string) ($values['route'] ?? '')]);
 
+        // The rest of the settings only apply while the API is enabled
+        if (! ($values['enabled'] ?? false)) {
+            return Ui::make([
+                Tab::make('graphql-settings', t('Settings'), [$this->enabledField()]),
+            ]);
+        }
+
         return Ui::make([
             Tab::make('graphql-settings', t('Settings'), [
-                Field::make(t('Enable the GraphQL API'), Lightswitch::make('enabled')),
+                $this->enabledField(),
+                Field::make(t('Enable authenticated access'), Lightswitch::make('authenticatedEnabled'))
+                    ->instructions(t('Let users sign in with OAuth and query the API with their own permissions.')),
                 Field::make(t('Endpoint'), Text::make('route')->monospace()->reactive())
                     ->instructions(t('The app-relative path GraphQL clients send queries to, such as `/graphql`.'))
                     ->warning($settings->isCpRoute() ? t('This endpoint is in the control panel, so access tokens only work here for users with control panel access. The public schema and schema tokens work as they do anywhere else.') : null)
@@ -193,6 +204,11 @@ readonly class SettingsController
                 $this->schemasTable(),
             ])->hideFooter(),
         ]);
+    }
+
+    private function enabledField(): Field
+    {
+        return Field::make(t('Enable the GraphQL API'), Lightswitch::make('enabled')->reactive());
     }
 
     /**

@@ -137,6 +137,32 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
     }],
 ]);
 
+it('only accepts access tokens while authenticated access is enabled', function (): void {
+    $schema = new GqlSchema(['name' => 'Front end', 'scope' => GqlHelper::createFullAccessSchema()->scope]);
+    GqlFacade::saveSchema($schema);
+    GqlFacade::saveToken(new GqlToken(['name' => 'Front end', 'schemaId' => $schema->id, 'accessToken' => 'front-end', 'enabled' => true]));
+    $userToken = gqlUserToken($this->editor);
+
+    enableGql(['authenticatedEnabled' => false]);
+
+    gqlAsUser($userToken, '{ currentUser { id } }')
+        ->assertUnauthorized()
+        ->assertJsonPath('message', 'The GraphQL API doesn’t accept access tokens.');
+    // GraphQL tokens are tied to their schemas, so they keep working
+    graphQL('{ entries(section: "news") { id } }', ['Authorization' => 'Bearer front-end'])
+        ->assertOk()
+        ->assertJsonCount(2, 'data.entries');
+    $this->get('/.well-known/oauth-protected-resource/graphql')->assertNotFound();
+    expect(app(PersonalAccessTokens::class)->scopeGroups()->keys())->not->toContain('graphql');
+
+    enableGql(['authenticatedEnabled' => true]);
+
+    expect(app(PersonalAccessTokens::class)->scopeGroups()->keys())->toContain('graphql');
+    gqlAsUser($userToken, '{ currentUser { id } }')
+        ->assertOk()
+        ->assertJsonPath('data.currentUser.id', (string) $this->editor->id);
+});
+
 it('keeps the request’s site token out of its OAuth discovery metadata', function (): void {
     $headers = ['X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time())];
 

@@ -24,7 +24,7 @@ use Illuminate\Routing\Router;
 #[Singleton]
 class RouteRegistrar
 {
-    /** @var array{string|null, bool}|null The endpoint the routes were registered for, or null if they haven’t been. */
+    /** @var array{string|null, bool, bool}|null The endpoint the routes were registered for, or null if they haven’t been. */
     private ?array $registeredFor = null;
 
     public function __construct(
@@ -36,7 +36,7 @@ class RouteRegistrar
     public function register(): void
     {
         $this->registeredFor = $this->endpoint(app(Settings::class));
-        [$path, $endpointIsFree] = $this->registeredFor;
+        [$path, $endpointIsFree, $oauth] = $this->registeredFor;
 
         if ($path === null) {
             return;
@@ -61,7 +61,9 @@ class RouteRegistrar
             );
         }
 
-        $this->resources->routes('graphql');
+        if ($oauth) {
+            $this->resources->routes('graphql');
+        }
     }
 
     /**
@@ -96,29 +98,33 @@ class RouteRegistrar
     /**
      * Returns the path to serve the API at, and whether Craft registers its route rather than a custom route.
      *
-     * @return array{string|null, bool} The path is null when the API is disabled, or has nothing for OAuth clients to
-     *                                  access because of an existing route.
+     * Also returns whether it registers the OAuth routes, which it does while authenticated access is enabled.
+     *
+     * @return array{string|null, bool, bool} The path is null when the API is disabled, or an existing route is at the
+     *                                        endpoint or one of the OAuth routes' paths.
      */
     private function endpoint(Settings $settings): array
     {
         $path = trim($settings->route, '/');
 
         if (! $settings->enabled || $path === '') {
-            return [null, false];
+            return [null, false, false];
         }
 
         $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
 
-        // The API is unusable without its OAuth routes, so an existing route at one of their paths keeps it unregistered
-        // rather than being replaced.
+        $oauth = $settings->oauthEnabled();
+
+        // Access tokens are unusable without the OAuth routes, so while they're accepted, an existing route at one of
+        // their paths keeps the API unregistered rather than being replaced, as validation rejects that endpoint.
         if (
             (! $endpointIsFree && ! $this->hasCustomRoute($path)) ||
-            $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null
+            ($oauth && $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null)
         ) {
-            return [null, false];
+            return [null, false, false];
         }
 
-        return [$path, $endpointIsFree];
+        return [$path, $endpointIsFree, $oauth];
     }
 
     /** Whether a route outside Craft’s own sends the path to the GraphQL API. */

@@ -29,14 +29,21 @@ class Settings extends Component
     /** Whether the GraphQL API is enabled. */
     public bool $enabled = false;
 
+    /** Whether users can query the API with OAuth access tokens, which get a schema built from their permissions. */
+    public bool $authenticatedEnabled = false;
+
     /** The GraphQL API’s app-relative path. */
     public string $route = '/graphql';
+
+    /** The project config keys that hold the settings. */
+    public const array CONFIG_KEYS = ['enabled', 'authenticatedEnabled', 'route'];
 
     /** @return array<string, mixed> */
     public function getRules(): array
     {
         return [
             'enabled' => ['boolean'],
+            'authenticatedEnabled' => ['boolean'],
             'route' => ['required', 'string', 'max:255', new EndpointRule(
                 label: 'GraphQL',
                 marker: self::ROUTE_MARKER,
@@ -49,8 +56,8 @@ class Settings extends Component
 
     public function afterValidate(?Validator $validator = null): void
     {
-        // The OAuth routes are only registered while the API is enabled
-        if (! $this->enabled || $this->errors()->has('route')) {
+        // The OAuth routes are only registered while authenticated access is enabled
+        if (! $this->oauthEnabled() || $this->errors()->has('route')) {
             return;
         }
 
@@ -72,6 +79,12 @@ class Settings extends Component
             Gql::SCOPE_READ => t('Query content you have access to.'),
             Gql::SCOPE_WRITE => t('Create, edit, and delete content you have access to.'),
         ];
+    }
+
+    /** Whether the API accepts OAuth access tokens, which needs both the API and authenticated access enabled. */
+    public function oauthEnabled(): bool
+    {
+        return $this->enabled && $this->authenticatedEnabled;
     }
 
     /** Returns the OAuth resource that clients authorize to access the API. */

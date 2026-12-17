@@ -119,8 +119,16 @@ it('leaves existing routes at its OAuth paths alone', function (string $method, 
     expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
         ->and(Route::getRoutes()->getByName('craft.graphql.oauth.authorize'))->toBeNull()
         ->and(Route::getRoutes()->match(Request::create("/$uri", $method))->getName())->toBe('custom-oauth')
-        ->and(new Settings(['enabled' => true, 'route' => '/api'])->validate())->toBeFalse()
-        ->and(new Settings(['enabled' => false, 'route' => '/api'])->validate())->toBeTrue();
+        ->and(new Settings(['enabled' => true, 'authenticatedEnabled' => true, 'route' => '/api'])->validate())->toBeFalse()
+        ->and(new Settings(['enabled' => false, 'authenticatedEnabled' => true, 'route' => '/api'])->validate())->toBeTrue()
+        ->and(new Settings(['enabled' => true, 'authenticatedEnabled' => false, 'route' => '/api'])->validate())->toBeTrue();
+
+    // Without authenticated access, the OAuth routes aren't registered, so they can't replace the existing route
+    enableGql(['route' => '/api', 'authenticatedEnabled' => false]);
+
+    expect(Route::getRoutes()->getByName('craft.graphql.api')?->uri())->toBe('api')
+        ->and(Route::getRoutes()->getByName('craft.graphql.oauth.authorize'))->toBeNull()
+        ->and(Route::getRoutes()->match(Request::create("/$uri", $method))->getName())->toBe('custom-oauth');
 })->with([
     'authorization' => ['GET', 'api/oauth/authorize'],
     'registration' => ['POST', 'api/oauth/register'],
