@@ -193,6 +193,7 @@
 - Fixed a bug where sorting element indexes by a field placed in several field layouts only sorted by its values in the first one. ([#21813](https://github.com/craftcms/cms/pull/21813))
 - Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when the link’s URL had already been read. ([#21813](https://github.com/craftcms/cms/pull/21813))
 - Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer. ([#21818](https://github.com/craftcms/cms/pull/21818))
+- Fixed a database error that occurred when parsing reference tags with decimal IDs on PostgreSQL. ([#21818](https://github.com/craftcms/cms/pull/21818))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
