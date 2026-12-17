@@ -234,8 +234,16 @@ class ElementHelper
 
         $formatter = Craft::$app->getFormatter();
         $formatterTimeZone = $formatter->timeZone;
-        /** @var CoreExtension $core */
-        $core = Craft::$app->getView()->getTwig(View::TEMPLATE_MODE_SITE)->getExtension(CoreExtension::class);
+        // Get the site Twig environment in site mode, so it gets site extensions if this creates it
+        $view = Craft::$app->getView();
+        $templateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        try {
+            /** @var CoreExtension $core */
+            $core = $view->getTwig()->getExtension(CoreExtension::class);
+        } finally {
+            $view->setTemplateMode($templateMode);
+        }
         $twigTimeZone = $core->getTimezone();
 
         Craft::$app->setTimeZone($systemTimeZone);

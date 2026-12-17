@@ -13,11 +13,14 @@ use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
+use craft\web\twig\CpExtension;
+use craft\web\twig\GlobalsExtension;
 use craft\web\View;
 use crafttests\fixtures\EntryFixture;
 use DateTime;
 use DateTimeZone;
 use Exception;
+use ReflectionProperty;
 use Twig\Extension\CoreExtension;
 use UnitTester;
 
@@ -110,7 +113,10 @@ class ElementHelperTest extends TestCase
         $oldTimeZone = Craft::$app->getTimeZone();
         $formatter = Craft::$app->getFormatter();
         $oldFormatterTimeZone = $formatter->timeZone;
-        $core = Craft::$app->getView()->getTwig(View::TEMPLATE_MODE_SITE)->getExtension(CoreExtension::class);
+        $view = Craft::$app->getView();
+        $oldTemplateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        $core = $view->getTwig()->getExtension(CoreExtension::class);
         $oldTwigTimeZone = $core->getTimezone();
 
         // Control panel requests use the user’s preferred time zone, a day ahead of the system’s here
@@ -137,6 +143,37 @@ class ElementHelperTest extends TestCase
             Craft::$app->setTimeZone($oldTimeZone);
             $formatter->timeZone = $oldFormatterTimeZone;
             $core->setTimezone($oldTwigTimeZone);
+            $view->setTemplateMode($oldTemplateMode);
+        }
+    }
+
+    public function testSetUniqueUriCreatesTheSiteTwigEnvironmentInSiteMode(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldConfigTimeZone = $generalConfig->timezone;
+        $oldTimeZone = Craft::$app->getTimeZone();
+        $view = Craft::$app->getView();
+        $oldTemplateMode = $view->getTemplateMode();
+        $siteTwig = new ReflectionProperty(View::class, '_siteTwig');
+        $oldSiteTwig = $siteTwig->getValue($view);
+
+        // A control panel save, by a user whose preferred time zone isn't the system’s, before anything rendered a site template
+        $generalConfig->timezone = 'America/Los_Angeles';
+        Craft::$app->setTimeZone('Pacific/Kiritimati');
+        $view->setTemplateMode(View::TEMPLATE_MODE_CP);
+        $siteTwig->setValue($view, null);
+
+        try {
+            ElementHelper::setUniqueUri(new ExampleElement(['uriFormat' => 'news/{slug}', 'slug' => 'launch']));
+
+            self::assertSame(View::TEMPLATE_MODE_CP, $view->getTemplateMode());
+            self::assertTrue($view->getTwig(View::TEMPLATE_MODE_SITE)->hasExtension(GlobalsExtension::class));
+            self::assertFalse($view->getTwig(View::TEMPLATE_MODE_SITE)->hasExtension(CpExtension::class));
+        } finally {
+            $generalConfig->timezone = $oldConfigTimeZone;
+            Craft::$app->setTimeZone($oldTimeZone);
+            $view->setTemplateMode($oldTemplateMode);
+            $siteTwig->setValue($view, $oldSiteTwig);
         }
     }
 
