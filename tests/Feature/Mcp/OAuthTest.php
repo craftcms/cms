@@ -414,13 +414,13 @@ it('registers confidential clients, which must authenticate at the token endpoin
     ])->assertOk()->assertJsonStructure(['access_token', 'refresh_token']);
 })->with(['client_secret_post', 'client_secret_basic']);
 
-it('requires an S256 PKCE challenge from every client', function (?string $authMethod, array $overrides): void {
+it('requires an S256 PKCE challenge from every client', function (?string $authMethod, array $overrides, string $route): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration(array_filter([
         'token_endpoint_auth_method' => $authMethod,
     ])))->assertCreated()->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $this->get(route('craft.mcp.oauth.authorize', array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value) => $value !== null)))
+    $this->get(route($route, array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value) => $value !== null)))
         ->assertStatus(400)
         ->assertJsonPath('error', 'invalid_request');
 })->with([
@@ -428,6 +428,10 @@ it('requires an S256 PKCE challenge from every client', function (?string $authM
     'confidential client with a blank challenge' => ['client_secret_post', ['code_challenge' => '  ']],
     'confidential client without a method' => ['client_secret_post', ['code_challenge_method' => null]],
     'public client with the plain method' => [null, ['code_challenge_method' => 'plain', 'code_challenge' => str_repeat('v', 43)]],
+])->with([
+    // Passport’s own authorization route accepts Craft’s clients too
+    'Craft’s route' => 'craft.mcp.oauth.authorize',
+    'Passport’s route' => 'passport.authorizations.authorize',
 ]);
 
 it('marks registered clients as authorized once they get a token', function (): void {

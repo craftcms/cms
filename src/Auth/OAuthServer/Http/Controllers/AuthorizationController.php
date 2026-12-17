@@ -56,15 +56,6 @@ class AuthorizationController extends PassportAuthorizationController
         ResponseInterface $psrResponse,
         AuthorizationView $view,
     ): Response|AuthorizationViewResponse {
-        // League only requires a challenge from public clients and accepts the plain method, but every client needs an
-        // S256 challenge. League trims the challenge and treats a blank one as missing.
-        $query = $psrRequest->getQueryParams();
-        $challenge = $query['code_challenge'] ?? null;
-
-        if (($query['code_challenge_method'] ?? null) !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
-            throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
-        }
-
         return parent::authorize(
             psrRequest: $psrRequest,
             request: $request,
