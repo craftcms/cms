@@ -198,6 +198,9 @@
 - Fixed a bug where elements couldn’t be previewed from the Compare screen unless their edit page had been opened first. ([#21816](https://github.com/craftcms/cms/pull/21816))
 - Fixed a bug where applying a draft could replace an invalid title in another enabled site with a placeholder, rather than reporting the error. ([#21816](https://github.com/craftcms/cms/pull/21816))
 - Fixed a bug where validating specific attributes of an element also validated all of its custom fields. ([#21816](https://github.com/craftcms/cms/pull/21816))
+- Fixed a bug where restoring a deleted Structure section moved its nested entries to the top level. ([#21814](https://github.com/craftcms/cms/pull/21814))
+- Fixed a bug where entries moved to another section weren’t added to the new section’s other sites. ([#21814](https://github.com/craftcms/cms/pull/21814))
+- Fixed a bug where entries’ drafts and revisions kept sites their new section didn’t support after the entries were moved, and archived drafts stayed in the old section. ([#21814](https://github.com/craftcms/cms/pull/21814))
 - Fixed a bug where Markdown fields’ previews didn’t use the field’s HTML sanitizer. ([#21818](https://github.com/craftcms/cms/pull/21818))
 - Fixed a database error that occurred when parsing reference tags with decimal IDs on PostgreSQL. ([#21818](https://github.com/craftcms/cms/pull/21818))
 
