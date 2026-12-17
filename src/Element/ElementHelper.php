@@ -25,11 +25,13 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites as SitesFacade;
+use CraftCms\Cms\Support\Facades\Twig;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\View\TemplateMode;
 use DateTimeInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
@@ -1046,7 +1048,9 @@ class ElementHelper
             }
         }
 
-        // Render dates in the system time zone, so the URI doesn't depend on who saves the element
+        // Render dates in the system time zone, so the URI doesn't depend on who saves the element.
+        // Create the Twig environment first, so it doesn't keep the system time zone for later renders.
+        Twig::get(TemplateMode::Site);
         $uri = Cms::withTimezone(Cms::systemTimezone(), fn (): string => renderObjectTemplate($uriFormat, $element, $variables));
 
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);

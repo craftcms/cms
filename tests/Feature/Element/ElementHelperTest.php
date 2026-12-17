@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 use function CraftCms\Cms\renderObjectTemplate;
+use function CraftCms\Cms\renderString;
 use function Pest\Laravel\actingAs;
 
 class TestFeatureElementHelperElement extends Element
@@ -153,7 +154,8 @@ test('set unique uri renders dates in the system time zone, not the user’s pre
 
     expect($element->uri)->toBe('news/1995/12/10/1995-12-10/launch')
         ->and(Cms::timezone())->toBe('Pacific/Kiritimati')
-        ->and(renderObjectTemplate('{dateCreated|atom|slice(0, 10)}', $element))->toBe('1995-12-11');
+        ->and(renderObjectTemplate('{dateCreated|atom|slice(0, 10)}', $element))->toBe('1995-12-11')
+        ->and(renderString('{{ date|atom|slice(0, 10) }}', ['date' => $element->dateCreated]))->toBe('1995-12-11');
 });
 
 test('returns site statuses for unsaved enabled element', function () {
