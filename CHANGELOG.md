@@ -18,6 +18,8 @@
 - Fixed a bug where applying a draft could replace a blank title in another enabled site with a placeholder, rather than reporting the error. ([#21810](https://github.com/craftcms/cms/pull/21810))
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
+- Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))
+- Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when it had already been fetched. ([#21804](https://github.com/craftcms/cms/pull/21804))
 - Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
 - Updated pixelandtonic/graphql-php to 14.11.10.3, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution.
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21811](https://github.com/craftcms/cms/pull/21811))

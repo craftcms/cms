@@ -9,6 +9,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\errors\SiteNotFoundException;
 use craft\fields\Link;
@@ -329,6 +330,16 @@ JS, [
             }
 
             self::$fetchedElements[$value] = $query->one() ?? false;
+        } else {
+            // Include it in any active caches, as fetching it would have
+            $elementsService = Craft::$app->getElements();
+            if ($elementsService->getIsCollectingCacheInfo()) {
+                if (self::$fetchedElements[$value]) {
+                    $elementsService->collectCacheInfoForElement(self::$fetchedElements[$value]);
+                } elseif (($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                    $elementsService->collectCacheTags($query->getCacheTags());
+                }
+            }
         }
 
         return self::$fetchedElements[$value] ?: null;

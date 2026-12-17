@@ -16,6 +16,7 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\NestedElementInterface;
 use craft\behaviors\EventBehavior;
 use craft\db\Query;
+use craft\db\Table as DbTable;
 use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\db\ContentBlockQuery;
 use craft\elements\db\EagerLoadPlan;
@@ -35,6 +36,7 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\Json as JsonHelper;
+use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\web\assets\cp\CpAsset;
 use DateTime;
@@ -98,6 +100,71 @@ class ContentBlock extends Field implements
     public static function dbType(): array|string|null
     {
         return null;
+    }
+
+    /**
+     * @inheritdoc
+     *
+     * Supports the `:empty:` and `:notempty:` params. A content block counts as not empty when any of its
+     * fields matches `:notempty:`.
+     */
+    public static function queryCondition(array $instances, mixed $value, array &$params): array|false
+    {
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
+        if ($value === 'not :empty:') {
+            $value = ':notempty:';
+        }
+
+        if (!in_array($value, [':empty:', ':notempty:'], true)) {
+            return false;
+        }
+
+        /** @var self $field */
+        $field = reset($instances);
+        $ns = $field->handle . '_' . StringHelper::randomString(5);
+
+        $fieldConditions = [];
+        foreach ($field->getFieldLayout()->getCustomFields() as $blockField) {
+            $condition = $blockField::queryCondition([$blockField], ':notempty:', $params);
+            if ($condition !== false && $condition !== null) {
+                $fieldConditions[] = $condition;
+            }
+        }
+
+        if ($fieldConditions === []) {
+            return $value === ':empty:' ? ['not', '0=1'] : ['and', '0=1'];
+        }
+
+        // Alias the block's own rows as `elements` and `elements_sites`, which is where its fields look
+        // for their values and the element they belong to.
+        $blockHasContentQuery = (new Query())
+            ->from(['elements' => DbTable::ELEMENTS])
+            ->innerJoin(['elements_sites' => DbTable::ELEMENTS_SITES], '[[elements_sites.elementId]] = [[elements.id]]')
+            ->where("[[elements_sites.id]] = [[elements_sites_$ns.id]]")
+            ->andWhere(['or', ...$fieldConditions]);
+
+        $existsQuery = (new Query())
+            ->from(["contentblocks_$ns" => DbTable::CONTENTBLOCKS])
+            ->innerJoin(["elements_$ns" => DbTable::ELEMENTS], "[[elements_$ns.id]] = [[contentblocks_$ns.id]]")
+            ->innerJoin(["elements_owners_$ns" => DbTable::ELEMENTS_OWNERS], "[[elements_owners_$ns.elementId]] = [[contentblocks_$ns.id]]")
+            ->innerJoin(
+                ["elements_sites_$ns" => DbTable::ELEMENTS_SITES],
+                "[[elements_sites_$ns.elementId]] = [[contentblocks_$ns.id]] and [[elements_sites_$ns.siteId]] = [[elements_sites.siteId]]",
+            )
+            ->where([
+                "contentblocks_$ns.fieldId" => $field->id,
+                "elements_$ns.draftId" => null,
+            ])
+            // Revisions can still own content blocks that were trashed since
+            ->andWhere(['or', ["elements_$ns.dateDeleted" => null], ['not', ['elements.revisionId' => null]]])
+            ->andWhere("[[elements_owners_$ns.ownerId]] = [[elements.id]]")
+            ->andWhere(['exists', $blockHasContentQuery]);
+
+        return [$value === ':empty:' ? 'not exists' : 'exists', $existsQuery];
     }
 
     /**
