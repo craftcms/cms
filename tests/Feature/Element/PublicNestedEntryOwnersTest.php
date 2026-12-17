@@ -20,6 +20,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 
@@ -148,6 +149,17 @@ it('uses owners\' stored statuses when statuses are static', function (): void {
     foreach ([publicMcpIds(), publicGqlIds()] as $ids) {
         expect($ids)->toContain($live)->not->toContain($scheduled);
     }
+});
+
+it('hides nested entries of owners expiring this minute', function (): void {
+    // Entry queries treat "now" as the end of the current minute
+    $owner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ENTRIES)->where('id', $owner->id)->update(['expiryDate' => Query::prepareDateForDb(now()->endOfMinute())]);
+    $nested = publicNestedEntry($owner);
+
+    expect(EntryElement::find()->id($owner->id)->one())->toBeNull()
+        ->and(publicMcpIds())->not->toContain($nested)
+        ->and(publicGqlIds())->not->toContain($nested);
 });
 
 it('lets each allowed state reopen only its own owners', function (): void {
