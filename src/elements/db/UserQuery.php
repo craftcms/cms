@@ -978,6 +978,7 @@ class UserQuery extends ElementQuery
             'users.lastLoginDate',
             'users.lockoutDate',
             'users.hasDashboard',
+            'users.passwordResetRequired',
         ]);
 
         // todo: cleanup after next breakpoint
