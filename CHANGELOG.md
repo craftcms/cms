@@ -14,7 +14,7 @@
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
-- Added `CraftCms\Cms\Cms::withTimezone()`.
+- Added `CraftCms\Cms\Cms::withTimezone()`. ([#21809](https://github.com/craftcms/cms/pull/21809))
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))
@@ -180,8 +180,8 @@
 - Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
-- Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone.
-- Fixed a bug where garbage collection deleted unexpired OAuth access tokens, refresh tokens, and authorization codes when the system time zone was behind UTC.
+- Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803), [#21809](https://github.com/craftcms/cms/pull/21809))
+- Fixed a bug where garbage collection deleted unexpired OAuth access tokens, refresh tokens, and authorization codes when the system time zone was behind UTC. ([#21809](https://github.com/craftcms/cms/pull/21809))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
