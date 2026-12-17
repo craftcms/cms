@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "048fa164a8923ab36b962ddc935748d0",
+    "content-hash": "d75cf27690ea7520f2da8cf29689211c",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -16089,16 +16089,16 @@
         },
         {
             "name": "pestphp/pest",
-            "version": "v5.4.0",
+            "version": "5.x-dev",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pestphp/pest.git",
-                "reference": "706e724f892f52ca5130b06e74583fa4e61032d4"
+                "reference": "e662d4478b29dda7f7f64743a40c56e98d6ce0b8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pestphp/pest/zipball/706e724f892f52ca5130b06e74583fa4e61032d4",
-                "reference": "706e724f892f52ca5130b06e74583fa4e61032d4",
+                "url": "https://api.github.com/repos/pestphp/pest/zipball/e662d4478b29dda7f7f64743a40c56e98d6ce0b8",
+                "reference": "e662d4478b29dda7f7f64743a40c56e98d6ce0b8",
                 "shasum": ""
             },
             "require": {
@@ -16129,6 +16129,7 @@
                 "phpstan/phpstan": "^2.3.5 <2.3.6",
                 "psy/psysh": "^0.12.24"
             },
+            "default-branch": true,
             "bin": [
                 "bin/pest"
             ],
@@ -16194,7 +16195,7 @@
             ],
             "support": {
                 "issues": "https://github.com/pestphp/pest/issues",
-                "source": "https://github.com/pestphp/pest/tree/v5.4.0"
+                "source": "https://github.com/pestphp/pest/tree/5.x"
             },
             "funding": [
                 {
@@ -16206,8 +16207,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T19:58:12+00:00",
-            "published-time": "2026-12-06T19:59:14+00:00"
+            "time": "2026-12-15T19:17:17+00:00",
+            "published-time": "2026-12-15T19:17:23+00:00"
         },
         {
             "name": "pestphp/pest-plugin",
@@ -19627,10 +19628,18 @@
             "published-time": "2026-02-17T17:26:32+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "pestphp/pest",
+            "version": "5.9999999.9999999.9999999-dev",
+            "alias": "5.4.0",
+            "alias_normalized": "5.4.0.0"
+        }
+    ],
     "minimum-stability": "dev",
     "stability-flags": {
-        "craftcms/cms-assets": 20
+        "craftcms/cms-assets": 20,
+        "pestphp/pest": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

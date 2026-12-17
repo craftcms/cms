@@ -136,9 +136,13 @@ function enableMcp(array $settings = []): void
     app(RouteRegistrar::class)->register();
 }
 
+// Read capture swaps PHP's file:// stream wrapper for one written in PHP, so
+// TIA can link tests to the files they read. While it records, PHP workers
+// segfault in random tests on Linux and Windows.
 $tia = pest()->tia()
     ->defaultBranch('6.x')
-    ->filtered();
+    ->filtered()
+    ->withoutReadCapture();
 
 $tiaDirectory = getenv('CRAFT_TIA_DIRECTORY');
 
