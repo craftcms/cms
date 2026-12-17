@@ -354,6 +354,27 @@ test('render markdown uses the field’s html sanitizer settings', function () {
         ->and(str_ends_with($html, "<p>The end</p>\n"))->toBeTrue();
 });
 
+test('render markdown sanitizes previews of fields that don’t sanitize when requested', function () {
+    $field = new MarkdownField([
+        'name' => 'Body',
+        'handle' => 'unsanitizedBody',
+        'sanitizeHtml' => false,
+    ]);
+    Fields::saveField($field);
+
+    $html = postJson(action([RenderController::class, 'markdown']), [
+        'markdown' => '<img src="/x.png" onerror="alert(1)">',
+        'flavor' => MarkdownService::FLAVOR_GFM,
+        'sanitizeHtml' => true,
+        'fieldId' => $field->id,
+    ])->assertOk()->json('html');
+    $image = new Crawler($html)->filter('img');
+
+    expect($image->count())->toBe(1)
+        ->and($image->attr('src'))->toBe('/x.png')
+        ->and($image->attr('onerror'))->toBeNull();
+});
+
 test('render markdown renders GFM tables', function () {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => "## Heading\n\n| A | B |\n| - | - |\n| 1 | 2 |",

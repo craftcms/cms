@@ -238,6 +238,12 @@ readonly class RenderController
         $field = isset($validated['fieldId']) ? Fields::getFieldById((int) $validated['fieldId']) : null;
 
         if ($field instanceof MarkdownField) {
+            // The preview goes straight into the page, so sanitize it when asked to even if the field doesn't sanitize its output.
+            if ($request->boolean('sanitizeHtml') && ! $field->sanitizeHtml) {
+                $field = clone $field;
+                $field->sanitizeHtml = true;
+            }
+
             return new JsonResponse([
                 'html' => $field->normalizeValueFromRequest($validated['markdown'] ?? '', null)?->getHtml() ?? '',
             ]);
