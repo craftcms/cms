@@ -23,6 +23,7 @@ use CraftCms\Cms\Section\Validation\Rules\SectionRule;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
@@ -205,12 +206,12 @@ class EntryImporter extends ElementImporter
             $value instanceof Entry => $value,
             $value === null => null,
             is_numeric($value) => Elements::getElementById((int) $value, Entry::class),
-            // if it's a string query entries by title or slug only in the section and site we're importing into
+            // if it's a string query entries by title, slug or UID only in the section and site we're importing into
             default => Entry::find()
                 ->sectionId($sectionId)
                 ->siteId($siteId)
                 ->status(null)
-                ->where(fn (Builder $query) => $query->where('title', $value)->orWhere('slug', $value))
+                ->where(fn (Builder $query) => $query->where('title', $value)->orWhere('slug', $value)->orWhereParam('elements.uid', Query::escapeParam($value), caseInsensitive: true))
                 ->one()
         };
     }
@@ -319,6 +320,7 @@ class EntryImporter extends ElementImporter
                             ['value' => 'id', 'label' => t('ID')],
                             ['value' => 'username', 'label' => t('Username')],
                             ['value' => 'email', 'label' => t('Email')],
+                            ['value' => 'uid', 'label' => t('UID')],
                         ],
                         default: 'id',
                         instructions: t('Which of the authors’ values the incoming data holds.'),

@@ -116,6 +116,6 @@ class Users extends BaseRelationField
     #[Override]
     protected function importMatchAttributes(): array
     {
-        return ['id' => t('ID'), 'username' => t('Username'), 'email' => t('Email')];
+        return [...parent::importMatchAttributes(), 'username' => t('Username'), 'email' => t('Email')];
     }
 }

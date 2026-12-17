@@ -1435,6 +1435,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             $attributes['title'] = t('Title');
         }
 
+        $attributes['uid'] = t('UID');
+
         return $attributes;
     }
 
@@ -1544,10 +1546,16 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $query->status(null);
             }
 
+            // the leading `or` keeps a value such as “and” from being read as the list's glue; commas are only
+            // special in a string param, so their escaping (which an array keeps) is undone
+            $param = ['or', ...array_map(fn (string $value): string => str_replace('\\,', ',', Query::escapeParam($value)), $values)];
+
+            // the uid param is case-sensitive on PostgreSQL
+            $query = $attribute === 'uid'
+                ? $query->whereParam('elements.uid', $param, caseInsensitive: true)
+                : $query->{$attribute}($param);
+
             $elements = $query
-                // the leading `or` keeps a value such as “and” from being read as the list's glue; commas are only
-                // special in a string param, so their escaping (which an array keeps) is undone
-                ->{$attribute}(['or', ...array_map(fn (string $value): string => str_replace('\\,', ',', Query::escapeParam($value)), $values)])
                 ->reorder()
                 ->orderBy('elements.id')
                 ->all();

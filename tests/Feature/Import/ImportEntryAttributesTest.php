@@ -289,14 +289,15 @@ it('imports an entry under a parent in a structure section', function (string $p
 
     $this->import->importItem($this->importer, ($this->entryData)([
         'sectionId' => $section->handle,
-        'parentId' => $parent->{$parentAttribute},
+        // a UID matches in any case
+        'parentId' => $parentAttribute === 'uid' ? strtoupper($parent->uid) : $parent->{$parentAttribute},
     ]));
 
     $entry = ($this->importedEntry)();
 
     expect($entry->getParentId())->toBe($parent->id)
         ->and($entry->level)->toBe(2);
-})->with(['id', 'title', 'slug']);
+})->with(['id', 'title', 'slug', 'uid']);
 
 it('offers enabled but not parentId on the mapping screen for a channel section', function () {
     $this->importer->section($this->section->uid)->entryType($this->entryType->uid);

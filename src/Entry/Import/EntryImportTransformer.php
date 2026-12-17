@@ -38,14 +38,14 @@ class EntryImportTransformer extends ElementImportTransformer
     }
 
     /**
-     * Normalizes incoming authors to user IDs, looking them up by the username or email the step says they hold. A
+     * Normalizes incoming authors to user IDs, looking them up by the username, email or UID the step says they hold. A
      * user that can't be found is left out and logged. An integer is already an ID, as a default's are.
      */
     protected function normalizeAuthorIds(mixed $value, ElementInterface $element, BaseImporter $importer): mixed
     {
         $matchBy = $importer instanceof ElementImporter ? ($importer->fieldSettings['authorIds']['matchBy'] ?? 'id') : 'id';
 
-        if (! in_array($matchBy, ['username', 'email'], true)) {
+        if (! in_array($matchBy, ['username', 'email', 'uid'], true)) {
             return $this->authorIdsOnly($value);
         }
 
@@ -120,7 +120,12 @@ class EntryImportTransformer extends ElementImportTransformer
             return [];
         }
 
-        $query = User::find()->{$attribute}(['or', ...array_map(fn (string $value) => str_replace('\\,', ',', Query::escapeParam($value)), $values)])->reorder()->orderBy('elements.id');
+        $param = ['or', ...array_map(fn (string $value): string => str_replace('\\,', ',', Query::escapeParam($value)), $values)];
+        // the uid param is case-sensitive on PostgreSQL
+        $query = $attribute === 'uid'
+            ? User::find()->whereParam('elements.uid', $param, caseInsensitive: true)
+            : User::find()->{$attribute}($param);
+        $query->reorder()->orderBy('elements.id');
 
         if (! $live) {
             $query->status(null);

@@ -253,6 +253,14 @@ describe('matching related elements by an attribute', function () {
         expect(($this->importEntries)(['related-entry'], 'slug'))->toBe([$this->relatedEntry->id]);
     });
 
+    it('relates entries, users and assets by UID, ignoring case', function () {
+        $user = User::factory()->createElement();
+
+        expect(($this->importEntries)([strtoupper($this->relatedEntry->uid)], 'uid'))->toBe([$this->relatedEntry->id])
+            ->and(($this->importEntries)([strtoupper($user->uid)], 'uid', 'myUsers'))->toBe([$user->id])
+            ->and(($this->importEntries)([strtoupper($this->relatedAsset->uid)], 'uid', 'myAssets'))->toBe([$this->relatedAsset->id]);
+    });
+
     it('relates users by username and email', function () {
         $user = User::factory()->createElement();
 
@@ -330,8 +338,8 @@ describe('matching related elements by an attribute', function () {
             'value',
         );
 
-        expect($options('myEntries'))->toBe(['id', 'title', 'slug'])
-            ->and($options('myUsers'))->toBe(['id', 'username', 'email'])
-            ->and($options('myAssets'))->toBe(['id', 'title', 'filename']);
+        expect($options('myEntries'))->toBe(['id', 'title', 'uid', 'slug'])
+            ->and($options('myUsers'))->toBe(['id', 'uid', 'username', 'email'])
+            ->and($options('myAssets'))->toBe(['id', 'title', 'uid', 'filename']);
     });
 });

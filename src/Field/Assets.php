@@ -1384,8 +1384,8 @@ class Assets extends BaseRelationField
     {
         // matching by ID leaves plain strings as files to upload (see AssetsFieldImportHandler)
         return [
+            ...parent::importMatchAttributes(),
             'id' => t('ID or file'),
-            'title' => t('Title'),
             'filename' => t('Filename'),
         ];
     }

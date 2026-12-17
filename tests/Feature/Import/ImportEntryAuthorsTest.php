@@ -55,13 +55,13 @@ it('requires authors to be mapped or defaulted when a step can create entries in
     'a section that needs none' => [[], 0, false],
 ]);
 
-it('matches authors by ID, username or email, and offers the users who can author the section as a default', function () {
+it('matches authors by ID, username, email or UID, and offers the users who can author the section as a default', function () {
     $section = authorsSection(1, 2);
 
     $col = collect(new EntryImporter()->section($section->uid)->getDestinationCols())->firstWhere('handle', 'authorIds');
     $control = $col->defaultValueInput['control'];
 
-    expect(array_column($col->importSettings[0]->options, 'value'))->toBe(['id', 'username', 'email'])
+    expect(array_column($col->importSettings[0]->options, 'value'))->toBe(['id', 'username', 'email', 'uid'])
         ->and($col->defaultValueInput['type'])->toBe('elements')
         ->and($control['props']['elementType'])->toBe(UserElement::class)
         ->and($control['props']['limit'])->toBe(2)
@@ -93,9 +93,10 @@ describe('importing authors', function () {
         };
     });
 
-    it('looks authors up by username or email, keeping their order', function () {
+    it('looks authors up by username, email or UID, ignoring case and keeping their order', function () {
         expect(($this->importAuthors)(['GRACE', 'ada'], 'username'))->toBe([$this->grace->id, $this->ada->id])
-            ->and(($this->importAuthors)(['ada@example.com'], 'email'))->toBe([$this->ada->id]);
+            ->and(($this->importAuthors)(['ada@example.com'], 'email'))->toBe([$this->ada->id])
+            ->and(($this->importAuthors)([strtoupper($this->grace->uid)], 'uid'))->toBe([$this->grace->id]);
     });
 
     it('skips and logs an author no user matches', function () {

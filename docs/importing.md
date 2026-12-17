@@ -162,12 +162,12 @@ elements by**, held in the step's `fieldSettings`) names another attribute. Fiel
 mapping settings with `FieldInterface::importMappingSettings()`, listed ahead of their import handler's;
 relation fields offer `matchBy` when `importMatchAttributes()` has more than ID:
 
-- Entries: ID, Title, Slug.
-- Users: ID, Username, Email.
-- Assets: ID or file (the default, where a plain string is a file to upload), Title, Filename. Matching
-  by title or filename only relates existing assets: the lookup turns the values into IDs before
-  `AssetsFieldImportHandler` runs, so nothing is uploaded and its `fileConflict` setting doesn't apply.
-- Other relation fields: ID, plus Title if the element type `hasTitles()`.
+- Entries: ID, Title, UID, Slug.
+- Users: ID, UID, Username, Email.
+- Assets: ID or file (the default, where a plain string is a file to upload), Title, UID, Filename.
+  Matching by title, UID or filename only relates existing assets: the lookup turns the values into
+  IDs before `AssetsFieldImportHandler` runs, so nothing is uploaded and its `fileConflict` setting doesn't apply.
+- Other relation fields: ID, Title if the element type `hasTitles()`, and UID.
 
 Values are looked up with the element query param of the same name, so title, username and email
 matches ignore case, and each value is taken literally (commas, `*` and operators are escaped). The
@@ -422,14 +422,14 @@ subclass for that type (see §4):
 
 - `targetClass()` — abstract; names the target element type.
 - `getDefaultTransformer()` — `ElementImportTransformer` by default; `EntryImporter` →
-  `EntryImportTransformer`, `AssetImporter` → `AssetImportTransformer`. There is no `UserImportTransformer`, so
-  `UserImporter` uses the default.
+  `EntryImportTransformer`, `AssetImporter` → `AssetImportTransformer`. There is no
+  `UserImportTransformer`, so `UserImporter` uses the default.
 - `prepareNewRootElementForImport(array &$data, ?ElementInterface $element = null):
   ElementInterface`, `prepareRootElementImportQuery()`, `setAttributesForImport()` — per-type
   hooks. `EntryImporter` resolves the section and entry type (from its `section`/`entryType`
   settings, or from the row's `sectionId`/`typeId`) and scopes the match query by type; in
   `setAttributesForImport()` a configured `fieldLayout` keeps `typeId` from being overwritten, and
-  a Structure `parentId` is resolved by ID or by title/slug within the section and site
+  a Structure `parentId` is resolved by ID or by title, slug or UID within the section and site
   (`normalizeParent()`). `AssetImporter` resolves the volume from `fieldLayout` and does the heavy
   filename/folder/temp-file work in `setAttributesForImport()`.
 - `isPropertyAvailable(array $prop): bool` — filters the importable properties
