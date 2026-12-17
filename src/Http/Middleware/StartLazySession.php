@@ -116,6 +116,9 @@ readonly class StartLazySession
                 && ! in_array($middleware, $route->excludedMiddleware(), true),
         );
 
+        // `gatherMiddleware()` caches its result, which would leave out middleware added to the route after this.
+        $route->computedMiddleware = null;
+
         if ($parameterized !== []) {
             $route->withoutMiddleware(array_values($parameterized));
         }
