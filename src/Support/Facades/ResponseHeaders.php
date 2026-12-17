@@ -8,11 +8,8 @@ use Illuminate\Support\Facades\Facade;
 use Override;
 
 /**
- * @method static void setNoCacheHeaders(\Symfony\Component\HttpFoundation\Response $response)
- * @method static \CraftCms\Cms\Http\CacheControl cacheControl()
- * @method static void noCache()
- * @method static void setCache(int $duration = 31536000)
- * @method static void add(string $header, string $value, bool $replace = true)
+ * @method static \CraftCms\Cms\Http\CacheControl cacheControl(bool $default = false)
+ * @method static void set(string $key, string|string[]|null $values, bool $replace = true)
  * @method static void modify(\Closure $callback)
  *
  * @see \CraftCms\Cms\Http\ResponseHeaders

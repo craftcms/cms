@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\BaseDeletionBlocker;
@@ -196,15 +197,16 @@ describe('destroy', function () {
             ->all();
 
         app()->bind(ElementsService::class, function () use (&$deletedIds) {
-            return new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), $deletedIds) extends ElementsService
+            return new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $deletedIds) extends ElementsService
             {
                 public function __construct(
                     ElementTypes $elementTypes,
                     ElementCaches $elementCaches,
                     Releases $releases,
+                    CacheInvalidator $cacheInvalidator,
                     private array &$deletedIds,
                 ) {
-                    parent::__construct($elementTypes, $elementCaches, $releases);
+                    parent::__construct($elementTypes, $elementCaches, $releases, $cacheInvalidator);
                 }
 
                 public function deleteElement(ElementInterface $element, bool $hard = false): bool

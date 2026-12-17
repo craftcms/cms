@@ -14,7 +14,7 @@ use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
-use CraftCms\Cms\Support\Facades\ElementCaches;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use GraphQL\Type\Definition\ResolveInfo;
 use Override;
 
@@ -84,7 +84,7 @@ class Element extends ObjectType
                 return null;
             }
 
-            ElementCaches::collectCacheTags([Release::CACHE_TAG]);
+            CacheDependencyCollector::addTags(Release::CACHE_TAG);
 
             return app(Releases::class)->releaseForDraft($source->draftId);
         }

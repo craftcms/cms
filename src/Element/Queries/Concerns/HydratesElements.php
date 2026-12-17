@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
@@ -15,7 +16,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use Illuminate\Support\Collection;
 use stdClass;
 
@@ -58,7 +58,7 @@ trait HydratesElements
 
         $elements = $this->afterHydrate($elements)
             ->unless($this->asArray, function (Collection $elements) {
-                $dependencyCollector = app(DependencyCollector::class);
+                $dependencyCollector = app(CacheDependencyCollector::class);
 
                 $allElements = $elements->all();
 
@@ -66,8 +66,7 @@ trait HydratesElements
                     // Set the full query result on the element, in case it's needed for lazy eager loading
                     $element->elementQueryResult = $allElements;
 
-                    // If we're collecting cache info and the element is expirable, register its expiry date
-                    $dependencyCollector->collectElementExpiry($element);
+                    $dependencyCollector->addElementExpiry($element);
 
                     return $element;
                 });

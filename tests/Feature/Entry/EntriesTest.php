@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
-use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Entries;
@@ -168,7 +168,7 @@ it('cannot move an entry to a section that does not support its type', function 
 });
 
 it('can reassign entries to a new author', function () {
-    Event::fake([ElementCachesInvalidated::class]);
+    Event::fake([CacheTagsInvalidated::class]);
 
     $oldAuthor = User::factory()->create();
     $newAuthor = User::factory()->create();
@@ -194,7 +194,7 @@ it('can reassign entries to a new author', function () {
         ->pluck('authorId')
         ->all())->toBe([$unchangedAuthor->id]);
 
-    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->tags === ['element::'.EntryElement::class]);
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['element::'.EntryElement::class]);
 });
 
 it('cannot reassign entries to the same author', function () {

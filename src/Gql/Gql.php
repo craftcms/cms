@@ -7,12 +7,13 @@ namespace CraftCms\Cms\Gql;
 use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Eloquent\EloquentElements;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -53,6 +54,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserPermissions;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use DateTimeInterface;
 use Exception;
 use GraphQL\Error\ClientAware;
 use GraphQL\Error\DebugFlag;
@@ -167,7 +169,6 @@ class Gql
 
     public function __construct(
         private readonly ProjectConfig $projectConfig,
-        private readonly ElementCaches $elementCaches,
         private readonly GqlDirectives $gqlDirectives,
         private readonly GqlTypes $gqlTypes,
         private readonly GqlQueries $gqlQueries,
@@ -346,33 +347,42 @@ class Gql
                 $isIntrospectionQuery = GqlHelper::isIntrospectionQuery($query);
                 $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->gql->lazyTypes;
                 $schemaDef = $this->getSchemaDef($schema, $prebuildSchema);
-                // Without a cache key the result isn’t cached, so skip looking up when entries go live or expire.
-                // ExecutedGqlQuery’s cacheDuration then leaves those out.
-                $this->elementCaches->startCollectingCacheInfo(withStatusChanges: $cacheKey !== null);
+                $dependencyCollector = app(CacheDependencyCollector::class);
+                $dependencies = $dependencyCollector->start(withNextStatusChange: $cacheKey !== null);
 
-                // Field layout user conditions may be based on the user’s own content, so invalidate cached results
-                // when the user is saved
-                if ($schema->user) {
-                    $this->elementCaches->collectCacheTags(["element::{$schema->user->id}"]);
+                try {
+                    // Field layout conditions can depend on the schema user's content.
+                    if ($schema->user) {
+                        $dependencyCollector->addTags("element::{$schema->user->id}");
+                    }
+
+                    $result = GraphQL::executeQuery(
+                        $schemaDef,
+                        $query,
+                        $rootValue,
+                        $context,
+                        $variables,
+                        $operationName,
+                        null,
+                        $this->getValidationRules($debugMode, $isIntrospectionQuery),
+                    )
+                        ->setErrorsHandler($this->handleQueryErrors(...))
+                        ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : DebugFlag::NONE);
+
+                    // Cache hits replay the GraphQL tag. Add it to enclosing collections on misses too.
+                    if ($cacheKey) {
+                        $dependencyCollector->addTags(self::CACHE_TAG);
+                    }
+                } finally {
+                    $dependencyCollector->stop($dependencies);
                 }
 
-                $result = GraphQL::executeQuery(
-                    $schemaDef,
-                    $query,
-                    $rootValue,
-                    $context,
-                    $variables,
-                    $operationName,
-                    null,
-                    $this->getValidationRules($debugMode, $isIntrospectionQuery),
-                )
-                    ->setErrorsHandler($this->handleQueryErrors(...))
-                    ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : DebugFlag::NONE);
+                $dep = $dependencies->getTagDependency();
+                $duration = $dependencies->getDuration();
 
-                [$dep, $duration] = $this->elementCaches->stopCollectingCacheInfo();
-
-                if (empty($result['errors']) && $cacheKey && $this->shouldCache($result)) {
-                    $this->setCachedResult($cacheKey, $result, $dep, $duration);
+                // A temporary transform URL can expire the result during the query.
+                if (empty($result['errors']) && $cacheKey && $duration !== 0) {
+                    $this->storeResult($cacheKey, $result, $dependencies->getTags(), $dependencies->getExpiryDate());
                 }
             }
         }
@@ -395,7 +405,7 @@ class Gql
 
     public function invalidateCaches(): void
     {
-        TagDependency::invalidate(self::CACHE_TAG);
+        app(CacheInvalidator::class)->invalidateTags(self::CACHE_TAG);
     }
 
     /** @return array<string, mixed>|null */
@@ -403,42 +413,13 @@ class Gql
     {
         $data = DependencyCache::get($cacheKey);
 
-        if (
-            ! isset($data['result'], $data['cacheInfo']['tags']) ||
-            $this->elementCaches->hasPendingInvalidations($data['cacheInfo']['tags'])
-        ) {
+        if (! is_array($data) || app(CacheInvalidator::class)->hasPending($data['tags'])) {
             return null;
         }
 
-        // If we're actively collecting cache info, register this cache's tags and duration
-        if ($this->elementCaches->isCollectingCacheInfo()) {
-            $this->elementCaches->collectCacheTags($data['cacheInfo']['tags']);
-            if (isset($data['cacheInfo']['expiryDate'])) {
-                $this->elementCaches->setCacheExpiryDate($data['cacheInfo']['expiryDate']);
-            }
-        }
+        app(CacheDependencyCollector::class)->apply($data['tags'], $data['expiryTimestamp']);
 
         return $data['result'];
-    }
-
-    /** @param array<array-key, mixed> $result */
-    private function shouldCache(array $result): bool
-    {
-        foreach ($result as $value) {
-            if (is_string($value)) {
-                if (str_contains(stripslashes($value), 'assets/generate-transform')) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (is_array($value) && ! $this->shouldCache($value)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** @param array<string, mixed> $result */
@@ -448,27 +429,29 @@ class Gql
         ?TagDependency $dependency = null,
         ?int $duration = null,
     ): void {
-        $dependency ??= new TagDependency;
+        $this->storeResult(
+            $cacheKey,
+            $result,
+            array_values(array_unique([...($dependency->tags ?? []), self::CACHE_TAG])),
+            $duration === null ? null : now()->addSeconds($duration),
+        );
+    }
 
-        // Add the global graphql cache tag
-        $dependency->tags[] = self::CACHE_TAG;
-
-        if ($this->elementCaches->hasPendingInvalidations($dependency->tags)) {
+    /**
+     * @param  array<string, mixed>  $result
+     * @param  list<string>  $tags  The result's tags, including {@see CACHE_TAG}
+     */
+    private function storeResult(string $cacheKey, array $result, array $tags, ?DateTimeInterface $expiry): void
+    {
+        if (app(CacheInvalidator::class)->hasPending($tags)) {
             return;
-        }
-
-        $cacheInfo = [
-            'tags' => $dependency->tags,
-        ];
-
-        if ($duration) {
-            $cacheInfo['expiryDate'] = now()->addSeconds($duration);
         }
 
         DependencyCache::put($cacheKey, [
             'result' => $result,
-            'cacheInfo' => $cacheInfo,
-        ], $duration, $dependency);
+            'tags' => $tags,
+            'expiryTimestamp' => $expiry?->getTimestamp(),
+        ], $expiry, new TagDependency($tags));
     }
 
     /**

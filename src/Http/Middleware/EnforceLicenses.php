@@ -84,7 +84,7 @@ readonly class EnforceLicenses
         ])->toResponse($request);
 
         $response->setStatusCode(402);
-        ResponseHeaders::setNoCacheHeaders($response);
+        ResponseHeaders::applyNoCache($response);
 
         return $response;
     }
