@@ -8,6 +8,7 @@
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Email verification links sent before updating no longer work.
+- Duplicating an entry with the `entries/save-entry` action now requires permission to create entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
@@ -124,6 +125,7 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where the `migrate` action returned a 419 error when called as a post-deploy webhook. ([#21774](https://github.com/craftcms/cms/pull/21774))
+- Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)

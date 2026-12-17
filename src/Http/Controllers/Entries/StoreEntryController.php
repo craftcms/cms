@@ -54,7 +54,7 @@ readonly class StoreEntryController
         $entryVariable = $this->request->getSigned('entryVariable') ?? 'entry';
 
         $this->enforeSitePermission($entry->getSite());
-        $this->enforceEditEntryPermissions($entry, $duplicate = $this->request->input('duplicate', false));
+        $this->enforceEditEntryPermissions($entry, $duplicate = $this->request->boolean('duplicate'));
 
         // Keep track of whether the entry was disabled as a result of duplication
         $forceDisabled = false;
