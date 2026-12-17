@@ -15,6 +15,7 @@ use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
+use CraftCms\Cms\Mcp\EndpointConflicts;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -154,12 +155,10 @@ class OAuthResources
 
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too
-            $regex = $route->toSymfonyRoute()->compile()->getRegex();
-
             foreach ($paths as $path => $pathMethods) {
                 $methods = array_values(array_intersect($pathMethods, $route->methods()));
 
-                if ($methods !== [] && preg_match($regex, "/$path") === 1) {
+                if ($methods !== [] && EndpointConflicts::matchesPath($route, $path)) {
                     return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
                 }
             }

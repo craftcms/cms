@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
@@ -38,7 +40,7 @@ readonly class EndpointConflicts
                 || $route->getControllerClass() === ProjectConfigRouteController::class
                 || ($controller !== null && $route->getControllerClass() === $controller && ! str_starts_with((string) $route->getName(), 'craft.'))
                 || $route->getDomain() !== null
-                || preg_match($route->toSymfonyRoute()->compile()->getRegex(), $path) !== 1
+                || ! self::matchesPath($route, $path)
             ) {
                 continue;
             }
@@ -56,5 +58,24 @@ readonly class EndpointConflicts
         }
 
         return null;
+    }
+
+    /**
+     * Whether the route's URI pattern matches the path, as Laravel's UriValidator checks it.
+     *
+     * Compiling a route's pattern is slow, and the endpoints check every route when they register, so routes whose URI
+     * starts with other literal text are ruled out first.
+     */
+    public static function matchesPath(Route $route, string $path): bool
+    {
+        $uri = strtr($route->uri(), [
+            '{cpTrigger}' => trim((string) Cms::config()->routing->cpTrigger, '/'),
+            '{actionTrigger}' => trim(Cms::config()->routing->actionTrigger, '/'),
+        ]);
+        $parameter = strpos($uri, '{');
+        $literal = trim($parameter === false ? $uri : substr($uri, 0, $parameter), '/');
+
+        return str_starts_with(ltrim($path, '/'), $literal)
+            && preg_match($route->toSymfonyRoute()->compile()->getRegex(), '/'.ltrim($path, '/')) === 1;
     }
 }
