@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\Events\DraftCreating;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Activities;
@@ -448,7 +449,9 @@ readonly class Drafts
                 $newCanonical = $draft;
             }
 
-            $recordActivity?->__invoke($newCanonical);
+            if ($recordActivity !== null && $newCanonical instanceof Entry) {
+                $recordActivity($newCanonical);
+            }
 
             event(new DraftApplied(
                 canonical: $newCanonical,
