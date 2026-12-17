@@ -179,9 +179,9 @@
 - Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
-- Fixed a bug where `:empty:` and `:notempty:` element query params had no effect on Content Block fields.
-- Fixed a bug where sorting element indexes by a field placed in several field layouts only sorted by its values in the first one.
-- Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when the link’s URL had already been read.
+- Fixed a bug where `:empty:` and `:notempty:` element query params had no effect on Content Block fields. ([#21813](https://github.com/craftcms/cms/pull/21813))
+- Fixed a bug where sorting element indexes by a field placed in several field layouts only sorted by its values in the first one. ([#21813](https://github.com/craftcms/cms/pull/21813))
+- Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when the link’s URL had already been read. ([#21813](https://github.com/craftcms/cms/pull/21813))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
