@@ -117,6 +117,25 @@
   }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
 
+  /**
+   * Follows the renderer's own refreshes. A field a refresh reveals, such as
+   * one shown once a setting is turned on, starts from the value it was
+   * rendered with, so it doesn't count as changed until it is.
+   */
+  function onRenderedPayload(ui: UiPayload): void {
+    renderedUi.value = ui;
+    const revealed = Object.entries(toRaw(ui.values)).filter(
+      ([key]) => !(key in elevatedBaseline.value)
+    );
+
+    if (revealed.length > 0) {
+      elevatedBaseline.value = {
+        ...elevatedBaseline.value,
+        ...structuredClone(Object.fromEntries(revealed)),
+      };
+    }
+  }
+
   const activeTab = ref<string | null>(null);
   provide(UiActiveTab, activeTab);
 
@@ -482,7 +501,7 @@
             :payload="shownUi"
             :refresh="refreshUrl ? refresh : undefined"
             :errors="errors"
-            @update:payload="renderedUi = $event"
+            @update:payload="onRenderedPayload"
             @update:mutation="onMutation"
             @change="onChange"
           >

@@ -488,6 +488,28 @@ it('confirms elevated field changes once per saved baseline', async () => {
   expect(state.submit).toHaveBeenCalledTimes(2);
 });
 
+it('doesn’t confirm an elevated field that a refresh reveals unchanged', async () => {
+  // Such as the public schema's scope, shown once the GraphQL API is turned on
+  state.currentValues = {...payload.values, permissions: ['accessCp']};
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/graphql'},
+    elevatedFields: ['permissions'],
+  });
+  app.mount(container);
+  await nextTick();
+
+  state.updatePayload!({
+    ...payload,
+    values: {...payload.values, permissions: ['accessCp']},
+  });
+  await nextTick();
+  state.layout.mock.lastCall?.[0].onSave();
+
+  await vi.waitFor(() => expect(state.submit).toHaveBeenCalledTimes(1));
+  expect(state.confirmElevation).not.toHaveBeenCalled();
+});
+
 it('refreshes the ui through the configured endpoint', async () => {
   const refreshed = {...payload, values: {name: 'Changed', live: '1'}};
   state.post.mockResolvedValueOnce({data: {ui: refreshed}});
