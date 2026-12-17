@@ -6,13 +6,13 @@ namespace CraftCms\Cms\Asset\Import;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Import\ElementTransformer;
+use CraftCms\Cms\Element\Import\ElementImportTransformer;
 use CraftCms\Cms\Support\Facades\Folders;
 
 /**
  * @since 6.0.0
  */
-class AssetTransformer extends ElementTransformer
+class AssetImportTransformer extends ElementImportTransformer
 {
     /**
      * Normalize folder ID to an existing folder ID or null.

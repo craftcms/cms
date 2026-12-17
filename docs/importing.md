@@ -134,7 +134,7 @@ split (`splitList()` returns null), is left as it is. CSV splits on its list sep
 values and dropping empty ones; JSON and XML have real arrays, so they never split. The callers are
 `BaseRelationField::normalizeValueForImport()` (Entries, Users, Assets, Categories, Tags),
 `BaseOptionsField::normalizeValueForImport()` for multi-value option fields (Checkboxes,
-Multi-select), and `ElementTransformer` for properties marked `#[Importable(..., isList: true)]`
+Multi-select), and `ElementImportTransformer` for properties marked `#[Importable(..., isList: true)]`
 (`authorIds`, User `groups`). A value can't contain the separator, as there's no escaping.
 
 URLs are checked with `BaseImporter::urlValidator()`, which rejects URLs resolving to private IP
@@ -245,7 +245,7 @@ a list of [UI](ui.md) nodes, which the step's UI wraps in a `settings` `Scope`.
 
 - **`ElementImporter`** is abstract. Each importable element type is represented by its own
   concrete subclass: `EntryImporter`, `AssetImporter`, `UserImporter` are the built-ins (there's
-  no `UserTransformer`, so `UserImporter` uses the default `ElementTransformer`). Adds `site`
+  no `UserImportTransformer`, so `UserImporter` uses the default `ElementImportTransformer`). Adds `site`
   (required), `fieldLayout`, `keepMissingNestedElements` and `fieldSettings`; `EntryImporter`
   adds `section` and `entryType`, `AssetImporter`
   adds `volume`, and `UserImporter` resolves its fixed layout via `resolveDefaultFieldLayout()`.
@@ -421,8 +421,8 @@ The hooks that customize how a type participates in import instead live on the `
 subclass for that type (see §4):
 
 - `targetClass()` — abstract; names the target element type.
-- `getDefaultTransformer()` — `ElementTransformer` by default; `EntryImporter` →
-  `EntryTransformer`, `AssetImporter` → `AssetTransformer`. There is no `UserTransformer`, so
+- `getDefaultTransformer()` — `ElementImportTransformer` by default; `EntryImporter` →
+  `EntryImportTransformer`, `AssetImporter` → `AssetImportTransformer`. There is no `UserImportTransformer`, so
   `UserImporter` uses the default.
 - `prepareNewRootElementForImport(array &$data, ?ElementInterface $element = null):
   ElementInterface`, `prepareRootElementImportQuery()`, `setAttributesForImport()` — per-type
@@ -734,12 +734,12 @@ Registries (register from a service provider's `boot()`; see `Component\TypeRegi
 - Run lifecycle: `ImportStarted`, `ImportStepStarted`, `ImportChunkStarted`,
   `ImportChunkFinished`, `ImportStepFinished`, `ImportFinished` — all keyed by `runId`
   (see §3).
-- Transformers: extend `ElementTransformer` (or the per-type one) and override
+- Transformers: extend `ElementImportTransformer` (or the per-type one) and override
   `transform()`; or implement `additionalMatchCriteria()`. Transformers can also be
   given as a class string.
-  `ElementTransformer::fieldLayoutFor()` picks the layout an item's fields are matched against
-  (`EntryTransformer` falls back to the incoming entry type's).
-  `ElementTransformer` also supports convention-based `normalize{PropName}()` methods, and
+  `ElementImportTransformer::fieldLayoutFor()` picks the layout an item's fields are matched against
+  (`EntryImportTransformer` falls back to the incoming entry type's).
+  `ElementImportTransformer` also supports convention-based `normalize{PropName}()` methods, and
   auto-matches incoming keys that don't match exactly (`ImportHelper::prepKeyForAutoMatching()`,
   e.g. `Plain Text` / `plain_text` → `plainText`).
 - Config settings: `importDisk` (where multi-chunk steps store their parsed items; see §3) and

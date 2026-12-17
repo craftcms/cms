@@ -135,7 +135,7 @@ class ImportHelper
         // for the same key, the order of importance is (see Import::importItem()):
         // matchCriteria coming from the incoming data, are merged with and overwritten by
         // matchCriteria coming from the UI or a registered import plan (those two never exist together), are merged with and overwritten by
-        // the BaseTransformer::additionalMatchCriteria() values (if custom transformer is specified)
+        // the BaseImportTransformer::additionalMatchCriteria() values (if custom transformer is specified)
 
         // get the map
         $map = $importer->map;

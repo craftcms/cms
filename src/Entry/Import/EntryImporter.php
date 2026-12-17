@@ -60,7 +60,7 @@ class EntryImporter extends ElementImporter
     #[Override]
     public static function getDefaultTransformer(): ?string
     {
-        return EntryTransformer::class;
+        return EntryImportTransformer::class;
     }
 
     #[Override]

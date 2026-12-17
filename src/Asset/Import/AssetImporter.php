@@ -52,7 +52,7 @@ class AssetImporter extends ElementImporter
     #[Override]
     public static function getDefaultTransformer(): ?string
     {
-        return AssetTransformer::class;
+        return AssetImportTransformer::class;
     }
 
     #[Override]

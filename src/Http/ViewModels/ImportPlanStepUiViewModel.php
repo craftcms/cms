@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\ViewModels;
 
-use CraftCms\Cms\Element\Import\ElementTransformer;
+use CraftCms\Cms\Element\Import\ElementImportTransformer;
 use CraftCms\Cms\Import\DataTypes\DataTypeInterface;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Import\Importers\BaseImporter;
@@ -82,7 +82,7 @@ class ImportPlanStepUiViewModel extends ViewModel
             Group::make('import-step-advanced', [
                 UiField::make(t('Transformer'), Text::make('transformer')
                     ->value($this->importer?->usesDefaultTransformer() ? null : $this->importer?->transformerAsString())
-                    ->placeholder(ElementTransformer::class))
+                    ->placeholder(ElementImportTransformer::class))
                     ->instructions(t('The fully qualified class name of the transformer you’d like to use.')),
                 UiField::make(t('Batch size'), Number::make('batchSize'))
                     ->instructions(t('Set to 0 to disable batching.')),

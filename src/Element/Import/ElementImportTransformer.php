@@ -9,12 +9,12 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Import\Importers\BaseImporter;
 use CraftCms\Cms\Import\ImportHelper;
-use CraftCms\Cms\Import\Transformers\BaseTransformer;
+use CraftCms\Cms\Import\Transformers\BaseImportTransformer;
 
 /**
  * @since 6.0.0
  */
-class ElementTransformer extends BaseTransformer
+class ElementImportTransformer extends BaseImportTransformer
 {
     /**
      * @var list<array<string, mixed>>|null The importable property descriptors, resolved on first transform.

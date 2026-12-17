@@ -9,7 +9,7 @@ use CraftCms\Cms\Import\Importers\BaseImporter;
 /**
  * @since 6.0.0
  */
-abstract class BaseTransformer
+abstract class BaseImportTransformer
 {
     /**
      * Converts a raw item from the incoming data into an array that can be imported.

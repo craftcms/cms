@@ -7,7 +7,7 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Import\EntryImporter;
-use CraftCms\Cms\Entry\Import\EntryTransformer;
+use CraftCms\Cms\Entry\Import\EntryImportTransformer;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Field\Entries as EntriesField;
@@ -105,7 +105,7 @@ it('imports an assets field value', function () {
 
 it('imports an entries field value using a transformer with ID map', function () {
     $importer = (clone $this->importer)
-        ->transformer(new class extends EntryTransformer
+        ->transformer(new class extends EntryImportTransformer
         {
             public function transform(array $item, BaseImporter $importer, mixed $element): array
             {
@@ -123,7 +123,7 @@ it('imports an entries field value using a transformer with ID map', function ()
 
 it('imports an entries field value using a transformer with element lookup', function () {
     $importer = (clone $this->importer)
-        ->transformer(new class extends EntryTransformer
+        ->transformer(new class extends EntryImportTransformer
         {
             public function transform(array $item, BaseImporter $importer, mixed $element): array
             {

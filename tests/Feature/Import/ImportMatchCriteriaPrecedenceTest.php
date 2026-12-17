@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Import\EntryImporter;
-use CraftCms\Cms\Entry\Import\EntryTransformer;
+use CraftCms\Cms\Entry\Import\EntryImportTransformer;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Import\Importers\BaseImporter;
@@ -43,8 +43,8 @@ beforeEach(function () {
     $this->entryA = EntryElement::find()->title('entry A')->one();
     $this->entryB = EntryElement::find()->title('entry B')->one();
 
-    $this->transformerMatching = function (array $matchCriteria): EntryTransformer {
-        $transformer = new class extends EntryTransformer
+    $this->transformerMatching = function (array $matchCriteria): EntryImportTransformer {
+        $transformer = new class extends EntryImportTransformer
         {
             public array $matchCriteria;
 

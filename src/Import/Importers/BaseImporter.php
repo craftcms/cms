@@ -18,7 +18,7 @@ use CraftCms\Cms\Import\Data\MappingColumn;
 use CraftCms\Cms\Import\Data\SourceColumn;
 use CraftCms\Cms\Import\DataTypes\DataTypeInterface;
 use CraftCms\Cms\Import\ImportHelper;
-use CraftCms\Cms\Import\Transformers\BaseTransformer;
+use CraftCms\Cms\Import\Transformers\BaseImportTransformer;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Import;
@@ -54,7 +54,7 @@ abstract class BaseImporter
 {
     public protected(set) ?string $source = null;
 
-    public protected(set) ?BaseTransformer $transformer = null;
+    public protected(set) ?BaseImportTransformer $transformer = null;
 
     public protected(set) ?int $batchSize = null;
 
@@ -235,9 +235,9 @@ abstract class BaseImporter
     /**
      * Sets and normalizes the transformer.
      *
-     * @param  string|null|BaseTransformer  $transformer  The transformer instance, class name, or null value.
+     * @param  string|null|BaseImportTransformer  $transformer  The transformer instance, class name, or null value.
      */
-    public function transformer(string|null|BaseTransformer $transformer): self
+    public function transformer(string|null|BaseImportTransformer $transformer): self
     {
         $transformer ??= static::getDefaultTransformer();
         $this->transformer = self::normalizeTransformer($transformer);
@@ -924,7 +924,7 @@ abstract class BaseImporter
     }
 
     /**
-     * Validates the transformer value to ensure it is either empty, a closure, or a valid class compatible with `BaseTransformer`.
+     * Validates the transformer value to ensure it is either empty, a closure, or a valid class compatible with `BaseImportTransformer`.
      *
      * @param  mixed  $value  The value of the transformer being validated.
      * @param  string  $attribute  The name of the attribute being validated.
@@ -1262,18 +1262,18 @@ abstract class BaseImporter
     }
 
     /**
-     * Normalizes a transformer input into a BaseTransformer instance, or null.
+     * Normalizes a transformer input into a BaseImportTransformer instance, or null.
      *
-     * A string is only accepted as the name of a BaseTransformer subclass, which is checked
+     * A string is only accepted as the name of a BaseImportTransformer subclass, which is checked
      * before the class is instantiated.
      */
-    private static function normalizeTransformer(string|null|BaseTransformer $transformer): ?BaseTransformer
+    private static function normalizeTransformer(string|null|BaseImportTransformer $transformer): ?BaseImportTransformer
     {
-        if ($transformer instanceof BaseTransformer) {
+        if ($transformer instanceof BaseImportTransformer) {
             return $transformer;
         }
 
-        if (empty($transformer) || ! is_subclass_of($transformer, BaseTransformer::class)) {
+        if (empty($transformer) || ! is_subclass_of($transformer, BaseImportTransformer::class)) {
             return null;
         }
 
@@ -1281,7 +1281,7 @@ abstract class BaseImporter
     }
 
     /**
-     * Returns the transformer's class name if it's a BaseTransformer instance, otherwise null.
+     * Returns the transformer's class name if it's a BaseImportTransformer instance, otherwise null.
      */
     public function transformerAsString(): ?string
     {

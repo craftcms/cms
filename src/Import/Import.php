@@ -27,7 +27,7 @@ use CraftCms\Cms\Import\FieldHandlers\FieldImportHandlers;
 use CraftCms\Cms\Import\Importers\BaseImporter;
 use CraftCms\Cms\Import\Jobs\Import as ImportJob;
 use CraftCms\Cms\Import\Jobs\ImportPipeline;
-use CraftCms\Cms\Import\Transformers\BaseTransformer;
+use CraftCms\Cms\Import\Transformers\BaseImportTransformer;
 use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Facades\ImportLog;
 use CraftCms\Cms\Support\Query;
@@ -606,14 +606,14 @@ class Import
         // 2. matchCriteria coming from the importer config (either from the UI or a registered import plan);
         //      those values are the same for all the items in the import (it doesn't change for the entire import step),
         //      which is why we grab it once, in the Import job
-        // 3. matchCriteria coming from the BaseTransformer::additionalMatchCriteria() method - if the import uses a transformer that has it
+        // 3. matchCriteria coming from the BaseImportTransformer::additionalMatchCriteria() method - if the import uses a transformer that has it
         //      those values can be computed dynamically based on the incoming data and can impact the array returned by that method;
         //      the array should be an array of key-value pairs where
         //      the key is the property, field handle or column name in the system
         //      the value is the actual value to match on (not the handle)
 
         // additional match criteria
-        $additionalMatchCriteria = $importer->transformer instanceof BaseTransformer ?
+        $additionalMatchCriteria = $importer->transformer instanceof BaseImportTransformer ?
             $importer->transformer->additionalMatchCriteria($importer, $data) : [];
         $this->resolveMatchCriteria($data, $matchCriteria, $additionalMatchCriteria);
 
@@ -957,7 +957,7 @@ class Import
      */
     final public function processData(BaseImporter $importer, array $data, mixed $element): array
     {
-        if (! $importer->transformer instanceof BaseTransformer) {
+        if (! $importer->transformer instanceof BaseImportTransformer) {
             return $data;
         }
 

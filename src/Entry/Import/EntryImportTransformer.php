@@ -6,7 +6,7 @@ namespace CraftCms\Cms\Entry\Import;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Import\ElementImporter;
-use CraftCms\Cms\Element\Import\ElementTransformer;
+use CraftCms\Cms\Element\Import\ElementImportTransformer;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Import\Importers\BaseImporter;
@@ -22,7 +22,7 @@ use Override;
 /**
  * @since 6.0.0
  */
-class EntryTransformer extends ElementTransformer
+class EntryImportTransformer extends ElementImportTransformer
 {
     #[Override]
     protected function fieldLayoutFor(ElementInterface $element, array $properties): ?FieldLayout

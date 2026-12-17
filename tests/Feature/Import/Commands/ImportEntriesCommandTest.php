@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
-use CraftCms\Cms\Entry\Import\EntryTransformer;
+use CraftCms\Cms\Entry\Import\EntryImportTransformer;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Import\Events\ImportFinished;
 use CraftCms\Cms\Import\Events\ImportStarted;
@@ -61,7 +61,7 @@ beforeEach(function () {
     $this->command = fn (string $source, array $options = []) => $this->artisan('craft:import:entries', [
         'source' => 'tests/Fixtures/Import/'.$source,
         '--site' => Sites::getPrimarySite()->handle,
-        '--transformer' => EntryTransformer::class,
+        '--transformer' => EntryImportTransformer::class,
         '--section' => $this->section->uid,
         '--entry-type' => $this->entryType->uid,
         ...$options,
@@ -157,11 +157,11 @@ it('fails with a validation error when the file does not exist', function () {
 });
 
 it('accepts match criteria entered through the prompt with a leading "="', function () {
-    ($this->command)('entries-plain-text.json', ['--transformer' => EntryTransformer::class])
+    ($this->command)('entries-plain-text.json', ['--transformer' => EntryImportTransformer::class])
         ->expectsQuestion(MATCH_CRITERIA_QUESTION, '={"title":"title"}')
         ->assertSuccessful();
 
-    ($this->command)('entries-plain-text-updated.json', ['--transformer' => EntryTransformer::class])
+    ($this->command)('entries-plain-text-updated.json', ['--transformer' => EntryImportTransformer::class])
         ->expectsQuestion(MATCH_CRITERIA_QUESTION, '={"title":"title"}')
         ->assertSuccessful();
 

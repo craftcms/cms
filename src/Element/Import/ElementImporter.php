@@ -100,7 +100,7 @@ abstract class ElementImporter extends BaseImporter
     #[Override]
     public static function getDefaultTransformer(): ?string
     {
-        return ElementTransformer::class;
+        return ElementImportTransformer::class;
     }
 
     #[Override]

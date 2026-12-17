@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Element\Import\ElementImporter;
-use CraftCms\Cms\Element\Import\ElementTransformer;
+use CraftCms\Cms\Element\Import\ElementImportTransformer;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Import\EntryImporter;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -100,7 +100,7 @@ it('validateTransformer passes for a transformer class and an empty value, and f
     $rule = ElementImporter::getRules()['transformer'];
 
     $passing = Validator::make(['transformer' => null], ['transformer' => $rule])->errors();
-    $passingClass = Validator::make(['transformer' => ElementTransformer::class], ['transformer' => $rule])->errors();
+    $passingClass = Validator::make(['transformer' => ElementImportTransformer::class], ['transformer' => $rule])->errors();
     $failingArrowFn = Validator::make(['transformer' => 'fn ($element) => $element'], ['transformer' => $rule])->errors();
     $failingClass = Validator::make(['transformer' => stdClass::class], ['transformer' => $rule])->errors();
     $failing = Validator::make(['transformer' => 'NotARealClass'], ['transformer' => $rule])->errors();
