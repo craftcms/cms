@@ -70,12 +70,13 @@ class EloquentElementQuery extends ElementQuery
             $modelQuery->select("$table.*");
         }
 
-        [$modelKey, $linkKey] = app(ModelLinks::class)->joinColumns($model);
+        $links = app(ModelLinks::class);
+        [$modelKey, $linkKey] = $links->joinColumns($model);
 
         $this->query
             ->leftJoin(Table::ELEMENTS_MODELS, fn (JoinClause $join) => $join
                 ->on(Table::ELEMENTS_MODELS.'.elementId', '=', 'elements.id')
-                ->where(Table::ELEMENTS_MODELS.'.modelType', $model->getMorphClass()))
+                ->whereIn(Table::ELEMENTS_MODELS.'.modelType', $links->modelTypes($model)))
             ->leftJoinSub($modelQuery->toBase(), $table, $modelKey, '=', $linkKey)
             ->when($this->modelScopes, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull(Table::ELEMENTS_MODELS.'.elementId')
