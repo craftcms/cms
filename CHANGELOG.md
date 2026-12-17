@@ -179,9 +179,9 @@
 - Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
-- Fixed a bug where elements couldn’t be previewed from the Compare screen unless their edit page had been opened first.
-- Fixed a bug where applying a draft could replace an invalid title in another enabled site with a placeholder, rather than reporting the error.
-- Fixed a bug where validating specific attributes of an element also validated all of its custom fields.
+- Fixed a bug where elements couldn’t be previewed from the Compare screen unless their edit page had been opened first. ([#21816](https://github.com/craftcms/cms/pull/21816))
+- Fixed a bug where applying a draft could replace an invalid title in another enabled site with a placeholder, rather than reporting the error. ([#21816](https://github.com/craftcms/cms/pull/21816))
+- Fixed a bug where validating specific attributes of an element also validated all of its custom fields. ([#21816](https://github.com/craftcms/cms/pull/21816))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
