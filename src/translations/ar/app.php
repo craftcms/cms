@@ -1475,7 +1475,7 @@ return [
     'Relation ({ex})' => 'الصلة ({ex})',
     'Relations don’t store the selected site, so this should only be enabled if some {type} aren’t propagated to all sites.' => 'لا تقوم العلاقات بتخزين الموقع المحدد، لذا يجب تمكينه فقط إذا لم يتم نشر بعض {type} على جميع المواقع.',
     'Release all jobs' => 'تحرير جميع المهام',
-    'Release job' => 'تحرير مهمة',
+    'Release job' => 'تحرير المهمة',
     'Release' => 'تحرير',
     'Reload' => 'إعادة التحميل',
     'Remove files uploaded by other users' => 'إزالة الملفات التي تم تحميلها من قبل مستخدمين آخرين',
