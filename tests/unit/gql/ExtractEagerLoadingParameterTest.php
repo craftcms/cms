@@ -469,6 +469,62 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                 ],
             ],
+            'count of a field selected again under an alias in a nested fragment on the same type' => [
+                '{ entry { ... on plain_Entry { children(id: 10) { id } _count(field: "children") ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a layout field selected again under an alias in a nested fragment on the same type' => [
+                '{ entry { ... on custom_Entry { drafts(id: 1) { id } ... on custom_Entry { items: drafts(id: 2) { id } } _count(field: "drafts") }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'items', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a field selected outside a fragment and under an alias within one' => [
+                '{ entry { children(id: 10) { id } ... on plain_Entry { items: children(id: 999) { id } } _count(field: "children") }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'siteIds' => [],
+                    ]),
+                ],
+            ],
             'count of a built-in handle in a root fragment' => [
                 '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
                 [],

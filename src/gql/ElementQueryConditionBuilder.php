@@ -693,6 +693,18 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
+        // Count plans from nested fragments get rebuilt here, from every selection of their field at this level
+        $nestedCountPlans = [];
+        foreach ($plans as $i => $plan) {
+            if ($plan->count) {
+                $countedHandle = preg_replace('/^.*:/', '', (string)$plan->handle);
+                $countedHandles[] = $countedHandle;
+                $nestedCountPlans[$countedHandle][] = $plan;
+                unset($plans[$i]);
+            }
+        }
+        $plans = array_values($plans);
+
         // For each required count
         foreach (array_unique($countedHandles) as $countedHandle) {
             $countPlans = [];
@@ -709,30 +721,41 @@ class ElementQueryConditionBuilder extends Component
 
                 // Fragments on different types get their own counts. If the field is selected more than once for the
                 // same type, prefer the arguments of the selection that isn't aliased.
-                $key = $plan->handle . '|' . ($this->_fragmentTypeNamesByPlan[$plan] ?? '');
-                if (isset($countPlans[$key]) && $plan->alias !== $plan->handle) {
+                $key = $this->_fragmentTypeNamesByPlan[$plan] ?? '';
+                $isAliased = $plan->alias !== $plan->handle;
+                if (isset($countPlans[$key]) && ($isAliased || !$countPlans[$key][1])) {
                     continue;
                 }
 
-                $countPlans[$key] = new EagerLoadPlan([
-                    'handle' => $plan->handle,
-                    'alias' => $plan->handle,
-                    'criteria' => $plan->criteria,
-                    'count' => true,
-                    'when' => $plan->when,
-                ]);
+                $countPlans[$key] = [
+                    new EagerLoadPlan([
+                        'handle' => $plan->handle,
+                        'alias' => $plan->handle,
+                        'criteria' => $plan->criteria,
+                        'count' => true,
+                        'when' => $plan->when,
+                    ]),
+                    $isAliased,
+                ];
             }
 
-            // If the field isn't selected, count all of its elements
             if ($countPlans === []) {
-                $countPlans[] = new EagerLoadPlan([
-                    'handle' => $countedHandle,
-                    'alias' => $countedHandle,
-                    'count' => true,
-                ]);
+                // If the field isn't selected, keep the counts of nested fragments, or count all of its elements
+                array_push($plans, ...($nestedCountPlans[$countedHandle] ?? [
+                    new EagerLoadPlan([
+                        'handle' => $countedHandle,
+                        'alias' => $countedHandle,
+                        'count' => true,
+                    ]),
+                ]));
+
+                continue;
             }
 
-            array_push($plans, ...array_values($countPlans));
+            // A later count replaces an earlier one for the elements both apply to, so apply the counts of unaliased
+            // selections last, and within those, the counts of the narrowest fragments
+            usort($countPlans, fn(array $a, array $b): int => [!$a[1], $a[0]->when !== null] <=> [!$b[1], $b[0]->when !== null]);
+            array_push($plans, ...array_column($countPlans, 0));
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
