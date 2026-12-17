@@ -706,7 +706,8 @@ class ElementSources extends Component
             $field = $fieldElements[0]->getField();
             $labels = array_unique(array_map(fn(CustomField $layoutElement): ?string => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
-                'label' => count($labels) === 1 ? $labels[0] : Craft::t('site', $field->name),
+                // The field's own name, as the layout's copy carries its layout's label (or `__blank__`)
+                'label' => count($labels) === 1 ? $labels[0] : Craft::t('site', Craft::$app->getFields()->getFieldById($field->id)->name ?? $field->name),
             ];
         }
 

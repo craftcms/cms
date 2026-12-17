@@ -892,7 +892,8 @@ JS, [
         // The attribute name should match the table attribute name,
         // per ElementSources::getTableAttributesForFieldLayouts()
         return [
-            'label' => Craft::t('site', $this->name),
+            // The layout element's label falls back to the field's own name where the layout hides it
+            'label' => $this->layoutElement->label() ?? '',
             'orderBy' => $orderBy,
             'attribute' => isset($this->layoutElement->handle)
                 ? "fieldInstance:{$this->layoutElement->uid}"
