@@ -158,8 +158,9 @@ class ContentBlock extends Field implements
             ->where([
                 "contentblocks_$ns.fieldId" => $field->id,
                 "elements_$ns.draftId" => null,
-                "elements_$ns.dateDeleted" => null,
             ])
+            // Revisions can still own content blocks that were trashed since
+            ->andWhere(['or', ["elements_$ns.dateDeleted" => null], ['not', ['elements.revisionId' => null]]])
             ->andWhere("[[elements_owners_$ns.ownerId]] = [[elements.id]]")
             ->andWhere(['exists', $blockHasContentQuery]);
 

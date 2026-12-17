@@ -8,6 +8,7 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\EntryQuery;
@@ -15,6 +16,7 @@ use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\ContentBlock;
 use craft\fields\PlainText;
+use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -22,6 +24,7 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
+use DateTime;
 use RuntimeException;
 use yii\base\Event;
 
@@ -298,5 +301,39 @@ class ContentBlockTest extends TestCase
 
         self::assertSame([], $matchingIds(':notempty:'));
         self::assertSame([$entry->id], $matchingIds(':empty:'));
+    }
+
+    /**
+     * Revisions read content blocks that were trashed since, so their content still counts.
+     */
+    public function testEmptyParamsIncludeTrashedBlocksOfRevisions(): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Entry',
+        ]);
+        $entry->setFieldValue('testBlock', ['fields' => ['blockText' => 'Text']]);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry);
+        $revision = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId())->one();
+        /** @var ContentBlockElement $contentBlock */
+        $contentBlock = $revision->getFieldValue('testBlock');
+        Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new DateTime())], ['id' => $contentBlock->id]);
+
+        $revision = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId())->one();
+        self::assertSame('Text', $revision->getFieldValue('testBlock')->getFieldValue('blockText'));
+
+        $matchingIds = function(mixed $value) use ($revisionId): array {
+            $query = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
+
+        self::assertSame([$revisionId], $matchingIds(':notempty:'));
+        self::assertSame([], $matchingIds(':empty:'));
     }
 }
