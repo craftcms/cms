@@ -40,15 +40,11 @@ class DumpPanel extends Panel
         }
     }
 
-    /**
-     */
     public function getName(): string
     {
         return 'Dumps';
     }
 
-    /**
-     */
     public function getSummary(): string
     {
         return Craft::$app->getView()->render('@app/views/debug/dump/summary', [
@@ -66,8 +62,6 @@ class DumpPanel extends Panel
         ]);
     }
 
-    /**
-     */
     public function save()
     {
         return $this->data ?? [];

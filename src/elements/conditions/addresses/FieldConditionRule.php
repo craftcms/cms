@@ -23,26 +23,18 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 {
     use HintableConditionRuleTrait;
 
-    /**
-     */
     protected bool $includeEmptyOperators = true;
 
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Field');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['field', 'fieldId'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         return Collection::make($this->addressFields())
@@ -54,8 +46,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
             ->all();
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
@@ -69,8 +59,6 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

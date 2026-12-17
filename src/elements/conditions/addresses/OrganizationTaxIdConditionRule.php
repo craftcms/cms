@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class OrganizationTaxIdConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Organization Tax ID');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['organizationTaxId'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->organizationTaxId($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

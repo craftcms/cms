@@ -24,8 +24,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UserPermission_UserGroup extends ActiveRecord
 {
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -33,8 +31,6 @@ class UserPermission_UserGroup extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::USERPERMISSIONS_USERGROUPS;

@@ -40,8 +40,6 @@ class Tip extends BaseUiElement
      */
     public string $style = self::STYLE_TIP;
 
-    /**
-     */
     protected function selectorLabel(): string
     {
         $tip = trim($this->tip);
@@ -51,22 +49,16 @@ class Tip extends BaseUiElement
         return $this->_isTip() ? Craft::t('app', 'Tip') : Craft::t('app', 'Warning');
     }
 
-    /**
-     */
     protected function selectorIcon(): ?string
     {
         return $this->_isTip() ? 'lightbulb' : 'triangle-exclamation';
     }
 
-    /**
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         return
@@ -87,8 +79,6 @@ class Tip extends BaseUiElement
             ]);
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $tip = trim($this->tip);

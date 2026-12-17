@@ -20,8 +20,6 @@ class UriValidator extends Validator
 {
     public string $pattern = '/^\S+$/u';
 
-    /**
-     */
     protected function validateValue($value): ?array
     {
         if ($value === null || !preg_match($this->pattern, $value)) {

@@ -235,8 +235,6 @@ class AssetQuery extends ElementQuery
      */
     public mixed $withTransforms = null;
 
-    /**
-     */
     public function __set($name, $value)
     {
         if ($name === 'volume') {
@@ -857,8 +855,6 @@ class AssetQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     */
     public function afterPopulate(array $elements): array
     {
         /** @var Asset[] $elements */
@@ -877,8 +873,6 @@ class AssetQuery extends ElementQuery
         return $elements;
     }
 
-    /**
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -1006,8 +1000,6 @@ class AssetQuery extends ElementQuery
         return true;
     }
 
-    /**
-     */
     protected function afterPrepare(): bool
     {
         if ($this->hasAlt !== null) {
@@ -1128,8 +1120,6 @@ class AssetQuery extends ElementQuery
         }
     }
 
-    /**
-     */
     public function createElement(array $row): ElementInterface
     {
         // Use the site-specific alt text
@@ -1154,8 +1144,6 @@ class AssetQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     */
     protected function fieldLayouts(): array
     {
         if ($this->volumeId && $this->volumeId !== ':empty:') {

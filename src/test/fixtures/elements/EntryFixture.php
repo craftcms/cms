@@ -25,8 +25,6 @@ abstract class EntryFixture extends BaseElementFixture
 
     public array $typeIds = [];
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -41,8 +39,6 @@ abstract class EntryFixture extends BaseElementFixture
         }
     }
 
-    /**
-     */
     protected function createElement(): ElementInterface
     {
         return new Entry();

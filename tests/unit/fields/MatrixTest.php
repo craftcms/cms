@@ -22,8 +22,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class MatrixTest extends TestCase
 {
-    /**
-     */
     public function _fixtures(): array
     {
         return [

@@ -13,8 +13,6 @@ use craft\enums\PropagationMethod;
  */
 class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permissions extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $existingPermissions = array_keys($this->allPermissionNames());
@@ -82,8 +80,6 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $existingPermissions = array_keys($this->allPermissionNames());

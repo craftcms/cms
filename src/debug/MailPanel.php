@@ -71,15 +71,11 @@ class MailPanel extends \yii\debug\panels\MailPanel
         return $attr;
     }
 
-    /**
-     */
     public function save(): array
     {
         return $this->_messages;
     }
 
-    /**
-     */
     public function getMessagesFileName(): array
     {
         $names = [];

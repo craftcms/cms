@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m250207_172349_bulkop_events extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->safeDown();
@@ -26,8 +24,6 @@ class m250207_172349_bulkop_events extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::BULKOPEVENTS);

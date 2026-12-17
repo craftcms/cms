@@ -19,8 +19,6 @@ use craft\web\assets\upgrade\UpgradeAsset;
  */
 class Upgrade extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Craft {version} Upgrade', [
@@ -28,22 +26,16 @@ class Upgrade extends Utility
         ]);
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'upgrade';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'square-arrow-up';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

@@ -49,8 +49,6 @@ class EntryType extends Model implements
     Describable,
     Stringable
 {
-    /**
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -176,8 +174,6 @@ class EntryType extends Model implements
      */
     public ?self $original = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -195,8 +191,6 @@ class EntryType extends Model implements
         }
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $names = array_flip(parent::attributes());
@@ -205,8 +199,6 @@ class EntryType extends Model implements
         return array_keys($names);
     }
 
-    /**
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -217,36 +209,26 @@ class EntryType extends Model implements
         ];
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     */
     public function getIcon(): ?string
     {
         return $this->icon;
     }
 
-    /**
-     */
     public function getIndicators(): array
     {
         $indicators = [];
@@ -272,15 +254,11 @@ class EntryType extends Model implements
         return $indicators;
     }
 
-    /**
-     */
     public function getColor(): ?Color
     {
         return $this->color;
     }
 
-    /**
-     */
     public function getActionMenuItems(): array
     {
         $items = [];
@@ -313,8 +291,6 @@ JS, [
         return $items;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -326,8 +302,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -386,15 +360,11 @@ JS, [
         return (string)$this->handle ?: static::class;
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -418,8 +388,6 @@ JS, [
         return $this->handle;
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {

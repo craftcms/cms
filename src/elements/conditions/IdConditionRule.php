@@ -15,8 +15,6 @@ use craft\elements\db\ElementQueryInterface;
  */
 class IdConditionRule extends BaseNumberConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'ID');
@@ -27,22 +25,16 @@ class IdConditionRule extends BaseNumberConditionRule implements ElementConditio
         return false;
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['id'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->id($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->id);

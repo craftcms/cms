@@ -15,15 +15,11 @@ use craft\elements\db\ElementQueryInterface;
  */
 class NotRelatedToConditionRule extends RelatedToConditionRule
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Not Related To');
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $elementIds = $this->getElementIds();
@@ -32,8 +28,6 @@ class NotRelatedToConditionRule extends RelatedToConditionRule
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $elementIds = $this->getElementIds();

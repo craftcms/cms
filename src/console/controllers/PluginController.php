@@ -36,12 +36,8 @@ class PluginController extends Controller
      */
     public bool $all = false;
 
-    /**
-     */
     public $defaultAction = 'list';
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -61,8 +57,6 @@ class PluginController extends Controller
         return $options;
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         Console::ensureProjectConfigFileExists();

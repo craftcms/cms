@@ -21,8 +21,6 @@ use yii\base\InvalidConfigException;
  */
 class ElementUriValidator extends UriValidator
 {
-    /**
-     */
     public function init(): void
     {
         parent::init();

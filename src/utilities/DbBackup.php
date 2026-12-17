@@ -19,29 +19,21 @@ use craft\web\assets\dbbackup\DbBackupAsset;
  */
 class DbBackup extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Database Backup');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'db-backup';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'database';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

@@ -28,8 +28,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Section_SiteSettings extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SECTIONS_SITES;

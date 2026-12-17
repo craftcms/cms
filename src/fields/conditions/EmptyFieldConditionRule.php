@@ -18,12 +18,8 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
 {
     use FieldConditionRuleTrait;
 
-    /**
-     */
     public string $operator = self::OPERATOR_NOT_EMPTY;
 
-    /**
-     */
     protected function operators(): array
     {
         return [
@@ -32,8 +28,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
         ];
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         try {
@@ -59,8 +53,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
         return !$isEmpty;
     }
 
-    /**
-     */
     protected function elementQueryParam(): int|string|null
     {
         return match ($this->operator) {
@@ -70,8 +62,6 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
         };
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         throw new NotSupportedException();

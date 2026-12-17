@@ -18,22 +18,16 @@ use Illuminate\Support\Collection;
  */
 class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Site Group');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['site', 'siteId'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         $sitesService = Craft::$app->getSites();
@@ -44,8 +38,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
             ->all();
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $sitesService = Craft::$app->getSites();
@@ -59,8 +51,6 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
         $query->siteId($siteIds);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getSite()->getGroup()->uid);

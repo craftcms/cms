@@ -20,8 +20,6 @@ class RelatedCategories extends RelationArgumentHandler
 {
     protected string $argumentName = 'relatedToCategories';
 
-    /**
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $argumentValue = parent::handleArgument($argumentValue);

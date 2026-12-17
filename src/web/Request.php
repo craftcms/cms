@@ -57,8 +57,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_VERIFY_EMAIL = 'verify-email';
     public const CP_PATH_UPDATE = 'update';
 
-    /**
-     */
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -177,8 +175,6 @@ class Request extends \yii\web\Request
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -834,8 +830,6 @@ class Request extends \yii\web\Request
         return $property;
     }
 
-    /**
-     */
     public function getBodyParams(): array
     {
         if ($this->_setBodyParams === false) {
@@ -854,8 +848,6 @@ class Request extends \yii\web\Request
         return parent::getBodyParams();
     }
 
-    /**
-     */
     public function setBodyParams($values)
     {
         parent::setBodyParams($values);
@@ -973,8 +965,6 @@ class Request extends \yii\web\Request
         return $value;
     }
 
-    /**
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1307,8 +1297,6 @@ class Request extends \yii\web\Request
         return null;
     }
 
-    /**
-     */
     protected function resolveRequestUri()
     {
         // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,

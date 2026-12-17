@@ -133,8 +133,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

@@ -10,16 +10,12 @@ use craft\db\Table;
  */
 class m251205_190131_drop_searchindexqueue_fk extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropForeignKeyIfExists(Table::SEARCHINDEXQUEUE, 'elementId');
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->addForeignKey(null, Table::SEARCHINDEXQUEUE, 'elementId', Table::ELEMENTS, 'id', 'CASCADE', null);

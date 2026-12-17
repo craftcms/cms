@@ -18,24 +18,16 @@ use craft\web\View;
  */
 class PasskeySetupAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $js = [
         'PasskeySetup.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

@@ -50,15 +50,11 @@ class Plugin extends Module implements PluginInterface
      */
     public const EVENT_AFTER_SAVE_SETTINGS = 'afterSaveSettings';
 
-    /**
-     */
     public static function config(): array
     {
         return [];
     }
 
-    /**
-     */
     public static function editions(): array
     {
         return [
@@ -72,8 +68,6 @@ class Plugin extends Module implements PluginInterface
      */
     private bool|null|Model $_settings = null;
 
-    /**
-     */
     public function __construct($id, $parent = null, array $config = [])
     {
         // Set some things early in case there are any settings, and the settings model's
@@ -122,8 +116,6 @@ class Plugin extends Module implements PluginInterface
         parent::__construct($id, $parent, $config);
     }
 
-    /**
-     */
     public function init()
     {
         parent::init();
@@ -138,15 +130,11 @@ class Plugin extends Module implements PluginInterface
         }
     }
 
-    /**
-     */
     public function getHandle(): string
     {
         return $this->id;
     }
 
-    /**
-     */
     public function install(): void
     {
         $this->beforeInstall();
@@ -168,8 +156,6 @@ class Plugin extends Module implements PluginInterface
         $this->afterInstall();
     }
 
-    /**
-     */
     public function uninstall(): void
     {
         $this->beforeUninstall();
@@ -181,8 +167,6 @@ class Plugin extends Module implements PluginInterface
         $this->afterUninstall();
     }
 
-    /**
-     */
     public function getSettings(): ?Model
     {
         $this->_settings ??= $this->createSettingsModel() ?: false;
@@ -190,8 +174,6 @@ class Plugin extends Module implements PluginInterface
         return $this->_settings ?: null;
     }
 
-    /**
-     */
     public function setSettings(array $settings): void
     {
         if (($model = $this->getSettings()) === null) {
@@ -202,15 +184,11 @@ class Plugin extends Module implements PluginInterface
         $model->setAttributes($settings, false);
     }
 
-    /**
-     */
     public function getSettingsResponse(): mixed
     {
         return $this->settingsResponse(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsResponse(): mixed
     {
         return $this->settingsResponse(true);
@@ -238,15 +216,11 @@ class Plugin extends Module implements PluginInterface
         ]);
     }
 
-    /**
-     */
     public function getMigrator(): MigrationManager
     {
         return $this->get('migrator');
     }
 
-    /**
-     */
     public function getCpNavItem(): ?array
     {
         $ret = [
@@ -299,8 +273,6 @@ class Plugin extends Module implements PluginInterface
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeSaveSettings(): bool
     {
         // Fire a 'beforeSaveSettings' event
@@ -313,8 +285,6 @@ class Plugin extends Module implements PluginInterface
         return true;
     }
 
-    /**
-     */
     public function afterSaveSettings(): void
     {
         // Fire an 'afterSaveSettings' event

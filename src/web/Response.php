@@ -224,8 +224,6 @@ class Response extends \yii\web\Response
         }
     }
 
-    /**
-     */
     public function redirect($url, $statusCode = 302, $checkAjax = true): self
     {
         if (is_string($url)) {
@@ -356,8 +354,6 @@ class Response extends \yii\web\Response
         );
     }
 
-    /**
-     */
     protected function prepare(): void
     {
         parent::prepare();

@@ -54,8 +54,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_END = 'end';
 
-    /**
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -155,8 +153,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
      */
     private string|false $page;
 
-    /**
-     */
     public function init(): void
     {
         $this->previewTargets ??= [
@@ -171,22 +167,16 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
         parent::init();
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -199,8 +189,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -398,8 +386,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
         );
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -439,8 +425,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
         return $this->page ?: null;
     }
 
-    /**
-     */
     public function getIcon(): ?string
     {
         return 'newspaper';

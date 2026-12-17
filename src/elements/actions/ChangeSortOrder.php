@@ -33,15 +33,11 @@ class ChangeSortOrder extends ElementAction
         parent::__construct($config);
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move to page…');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(

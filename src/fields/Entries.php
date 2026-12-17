@@ -49,51 +49,35 @@ class Entries extends BaseRelationField
      */
     public bool $showUnpermittedEntries = false;
 
-    /**
-     */
     protected string $settingsTemplate = '_components/fieldtypes/Entries/settings.twig';
 
-    /**
-     */
     protected ?string $inputJsClass = 'Craft.EntrySelectInput';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Entries');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'newspaper';
     }
 
-    /**
-     */
     public static function elementType(): string
     {
         return Entry::class;
     }
 
-    /**
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add an entry');
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // Default showUnpermittedSections and showUnpermittedEntries to true for existing Entries fields
@@ -105,8 +89,6 @@ class Entries extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
@@ -125,8 +107,6 @@ class Entries extends BaseRelationField
         return $variables;
     }
 
-    /**
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryEntries($schema);
@@ -187,8 +167,6 @@ class Entries extends BaseRelationField
         return $conditions;
     }
 
-    /**
-     */
     public function getInputSelectionCriteria(): array
     {
         $criteria = parent::getInputSelectionCriteria();
@@ -200,8 +178,6 @@ class Entries extends BaseRelationField
         return $criteria;
     }
 
-    /**
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = Entry::createCondition();
@@ -209,8 +185,6 @@ class Entries extends BaseRelationField
         return $condition;
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $mockup = new Entry();
@@ -231,8 +205,6 @@ class Entries extends BaseRelationField
         return Cp::chipHtml($mockup);
     }
 
-    /**
-     */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         if ($this->sources === null) {

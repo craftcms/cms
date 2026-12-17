@@ -28,8 +28,6 @@ use craft\models\EntryType as EntryTypeModel;
  */
 class EntryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         if ($context instanceof ElementContainerFieldInterface) {
@@ -54,8 +52,6 @@ class EntryType extends Generator implements GeneratorInterface, SingleGenerator
         return $gqlTypes;
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         /** @var EntryTypeModel $context */

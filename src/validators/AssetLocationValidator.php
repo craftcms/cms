@@ -68,8 +68,6 @@ class AssetLocationValidator extends Validator
      */
     public bool $avoidFilenameConflicts;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -81,8 +79,6 @@ class AssetLocationValidator extends Validator
         $this->filenameConflict ??= Craft::t('app', 'A file with the name “{filename}” already exists.');
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         /** @var Asset $model */

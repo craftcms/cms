@@ -31,8 +31,6 @@ class RevisionBehavior extends BaseRevisionBehavior
      */
     public ?string $revisionNotes = null;
 
-    /**
-     */
     public function events(): array
     {
         return [

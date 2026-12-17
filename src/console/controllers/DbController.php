@@ -54,8 +54,6 @@ class DbController extends Controller
      */
     public bool $dropAllTables = false;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

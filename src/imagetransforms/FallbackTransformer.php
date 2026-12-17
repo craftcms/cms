@@ -24,8 +24,6 @@ use craft\models\ImageTransform;
  */
 class FallbackTransformer extends Component implements ImageTransformerInterface
 {
-    /**
-     */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
         if (match ($asset->getMimeType()) {
@@ -44,8 +42,6 @@ class FallbackTransformer extends Component implements ImageTransformerInterface
         ] + Assets::revParams($asset), showScriptName: false);
     }
 
-    /**
-     */
     public function invalidateAssetTransforms(Asset $asset): void
     {
         // No reliable way to do this, so not worth trying

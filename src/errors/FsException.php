@@ -17,8 +17,6 @@ use yii\base\Exception;
  */
 class FsException extends Exception
 {
-    /**
-     */
     public function getName(): string
     {
         return 'Filesystem Error';

@@ -20,8 +20,6 @@ class Site extends ArgumentHandler
 {
     protected string $argumentName = 'site';
 
-    /**
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $allowedSites = GqlHelper::getAllowedSites();

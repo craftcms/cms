@@ -71,8 +71,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $idSets;
     }
 
-    /**
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         if (!array_key_exists($this->argumentName, $argumentList)) {
@@ -120,8 +118,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $argumentList;
     }
 
-    /**
-     */
     protected function handleArgument($argumentValue): mixed
     {
         // Recursively parse nested arguments.

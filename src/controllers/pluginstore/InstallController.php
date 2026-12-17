@@ -27,8 +27,6 @@ class InstallController extends BaseUpdaterController
     public const ACTION_ENABLE = 'enable';
     public const ACTION_MIGRATE = 'migrate';
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -110,15 +108,11 @@ class InstallController extends BaseUpdaterController
         return $this->runMigrations([$this->data['handle']]) ?? $this->sendUpdateLicenseInfo();
     }
 
-    /**
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Plugin Installer');
     }
 
-    /**
-     */
     protected function initialData(): array
     {
         $packageName = strip_tags($this->request->getRequiredBodyParam('packageName'));
@@ -146,8 +140,6 @@ class InstallController extends BaseUpdaterController
         ];
     }
 
-    /**
-     */
     protected function actionStatus(string $action): string
     {
         return match ($action) {
@@ -158,8 +150,6 @@ class InstallController extends BaseUpdaterController
         };
     }
 
-    /**
-     */
     protected function initialState(bool $force = false): array
     {
         // Make sure we can find composer.json
@@ -170,8 +160,6 @@ class InstallController extends BaseUpdaterController
         return $this->actionState(self::ACTION_COMPOSER_INSTALL);
     }
 
-    /**
-     */
     protected function postComposerInstallState(): array
     {
         // Was this after a remove?
@@ -195,8 +183,6 @@ class InstallController extends BaseUpdaterController
         return $this->actionState(self::ACTION_CRAFT_INSTALL);
     }
 
-    /**
-     */
     protected function sendUpdateLicenseInfo(): YiiResponse
     {
         // Set the license key first, so the API request includes it
@@ -212,8 +198,6 @@ class InstallController extends BaseUpdaterController
         return parent::sendUpdateLicenseInfo();
     }
 
-    /**
-     */
     protected function returnUrl(): string
     {
         return $this->data['pluginRedirect'] ?? $this->data['returnUrl'] ?? 'plugin-store';

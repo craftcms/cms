@@ -121,8 +121,6 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     private array $_elements = [];
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -138,8 +136,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -147,8 +143,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $fields;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -158,15 +152,11 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $rules;
     }
 
-    /**
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::textFieldHtml([

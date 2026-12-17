@@ -33,8 +33,6 @@ class Security extends \yii\base\Security
 
     private mixed $_blowFishHashCost = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

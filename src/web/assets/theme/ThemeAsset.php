@@ -15,12 +15,8 @@ use craft\web\AssetBundle;
  */
 class ThemeAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public function init()
     {
         parent::init();

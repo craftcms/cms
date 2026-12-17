@@ -17,15 +17,11 @@ use yii\mutex\Mutex as YiiMutex;
  */
 class NullMutex extends YiiMutex
 {
-    /**
-     */
     protected function acquireLock($name, $timeout = 0): bool
     {
         return true;
     }
 
-    /**
-     */
     protected function releaseLock($name): bool
     {
         return true;

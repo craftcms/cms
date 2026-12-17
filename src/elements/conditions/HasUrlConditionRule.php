@@ -15,22 +15,16 @@ use craft\elements\db\ElementQueryInterface;
  */
 class HasUrlConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Has URL');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['uri'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         if ($this->value) {
@@ -40,8 +34,6 @@ class HasUrlConditionRule extends BaseLightswitchConditionRule implements Elemen
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getUrl() !== null);

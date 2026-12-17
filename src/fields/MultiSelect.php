@@ -21,38 +21,24 @@ use craft\helpers\Cp;
  */
 class MultiSelect extends BaseOptionsField
 {
-    /**
-     */
     protected static bool $multi = true;
 
-    /**
-     */
     protected static bool $optgroups = true;
 
-    /**
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     */
     protected static bool $optionColors = true;
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Multi-select');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'list-check';
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var MultiOptionsFieldData $value */
@@ -71,8 +57,6 @@ class MultiSelect extends BaseOptionsField
         ]);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
         return Cp::selectizeHtml([
@@ -87,8 +71,6 @@ class MultiSelect extends BaseOptionsField
         ]);
     }
 
-    /**
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Multi-select Options');

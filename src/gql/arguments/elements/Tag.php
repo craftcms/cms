@@ -21,8 +21,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Tag extends ElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -39,23 +37,17 @@ class Tag extends ElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $tagGroupFieldArguments = Craft::$app->getGql()->getContentArguments(Craft::$app->getTags()->getAllTagGroups(), TagElement::class);
         return array_merge(parent::getContentArguments(), $tagGroupFieldArguments);
     }
 
-    /**
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     */
     public static function getRevisionArguments(): array
     {
         return [];

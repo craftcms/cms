@@ -15,8 +15,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
 {
     public bool $value = true;
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -24,8 +22,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         $lightswitchId = 'lightswitch';
@@ -45,8 +41,6 @@ abstract class BaseLightswitchConditionRule extends BaseConditionRule
             );
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

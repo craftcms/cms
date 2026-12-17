@@ -25,29 +25,21 @@ class Heading extends BaseUiElement
      */
     public string $heading = '';
 
-    /**
-     */
     protected function selectorLabel(): string
     {
         return $this->heading ?: Craft::t('app', 'Heading');
     }
 
-    /**
-     */
     protected function selectorIcon(): ?string
     {
         return 'hashtag';
     }
 
-    /**
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::textFieldHtml([
@@ -58,8 +50,6 @@ class Heading extends BaseUiElement
         ]);
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Html::tag('h2', Html::encode(Craft::t('site', $this->heading)));

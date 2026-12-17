@@ -45,8 +45,6 @@ class HandleValidator extends Validator
 
     public array $reservedWords = [];
 
-    /**
-     */
     protected function validateValue($value): ?array
     {
         $message = null;

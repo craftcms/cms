@@ -45,8 +45,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
      */
     public const EVENT_DEFINE_BEHAVIORS = 'defineBehaviors';
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -142,8 +140,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         $this->__unset($offset);
     }
 
-    /**
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event
@@ -171,8 +167,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return false;
     }
 
-    /**
-     */
     public function where($condition, $params = []): static
     {
         if (!$condition) {
@@ -182,8 +176,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::where($condition, $params);
     }
 
-    /**
-     */
     public function andWhere($condition, $params = []): static
     {
         if (!$condition) {
@@ -193,8 +185,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::andWhere($condition, $params);
     }
 
-    /**
-     */
     public function orWhere($condition, $params = []): static
     {
         if (!$condition) {
@@ -204,24 +194,18 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return parent::orWhere($condition, $params);
     }
 
-    /**
-     */
     public function groupBy($columns): static
     {
         $this->splitColumns($columns);
         return parent::groupBy($columns);
     }
 
-    /**
-     */
     public function addGroupBy($columns): static
     {
         $this->splitColumns($columns);
         return parent::addGroupBy($columns);
     }
 
-    /**
-     */
     protected function normalizeSelect($columns): array
     {
         $this->splitColumns($columns);
@@ -314,8 +298,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $result;
     }
 
-    /**
-     */
     public function scalar($db = null): bool|int|string|null
     {
         $limit = $this->limit;
@@ -329,8 +311,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $result;
     }
 
-    /**
-     */
     public function column($db = null): array
     {
         try {
@@ -340,8 +320,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         }
     }
 
-    /**
-     */
     public function exists($db = null): bool
     {
         try {
@@ -383,8 +361,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
         return $this->createCommand($db)->getRawSql();
     }
 
-    /**
-     */
     protected function queryScalar($selectExpression, $db): bool|string|null
     {
         try {

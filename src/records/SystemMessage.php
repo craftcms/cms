@@ -24,8 +24,6 @@ use craft\validators\LanguageValidator;
  */
 class SystemMessage extends ActiveRecord
 {
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -37,8 +35,6 @@ class SystemMessage extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SYSTEMMESSAGES;

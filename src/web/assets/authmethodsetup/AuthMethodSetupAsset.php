@@ -18,30 +18,20 @@ use craft\web\View;
  */
 class AuthMethodSetupAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $js = [
         'auth.js',
     ];
 
-    /**
-     */
     public $css = [
         'css/auth.css',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

@@ -30,8 +30,6 @@ class UrlValidator extends YiiUrlValidator
      */
     public bool $allowAlias = false;
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // Override the $pattern regex so that a TLD is not required, and the protocol may be relative.
@@ -45,8 +43,6 @@ class UrlValidator extends YiiUrlValidator
         parent::__construct($config);
     }
 
-    /**
-     */
     public function validateValue($value): ?array
     {
         if ($this->allowAlias && str_starts_with($value, '@')) {

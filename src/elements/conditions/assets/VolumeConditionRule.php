@@ -19,30 +19,22 @@ use craft\helpers\ArrayHelper;
  */
 class VolumeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Volume');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['volume', 'volumeId'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         $volumes = Craft::$app->getVolumes()->getAllVolumes();
         return ArrayHelper::map($volumes, 'uid', 'name');
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
@@ -50,8 +42,6 @@ class VolumeConditionRule extends BaseMultiSelectConditionRule implements Elemen
         $query->volumeId($this->paramValue(fn($uid) => $volumes->getVolumeByUid($uid)->id ?? null));
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

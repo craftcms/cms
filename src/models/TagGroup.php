@@ -58,8 +58,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
      */
     public ?DateTime $dateDeleted = null;
 
-    /**
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -70,8 +68,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
         ];
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -80,8 +76,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -118,15 +112,11 @@ class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */

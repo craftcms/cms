@@ -61,22 +61,16 @@ class Addresses extends Field implements
     public const VIEW_MODE_CARDS = 'cards';
     public const VIEW_MODE_INDEX = 'index';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Addresses');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'map-location';
     }
 
-    /**
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -85,22 +79,16 @@ class Addresses extends Field implements
         ];
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', AddressQuery::class, ElementCollection::class, Address::class);
     }
 
-    /**
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         /** @var self $field */
@@ -165,8 +153,6 @@ class Addresses extends Field implements
      */
     private NestedElementManager $_addressManager;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -179,8 +165,6 @@ class Addresses extends Field implements
         }
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -207,8 +191,6 @@ class Addresses extends Field implements
         return $this->_addressManager;
     }
 
-    /**
-     */
     public function getFieldLayoutProviders(): array
     {
         return [
@@ -216,22 +198,16 @@ class Addresses extends Field implements
         ];
     }
 
-    /**
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         return null;
     }
 
-    /**
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         return null;
     }
 
-    /**
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -247,15 +223,11 @@ class Addresses extends Field implements
         return $this->addressManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         return Craft::$app->getElements()->canView($element->getOwner(), $user);
     }
 
-    /**
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $elementsService = Craft::$app->getElements();
@@ -288,8 +260,6 @@ class Addresses extends Field implements
         return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
-    /**
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -301,8 +271,6 @@ class Addresses extends Field implements
         return !$this->maxAddressesReached($owner);
     }
 
-    /**
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -314,8 +282,6 @@ class Addresses extends Field implements
         return !$this->minAddressesReached($owner);
     }
 
-    /**
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
@@ -354,15 +320,11 @@ class Addresses extends Field implements
         return $value->count();
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -379,15 +341,11 @@ class Addresses extends Field implements
         ]);
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValueInternal($value, $element, true);
@@ -576,8 +534,6 @@ class Addresses extends Field implements
         return $query;
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var AddressQuery|ElementCollection $value */
@@ -609,36 +565,26 @@ class Addresses extends Field implements
         return $serialized;
     }
 
-    /**
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->addressManager()->getIsTranslatable($element);
     }
 
-    /**
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         return $this->addressManager()->getTranslationDescription($element);
     }
 
-    /**
-     */
     protected function actionMenuItems(): array
     {
         $items = [];
@@ -714,8 +660,6 @@ JS, [
         return $this->inputHtmlInternal($element);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($element, true);
@@ -751,8 +695,6 @@ JS, [
         return $this->addressManager()->getIndexHtml($owner, $config);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -764,8 +706,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var AddressQuery|ElementCollection $value */
@@ -841,8 +781,6 @@ JS, [
         }
     }
 
-    /**
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->addressManager()->getSearchKeywords($element);
@@ -890,16 +828,12 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function afterMergeFrom(FieldInterface $outgoingField): void
     {
         Db::update(DbTable::ADDRESSES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
         parent::afterMergeFrom($outgoingField);
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return [
@@ -911,8 +845,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function getEagerLoadingGqlConditions(): ?array
     {
         return [
@@ -920,23 +852,17 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return Type::listOf(AddressesInput::getType());
     }
 
-    /**
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->addressManager()->maintainNestedElements($element, $isNew);
         parent::afterElementPropagate($element, $isNew);
     }
 
-    /**
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -949,8 +875,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any addresses for this element

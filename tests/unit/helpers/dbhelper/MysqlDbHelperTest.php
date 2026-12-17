@@ -142,8 +142,6 @@ class MysqlDbHelperTest extends TestCase
         return $returnArray;
     }
 
-    /**
-     */
     protected function _before(): void
     {
         if (!Craft::$app->getDb()->getIsMysql()) {

@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class AddressLine3ConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Address Line 3');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['addressLine3'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->addressLine3($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

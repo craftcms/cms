@@ -20,15 +20,9 @@ use craft\test\ActiveFixture;
  */
 class VolumesFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = Volume::class;
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/volumes.php';
 
-    /**
-     */
     public $depends = [FieldLayoutFixture::class, FsFixture::class];
 }

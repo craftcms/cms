@@ -131,8 +131,6 @@ abstract class FieldLayoutFixture extends DbFixture
         return $this->loadData($this->dataFile);
     }
 
-    /**
-     */
     public function unload(): void
     {
         $this->checkIntegrity(true);

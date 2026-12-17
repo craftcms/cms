@@ -584,8 +584,6 @@ class Elements extends Component
      */
     private array $_elementTypesById = [];
 
-    /**
-     */
     public function init()
     {
         parent::init();

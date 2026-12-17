@@ -30,8 +30,6 @@ abstract class FieldLayoutElement extends FieldLayoutComponent
      */
     public ?DateTime $dateAdded = null;
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();

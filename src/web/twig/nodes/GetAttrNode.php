@@ -36,8 +36,6 @@ class GetAttrNode extends GetAttrExpression
         Node::__construct($nodes, $attributes, $lineno);
     }
 
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         // The following code is based on GetAttrExpression::compile().

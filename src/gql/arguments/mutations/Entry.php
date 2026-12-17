@@ -19,8 +19,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Entry extends ElementMutationArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [

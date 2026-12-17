@@ -23,8 +23,6 @@ use yii\base\NotSupportedException;
 #[YieldReady]
 class RegisterResourceNode extends Node implements NodeCaptureInterface
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $method = $this->getAttribute('method');

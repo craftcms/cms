@@ -15,15 +15,11 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
 {
     use FieldConditionRuleTrait;
 
-    /**
-     */
     protected function elementQueryParam(): string|array|null
     {
         return $this->paramValue();
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         if ($value instanceof Money) {

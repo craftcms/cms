@@ -14,8 +14,6 @@ use craft\web\AssetBundle;
  */
 class SelectizeAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __dir__ . '/dist';

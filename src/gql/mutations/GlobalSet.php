@@ -24,8 +24,6 @@ use craft\helpers\Gql as GqlHelper;
  */
 class GlobalSet extends Mutation
 {
-    /**
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateGlobalSets()) {

@@ -26,8 +26,6 @@ use craft\helpers\Gql as GqlHelper;
  */
 class TagType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $tagGroups = Craft::$app->getTags()->getAllTagGroups();
@@ -48,8 +46,6 @@ class TagType extends Generator implements GeneratorInterface, SingleGeneratorIn
         return $gqlTypes;
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = TagElement::gqlTypeName($context);

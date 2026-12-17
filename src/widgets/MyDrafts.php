@@ -21,15 +21,11 @@ use craft\helpers\Html;
  */
 class MyDrafts extends Widget
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'My Drafts');
     }
 
-    /**
-     */
     protected static function allowMultipleInstances(): bool
     {
         return false;
@@ -40,15 +36,11 @@ class MyDrafts extends Widget
      */
     public int $limit = 10;
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'scribble';
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -56,8 +48,6 @@ class MyDrafts extends Widget
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return Cp::textFieldHtml([
@@ -70,8 +60,6 @@ class MyDrafts extends Widget
         ]);
     }
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         /** @var Entry[] $drafts */

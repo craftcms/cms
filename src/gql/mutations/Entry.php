@@ -31,8 +31,6 @@ use yii\base\InvalidConfigException;
  */
 class Entry extends Mutation
 {
-    /**
-     */
     public static function getMutations(): array
     {
         $mutationList = [];

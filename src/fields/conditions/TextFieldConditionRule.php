@@ -14,8 +14,6 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
 {
     use FieldConditionRuleTrait;
 
-    /**
-     */
     protected function elementQueryParam(): ?array
     {
         $value = $this->paramValue();
@@ -29,8 +27,6 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
         ];
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         /** @var string|null $value */

@@ -39,8 +39,6 @@ class Duplicate extends ElementAction
      */
     public ?string $successMessage = null;
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return $this->deep
@@ -83,8 +81,6 @@ JS, [
         return null;
     }
 
-    /**
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         if ($this->deep) {

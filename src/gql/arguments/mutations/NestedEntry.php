@@ -17,8 +17,6 @@ use GraphQL\Type\Definition\Type;
  */
 class NestedEntry extends Entry
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [

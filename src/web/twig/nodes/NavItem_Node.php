@@ -36,8 +36,6 @@ class NavItem_Node extends Node
         ], [], $lineno);
     }
 
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

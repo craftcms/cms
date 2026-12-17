@@ -22,8 +22,6 @@ use GraphQL\Type\Definition\Type;
  */
 class User extends ElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -90,8 +88,6 @@ class User extends ElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $contentArguments = [];
@@ -107,15 +103,11 @@ class User extends ElementArguments
         return array_merge(parent::getContentArguments(), $contentArguments);
     }
 
-    /**
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     */
     public static function getRevisionArguments(): array
     {
         return [];

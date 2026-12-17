@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m250206_135036_search_index_queue extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->safeDown();
@@ -33,8 +31,6 @@ class m250206_135036_search_index_queue extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::SEARCHINDEXQUEUE_FIELDS);

@@ -104,8 +104,6 @@ class Announcement extends BaseJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Pushing announcement to control panel users');

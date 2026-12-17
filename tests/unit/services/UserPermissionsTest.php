@@ -261,8 +261,6 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     */
     protected function _before(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

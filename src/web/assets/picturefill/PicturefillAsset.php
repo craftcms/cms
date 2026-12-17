@@ -16,8 +16,6 @@ use craft\web\AssetBundle;
  */
 class PicturefillAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';

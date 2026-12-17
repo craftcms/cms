@@ -39,14 +39,10 @@ class Command extends \yii\queue\cli\Command
      */
     public $defaultAction = 'info';
 
-    /**
-     */
     public $verboseConfig = [
         'class' => VerboseBehavior::class,
     ];
 
-    /**
-     */
     public function options($actionID)
     {
         $options = parent::options($actionID);
@@ -56,15 +52,11 @@ class Command extends \yii\queue\cli\Command
         return $options;
     }
 
-    /**
-     */
     protected function isWorkerAction($actionID): bool
     {
         return in_array($actionID, ['run', 'listen'], true);
     }
 
-    /**
-     */
     public function actions(): array
     {
         return [

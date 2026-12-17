@@ -21,16 +21,10 @@ use craft\test\ActiveFixture;
  */
 class TransformsFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/transforms.php';
 
-    /**
-     */
     public $modelClass = ImageTransform::class;
 
-    /**
-     */
     public function load(): void
     {
         parent::load();

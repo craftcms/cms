@@ -22,31 +22,23 @@ use craft\records\GlobalSet as GlobalSetRecord;
  */
 abstract class GlobalSetFixture extends BaseElementFixture
 {
-    /**
-     */
     public function load(): void
     {
         parent::load();
         Craft::$app->getGlobals()->reset();
     }
 
-    /**
-     */
     public function unload(): void
     {
         parent::unload();
         Craft::$app->getGlobals()->reset();
     }
 
-    /**
-     */
     protected function createElement(): ElementInterface
     {
         return new GlobalSet();
     }
 
-    /**
-     */
     protected function saveElement(ElementInterface $element): bool
     {
         /** @var GlobalSet $element */

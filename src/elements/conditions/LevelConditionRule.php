@@ -15,29 +15,21 @@ use craft\elements\db\ElementQueryInterface;
  */
 class LevelConditionRule extends BaseNumberConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Level');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['level'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->level($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->level ?? $element->getCanonical()->level);

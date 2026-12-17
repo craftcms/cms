@@ -17,8 +17,6 @@ use Craft;
  */
 class UserPanel extends \yii\debug\panels\UserPanel
 {
-    /**
-     */
     public function save()
     {
         $data = parent::save();

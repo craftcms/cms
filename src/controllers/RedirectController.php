@@ -21,8 +21,6 @@ use yii\web\Response;
  */
 class RedirectController extends Controller
 {
-    /**
-     */
     public array|bool|int $allowAnonymous = true;
 
     /**

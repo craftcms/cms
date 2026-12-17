@@ -20,8 +20,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class RequirePermissionNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

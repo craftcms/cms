@@ -29,8 +29,6 @@ use yii\web\Response;
  */
 class ElementIndexSettingsController extends BaseElementsController
 {
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

@@ -205,15 +205,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public mixed $expiryDate = null;
 
-    /**
-     */
     protected array $defaultOrderBy = [
         'entries.postDate' => SORT_DESC,
         'elements.id' => SORT_DESC,
     ];
 
-    /**
-     */
     public function __construct($elementType, array $config = [])
     {
         // Default status
@@ -224,8 +220,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         parent::__construct($elementType, $config);
     }
 
-    /**
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -236,8 +230,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         };
     }
 
-    /**
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -813,8 +805,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return parent::status($value);
     }
 
-    /**
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -962,8 +952,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return false;
     }
 
-    /**
-     */
     protected function statusCondition(string $status): mixed
     {
         if (
@@ -1236,8 +1224,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return $tags;
     }
 
-    /**
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeTypeId();

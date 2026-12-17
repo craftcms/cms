@@ -20,41 +20,27 @@ use craft\fields\data\SingleOptionFieldData;
  */
 class RadioButtons extends BaseOptionsField implements SortableFieldInterface
 {
-    /**
-     */
     protected static bool $allowCustomOptions = true;
 
-    /**
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     */
     protected static bool $optionColors = true;
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Radio Buttons');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'circle-dot';
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var SingleOptionFieldData $value */
@@ -80,8 +66,6 @@ class RadioButtons extends BaseOptionsField implements SortableFieldInterface
         ]);
     }
 
-    /**
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Radio Button Options');

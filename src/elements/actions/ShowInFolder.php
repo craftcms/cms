@@ -20,15 +20,11 @@ use yii\base\Exception;
  */
 class ShowInFolder extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Show in folder');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         if ($this->elementType !== Asset::class) {

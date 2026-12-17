@@ -15,30 +15,22 @@ namespace craft\base;
  */
 abstract class Utility extends Component implements UtilityInterface
 {
-    /**
-     */
     public static function icon(): ?string
     {
         return null;
     }
 
-    /**
-     */
     public static function badgeCount(): int
     {
         // 0 = no badge
         return 0;
     }
 
-    /**
-     */
     public static function toolbarHtml(): string
     {
         return '';
     }
 
-    /**
-     */
     public static function footerHtml(): string
     {
         return '';

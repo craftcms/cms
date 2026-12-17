@@ -26,15 +26,11 @@ class FsFixture extends ArrayFixture
 {
     public const BASE_URL = 'https://cdn.test.craftcms.test/';
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/fs.php';
 
     private ?array $_originalConfig = null;
     private Fs $_originalService;
 
-    /**
-     */
     public function load(): void
     {
         $projectConfig = Craft::$app->getProjectConfig();

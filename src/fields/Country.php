@@ -28,36 +28,26 @@ use yii\db\Schema;
  */
 class Country extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Country');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'flag';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'string|null';
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         if ($value instanceof CountryModel) {
@@ -75,8 +65,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
         }
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $options = Craft::$app->getAddresses()->getCountryList(Craft::$app->language);
@@ -90,31 +78,23 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
         ]);
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         /** @var CountryModel|null $value */
         return $value?->getCountryCode();
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return CountryFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var CountryModel|null $value */
         return $value?->getName() ?? '';
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {

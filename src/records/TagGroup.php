@@ -32,8 +32,6 @@ class TagGroup extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::TAGGROUPS;

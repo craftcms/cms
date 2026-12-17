@@ -21,8 +21,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class RedirectNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);

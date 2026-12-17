@@ -38,8 +38,6 @@ abstract class ElementResolver extends Resolver
         return GqlHelper::applyDirectives($source, $resolveInfo, $value);
     }
 
-    /**
-     */
     public static function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $query = self::prepareElementQuery($source, $arguments, $context, $resolveInfo);

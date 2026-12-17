@@ -43,8 +43,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
         $this->_progressLabel = null;
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -53,8 +51,6 @@ abstract class BaseJob extends BaseObject implements JobInterface
         $this->_progress = 0;
     }
 
-    /**
-     */
     public function getDescription(): ?string
     {
         return $this->description ?? $this->defaultDescription();

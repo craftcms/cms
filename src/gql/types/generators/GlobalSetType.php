@@ -26,8 +26,6 @@ use craft\helpers\Gql as GqlHelper;
  */
 class GlobalSetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $globalSets = Craft::$app->getGlobals()->getAllSets();
@@ -57,8 +55,6 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
         return $context->handle . '_GlobalSet';
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName($context);

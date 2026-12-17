@@ -42,8 +42,6 @@ class OffController extends BaseSystemStatusController
      */
     public ?int $retry = null;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

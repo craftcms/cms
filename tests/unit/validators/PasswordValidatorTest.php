@@ -125,8 +125,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         $this->passwordValidator = new UserPasswordValidator();

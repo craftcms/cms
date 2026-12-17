@@ -28,7 +28,6 @@ class Category extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

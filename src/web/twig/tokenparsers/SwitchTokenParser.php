@@ -22,15 +22,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class SwitchTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function getTag(): string
     {
         return 'switch';
     }
 
-    /**
-     */
     public function parse(Token $token): SwitchNode
     {
         $lineno = $token->getLine();

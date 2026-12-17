@@ -43,8 +43,6 @@ class UserPasswordValidator extends StringValidator
      */
     public ?string $sameAsCurrent = null;
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // Default min
@@ -56,8 +54,6 @@ class UserPasswordValidator extends StringValidator
         parent::__construct($config);
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -67,8 +63,6 @@ class UserPasswordValidator extends StringValidator
         }
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         parent::validateAttribute($model, $attribute);
@@ -86,8 +80,6 @@ class UserPasswordValidator extends StringValidator
     }
 
 
-    /**
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

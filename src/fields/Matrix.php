@@ -94,22 +94,16 @@ class Matrix extends Field implements
     /** @since 5.0.0 */
     public const VIEW_MODE_INDEX = 'index';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Matrix');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'binary';
     }
 
-    /**
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -118,22 +112,16 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
-    /**
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         /** @var self $field */
@@ -301,8 +289,6 @@ class Matrix extends Field implements
      */
     private NestedElementManager $_entryManager;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -332,8 +318,6 @@ class Matrix extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -364,15 +348,11 @@ class Matrix extends Field implements
         }
     }
 
-    /**
-     */
     public function settingsAttributes(): array
     {
         return ArrayHelper::withoutValue(parent::settingsAttributes(), 'localizeEntries');
     }
 
-    /**
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -383,8 +363,6 @@ class Matrix extends Field implements
         return $settings;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -501,23 +479,17 @@ class Matrix extends Field implements
         )));
     }
 
-    /**
-     */
     public function getFieldLayoutProviders(): array
     {
         return $this->getEntryTypes();
     }
 
-    /**
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         $site = $element->getSite();
         return $this->siteSettings[$site->uid]['uriFormat'] ?? null;
     }
 
-    /**
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         $site = $element->getSite();
@@ -532,8 +504,6 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -549,16 +519,12 @@ class Matrix extends Field implements
         return $this->entryManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -584,8 +550,6 @@ class Matrix extends Field implements
         return false;
     }
 
-    /**
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -598,16 +562,12 @@ class Matrix extends Field implements
         return !$this->maxEntriesReached($owner);
     }
 
-    /**
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
-    /**
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
@@ -637,15 +597,11 @@ class Matrix extends Field implements
         return $value->count();
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -700,15 +656,11 @@ class Matrix extends Field implements
         ]);
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -779,8 +731,6 @@ class Matrix extends Field implements
         return $query;
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -803,8 +753,6 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -827,36 +775,26 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->entryManager()->getIsTranslatable($element);
     }
 
-    /**
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         return $this->entryManager()->getTranslationDescription($element);
     }
 
-    /**
-     */
     protected function actionMenuItems(): array
     {
         if ($this->maxEntries !== 1) {
@@ -1024,8 +962,6 @@ JS, [
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -1266,8 +1202,6 @@ JS,
         ]);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -1279,8 +1213,6 @@ JS,
         ];
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -1367,8 +1299,6 @@ JS,
         }
     }
 
-    /**
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->entryManager()->getSearchKeywords($element);
@@ -1420,8 +1350,6 @@ JS,
         ];
     }
 
-    /**
-     */
     public function canMergeFrom(FieldInterface $outgoingField, ?string &$reason): bool
     {
         if (!$outgoingField instanceof self) {
@@ -1440,8 +1368,6 @@ JS,
         return true;
     }
 
-    /**
-     */
     public function afterMergeFrom(FieldInterface $outgoingField)
     {
         Db::update(DbTable::ENTRIES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
@@ -1472,8 +1398,6 @@ JS,
         ];
     }
 
-    /**
-     */
     public function getEagerLoadingGqlConditions(): ?array
     {
         return [
@@ -1509,8 +1433,6 @@ JS,
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method or an entry URI format just changed, resave all the entries
@@ -1562,8 +1484,6 @@ JS,
         parent::afterSave($isNew);
     }
 
-    /**
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->entryManager()->maintainNestedElements($element, $isNew);
@@ -1599,8 +1519,6 @@ JS,
         }
     }
 
-    /**
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -1613,8 +1531,6 @@ JS,
         return true;
     }
 
-    /**
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         $elementsService = Craft::$app->getElements();
@@ -1632,8 +1548,6 @@ JS,
         return true;
     }
 
-    /**
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any entries for this element

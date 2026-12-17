@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m231213_030600_element_bulk_ops extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::ELEMENTS_BULKOPS);
@@ -26,8 +24,6 @@ class m231213_030600_element_bulk_ops extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m231213_030600_element_bulk_ops cannot be reverted.\n";

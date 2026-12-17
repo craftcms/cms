@@ -27,8 +27,6 @@ use yii\base\InvalidConfigException;
  */
 class Tag extends Mutation
 {
-    /**
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateTags()) {

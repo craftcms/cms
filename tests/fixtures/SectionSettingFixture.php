@@ -19,15 +19,9 @@ use craft\test\ActiveFixture;
  */
 class SectionSettingFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/section-settings.php';
 
-    /**
-     */
     public $modelClass = Section_SiteSettings::class;
 
-    /**
-     */
     public $depends = [SitesFixture::class];
 }

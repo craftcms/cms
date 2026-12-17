@@ -114,8 +114,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

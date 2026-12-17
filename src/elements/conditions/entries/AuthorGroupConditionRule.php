@@ -20,37 +20,27 @@ use craft\models\UserGroup;
  */
 class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Author Group');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['authorGroup', 'authorGroupId'];
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         return !empty(Craft::$app->getUserGroups()->getAllGroups());
     }
 
-    /**
-     */
     protected function options(): array
     {
         $sections = Craft::$app->getUserGroups()->getAllGroups();
         return ArrayHelper::map($sections, 'uid', 'name');
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
@@ -58,8 +48,6 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
         $query->authorGroupId($this->paramValue(fn($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

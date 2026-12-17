@@ -71,8 +71,6 @@ class TextareaField extends BaseNativeField
      */
     public ?string $placeholder = null;
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -83,8 +81,6 @@ class TextareaField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::$app->getView()->renderTemplate(
@@ -120,22 +116,16 @@ class TextareaField extends BaseNativeField
         ];
     }
 
-    /**
-     */
     protected function baseInputName(): string
     {
         return $this->name ?? parent::baseInputName();
     }
 
-    /**
-     */
     protected function errorKey(): string
     {
         return $this->name ?? parent::errorKey();
     }
 
-    /**
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

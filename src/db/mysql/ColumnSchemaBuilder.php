@@ -16,8 +16,6 @@ use yii\db\mysql\ColumnSchemaBuilder as YiiColumnSchemaBuilder;
  */
 class ColumnSchemaBuilder extends YiiColumnSchemaBuilder
 {
-    /**
-     */
     protected function buildLengthString(): string
     {
         if ($this->type == Schema::TYPE_ENUM) {

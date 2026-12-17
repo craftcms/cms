@@ -26,8 +26,6 @@ use yii\base\UnknownMethodException;
  */
 class Address extends ElementResolver
 {
-    /**
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh

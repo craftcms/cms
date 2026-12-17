@@ -16,8 +16,6 @@ use craft\web\assets\jqueryui\JqueryUiAsset;
  */
 class DatepickerI18nAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         // Figure out which Datepicker i18n script to load

@@ -12,8 +12,6 @@ use craft\db\Table;
  */
 class m241125_122914_add_viewUsers_permission extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $userIds = (new Query())
@@ -52,8 +50,6 @@ class m241125_122914_add_viewUsers_permission extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $permissionName = $this->permissionName();

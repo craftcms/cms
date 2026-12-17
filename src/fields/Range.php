@@ -35,36 +35,26 @@ class Range extends Field implements
     MergeableFieldInterface,
     DefaultableFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Range');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'slider';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'int|null';
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_INTEGER;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -106,8 +96,6 @@ class Range extends Field implements
      */
     public ?string $suffix = null;
 
-    /**
-     */
     public function __construct($config = [])
     {
         unset($config['numberInputSize']);
@@ -122,8 +110,6 @@ class Range extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -139,15 +125,11 @@ class Range extends Field implements
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -161,22 +143,16 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getDefaultValue(): int|float|null
     {
         return $this->defaultValue;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -212,8 +188,6 @@ class Range extends Field implements
         return $value;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Cp::rangeHtml([
@@ -228,8 +202,6 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -237,15 +209,11 @@ class Range extends Field implements
         ];
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return NumberFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -261,8 +229,6 @@ class Range extends Field implements
         return $formatted;
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -279,15 +245,11 @@ class Range extends Field implements
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return NumberType::getType();
     }
 
-    /**
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return [

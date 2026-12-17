@@ -18,30 +18,22 @@ use craft\elements\Entry;
  */
 class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Expiry Date');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['expiryDate'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
         $query->expiryDate($this->queryParamValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

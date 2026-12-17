@@ -47,8 +47,6 @@ class UserQuery extends ElementQuery
      */
     public const STATUS_CREDENTIALED = 'credentialed';
 
-    /**
-     */
     protected array $defaultOrderBy;
 
     // General parameters
@@ -239,8 +237,6 @@ class UserQuery extends ElementQuery
      */
     public bool $withGroups = false;
 
-    /**
-     */
     public function __construct(string $elementType, array $config = [])
     {
         parent::__construct($elementType, $config);
@@ -252,8 +248,6 @@ class UserQuery extends ElementQuery
         ];
     }
 
-    /**
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -945,8 +939,6 @@ class UserQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -1131,8 +1123,6 @@ class UserQuery extends ElementQuery
         return true;
     }
 
-    /**
-     */
     protected function statusCondition(string $status): mixed
     {
         return match ($status) {
@@ -1215,8 +1205,6 @@ class UserQuery extends ElementQuery
         $this->subQuery->andWhere($condition);
     }
 
-    /**
-     */
     public function afterPopulate(array $elements): array
     {
         /** @var User[] $elements */

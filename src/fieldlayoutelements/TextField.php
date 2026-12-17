@@ -111,8 +111,6 @@ class TextField extends BaseNativeField
      */
     public ?int $max = null;
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -123,8 +121,6 @@ class TextField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/text.twig', [
@@ -164,22 +160,16 @@ class TextField extends BaseNativeField
         return [];
     }
 
-    /**
-     */
     protected function baseInputName(): string
     {
         return $this->name ?? parent::baseInputName();
     }
 
-    /**
-     */
     protected function errorKey(): string
     {
         return $this->name ?? parent::errorKey();
     }
 
-    /**
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

@@ -19,11 +19,7 @@ use craft\test\ActiveFixture;
  */
 class GqlSchemasFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = GqlSchema::class;
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/gql-schemas.php';
 }

@@ -22,12 +22,8 @@ use yii\base\Exception;
  */
 class UserGroupsFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = UserGroup::class;
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/user-groups.php';
 
     /**

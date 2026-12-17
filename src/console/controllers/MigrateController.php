@@ -119,8 +119,6 @@ class MigrateController extends BaseMigrateController
      */
     private array $_migrators;
 
-    /**
-     */
     public function init(): void
     {
         $this->traitInit();
@@ -160,8 +158,6 @@ class MigrateController extends BaseMigrateController
         return $options;
     }
 
-    /**
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -170,8 +166,6 @@ class MigrateController extends BaseMigrateController
         return $aliases;
     }
 
-    /**
-     */
     public function runAction($id, $params = []): ?int
     {
         // Make sure that the project config YAML exists in case any migrations need to check incoming YAML values
@@ -187,8 +181,6 @@ class MigrateController extends BaseMigrateController
         return parent::runAction($id, $params);
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if ($action->id !== 'all') {
@@ -491,22 +483,16 @@ class MigrateController extends BaseMigrateController
         return $this->_migrators[$track];
     }
 
-    /**
-     */
     protected function createMigration($class): MigrationInterface
     {
         return $this->getMigrator()->createMigration($class);
     }
 
-    /**
-     */
     protected function getNewMigrations(): array
     {
         return $this->getMigrator()->getNewMigrations();
     }
 
-    /**
-     */
     protected function getMigrationHistory($limit): array
     {
         $history = $this->getMigrator()->getMigrationHistory((int)$limit);
@@ -515,15 +501,11 @@ class MigrateController extends BaseMigrateController
         return array_map(strtotime(...), $history);
     }
 
-    /**
-     */
     protected function addMigrationHistory($version): void
     {
         $this->getMigrator()->addMigrationHistory($version);
     }
 
-    /**
-     */
     protected function removeMigrationHistory($version): void
     {
         $this->getMigrator()->removeMigrationHistory($version);
@@ -538,15 +520,11 @@ class MigrateController extends BaseMigrateController
         return ExitCode::OK;
     }
 
-    /**
-     */
     protected function truncateDatabase(): void
     {
         throw new NotSupportedException('This command is not implemented in ' . static::class);
     }
 
-    /**
-     */
     public function stdout($string): bool|int
     {
         if (str_starts_with($string, 'Yii Migration Tool')) {

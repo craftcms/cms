@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m230503_120303_add_recoverycodes_table extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::RECOVERYCODES);
@@ -29,8 +27,6 @@ class m230503_120303_add_recoverycodes_table extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::RECOVERYCODES);

@@ -18,30 +18,22 @@ use craft\elements\Entry;
  */
 class ViewableConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Viewable');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['editable'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
         $query->editable($this->value);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $viewable = Craft::$app->getElements()->canView($element);

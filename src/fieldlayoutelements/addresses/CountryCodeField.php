@@ -24,20 +24,12 @@ use yii\base\InvalidArgumentException;
  */
 class CountryCodeField extends BaseNativeField
 {
-    /**
-     */
     public bool $mandatory = true;
 
-    /**
-     */
     public string $attribute = 'countryCode';
 
-    /**
-     */
     public bool $required = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         unset(
@@ -51,8 +43,6 @@ class CountryCodeField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -66,22 +56,16 @@ class CountryCodeField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Country');
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -107,8 +91,6 @@ class CountryCodeField extends BaseNativeField
             Html::endTag('div');
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -123,8 +105,6 @@ class CountryCodeField extends BaseNativeField
         return $value;
     }
 
-    /**
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

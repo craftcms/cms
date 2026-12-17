@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m240731_053543_soft_delete_fields extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::FIELDS, 'dateDeleted', $this->dateTime()->null()->after('dateUpdated'));
@@ -19,8 +17,6 @@ class m240731_053543_soft_delete_fields extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m240731_053543_soft_delete_fields cannot be reverted.\n";

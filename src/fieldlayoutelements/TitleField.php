@@ -20,32 +20,18 @@ use craft\helpers\StringHelper;
  */
 class TitleField extends TextField
 {
-    /**
-     */
     public bool $mandatory = true;
 
-    /**
-     */
     public string $attribute = 'title';
 
-    /**
-     */
     public bool $translatable = true;
 
-    /**
-     */
     public ?int $maxlength = 255;
 
-    /**
-     */
     public bool $required = true;
 
-    /**
-     */
     public bool $autofocus = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -61,8 +47,6 @@ class TitleField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -77,15 +61,11 @@ class TitleField extends TextField
         return $fields;
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Title');
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (
@@ -119,15 +99,11 @@ JS, [
         return parent::formHtml($element, $static);
     }
 
-    /**
-     */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
         return true;
     }
 
-    /**
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

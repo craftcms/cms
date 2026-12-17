@@ -31,8 +31,6 @@ class LanguageValidator extends Validator
      */
     public ?string $notAllowed = null;
 
-    /**
-     */
     public function init(): void
     {
         if (!isset($this->notAllowed)) {
@@ -46,8 +44,6 @@ class LanguageValidator extends Validator
         parent::init();
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $original = $model->$attribute;
@@ -72,8 +68,6 @@ class LanguageValidator extends Validator
         }
     }
 
-    /**
-     */
     public function validateValue($value): ?array
     {
         if ($this->onlySiteLanguages) {

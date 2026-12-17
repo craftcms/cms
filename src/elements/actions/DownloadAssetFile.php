@@ -18,15 +18,11 @@ use craft\base\ElementAction;
  */
 class DownloadAssetFile extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Download');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

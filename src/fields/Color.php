@@ -41,29 +41,21 @@ class Color extends Field implements
     DefaultableFieldInterface,
     InputSchemaFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Color');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'palette';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', ColorData::class);
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return sprintf('%s(9)', Schema::TYPE_CHAR);
@@ -93,8 +85,6 @@ class Color extends Field implements
      */
     public bool $fullGraphqlData = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // presets => palette
@@ -144,8 +134,6 @@ class Color extends Field implements
         return $this->getDefaultValue();
     }
 
-    /**
-     */
     public function getDefaultValue(): ?string
     {
         $color = Arr::first($this->palette, fn(array $color) => $color['default'] ?? false);
@@ -196,15 +184,11 @@ class Color extends Field implements
         );
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -279,8 +263,6 @@ class Color extends Field implements
         return $html;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return [
@@ -304,15 +286,11 @@ class Color extends Field implements
         ];
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof ColorData) {
@@ -357,8 +335,6 @@ class Color extends Field implements
         return $value;
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -380,8 +356,6 @@ class Color extends Field implements
         ];
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $id = $this->getInputId();
@@ -488,8 +462,6 @@ class Color extends Field implements
         return $html;
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         /** @var ColorData|null $value */
@@ -513,8 +485,6 @@ class Color extends Field implements
         return $html;
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var ColorData|null $value */
@@ -540,8 +510,6 @@ class Color extends Field implements
         return $html;
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -559,8 +527,6 @@ class Color extends Field implements
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         if (!$this->fullGraphqlData) {

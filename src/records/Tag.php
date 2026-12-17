@@ -23,8 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Tag extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::TAGS;

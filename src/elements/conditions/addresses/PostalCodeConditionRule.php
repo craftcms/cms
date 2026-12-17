@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class PostalCodeConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Postal Code');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['postalCode'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->postalCode($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

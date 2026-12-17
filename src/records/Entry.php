@@ -31,8 +31,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Entry extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::ENTRIES;

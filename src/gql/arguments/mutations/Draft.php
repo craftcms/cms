@@ -17,8 +17,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Draft extends Entry
 {
-    /**
-     */
     public static function getArguments(): array
     {
         $parentArguments = parent::getArguments();

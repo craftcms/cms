@@ -15,18 +15,12 @@ use craft\web\assets\cp\CpAsset;
  */
 class DbBackupAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $js = [
         'DbBackupUtility.js',
     ];

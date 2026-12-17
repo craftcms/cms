@@ -23,8 +23,6 @@ class Url extends Model
      */
     public ?string $url = null;
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -32,8 +30,6 @@ class Url extends Model
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

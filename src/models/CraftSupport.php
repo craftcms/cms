@@ -49,8 +49,6 @@ class CraftSupport extends Model
      */
     public ?UploadedFile $attachment = null;
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -59,8 +57,6 @@ class CraftSupport extends Model
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

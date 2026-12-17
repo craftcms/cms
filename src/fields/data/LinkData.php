@@ -118,8 +118,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         return $this->getUrl();
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = $this->traitFields();

@@ -19,15 +19,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class TagTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function getTag(): string
     {
         return 'tag';
     }
 
-    /**
-     */
     public function parse(Token $token): TagNode
     {
         $lineno = $token->getLine();

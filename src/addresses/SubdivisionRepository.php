@@ -21,8 +21,6 @@ use Craft;
  */
 class SubdivisionRepository extends BaseSubdivisionRepository
 {
-    /**
-     */
     public function getList(array $parents, $locale = null): array
     {
         // get the list of subdivisions from commerceguys/addressing

@@ -23,8 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class CraftIdToken extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::CRAFTIDTOKENS;

@@ -23,8 +23,6 @@ use Twig\TwigFunction;
  */
 class CpExtension extends AbstractExtension implements GlobalsInterface
 {
-    /**
-     */
     public function getGlobals(): array
     {
         return [

@@ -20,8 +20,6 @@ use yii\base\NotSupportedException;
  */
 class Image extends AssetPreviewHandler
 {
-    /**
-     */
     public function getPreviewHtml(array $variables = []): string
     {
         try {

@@ -38,8 +38,6 @@ class RepairController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

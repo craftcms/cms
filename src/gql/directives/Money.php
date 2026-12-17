@@ -37,8 +37,6 @@ class Money extends Directive
         self::FORMAT_STRING,
     ];
 
-    /**
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -65,15 +63,11 @@ class Money extends Directive
         ]));
     }
 
-    /**
-     */
     public static function name(): string
     {
         return 'money';
     }
 
-    /**
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if ($value instanceof \Money\Money) {

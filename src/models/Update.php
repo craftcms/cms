@@ -85,8 +85,6 @@ class Update extends Model
      */
     public ?string $replacementUrl = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

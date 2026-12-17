@@ -15,24 +15,16 @@ use craft\web\assets\cp\CpAsset;
  */
 class UserPermissionsAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/UserPermissions.css',
     ];
 
-    /**
-     */
     public $js = [
         'UserPermissions.js',
     ];

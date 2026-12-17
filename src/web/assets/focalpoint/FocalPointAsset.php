@@ -15,12 +15,8 @@ use yii\web\JqueryAsset;
  */
 class FocalPointAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         JqueryAsset::class,
     ];
@@ -29,8 +25,6 @@ class FocalPointAsset extends AssetBundle
         'css/FocalPoint.css',
     ];
 
-    /**
-     */
     public $js = [
         'FocalPoint.js',
     ];

@@ -20,8 +20,6 @@ use craft\db\Table;
  */
 class UserPermission extends ActiveRecord
 {
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -31,8 +29,6 @@ class UserPermission extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::USERPERMISSIONS;

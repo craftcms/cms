@@ -30,8 +30,6 @@ class SinglePreloader implements NodeVisitorInterface
      */
     private array $_foundVariables = [];
 
-    /**
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         if ($this->isRelevant($node)) {
@@ -51,8 +49,6 @@ class SinglePreloader implements NodeVisitorInterface
         return $node;
     }
 
-    /**
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($this->isRelevant($node)) {
@@ -89,8 +85,6 @@ class SinglePreloader implements NodeVisitorInterface
         );
     }
 
-    /**
-     */
     public function getPriority(): int
     {
         return 0;

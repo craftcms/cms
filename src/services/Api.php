@@ -32,8 +32,6 @@ class Api extends Component
 {
     public Client $client;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

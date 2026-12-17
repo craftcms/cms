@@ -23,26 +23,18 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
 {
     use HintableConditionRuleTrait;
 
-    /**
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Section');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['section', 'sectionId'];
     }
 
-    /**
-     */
     protected function operators(): array
     {
         return [
@@ -51,8 +43,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
         ];
     }
 
-    /**
-     */
     protected function options(): array
     {
         $sections = new Collection(Craft::$app->getEntries()->getAllSections());
@@ -63,8 +53,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
             ->all();
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
@@ -76,8 +64,6 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

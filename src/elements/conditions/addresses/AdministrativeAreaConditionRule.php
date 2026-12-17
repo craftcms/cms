@@ -23,8 +23,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 {
     public string $countryCode = 'US';
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -32,8 +30,6 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
         ]);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -41,22 +37,16 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
         ]);
     }
 
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Administrative Area');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return [];
     }
 
-    /**
-     */
     protected function options(): array
     {
         $administrativeAreas = Craft::$app->getAddresses()->getSubdivisionRepository()->getList([$this->countryCode], Craft::$app->language);
@@ -70,16 +60,12 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
         return $administrativeAreas;
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->administrativeArea($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

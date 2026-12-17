@@ -48,8 +48,6 @@ class Money extends ScalarType implements SingularTypeInterface
         return 'Money';
     }
 
-    /**
-     */
     public function serialize($value)
     {
         if (empty($value)) {
@@ -63,8 +61,6 @@ class Money extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_float($value) && !is_null($value)) {
@@ -74,8 +70,6 @@ class Money extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         // Treat strings as floats

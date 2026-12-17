@@ -53,8 +53,6 @@ TWIG;
         self::assertStringContainsString('<input name="foo">', $html);
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();

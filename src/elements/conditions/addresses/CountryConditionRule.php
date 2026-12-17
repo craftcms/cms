@@ -18,37 +18,27 @@ use craft\elements\db\ElementQueryInterface;
  */
 class CountryConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Country');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return [];
     }
 
-    /**
-     */
     protected function options(): array
     {
         return Craft::$app->getAddresses()->getCountryList();
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->countryCode($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

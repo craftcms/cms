@@ -22,15 +22,11 @@ use craft\web\assets\recententries\RecentEntriesAsset;
  */
 class RecentEntries extends Widget
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Recent Entries');
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'clock';
@@ -51,8 +47,6 @@ class RecentEntries extends Widget
      */
     public int $limit = 10;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -63,8 +57,6 @@ class RecentEntries extends Widget
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -72,8 +64,6 @@ class RecentEntries extends Widget
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_components/widgets/RecentEntries/settings.twig',
@@ -82,8 +72,6 @@ class RecentEntries extends Widget
             ]);
     }
 
-    /**
-     */
     public function getTitle(): ?string
     {
         if (is_numeric($this->section)) {
@@ -116,8 +104,6 @@ class RecentEntries extends Widget
         return $title;
     }
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         $params = [];

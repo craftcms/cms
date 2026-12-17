@@ -22,8 +22,6 @@ use Throwable;
  */
 abstract class ObjectType extends GqlObjectType
 {
-    /**
-     */
     public function __construct(array $config)
     {
         $config['resolveField'] = $this->resolveWithDirectives(...);

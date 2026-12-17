@@ -29,15 +29,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Asset extends Element
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return AssetType::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -56,15 +52,11 @@ class Asset extends Element
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'AssetInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         // @TODO Remove the `uri` field for Assets.
@@ -223,8 +215,6 @@ class Asset extends Element
         ]), self::getName());
     }
 
-    /**
-     */
     protected static function getConditionalFields(): array
     {
         $fields = [];

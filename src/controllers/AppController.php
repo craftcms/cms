@@ -62,8 +62,6 @@ use yii\web\ServerErrorHttpException;
  */
 class AppController extends Controller
 {
-    /**
-     */
     protected array|bool|int $allowAnonymous = [
         'migrate' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'broken-image' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -71,8 +69,6 @@ class AppController extends Controller
         'resource-js' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -85,8 +81,6 @@ class AppController extends Controller
         ]);
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if ($action->id === 'migrate') {

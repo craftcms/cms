@@ -92,8 +92,6 @@ class ProjectConfigController extends Controller
      */
     private array $_completedPaths = [];
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

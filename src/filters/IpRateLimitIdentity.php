@@ -65,8 +65,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         return new self(['keyPrefix' => $keyPrefix]);
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -80,15 +78,11 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         $this->ip ??= Craft::$app->getRequest()->getUserIP() ?? 'unknown';
     }
 
-    /**
-     */
     public function getRateLimit($request, $action): array
     {
         return [$this->limit, $this->window];
     }
 
-    /**
-     */
     public function loadAllowance($request, $action): array
     {
         $key = $this->getCacheKey($action);
@@ -96,8 +90,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
         return $data !== false ? $data : [$this->limit, time()];
     }
 
-    /**
-     */
     public function saveAllowance($request, $action, $allowance, $timestamp): void
     {
         $key = $this->getCacheKey($action);

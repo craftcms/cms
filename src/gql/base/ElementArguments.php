@@ -34,8 +34,6 @@ abstract class ElementArguments extends Arguments
      */
     public const EVENT_DEFINE_ARGUMENTS = 'defineArguments';
 
-    /**
-     */
     public static function getArguments(): array
     {
         $arguments = array_merge(parent::getArguments(), static::getDraftArguments(), static::getRevisionArguments(), static::getStatusArguments(), [

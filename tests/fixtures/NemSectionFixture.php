@@ -25,22 +25,14 @@ use craft\test\ActiveFixture;
  */
 class NemSectionFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/nem-sections.php';
 
-    /**
-     */
     public $modelClass = Section::class;
 
-    /**
-     */
     public $depends = [NemSectionSettingFixture::class, NemEntryTypeFixture::class];
 
     private array $entryTypeIds = [];
 
-    /**
-     */
     public function load(): void
     {
         parent::load();

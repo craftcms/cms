@@ -31,8 +31,6 @@ use craft\db\Table;
  */
 class ImageTransform extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::IMAGETRANSFORMS;

@@ -24,8 +24,6 @@ class TemplateValueUserMapper extends Component implements UserMapInterface
 
     public string $template;
 
-    /**
-     */
     public function __invoke(User $user, mixed $data): User
     {
         $value = Craft::$app->view->renderObjectTemplate(

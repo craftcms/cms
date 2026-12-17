@@ -107,8 +107,6 @@ class ElementsController extends Controller
     private bool $_deleteProvisionalDraft;
     private ?bool $_updateSearchIndexImmediately = null;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

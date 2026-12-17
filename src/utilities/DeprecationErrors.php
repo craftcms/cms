@@ -19,36 +19,26 @@ use craft\web\assets\deprecationerrors\DeprecationErrorsAsset;
  */
 class DeprecationErrors extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Deprecation Warnings');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'deprecation-errors';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'bug';
     }
 
-    /**
-     */
     public static function badgeCount(): int
     {
         return Craft::$app->getDeprecator()->getTotalLogs();
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

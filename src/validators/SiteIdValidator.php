@@ -24,8 +24,6 @@ class SiteIdValidator extends Validator
      */
     public ?bool $allowDisabled = null;
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $siteId = $model->$attribute;

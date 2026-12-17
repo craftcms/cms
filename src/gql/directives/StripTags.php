@@ -23,8 +23,6 @@ use GraphQL\Type\Definition\Type;
  */
 class StripTags extends Directive
 {
-    /**
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -46,15 +44,11 @@ class StripTags extends Directive
         ]));
     }
 
-    /**
-     */
     public static function name(): string
     {
         return 'stripTags';
     }
 
-    /**
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         return strip_tags((string)$value, $arguments['allowed'] ?? null);

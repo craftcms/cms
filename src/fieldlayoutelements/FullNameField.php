@@ -20,16 +20,10 @@ use craft\helpers\Html as HtmlHelper;
  */
 class FullNameField extends TextField
 {
-    /**
-     */
     public string $attribute = 'fullName';
 
-    /**
-     */
     public bool $requirable = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         unset(
@@ -42,8 +36,6 @@ class FullNameField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -56,8 +48,6 @@ class FullNameField extends TextField
         return $fields;
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (
@@ -122,8 +112,6 @@ class FullNameField extends TextField
             HtmlHelper::endTag('div');
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         if (Craft::$app->getConfig()->getGeneral()->showFirstAndLastNameFields) {
@@ -134,8 +122,6 @@ class FullNameField extends TextField
         return parent::settingsHtml();
     }
 
-    /**
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Full Name');

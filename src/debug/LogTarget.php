@@ -21,8 +21,6 @@ class LogTarget extends \yii\debug\LogTarget
      */
     public $module;
 
-    /**
-     */
     public function export(): void
     {
         if (!$this->module->fs) {
@@ -59,8 +57,6 @@ class LogTarget extends \yii\debug\LogTarget
         $this->_updateIndexFile("$path/index.data", $summary);
     }
 
-    /**
-     */
     public function loadManifest(): array
     {
         if (!$this->module->fs) {
@@ -77,8 +73,6 @@ class LogTarget extends \yii\debug\LogTarget
         return [];
     }
 
-    /**
-     */
     public function loadTagToPanels($tag): array
     {
         if (!$this->module->fs) {
@@ -101,8 +95,6 @@ class LogTarget extends \yii\debug\LogTarget
         return $data;
     }
 
-    /**
-     */
     protected function gc(&$manifest): void
     {
         if (!$this->module->fs) {
@@ -130,8 +122,6 @@ class LogTarget extends \yii\debug\LogTarget
         }
     }
 
-    /**
-     */
     protected function removeStaleDataFiles($manifest): void
     {
         if (!$this->module->fs) {

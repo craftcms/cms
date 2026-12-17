@@ -34,29 +34,21 @@ use yii\db\Schema;
  */
 class Time extends Field implements InlineEditableFieldInterface, SortableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Time');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'clock';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', DateTime::class);
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
@@ -77,8 +69,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
      */
     public int $minuteIncrement = 30;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -94,8 +84,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         parent::__construct($config);
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -104,8 +92,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -114,15 +100,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -142,15 +124,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     */
     public function getInputId(): string
     {
         return sprintf('%s-time', parent::getInputId());
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/time.twig', [
@@ -164,8 +142,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ]);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -173,15 +149,11 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         ];
     }
 
-    /**
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return '';
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if (!$value) {
@@ -191,8 +163,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return Craft::$app->getFormatter()->asTime($value, Locale::LENGTH_SHORT);
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -201,8 +171,6 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if (!$value) {
@@ -224,31 +192,23 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
         return DateTimeHelper::toDateTime(['time' => $value], true) ?: null;
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var DateTime|null $value */
         return $value?->format('H:i:s');
     }
 
-    /**
-     */
     public function serializeValueForDb(mixed $value, ?ElementInterface $element): mixed
     {
         // Bypass Db::prepareDateForDb()
         return $this->serializeValue($value, $element);
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return DateTimeType::getType();

@@ -24,8 +24,6 @@ use yii\web\Response;
  */
 class PluginsController extends Controller
 {
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

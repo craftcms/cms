@@ -18,8 +18,6 @@ use yii\base\InvalidConfigException;
  */
 abstract class BaseTextConditionRule extends BaseConditionRule
 {
-    /**
-     */
     public string $operator = self::OPERATOR_EQ;
 
     /**
@@ -27,12 +25,8 @@ abstract class BaseTextConditionRule extends BaseConditionRule
      */
     public string $value = '';
 
-    /**
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -80,8 +74,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         return 'text';
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         // don't show the value input if the condition checks for empty/notempty
@@ -138,8 +130,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

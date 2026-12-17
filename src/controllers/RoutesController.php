@@ -21,8 +21,6 @@ use yii\web\Response;
  */
 class RoutesController extends Controller
 {
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

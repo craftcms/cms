@@ -20,37 +20,27 @@ use craft\models\UserGroup;
  */
 class GroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'User Group');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['group', 'groupId'];
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         return !empty(Craft::$app->getUserGroups()->getAllGroups());
     }
 
-    /**
-     */
     protected function options(): array
     {
         $groups = Craft::$app->getUserGroups()->getAllGroups();
         return ArrayHelper::map($groups, 'uid', 'name');
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */

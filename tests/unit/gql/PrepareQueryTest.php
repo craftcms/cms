@@ -48,8 +48,6 @@ class PrepareQueryTest extends TestCase
     private UserGroup $_userGroup;
 
 
-    /**
-     */
     protected function _before(): void
     {
         // Mock the GQL token
@@ -78,8 +76,6 @@ class PrepareQueryTest extends TestCase
         $this->_setupUsers();
     }
 
-    /**
-     */
     protected function _after(): void
     {
         $this->_volume->delete();

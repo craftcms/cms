@@ -55,29 +55,21 @@ class ClearCaches extends Utility
      */
     public const EVENT_REGISTER_TAG_OPTIONS = 'registerTagOptions';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Caches');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'clear-caches';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'trash';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $cacheOptions = [];

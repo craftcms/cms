@@ -56,8 +56,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
     private EntryType $pageEntryType;
     private Section $section;
 
-    /**
-     */
     public function _fixtures(): array
     {
         return [
@@ -67,8 +65,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -153,8 +149,6 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
         $this->section = $this->_makeSection('Pages', 'pages', $this->pageEntryType);
     }
 
-    /**
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);

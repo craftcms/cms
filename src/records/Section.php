@@ -37,8 +37,6 @@ class Section extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SECTIONS;

@@ -18,8 +18,6 @@ use craft\base\Serializable as SerializableInterface;
  */
 class Serializable implements SerializableInterface
 {
-    /**
-     */
     public function serialize(): string
     {
         return 'Serialized data';

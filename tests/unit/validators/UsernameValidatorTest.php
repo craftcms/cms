@@ -43,8 +43,6 @@ class UsernameValidatorTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         $this->usernameValidator = new UsernameValidator();

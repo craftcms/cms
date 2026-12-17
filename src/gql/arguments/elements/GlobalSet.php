@@ -20,8 +20,6 @@ use GraphQL\Type\Definition\Type;
  */
 class GlobalSet extends ElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -33,23 +31,17 @@ class GlobalSet extends ElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $globalSetFieldArgument = Craft::$app->getGql()->getContentArguments(Craft::$app->getGlobals()->getAllSets(), GlobalSetElement::class);
         return array_merge(parent::getContentArguments(), $globalSetFieldArgument);
     }
 
-    /**
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     */
     public static function getRevisionArguments(): array
     {
         return [];

@@ -20,16 +20,10 @@ use craft\helpers\ArrayHelper;
  */
 class LabelField extends TitleField
 {
-    /**
-     */
     public bool $requirable = true;
 
-    /**
-     */
     public bool $translatable = false;
 
-    /**
-     */
     public function __construct($config = [])
     {
         $this->required = ArrayHelper::remove($config, 'required', $this->required);
@@ -37,8 +31,6 @@ class LabelField extends TitleField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -47,8 +39,6 @@ class LabelField extends TitleField
         return $fields;
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Label');

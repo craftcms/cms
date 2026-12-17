@@ -23,8 +23,6 @@ class MissingWidget extends Widget implements MissingComponentInterface
 {
     use MissingComponentTrait;
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         return null;

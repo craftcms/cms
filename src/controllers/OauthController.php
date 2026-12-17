@@ -79,8 +79,6 @@ class OauthController extends Controller
         ];
     }
 
-    /**
-     */
     public function bindActionParams($action, $params): array
     {
         // Site action URLs identify the resource with `oauthResource`, because clients send their RFC 8707 resource

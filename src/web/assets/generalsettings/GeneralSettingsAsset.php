@@ -15,24 +15,16 @@ use craft\web\assets\cp\CpAsset;
  */
 class GeneralSettingsAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/rebrand.css',
     ];
 
-    /**
-     */
     public $js = [
         'rebrand.js',
     ];

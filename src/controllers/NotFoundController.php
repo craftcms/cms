@@ -13,8 +13,6 @@ use yii\web\Response;
 
 class NotFoundController extends Controller
 {
-    /**
-     */
     protected array|bool|int $allowAnonymous = true;
 
     /**

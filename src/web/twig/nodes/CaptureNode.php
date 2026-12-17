@@ -29,8 +29,6 @@ class CaptureNode extends Node
         parent::__construct(['body' => $body], [], $lineno);
     }
 
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $useYield = $compiler->getEnvironment()->useYield();

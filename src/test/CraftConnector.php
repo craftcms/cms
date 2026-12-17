@@ -30,8 +30,6 @@ class CraftConnector extends Yii2
 {
     protected array $emails = [];
 
-    /**
-     */
     public function getEmails(): array
     {
         return $this->emails;
@@ -56,8 +54,6 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     */
     protected function mockMailer(array $config): array
     {
         $config = parent::mockMailer($config);
@@ -105,8 +101,6 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     */
     public function resetApplication($closeSession = true): void
     {
         parent::resetApplication($closeSession);

@@ -21,8 +21,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class TagNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $content = new CaptureNode($this->getNode('content'), $this->getTemplateLine());

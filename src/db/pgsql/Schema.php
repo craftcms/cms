@@ -118,8 +118,6 @@ class Schema extends \yii\db\pgsql\Schema
         }
     }
 
-    /**
-     */
     public function getLastInsertID($sequenceName = ''): string
     {
         if ($sequenceName !== '') {

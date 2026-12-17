@@ -40,29 +40,21 @@ trait FieldConditionRuleTrait
      */
     private array $_fieldInstances;
 
-    /**
-     */
     public function getGroupLabel(): ?string
     {
         return Craft::t('app', 'Fields');
     }
 
-    /**
-     */
     public function getFieldUid(): string
     {
         return $this->_fieldUid;
     }
 
-    /**
-     */
     public function setFieldUid(string $uid): void
     {
         $this->_fieldUid = $uid;
     }
 
-    /**
-     */
     public function setLayoutElementUid(?string $uid): void
     {
         $this->_layoutElementUid = $uid;
@@ -177,8 +169,6 @@ trait FieldConditionRuleTrait
         return $this->fieldInstances()[0];
     }
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), array_filter([
@@ -187,8 +177,6 @@ trait FieldConditionRuleTrait
         ]));
     }
 
-    /**
-     */
     public function getLabel(): string
     {
         $instances = $this->fieldInstances();
@@ -198,22 +186,16 @@ trait FieldConditionRuleTrait
         return $instances[0]->layoutElement->label();
     }
 
-    /**
-     */
     public function getLabelHint(): ?string
     {
         return $this->field()->handle;
     }
 
-    /**
-     */
     public function showLabelHint(): bool
     {
         return Craft::$app->getUser()->getIdentity()?->getPreference('showFieldHandles') ?? false;
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         try {
@@ -229,8 +211,6 @@ trait FieldConditionRuleTrait
         return array_values(array_unique($params));
     }
 
-    /**
-     */
     public function modifyQuery(QueryInterface $query): void
     {
         $value = $this->elementQueryParam();
@@ -250,8 +230,6 @@ trait FieldConditionRuleTrait
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         try {
@@ -282,8 +260,6 @@ trait FieldConditionRuleTrait
 
     abstract protected function matchFieldValue($value): bool;
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

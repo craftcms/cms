@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class HeaderTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): HeaderNode
     {
         $lineno = $token->getLine();
@@ -34,8 +32,6 @@ class HeaderTokenParser extends AbstractTokenParser
         return new HeaderNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'header';

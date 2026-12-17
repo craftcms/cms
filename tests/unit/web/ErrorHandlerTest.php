@@ -115,8 +115,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -128,8 +126,6 @@ class ErrorHandlerTest extends TestCase
         $this->errorHandler = Craft::createObject(ErrorHandler::class);
     }
 
-    /**
-     */
     protected function _after(): void
     {
         // Remove the dir created in _before

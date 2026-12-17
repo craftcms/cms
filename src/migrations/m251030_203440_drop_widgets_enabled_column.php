@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m251030_203440_drop_widgets_enabled_column extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         if ($this->db->columnExists(Table::WIDGETS, 'enabled')) {
@@ -21,8 +19,6 @@ class m251030_203440_drop_widgets_enabled_column extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->addColumn(Table::WIDGETS, 'enabled', $this->boolean()->defaultValue(true)->notNull()->after('settings'));

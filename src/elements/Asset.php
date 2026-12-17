@@ -215,8 +215,6 @@ class Asset extends Element
 
     private static string $_displayName;
 
-    /**
-     */
     public static function displayName(): string
     {
         if (!isset(self::$_displayName)) {
@@ -230,50 +228,36 @@ class Asset extends Element
         return self::$_displayName;
     }
 
-    /**
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'asset');
     }
 
-    /**
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Assets');
     }
 
-    /**
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'assets');
     }
 
-    /**
-     */
     public static function refHandle(): ?string
     {
         return 'asset';
     }
 
-    /**
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function hasThumbs(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function isLocalized(): bool
     {
         return true;
@@ -346,8 +330,6 @@ class Asset extends Element
         return sprintf('%s_Asset', $volume->handle);
     }
 
-    /**
-     */
     public static function baseGqlType(): Type
     {
         return AssetInterface::getType();
@@ -361,8 +343,6 @@ class Asset extends Element
         return ['volumes.' . $context->uid];
     }
 
-    /**
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [];
@@ -408,8 +388,6 @@ class Asset extends Element
         return $sources;
     }
 
-    /**
-     */
     public static function findSource(string $sourceKey, ?string $context): ?array
     {
         if (preg_match('/^volume:[\w\-]+(?:\/.+)?\/folder:([\w\-]+)$/', $sourceKey, $match)) {
@@ -446,8 +424,6 @@ class Asset extends Element
         return $path;
     }
 
-    /**
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source !== null && preg_match('/^volume:(.+)$/', $source, $matches)) {
@@ -461,8 +437,6 @@ class Asset extends Element
         return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
-    /**
-     */
     protected static function defineActions(string $source): array
     {
         $actions = [];
@@ -546,15 +520,11 @@ class Asset extends Element
         return $actions;
     }
 
-    /**
-     */
     protected static function defineSearchableAttributes(): array
     {
         return ['filename', 'extension', 'kind', 'alt'];
     }
 
-    /**
-     */
     public static function sortOptions(): array
     {
         if (self::isFolderIndex()) {
@@ -566,8 +536,6 @@ class Asset extends Element
         return parent::sortOptions();
     }
 
-    /**
-     */
     protected static function defineSortOptions(): array
     {
         return [
@@ -595,8 +563,6 @@ class Asset extends Element
         ];
     }
 
-    /**
-     */
     public static function tableAttributes(): array
     {
         if (self::isFolderIndex()) {
@@ -606,8 +572,6 @@ class Asset extends Element
         return parent::tableAttributes();
     }
 
-    /**
-     */
     protected static function defineTableAttributes(): array
     {
         $attributes = array_merge(parent::defineTableAttributes(), [
@@ -633,8 +597,6 @@ class Asset extends Element
         return $attributes;
     }
 
-    /**
-     */
     protected static function defineDefaultTableAttributes(string $source): array
     {
         return [
@@ -646,8 +608,6 @@ class Asset extends Element
         ];
     }
 
-    /**
-     */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
         if ($attribute === 'uploader') {
@@ -657,8 +617,6 @@ class Asset extends Element
         }
     }
 
-    /**
-     */
     protected static function defineCardAttributes(): array
     {
         $attributes = array_merge($parentAttributes = parent::defineCardAttributes(), [
@@ -717,8 +675,6 @@ class Asset extends Element
         return $attributes;
     }
 
-    /**
-     */
     public static function attributePreviewHtml(array $attribute): mixed
     {
         return match ($attribute['value']) {
@@ -727,8 +683,6 @@ class Asset extends Element
         };
     }
 
-    /**
-     */
     protected static function indexElements(ElementQueryInterface $elementQuery, ?string $sourceKey): array
     {
         $assets = [];
@@ -820,8 +774,6 @@ class Asset extends Element
         return array_merge($assets, $elementQuery->all());
     }
 
-    /**
-     */
     public static function indexElementCount(ElementQueryInterface $elementQuery, ?string $sourceKey): int
     {
         $count = 0;
@@ -1197,8 +1149,6 @@ class Asset extends Element
      */
     private bool $_fileDeletedWithTrash = false;
 
-    /**
-     */
     public function __toString(): string
     {
         if (isset($this->_transform)) {
@@ -1295,8 +1245,6 @@ class Asset extends Element
         }
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -1335,8 +1283,6 @@ class Asset extends Element
         return $rules;
     }
 
-    /**
-     */
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
@@ -1345,8 +1291,6 @@ class Asset extends Element
         return $scenarios;
     }
 
-    /**
-     */
     public function setAttributesFromRequest(array $values): void
     {
         // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
@@ -1372,8 +1316,6 @@ class Asset extends Element
         return $tags;
     }
 
-    /**
-     */
     protected function crumbs(): array
     {
         $volume = $this->getVolume();
@@ -1434,8 +1376,6 @@ class Asset extends Element
         return $crumbs;
     }
 
-    /**
-     */
     public function canView(User $user): bool
     {
         if ($this->isFolder) {
@@ -1459,8 +1399,6 @@ class Asset extends Element
         return $user->can("viewAssets:$volume->uid");
     }
 
-    /**
-     */
     public function canSave(User $user): bool
     {
         if (parent::canSave($user)) {
@@ -1556,8 +1494,6 @@ class Asset extends Element
         );
     }
 
-    /**
-     */
     public function canDelete(User $user): bool
     {
         if ($this->isFolder) {
@@ -1581,8 +1517,6 @@ class Asset extends Element
         return $user->can("deleteAssets:$volume->uid");
     }
 
-    /**
-     */
     public function canDeleteForSite(User $user): bool
     {
         if ($this->isFolder || $this->getVolume()->propagationMethod !== PropagationMethod::Custom) {
@@ -1659,15 +1593,11 @@ class Asset extends Element
         return UrlHelper::cpUrl($path);
     }
 
-    /**
-     */
     public function getPostEditUrl(): ?string
     {
         return UrlHelper::cpUrl('assets');
     }
 
-    /**
-     */
     protected function safeActionMenuItems(): array
     {
         $items = parent::safeActionMenuItems();
@@ -2150,22 +2080,16 @@ JS, [
         return $urls;
     }
 
-    /**
-     */
     public function getIsTitleTranslatable(): bool
     {
         return ($this->getVolume()->titleTranslationMethod !== Field::TRANSLATION_METHOD_NONE);
     }
 
-    /**
-     */
     public function getTitleTranslationDescription(): ?string
     {
         return ElementHelper::translationDescription($this->getVolume()->titleTranslationMethod);
     }
 
-    /**
-     */
     public function getTitleTranslationKey(): string
     {
         $type = $this->getVolume();
@@ -2183,8 +2107,6 @@ JS, [
         return ElementHelper::translationKey($this, $volume->altTranslationMethod, $volume->altTranslationKeyFormat);
     }
 
-    /**
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -2416,8 +2338,6 @@ JS, [
         return Html::encodeSpaces(Assets::generateUrl($this));
     }
 
-    /**
-     */
     protected function thumbUrl(int $size): ?string
     {
         if ($this->isFolder) {
@@ -2436,8 +2356,6 @@ JS, [
         return Craft::$app->getAssets()->getThumbUrl($this, $width, $height, false);
     }
 
-    /**
-     */
     protected function thumbSvg(): ?string
     {
         if ($this->isFolder) {
@@ -2447,8 +2365,6 @@ JS, [
         return Assets::iconSvg($this->getExtension());
     }
 
-    /**
-     */
     protected function thumbAlt(): ?string
     {
         if ($this->isFolder) {
@@ -2463,8 +2379,6 @@ JS, [
         return $this->alt;
     }
 
-    /**
-     */
     protected function hasCheckeredThumb(): bool
     {
         if ($this->isFolder) {
@@ -2504,8 +2418,6 @@ JS, [
         ]);
     }
 
-    /**
-     */
     public function getPreviewTargets(): array
     {
         return [];
@@ -2553,8 +2465,6 @@ JS, [
         return pathinfo($this->_filename, PATHINFO_EXTENSION);
     }
 
-    /**
-     */
     protected function couldHaveAnimatedThumb(): bool
     {
         return $this->getExtension() === 'gif' || $this->getExtension() === 'webp';
@@ -2872,8 +2782,6 @@ JS, [
     // Indexes, etc.
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function getAttributeHtml(string $attribute): string
     {
         if ($this->isFolder) {
@@ -2883,8 +2791,6 @@ JS, [
         return parent::getAttributeHtml($attribute);
     }
 
-    /**
-     */
     protected function attributeHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -2923,8 +2829,6 @@ JS, [
         return parent::attributeHtml($attribute);
     }
 
-    /**
-     */
     public function getInlineAttributeInputHtml(string $attribute): string
     {
         if ($this->isFolder) {
@@ -2934,8 +2838,6 @@ JS, [
         return parent::getInlineAttributeInputHtml($attribute);
     }
 
-    /**
-     */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
         return match ($attribute) {
@@ -3122,8 +3024,6 @@ Craft.sendActionRequest('POST', 'assets/preview-thumb', {
 JS;
     }
 
-    /**
-     */
     public function getSidebarHtml(bool $static): string
     {
         return implode("\n", [
@@ -3133,8 +3033,6 @@ JS;
         ]);
     }
 
-    /**
-     */
     protected function metaFieldsHtml(bool $static): string
     {
         return implode("\n", [
@@ -3154,8 +3052,6 @@ JS;
         ]);
     }
 
-    /**
-     */
     protected function metadata(): array
     {
         return [
@@ -3228,8 +3124,6 @@ JS;
         return static::gqlTypeName($this->getVolume());
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $names = array_flip(parent::attributes());
@@ -3253,8 +3147,6 @@ JS;
         return array_keys($names);
     }
 
-    /**
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -3281,8 +3173,6 @@ JS;
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeSave(bool $isNew): bool
     {
         if (!isset($this->_filename)) {
@@ -3492,8 +3382,6 @@ JS;
         parent::afterSave($isNew);
     }
 
-    /**
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -3524,8 +3412,6 @@ JS;
         return true;
     }
 
-    /**
-     */
     public function afterDelete(): void
     {
         if (!$this->keepFileOnDelete && !$this->_fileDeletedWithTrash) {
@@ -3540,8 +3426,6 @@ JS;
         parent::afterDelete();
     }
 
-    /**
-     */
     public function afterDeleteForSite(): void
     {
         // Delete the site-specific asset data
@@ -3553,16 +3437,12 @@ JS;
         parent::afterDeleteForSite();
     }
 
-    /**
-     */
     public function beforeRestore(): bool
     {
         // Only allow the asset to be restored if the file was kept on delete
         return $this->keptFile && parent::beforeRestore();
     }
 
-    /**
-     */
     public function getHtmlAttributes(string $context): array
     {
         if ($this->isFolder) {
@@ -3592,8 +3472,6 @@ JS;
         return parent::getHtmlAttributes($context);
     }
 
-    /**
-     */
     protected function htmlAttributes(string $context): array
     {
         $attributes = [

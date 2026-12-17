@@ -18,8 +18,6 @@ use craft\db\Table;
  */
 class CreateDbCacheTable extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         if ($this->db->getIsMysql()) {
@@ -40,8 +38,6 @@ class CreateDbCacheTable extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::CACHE);

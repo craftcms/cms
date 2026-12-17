@@ -29,8 +29,6 @@ class StringValidator extends \yii\validators\StringValidator
      */
     public ?string $containsMb4 = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -38,8 +36,6 @@ class StringValidator extends \yii\validators\StringValidator
         $this->containsMb4 ??= Craft::t('app', '{attribute} cannot contain emoji.');
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $value = $model->$attribute;
@@ -51,8 +47,6 @@ class StringValidator extends \yii\validators\StringValidator
         }
     }
 
-    /**
-     */
     public function validateValue($value): ?array
     {
         if (!empty($result = parent::validateValue($value))) {

@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class FullNameConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Full Name');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['fullName'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->fullName($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

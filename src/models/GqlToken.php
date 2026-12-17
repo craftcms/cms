@@ -101,8 +101,6 @@ class GqlToken extends Model implements Stringable
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

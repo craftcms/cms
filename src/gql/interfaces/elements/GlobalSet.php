@@ -22,15 +22,11 @@ use GraphQL\Type\Definition\Type;
  */
 class GlobalSet extends Element
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return GlobalSetType::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -49,15 +45,11 @@ class GlobalSet extends Element
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'GlobalSetInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [

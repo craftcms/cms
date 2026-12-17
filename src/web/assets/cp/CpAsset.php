@@ -52,12 +52,8 @@ use yii\web\JqueryAsset;
  */
 class CpAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         TailwindResetAsset::class,
         AnimationBlockerAsset::class,
@@ -79,20 +75,14 @@ class CpAsset extends AssetBundle
         ThemeAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/cp.css',
     ];
 
-    /**
-     */
     public $js = [
         'cp.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

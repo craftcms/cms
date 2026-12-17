@@ -30,16 +30,12 @@ use yii\web\Response;
  */
 class AuthController extends Controller
 {
-    /**
-     */
     protected array|bool|int $allowAnonymous = [
         'passkey-request-options' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-recovery-code' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-totp' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [

@@ -18,16 +18,10 @@ use craft\test\ActiveFixture;
  */
 class NemEntryTypeFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/nem-entry-types.php';
 
-    /**
-     */
     public $modelClass = EntryType::class;
 
-    /**
-     */
     public function load(): void
     {
         parent::load();
@@ -39,8 +33,6 @@ class NemEntryTypeFixture extends ActiveFixture
         Craft::$app->getEntries()->refreshEntryTypes();
     }
 
-    /**
-     */
     public function unload(): void
     {
         parent::unload();

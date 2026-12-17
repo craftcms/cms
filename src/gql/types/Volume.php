@@ -21,15 +21,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Volume extends ObjectType implements SingularTypeInterface
 {
-    /**
-     */
     public static function getName(): string
     {
         return 'Volume';
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([

@@ -27,36 +27,26 @@ use yii\db\Schema;
  */
 class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return 'JSON';
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'brackets-curly';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'array|null';
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_JSON;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null || $value === '') {
@@ -70,8 +60,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
         return new JsonData($value);
     }
 
-    /**
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null || $value === '') {
@@ -92,15 +80,11 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
         return new JsonData($value);
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, false);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, true);
@@ -154,8 +138,6 @@ JS, [
             Html::endTag('div');
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -173,8 +155,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -184,8 +164,6 @@ JS, [
         return Html::tag('code', $value->getJson());
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         return Html::tag('code', '{foo:"bar"}');

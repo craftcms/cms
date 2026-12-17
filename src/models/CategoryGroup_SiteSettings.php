@@ -98,8 +98,6 @@ class CategoryGroup_SiteSettings extends Model
         return $site;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -108,8 +106,6 @@ class CategoryGroup_SiteSettings extends Model
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

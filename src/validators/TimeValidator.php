@@ -53,8 +53,6 @@ class TimeValidator extends Validator
      */
     public ?string $outOfRange = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

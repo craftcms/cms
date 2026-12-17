@@ -31,8 +31,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
      */
     public int|float|null $step = 1;
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -41,8 +39,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ]);
     }
 
-    /**
-     */
     protected function operators(): array
     {
         return [
@@ -60,8 +56,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ];
     }
 
-    /**
-     */
     protected function operatorLabel(string $operator): string
     {
         if ($operator === self::OPERATOR_BETWEEN) {
@@ -71,15 +65,11 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::operatorLabel($operator);
     }
 
-    /**
-     */
     protected function inputType(): string
     {
         return 'number';
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -87,8 +77,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ]);
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -120,8 +108,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::inputHtml();
     }
 
-    /**
-     */
     protected function paramValue(): string|array|null
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -143,8 +129,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::paramValue();
     }
 
-    /**
-     */
     protected function matchValue(mixed $value): bool
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -162,8 +146,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::matchValue($value);
     }
 
-    /**
-     */
     protected function inputOptions(): array
     {
         return array_merge(parent::inputOptions(), [

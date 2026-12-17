@@ -18,8 +18,6 @@ use yii\web\JqueryAsset;
  */
 class GarnishAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';

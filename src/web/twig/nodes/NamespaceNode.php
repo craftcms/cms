@@ -22,8 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class NamespaceNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $body = new CaptureNode($this->getNode('body'), $this->getTemplateLine());

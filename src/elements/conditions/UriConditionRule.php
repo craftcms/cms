@@ -15,29 +15,21 @@ use craft\elements\db\ElementQueryInterface;
  */
 class UriConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'URI');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['uri'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->uri($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->uri);

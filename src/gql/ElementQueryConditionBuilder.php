@@ -99,8 +99,6 @@ class ElementQueryConditionBuilder extends Component
     private ?array $_entryTypesByGqlTypeName = null;
 
 
-    /**
-     */
     public function __construct($config = [])
     {
         $this->_resolveInfo = $config['resolveInfo'] ?? null;

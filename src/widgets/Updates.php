@@ -19,37 +19,27 @@ use craft\web\assets\updateswidget\UpdatesWidgetAsset;
  */
 class Updates extends Widget
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Updates');
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         // Gotta have update permission to get this widget
         return (parent::isSelectable() && Craft::$app->getUser()->checkPermission('performUpdates'));
     }
 
-    /**
-     */
     protected static function allowMultipleInstances(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'certificate';
     }
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         // Make sure the user actually has permission to perform updates

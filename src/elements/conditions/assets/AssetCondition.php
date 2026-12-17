@@ -12,8 +12,6 @@ use craft\elements\conditions\ElementCondition;
  */
 class AssetCondition extends ElementCondition
 {
-    /**
-     */
     protected function selectableConditionRules(): array
     {
         return array_merge(parent::selectableConditionRules(), [

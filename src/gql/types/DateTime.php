@@ -53,8 +53,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         return 'DateTime';
     }
 
-    /**
-     */
     public function serialize($value)
     {
         // The value not being a datetime would indicate an already formatted date.
@@ -65,8 +63,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     */
     public function parseValue($value)
     {
         if (is_string($value)) {
@@ -80,8 +76,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         throw new GqlException('DateTime must be a string.');
     }
 
-    /**
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode instanceof StringValueNode) {

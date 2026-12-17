@@ -35,8 +35,6 @@ class Site extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SITES;

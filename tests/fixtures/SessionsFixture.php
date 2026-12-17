@@ -19,11 +19,7 @@ use craft\test\ActiveFixture;
  */
 class SessionsFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/sessions.php';
 
-    /**
-     */
     public $modelClass = Session::class;
 }

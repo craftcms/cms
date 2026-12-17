@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m260817_012148_queue_reserve_index extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->createIndexIfMissing(Table::QUEUE, ['channel', 'fail', 'timeUpdated', 'priority', 'id', 'timePushed', 'delay'], false);
@@ -19,8 +17,6 @@ class m260817_012148_queue_reserve_index extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropIndexIfExists(Table::QUEUE, ['channel', 'fail', 'timeUpdated', 'priority', 'id', 'timePushed', 'delay'], false);

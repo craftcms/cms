@@ -43,8 +43,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
      */
     public string $escapeChar = "\\";
 
-    /**
-     */
     public function format($response): void
     {
         parent::format($response);
@@ -55,8 +53,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
         }
     }
 
-    /**
-     */
     protected function createWriter(Spreadsheet $spreadsheet): BaseWriter
     {
         $writer = new Csv($spreadsheet);

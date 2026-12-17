@@ -20,15 +20,11 @@ use craft\web\assets\feed\FeedAsset;
  */
 class Feed extends Widget
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Feed');
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'rss';
@@ -49,8 +45,6 @@ class Feed extends Widget
      */
     public int $limit = 5;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -61,8 +55,6 @@ class Feed extends Widget
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -72,8 +64,6 @@ class Feed extends Widget
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_components/widgets/Feed/settings.twig',
@@ -82,15 +72,11 @@ class Feed extends Widget
             ]);
     }
 
-    /**
-     */
     public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         // See if it's already cached

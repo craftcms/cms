@@ -22,24 +22,14 @@ use yii\base\InvalidArgumentException;
  */
 class EmailField extends TextField
 {
-    /**
-     */
     public bool $mandatory = true;
 
-    /**
-     */
     public string $attribute = 'email';
 
-    /**
-     */
     public ?int $maxlength = 255;
 
-    /**
-     */
     public bool $autofocus = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -56,8 +46,6 @@ class EmailField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -73,15 +61,11 @@ class EmailField extends TextField
         return $fields;
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Email');
     }
 
-    /**
-     */
     protected function warning(?ElementInterface $element = null, bool $static = false): ?string
     {
         /** @var User $element */
@@ -97,8 +81,6 @@ class EmailField extends TextField
         return null;
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element) {
@@ -124,8 +106,6 @@ JS, [
         return parent::inputHtml($element, $static);
     }
 
-    /**
-     */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         if (!$element instanceof User) {
@@ -138,8 +118,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     protected function errors(?ElementInterface $element = null): array
     {
         if (!$element) {

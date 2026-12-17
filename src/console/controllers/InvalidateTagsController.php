@@ -66,8 +66,6 @@ class InvalidateTagsController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     */
     protected function defineActions(): array
     {
         $actions = parent::defineActions();

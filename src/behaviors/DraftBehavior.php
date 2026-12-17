@@ -44,8 +44,6 @@ class DraftBehavior extends BaseRevisionBehavior
      */
     public bool $markAsSaved = true;
 
-    /**
-     */
     public function events(): array
     {
         return [

@@ -41,8 +41,6 @@ class PruneRevisions extends BaseJob
      */
     public ?int $maxRevisions = null;
 
-    /**
-     */
     public function execute($queue): void
     {
         if (!$this->maxRevisions) {
@@ -75,8 +73,6 @@ class PruneRevisions extends BaseJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Pruning extra revisions');

@@ -259,37 +259,27 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'withQueries',
     ];
 
-    /**
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
         return Craft::$app->getFields()->getFieldById($id);
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'i-cursor';
     }
 
-    /**
-     */
     public static function isMultiInstance(): bool
     {
         return static::dbType() !== null;
     }
 
-    /**
-     */
     public static function isRequirable(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function supportedTranslationMethods(): array
     {
         if (static::dbType() === null) {
@@ -307,22 +297,16 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         ];
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'mixed';
     }
 
-    /**
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_TEXT;
     }
 
-    /**
-     */
     public static function queryCondition(
         array $instances,
         mixed $value,
@@ -407,8 +391,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -424,8 +406,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         }
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $names = parent::attributes();
@@ -435,8 +415,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return $names;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -445,8 +423,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -489,36 +465,26 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return $rules;
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getIcon(): ?string
     {
         return static::icon();
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -527,8 +493,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         return UrlHelper::cpUrl("settings/fields/edit/$this->id");
     }
 
-    /**
-     */
     public function getActionMenuItems(): array
     {
         $items = $this->actionMenuItems();
@@ -578,8 +542,6 @@ JS, [
         return $items;
     }
 
-    /**
-     */
     public function getOrientation(?ElementInterface $element): string
     {
         if (!Craft::$app->getIsMultiSite()) {
@@ -596,8 +558,6 @@ JS, [
         return $locale->getOrientation();
     }
 
-    /**
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         if ($this->translationMethod === self::TRANSLATION_METHOD_CUSTOM) {
@@ -606,8 +566,6 @@ JS, [
         return $this->translationMethod !== self::TRANSLATION_METHOD_NONE;
     }
 
-    /**
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         if (!$this->getIsTranslatable($element)) {
@@ -617,22 +575,16 @@ JS, [
         return ElementHelper::translationDescription($this->translationMethod);
     }
 
-    /**
-     */
     public function getTranslationKey(ElementInterface $element): string
     {
         return ElementHelper::translationKey($element, $this->translationMethod, $this->translationKeyFormat);
     }
 
-    /**
-     */
     public function showStatus(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getStatus(ElementInterface $element): ?array
     {
         if ($element->isFieldModified($this->handle)) {
@@ -652,43 +604,31 @@ JS, [
         return null;
     }
 
-    /**
-     */
     public function getInputId(): string
     {
         return Html::id($this->handle);
     }
 
-    /**
-     */
     public function getLabelId(): string
     {
         return sprintf('%s-label', $this->getInputId());
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return false;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $value;
     }
 
-    /**
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValue($value, $element);
     }
 
-    /**
-     */
     public function getInputHtml(mixed $value, ?ElementInterface $element): string
     {
         $html = $this->inputHtml($value, $element, false);
@@ -747,31 +687,23 @@ JS, [
         return Html::textarea($this->handle, $value);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         // Just return the input HTML with disabled inputs by default
         return Html::disableInputs(fn(): string => $this->getInputHtml($value, $element));
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [];
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         // Default to yii\validators\Validator::isEmpty()'s behavior
         return in_array($value, [null, [], ''], true);
     }
 
-    /**
-     */
     public function getSearchKeywords(mixed $value, ElementInterface $element): string
     {
         // Fire a 'defineKeywords' event
@@ -936,8 +868,6 @@ JS, [
         }
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If the object explicitly defines its savable value, use that
@@ -958,8 +888,6 @@ JS, [
         return $value;
     }
 
-    /**
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         // Dates should be stored in UTC w/o the time zone
@@ -970,8 +898,6 @@ JS, [
         return $this->serializeValue($value, $element);
     }
 
-    /**
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         $value = $this->serializeValue($from->getFieldValue($this->handle), $from);
@@ -987,15 +913,11 @@ JS, [
         $this->copyValue($from, $to);
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return null;
     }
 
-    /**
-     */
     public function getValueSql(?string $key = null): ?string
     {
         if (!isset($this->layoutElement)) {
@@ -1100,8 +1022,6 @@ JS, [
         return static::dbType();
     }
 
-    /**
-     */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
         if ($this instanceof EagerLoadingFieldInterface) {
@@ -1109,22 +1029,16 @@ JS, [
         }
     }
 
-    /**
-     */
     public function setIsFresh(?bool $isFresh = null): void
     {
         $this->_isFresh = $isFresh;
     }
 
-    /**
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return Type::string();
@@ -1156,8 +1070,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeSave(bool $isNew): bool
     {
         // Set the field context if it’s not set
@@ -1168,8 +1080,6 @@ JS, [
         return parent::beforeSave($isNew);
     }
 
-    /**
-     */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
         // Fire a 'beforeElementSave' event
@@ -1185,8 +1095,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // Fire an 'afterElementSave' event
@@ -1198,8 +1106,6 @@ JS, [
         }
     }
 
-    /**
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         // Fire an 'afterElementPropagate' event
@@ -1211,8 +1117,6 @@ JS, [
         }
     }
 
-    /**
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         // Fire a 'beforeElementDelete' event
@@ -1225,8 +1129,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function afterElementDelete(ElementInterface $element): void
     {
         // Fire an 'afterElementDelete' event
@@ -1237,22 +1139,16 @@ JS, [
         }
     }
 
-    /**
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         return true;
     }
 
-    /**
-     */
     public function afterElementDeleteForSite(ElementInterface $element): void
     {
         // carry on
     }
 
-    /**
-     */
     public function beforeElementRestore(ElementInterface $element): bool
     {
         // Fire a 'beforeElementRestore' event
@@ -1265,8 +1161,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Fire an 'afterElementRestore' event
@@ -1316,8 +1210,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function propagateValue(ElementInterface $from, ElementInterface $to): void
     {
         $to->setFieldValue($this->handle, $from->getFieldValue($this->handle));

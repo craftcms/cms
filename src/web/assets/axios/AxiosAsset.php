@@ -14,10 +14,8 @@ use craft\web\AssetBundle;
  */
 class AxiosAsset extends AssetBundle
 {
-    /** */
     public $sourcePath = __DIR__ . '/dist';
 
-    /** */
     public $js = [
         'axios.js',
     ];

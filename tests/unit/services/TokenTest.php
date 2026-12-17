@@ -74,8 +74,6 @@ class TokenTest extends TestCase
         $tokenRec->delete();
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();

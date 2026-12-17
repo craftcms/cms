@@ -29,8 +29,6 @@ use craft\db\Table;
  */
 class Element extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::ELEMENTS;

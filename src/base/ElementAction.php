@@ -17,15 +17,11 @@ use craft\elements\db\ElementQueryInterface;
  */
 abstract class ElementAction extends ConfigurableComponent implements ElementActionInterface
 {
-    /**
-     */
     public static function isDestructive(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function isDownload(): bool
     {
         return false;
@@ -39,50 +35,36 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
 
     private ?string $_message = null;
 
-    /**
-     */
     public function setElementType(string $elementType): void
     {
         $this->elementType = $elementType;
     }
 
-    /**
-     */
     public function getTriggerId(): string
     {
         return sprintf('%s-actiontrigger', static::class);
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return static::displayName();
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         return null;
     }
 
-    /**
-     */
     public function getConfirmationMessage(): ?string
     {
         return null;
     }
 
-    /**
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getMessage(): ?string
     {
         return $this->_message;

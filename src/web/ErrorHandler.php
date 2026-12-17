@@ -45,8 +45,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
      */
     public const EVENT_BEFORE_REDIRECT = 'beforeRedirect';
 
-    /**
-     */
     public function handleException($exception): void
     {
         // Fire a 'beforeHandleException' event
@@ -101,8 +99,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         parent::handleException($exception);
     }
 
-    /**
-     */
     public function handleError($code, $message, $file, $line): bool
     {
         // Because: https://bugs.php.net/bug.php?id=74980
@@ -113,8 +109,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return parent::handleError($code, $message, $file, $line);
     }
 
-    /**
-     */
     public function getExceptionName($exception): ?string
     {
         // Yii isn't translating its own exceptions' names, so meh
@@ -135,8 +129,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return parent::getExceptionName($exception);
     }
 
-    /**
-     */
     public function isCoreFile($file): bool
     {
         if (parent::isCoreFile($file)) {
@@ -150,8 +142,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
             $file === __DIR__ . DIRECTORY_SEPARATOR . 'twig' . DIRECTORY_SEPARATOR . 'Template.php';
     }
 
-    /**
-     */
     protected function renderException($exception): void
     {
         $request = Craft::$app->has('request', true) ? Craft::$app->getRequest() : null;
@@ -247,8 +237,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return $array;
     }
 
-    /**
-     */
     protected function getTypeUrl($class, $method): ?string
     {
         $url = parent::getTypeUrl($class, $method);
@@ -270,8 +258,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
         return $url;
     }
 
-    /**
-     */
     public function renderCallStackItem($file, $line, $class, $method, $args, $index): string
     {
         $templateInfo = Template::resolveTemplatePathAndLine($file ?? '', $line);

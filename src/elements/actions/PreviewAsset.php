@@ -23,22 +23,16 @@ class PreviewAsset extends ElementAction
      */
     public ?string $label = null;
 
-    /**
-     */
     public function init(): void
     {
         $this->label ??= Craft::t('app', 'Preview file');
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

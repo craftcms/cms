@@ -31,22 +31,16 @@ class AssetIndexes extends Utility
      */
     public const EVENT_LIST_VOLUMES = 'listVolumes';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Asset Indexes');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'asset-indexes';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'image';
@@ -72,8 +66,6 @@ class AssetIndexes extends Utility
         return $volumes;
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $volumeOptions = [];

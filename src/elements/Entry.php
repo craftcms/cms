@@ -129,85 +129,61 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     public const EVENT_DEFINE_META_FIELDS = 'defineEntryMetaFields';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Entry');
     }
 
-    /**
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'entry');
     }
 
-    /**
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Entries');
     }
 
-    /**
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'entries');
     }
 
-    /**
-     */
     public static function refHandle(): ?string
     {
         return 'entry';
     }
 
-    /**
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function hasUris(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function hasStatuses(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function statuses(): array
     {
         return [
@@ -234,15 +210,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return Craft::createObject(EntryCondition::class, [static::class]);
     }
 
-    /**
-     */
     public static function multiPageSources(): bool
     {
         return true;
     }
 
-    /**
-     */
     protected static function defineSources(string $context): array
     {
         if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
@@ -336,8 +308,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $sources;
     }
 
-    /**
-     */
     public static function modifyCustomSource(array $config): array
     {
         if (empty($config['condition']['conditionRules'])) {
@@ -377,8 +347,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $config;
     }
 
-    /**
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source === '*') {
@@ -403,8 +371,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
     }
 
-    /**
-     */
     protected static function defineActions(string $source): array
     {
         // Get the selected site
@@ -533,15 +499,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $actions;
     }
 
-    /**
-     */
     protected static function includeSetStatusAction(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function baseBulkDuplicateAttributes(): array
     {
         return [
@@ -550,8 +512,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
     }
 
-    /**
-     */
     protected static function defineSortOptions(): array
     {
         return [
@@ -619,8 +579,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
     }
 
-    /**
-     */
     protected static function defineTableAttributes(): array
     {
         $attributes = array_merge(parent::defineTableAttributes(), [
@@ -644,8 +602,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $attributes;
     }
 
-    /**
-     */
     protected static function defineDefaultTableAttributes(string $source): array
     {
         $attributes = ['status'];
@@ -665,8 +621,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $attributes;
     }
 
-    /**
-     */
     protected static function defineCardAttributes(): array
     {
         $currentUser = Craft::$app->getUser()->getIdentity();
@@ -726,8 +680,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $attributes;
     }
 
-    /**
-     */
     public static function attributePreviewHtml(array $attribute): mixed
     {
         return match ($attribute['value']) {
@@ -781,15 +733,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return sprintf('%s_Entry', $entryType->handle);
     }
 
-    /**
-     */
     public static function baseGqlType(): Type
     {
         return EntryInterface::getType();
     }
 
-    /**
-     */
     public static function gqlScopesByContext(mixed $context): array
     {
         /** @var Section $section */
@@ -799,8 +747,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
     }
 
-    /**
-     */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
         match ($attribute) {
@@ -940,8 +886,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $this->_oldTypeId = $this->_typeId;
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $names = array_flip($this->traitAttributes());
@@ -953,8 +897,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return array_keys($names);
     }
 
-    /**
-     */
     public function extraFields(): array
     {
         $names = $this->traitExtraFields();
@@ -965,8 +907,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $names;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         $authorLabel = Craft::t('app', '{max, plural, =1{Author} other {Authors}}', [
@@ -982,8 +922,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ]);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $section = $this->getSection();
@@ -1098,8 +1036,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $rules;
     }
 
-    /**
-     */
     public function setAttributesFromRequest(array $values): void
     {
         $authorIds = ArrayHelper::remove($values, 'authorIds');
@@ -1144,8 +1080,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }
     }
 
-    /**
-     */
     protected function shouldValidateTitle(): bool
     {
         $entryType = $this->getType();
@@ -1162,15 +1096,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $titleField->required && $titleField->showInForm($this);
     }
 
-    /**
-     */
     public function getColor(): ?Color
     {
         return $this->getType()->getColor();
     }
 
-    /**
-     */
     public function getSupportedSites(): array
     {
         if (isset($this->fieldId)) {
@@ -1307,8 +1237,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $sectionSiteSettings[$this->siteId]->uriFormat;
     }
 
-    /**
-     */
     protected function route(): array|string|null
     {
         // Make sure that the entry is actually live
@@ -1339,8 +1267,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
     }
 
-    /**
-     */
     protected function crumbs(): array
     {
         $section = $this->getSection();
@@ -1437,8 +1363,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $crumbs;
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         if ($this->fieldId) {
@@ -1455,8 +1379,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return parent::getUiLabel();
     }
 
-    /**
-     */
     protected function uiLabel(): ?string
     {
         $entryType = $this->getType();
@@ -1481,8 +1403,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return null;
     }
 
-    /**
-     */
     public function getChipLabelHtml(): string
     {
         $html = parent::getChipLabelHtml();
@@ -1495,22 +1415,16 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ]);
     }
 
-    /**
-     */
     public function showStatusIndicator(): bool
     {
         return $this->getType()->showStatusField;
     }
 
-    /**
-     */
     public function getCardTitle(): ?string
     {
         return $this->getType()->getUiLabel();
     }
 
-    /**
-     */
     protected function previewTargets(): array
     {
         if ($this->fieldId) {
@@ -1523,8 +1437,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }, $this->getSection()->previewTargets ?? []);
     }
 
-    /**
-     */
     public function getIcon(): ?string
     {
         return $this->getType()->getIcon();
@@ -1542,52 +1454,38 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $this->getSection()->handle . '/' . $this->slug;
     }
 
-    /**
-     */
     public function getIsTitleTranslatable(): bool
     {
         return ($this->getType()->titleTranslationMethod !== Field::TRANSLATION_METHOD_NONE);
     }
 
-    /**
-     */
     public function getTitleTranslationDescription(): ?string
     {
         return ElementHelper::translationDescription($this->getType()->titleTranslationMethod);
     }
 
-    /**
-     */
     public function getTitleTranslationKey(): string
     {
         $type = $this->getType();
         return ElementHelper::translationKey($this, $type->titleTranslationMethod, $type->titleTranslationKeyFormat);
     }
 
-    /**
-     */
     public function getIsSlugTranslatable(): bool
     {
         return ($this->getType()->slugTranslationMethod !== Field::TRANSLATION_METHOD_NONE);
     }
 
-    /**
-     */
     public function getSlugTranslationDescription(): ?string
     {
         return ElementHelper::translationDescription($this->getType()->slugTranslationMethod);
     }
 
-    /**
-     */
     public function getSlugTranslationKey(): string
     {
         $type = $this->getType();
         return ElementHelper::translationKey($this, $type->slugTranslationMethod, $type->slugTranslationKeyFormat);
     }
 
-    /**
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -1611,8 +1509,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }
     }
 
-    /**
-     */
     public function getExpiryDate(): ?DateTime
     {
         return $this->expiryDate;
@@ -1912,8 +1808,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $this->_authorIds = array_map(fn(User $author): ?int => $author->id, $authors);
     }
 
-    /**
-     */
     public function getStatus(): ?string
     {
         $status = parent::getStatus();
@@ -1949,8 +1843,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $this->status = $status;
     }
 
-    /**
-     */
     public function createAnother(): ?self
     {
         /** @var self $entry */
@@ -1992,8 +1884,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $entry;
     }
 
-    /**
-     */
     public function canView(User $user): bool
     {
         if (parent::canView($user)) {
@@ -2028,8 +1918,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         );
     }
 
-    /**
-     */
     public function canSave(User $user): bool
     {
         if (parent::canSave($user)) {
@@ -2071,8 +1959,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         );
     }
 
-    /**
-     */
     public function canDuplicate(User $user): bool
     {
         if (parent::canDuplicate($user)) {
@@ -2092,8 +1978,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         );
     }
 
-    /**
-     */
     public function canDuplicateAsDraft(User $user): bool
     {
         if (parent::canDuplicate($user)) {
@@ -2112,15 +1996,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         );
     }
 
-    /**
-     */
     public function canCopy(User $user): bool
     {
         return Craft::$app->getElements()->canView($this, $user);
     }
 
-    /**
-     */
     public function canDelete(User $user): bool
     {
         if (parent::canDelete($user)) {
@@ -2158,8 +2038,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         );
     }
 
-    /**
-     */
     public function canDeleteForSite(User $user): bool
     {
         if (parent::canDeleteForSite($user)) {
@@ -2197,16 +2075,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return false;
     }
 
-    /**
-     */
     public function canCreateDrafts(User $user): bool
     {
         // Everyone with view permissions can create drafts
         return true;
     }
 
-    /**
-     */
     public function hasRevisions(): bool
     {
         $section = $this->getSection();
@@ -2218,8 +2092,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $field instanceof Matrix && $field->enableVersioning;
     }
 
-    /**
-     */
     protected function cpEditUrl(): ?string
     {
         $section = $this->getSection();
@@ -2239,16 +2111,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return $path;
     }
 
-    /**
-     */
     public function getPostEditUrl(): ?string
     {
         $page = $this->getSection()?->getPage();
         return UrlHelper::cpUrl(sprintf('content/%s', $page ? StringHelper::toKebabCase($page) : 'entries'));
     }
 
-    /**
-     */
     protected function cpRevisionsUrl(): ?string
     {
         if (!$this->sectionId) {
@@ -2258,8 +2126,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         return sprintf('%s/revisions', $this->cpEditUrl());
     }
 
-    /**
-     */
     protected function safeActionMenuItems(): array
     {
         $actions = parent::safeActionMenuItems();
@@ -2354,8 +2220,6 @@ JS, [
         return self::gqlTypeName($this->getType());
     }
 
-    /**
-     */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
         switch ($plan->handle) {
@@ -2372,8 +2236,6 @@ JS, [
     // Indexes, etc.
     // -------------------------------------------------------------------------
 
-    /**
-     */
     protected function attributeHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -2409,8 +2271,6 @@ JS, [
         }
     }
 
-    /**
-     */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -2455,8 +2315,6 @@ JS, [
         }
     }
 
-    /**
-     */
     protected function htmlAttributes(string $context): array
     {
         return [
@@ -2541,8 +2399,6 @@ JS, [
         return $compatibleSections->count();
     }
 
-    /**
-     */
     public function metaFieldsHtml(bool $static): string
     {
         $fields = [];
@@ -2765,8 +2621,6 @@ JS;
         );
     }
 
-    /**
-     */
     public function showStatusField(): bool
     {
         try {
@@ -2940,8 +2794,6 @@ JS;
         return parent::beforeSave($isNew);
     }
 
-    /**
-     */
     public function afterAssignedId(): void
     {
         if (ElementHelper::isDraftOrRevision($this)) {
@@ -3139,8 +2991,6 @@ JS;
         }
     }
 
-    /**
-     */
     public function afterPropagate(bool $isNew): void
     {
         parent::afterPropagate($isNew);
@@ -3151,8 +3001,6 @@ JS;
         }
     }
 
-    /**
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -3200,8 +3048,6 @@ JS;
         return true;
     }
 
-    /**
-     */
     public function afterRestore(): void
     {
         $this->deletedWithEntryType = false;
@@ -3237,8 +3083,6 @@ JS;
         parent::afterRestore();
     }
 
-    /**
-     */
     public function afterMoveInStructure(int $structureId): void
     {
         // Was the entry moved within its section's structure?

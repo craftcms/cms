@@ -31,12 +31,8 @@ class UpController extends Controller
      */
     public bool $noBackup = false;
 
-    /**
-     */
     public bool $isolated = true;
 
-    /**
-     */
     public function options($actionID): array
     {
         return array_merge(parent::options($actionID), [

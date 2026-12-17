@@ -43,8 +43,6 @@ abstract class BaseUpdaterController extends Controller
      */
     public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
-    /**
-     */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**

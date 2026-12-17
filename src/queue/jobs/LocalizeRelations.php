@@ -27,8 +27,6 @@ class LocalizeRelations extends BaseJob
      */
     public ?int $fieldId = null;
 
-    /**
-     */
     public function execute($queue): void
     {
         $relations = (new Query())
@@ -67,8 +65,6 @@ class LocalizeRelations extends BaseJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Localizing relations');

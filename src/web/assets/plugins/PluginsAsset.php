@@ -16,30 +16,20 @@ use craft\web\View;
  */
 class PluginsAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/PluginManager.css',
     ];
 
-    /**
-     */
     public $js = [
         'PluginManager.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

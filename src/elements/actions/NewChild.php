@@ -33,8 +33,6 @@ class NewChild extends ElementAction
      */
     public ?string $newChildUrl = null;
 
-    /**
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
@@ -44,15 +42,11 @@ class NewChild extends ElementAction
         ]);
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl): string => <<<JS

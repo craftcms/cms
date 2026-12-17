@@ -51,8 +51,6 @@ class DateTimeValidator extends Validator
      */
     public ?string $tooLate = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -113,8 +111,6 @@ class DateTimeValidator extends Validator
         }
     }
 
-    /**
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

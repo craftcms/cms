@@ -40,43 +40,31 @@ class Lightswitch extends Field implements
     DefaultableFieldInterface,
     InputSchemaFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Lightswitch');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'toggle-on';
     }
 
-    /**
-     */
     public static function isRequirable(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'bool';
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_BOOLEAN;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         $valueSql = static::valueSql($instances);
@@ -114,8 +102,6 @@ class Lightswitch extends Field implements
      */
     public bool $showLabelsInCards = false;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -126,15 +112,11 @@ class Lightswitch extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -176,22 +158,16 @@ class Lightswitch extends Field implements
             ]);
     }
 
-    /**
-     */
     public function getDefaultValue(): bool
     {
         return $this->default;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtmlInternal($value, false);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
         return $this->_inputHtmlInternal($value, true);
@@ -216,8 +192,6 @@ class Lightswitch extends Field implements
         ]);
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If this is a new entry, look for a default option
@@ -226,15 +200,11 @@ class Lightswitch extends Field implements
         return (bool)$value;
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return LightswitchFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return Type::boolean();
@@ -263,8 +233,6 @@ class Lightswitch extends Field implements
         ];
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         $canShowLabel = ($value && $this->onLabel) || (!$value && $this->offLabel);
@@ -308,8 +276,6 @@ class Lightswitch extends Field implements
             ]);
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {

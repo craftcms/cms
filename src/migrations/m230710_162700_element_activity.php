@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m230710_162700_element_activity extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::ELEMENTACTIVITY);
@@ -35,8 +33,6 @@ class m230710_162700_element_activity extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m230710_162700_element_activity cannot be reverted.\n";

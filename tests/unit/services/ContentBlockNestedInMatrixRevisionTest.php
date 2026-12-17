@@ -63,8 +63,6 @@ class ContentBlockNestedInMatrixRevisionTest extends TestCase
     private EntryType $pageEntryType;
     private Section $section;
 
-    /**
-     */
     public function _fixtures(): array
     {
         return [
@@ -74,8 +72,6 @@ class ContentBlockNestedInMatrixRevisionTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -165,8 +161,6 @@ class ContentBlockNestedInMatrixRevisionTest extends TestCase
         return $fieldLayout;
     }
 
-    /**
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);

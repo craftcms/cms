@@ -45,8 +45,6 @@ class GeneralConfig extends BaseConfig
      */
     public const SNAKE_CASE = 'snake';
 
-    /**
-     */
     protected static array $renamedSettings = [
         'activateAccountFailurePath' => 'invalidUserTokenPath',
         'allowAutoUpdates' => 'allowUpdates',
@@ -61,8 +59,6 @@ class GeneralConfig extends BaseConfig
         'validationKey' => 'securityKey',
     ];
 
-    /**
-     */
     protected ?string $filename = Config::CATEGORY_GENERAL;
 
     /**
@@ -3540,8 +3536,6 @@ class GeneralConfig extends BaseConfig
 
     private ?DateInterval $_rememberedUserSessionDuration = null;
 
-    /**
-     */
     public function __set($name, $value)
     {
         try {

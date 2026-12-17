@@ -19,8 +19,6 @@ use Twig\Extension\GlobalsInterface;
  */
 class FeExtension extends AbstractExtension implements GlobalsInterface
 {
-    /**
-     */
     public function getGlobals(): array
     {
         return [

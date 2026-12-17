@@ -38,8 +38,6 @@ class BaseConfig extends Model
         return new static($config);
     }
 
-    /**
-     */
     final public function __construct($config = [])
     {
         if (class_exists(Craft::class, false) && Craft::$app) {
@@ -49,8 +47,6 @@ class BaseConfig extends Model
         parent::__construct($config);
     }
 
-    /**
-     */
     public function __get($name)
     {
         if (isset(static::$renamedSettings[$name])) {
@@ -60,8 +56,6 @@ class BaseConfig extends Model
         return parent::__get($name);
     }
 
-    /**
-     */
     public function __set($name, $value)
     {
         if (isset(static::$renamedSettings[$name])) {
@@ -79,8 +73,6 @@ class BaseConfig extends Model
         parent::__set($name, $value);
     }
 
-    /**
-     */
     public function __isset($name)
     {
         if (isset(static::$renamedSettings[$name])) {

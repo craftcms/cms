@@ -28,8 +28,6 @@ use yii\db\ActiveQueryInterface;
  */
 class GlobalSet extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::GLOBALSETS;

@@ -59,8 +59,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         }
     }
 
-    /**
-     */
     public function parse(Token $token): RegisterResourceNode
     {
         $lineno = $token->getLine();
@@ -136,8 +134,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return new RegisterResourceNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return $this->tag;

@@ -34,8 +34,6 @@ class Structure extends Model
      */
     public ?string $uid = null;
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

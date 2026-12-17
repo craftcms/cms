@@ -16,22 +16,16 @@ use craft\models\Site;
  */
 class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Site');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['site', 'siteId'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         return array_map(fn(Site $site): array => [
@@ -40,16 +34,12 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
         ], Craft::$app->getSites()->getEditableSites());
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $sites = Craft::$app->getSites();
         $query->siteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getSite()->uid);

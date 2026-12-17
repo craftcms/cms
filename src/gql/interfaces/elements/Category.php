@@ -26,15 +26,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Category extends Structure
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return CategoryType::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -53,15 +49,11 @@ class Category extends Structure
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'CategoryInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), Gql::canSchema('settings.categorygroups') ? [

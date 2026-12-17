@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m250623_105031_entry_type_descriptions extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRYTYPES, 'description', $this->text()->after('handle'));
@@ -19,8 +17,6 @@ class m250623_105031_entry_type_descriptions extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         if ($this->db->columnExists(Table::ENTRYTYPES, 'description')) {

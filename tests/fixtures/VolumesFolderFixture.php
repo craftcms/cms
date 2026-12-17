@@ -21,20 +21,12 @@ use craft\test\ActiveFixture;
  */
 class VolumesFolderFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = VolumeFolder::class;
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/volumefolder.php';
 
-    /**
-     */
     public $depends = [VolumesFixture::class];
 
-    /**
-     */
     public function load(): void
     {
         parent::load();

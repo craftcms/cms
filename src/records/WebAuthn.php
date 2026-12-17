@@ -26,15 +26,11 @@ use yii\db\ActiveQueryInterface;
  */
 class WebAuthn extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::WEBAUTHN;
     }
 
-    /**
-     */
     public function rules(): array
     {
         return [

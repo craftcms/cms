@@ -85,8 +85,6 @@ class ResponseTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();

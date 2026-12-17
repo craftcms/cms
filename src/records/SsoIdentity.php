@@ -22,8 +22,6 @@ use craft\db\Table;
  */
 class SsoIdentity extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SSO_IDENTITIES;

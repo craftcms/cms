@@ -26,8 +26,6 @@ use yii\base\UnknownMethodException;
  */
 class User extends ElementResolver
 {
-    /**
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // The authenticated user can always query themselves

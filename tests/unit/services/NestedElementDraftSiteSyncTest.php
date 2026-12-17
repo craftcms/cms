@@ -45,8 +45,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
     private EntryType $entryType;
     private Section $section;
 
-    /**
-     */
     public function _fixtures(): array
     {
         return [
@@ -56,8 +54,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -127,8 +123,6 @@ class NestedElementDraftSiteSyncTest extends TestCase
         return $fieldLayout;
     }
 
-    /**
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);

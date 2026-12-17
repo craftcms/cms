@@ -38,8 +38,6 @@ class Transform extends Directive
         parent::__construct($config);
     }
 
-    /**
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -54,15 +52,11 @@ class Transform extends Directive
         ]));
     }
 
-    /**
-     */
     public static function name(): string
     {
         return 'transform';
     }
 
-    /**
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if ($arguments === []) {

@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class WidthConditionRule extends BaseNumberConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Width');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['width'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->width($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

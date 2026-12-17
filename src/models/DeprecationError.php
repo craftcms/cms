@@ -59,8 +59,6 @@ class DeprecationError extends Model
      */
     public ?array $traces = null;
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

@@ -58,8 +58,6 @@ class CraftVariable extends ServiceLocator
      */
     public null|WebApplication|ConsoleApplication $app = null;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Set the core components
@@ -80,8 +78,6 @@ class CraftVariable extends ServiceLocator
         parent::__construct($config);
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -93,8 +89,6 @@ class CraftVariable extends ServiceLocator
         }
     }
 
-    /**
-     */
     public function __call($name, $params)
     {
         // Are they calling one of the components as if it's still a function?
@@ -106,8 +100,6 @@ class CraftVariable extends ServiceLocator
         return parent::__call($name, $params);
     }
 
-    /**
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event
@@ -123,8 +115,6 @@ class CraftVariable extends ServiceLocator
     // General info
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function canGetProperty($name, $checkVars = true, $checkBehaviors = true): bool
     {
         // Check the services

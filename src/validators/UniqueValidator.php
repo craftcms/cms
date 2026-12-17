@@ -43,8 +43,6 @@ class UniqueValidator extends YiiUniqueValidator
      */
     public bool $caseInsensitive = false;
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         if ($targetClass = $this->targetClass) {
@@ -121,8 +119,6 @@ class UniqueValidator extends YiiUniqueValidator
         }
     }
 
-    /**
-     */
     public function addError($model, $attribute, $message, $params = []): void
     {
         // Use the original model if there is one

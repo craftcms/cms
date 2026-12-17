@@ -31,15 +31,11 @@ class DirectoryIconSet extends IconSet
      */
     private array $_files;
 
-    /**
-     */
     public function getIcons(): array
     {
         return array_map(strval(...), array_keys($this->files()));
     }
 
-    /**
-     */
     public function getSvg(string $icon): ?string
     {
         $file = $this->files()[$icon] ?? null;

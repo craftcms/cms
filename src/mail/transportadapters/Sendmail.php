@@ -74,22 +74,16 @@ class Sendmail extends BaseTransportAdapter
         return $rules;
     }
 
-    /**
-     */
     public static function displayName(): string
     {
         return 'Sendmail';
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -112,8 +106,6 @@ class Sendmail extends BaseTransportAdapter
         ]);
     }
 
-    /**
-     */
     public function defineTransport(): array|AbstractTransport
     {
         // Replace any spaces with `%20` according to https://symfony.com/doc/current/mailer.html#other-options

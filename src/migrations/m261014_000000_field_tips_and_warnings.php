@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m261014_000000_field_tips_and_warnings extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         if (!$this->db->columnExists(Table::FIELDS, 'tip')) {
@@ -24,8 +22,6 @@ class m261014_000000_field_tips_and_warnings extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::FIELDS, 'tip');

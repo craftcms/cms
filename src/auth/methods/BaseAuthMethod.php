@@ -23,15 +23,11 @@ abstract class BaseAuthMethod extends Component implements AuthMethodInterface
      */
     protected User $user;
 
-    /**
-     */
     public function setUser(User $user): void
     {
         $this->user = $user;
     }
 
-    /**
-     */
     public function getActionMenuItems(): array
     {
         return [];

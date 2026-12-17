@@ -109,8 +109,6 @@ class ImageTransforms extends Component
         return $vars;
     }
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

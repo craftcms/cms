@@ -28,8 +28,6 @@ use yii\base\InvalidConfigException;
  */
 class Category extends Mutation
 {
-    /**
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateCategories()) {

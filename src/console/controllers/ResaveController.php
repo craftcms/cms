@@ -266,8 +266,6 @@ class ResaveController extends Controller
      */
     public bool $ifInvalid = false;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -325,8 +323,6 @@ class ResaveController extends Controller
         return $options;
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

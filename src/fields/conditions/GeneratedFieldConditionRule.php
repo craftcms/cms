@@ -29,8 +29,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
 
     private array|false $field;
 
-    /**
-     */
     public function getConfig(): array
     {
         return [
@@ -39,8 +37,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         ];
     }
 
-    /**
-     */
     public function getLabel(): string
     {
         $field = $this->getFieldConfig();
@@ -50,15 +46,11 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         return $field['name'];
     }
 
-    /**
-     */
     public function getGroupLabel(): ?string
     {
         return Craft::t('app', 'Fields');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         $field = $this->getFieldConfig();
@@ -76,8 +68,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         return [$handle];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $field = $this->getFieldConfig();
@@ -95,8 +85,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         $query->andWhere(Db::parseParam($valueSql, $value, caseInsensitive: true, columnType: Schema::TYPE_JSON));
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $field = $this->getFieldConfig();
@@ -107,8 +95,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
         return $this->matchValue($value);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

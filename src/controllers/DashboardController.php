@@ -39,8 +39,6 @@ use ZipArchive;
  */
 class DashboardController extends Controller
 {
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

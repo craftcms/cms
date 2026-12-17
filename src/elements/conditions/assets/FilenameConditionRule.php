@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class FilenameConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Filename');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['filename'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->filename($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

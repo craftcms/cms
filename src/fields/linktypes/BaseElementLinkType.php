@@ -214,15 +214,11 @@ JS, [
         ];
     }
 
-    /**
-     */
     public function validateValue(string $value, ?string &$error = null): bool
     {
         return true;
     }
 
-    /**
-     */
     public function isValueEmpty(string $value): bool
     {
         // check if the element we're linking to still exists (e.g. it wasn't deleted)
@@ -252,8 +248,6 @@ JS, [
             ->exists();
     }
 
-    /**
-     */
     public function normalizeValue(ElementInterface|int|string $value): string
     {
         if ($value instanceof ElementInterface) {

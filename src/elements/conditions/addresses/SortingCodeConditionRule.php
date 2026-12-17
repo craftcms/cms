@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class SortingCodeConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Sorting Code');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['sortingCode'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->sortingCode($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

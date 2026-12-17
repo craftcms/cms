@@ -138,15 +138,11 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->sendNextAction($this->_nextApplyYamlAction());
     }
 
-    /**
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Project Config Sync');
     }
 
-    /**
-     */
     protected function initialData(): array
     {
         $data = [
@@ -168,8 +164,6 @@ class ConfigSyncController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     */
     protected function initialState(bool $force = false): array
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -244,22 +238,16 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->actionState($this->_nextApplyYamlAction());
     }
 
-    /**
-     */
     protected function postComposerInstallState(): array
     {
         throw new NotSupportedException('postComposerInstallState() is not supported by ' . self::class);
     }
 
-    /**
-     */
     protected function returnUrl(): string
     {
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     */
     protected function actionStatus(string $action): string
     {
         switch ($action) {

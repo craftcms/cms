@@ -19,15 +19,11 @@ use craft\elements\Asset;
  */
 class MoveAssets extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move…');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($actionClass): string => <<<JS

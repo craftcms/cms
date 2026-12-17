@@ -832,8 +832,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

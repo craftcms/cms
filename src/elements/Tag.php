@@ -32,57 +32,41 @@ use yii\validators\InlineValidator;
  */
 class Tag extends Element
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Tag');
     }
 
-    /**
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'tag');
     }
 
-    /**
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Tags');
     }
 
-    /**
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'tags');
     }
 
-    /**
-     */
     public static function refHandle(): ?string
     {
         return 'tag';
     }
 
-    /**
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function hasUris(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function isLocalized(): bool
     {
         return true;
@@ -104,8 +88,6 @@ class Tag extends Element
         return Craft::createObject(TagCondition::class, [static::class]);
     }
 
-    /**
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [];
@@ -131,8 +113,6 @@ class Tag extends Element
         return sprintf('%s_Tag', $tagGroup->handle);
     }
 
-    /**
-     */
     public static function baseGqlType(): Type
     {
         return TagInterface::getType();
@@ -147,8 +127,6 @@ class Tag extends Element
         return ['taggroups.' . $context->uid];
     }
 
-    /**
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source !== null) {
@@ -178,8 +156,6 @@ class Tag extends Element
      */
     public bool $deletedWithGroup = false;
 
-    /**
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -187,8 +163,6 @@ class Tag extends Element
         return $names;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -233,36 +207,26 @@ class Tag extends Element
         ];
     }
 
-    /**
-     */
     public function canView(User $user): bool
     {
         return true;
     }
 
-    /**
-     */
     public function canSave(User $user): bool
     {
         return true;
     }
 
-    /**
-     */
     public function canDuplicate(User $user): bool
     {
         return true;
     }
 
-    /**
-     */
     public function canDelete(User $user): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -327,8 +291,6 @@ class Tag extends Element
         parent::afterSave($isNew);
     }
 
-    /**
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {

@@ -243,8 +243,6 @@ class UserQueryTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     */
     protected function _after(): void
     {
         parent::_after();

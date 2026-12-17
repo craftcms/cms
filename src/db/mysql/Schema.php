@@ -37,8 +37,6 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
-    /**
-     */
     public $columnSchemaClass = ColumnSchema::class;
 
     /**
@@ -51,8 +49,6 @@ class Schema extends \yii\db\mysql\Schema
      */
     public ?string $tempMyCnfPath = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -87,8 +83,6 @@ class Schema extends \yii\db\mysql\Schema
         return false;
     }
 
-    /**
-     */
     protected function findTableNames($schema = ''): array
     {
         $sql = 'SHOW FULL TABLES';

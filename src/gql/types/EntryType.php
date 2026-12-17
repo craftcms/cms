@@ -23,15 +23,11 @@ use GraphQL\Type\Definition\Type;
  */
 class EntryType extends ObjectType implements SingularTypeInterface
 {
-    /**
-     */
     public static function getName(): string
     {
         return 'EntryType';
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([
@@ -92,8 +88,6 @@ class EntryType extends ObjectType implements SingularTypeInterface
         return Craft::$app->getGql()->prepareFieldDefinitions($fields, self::getName());
     }
 
-    /**
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var EntryTypeModel $source */

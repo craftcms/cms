@@ -19,22 +19,16 @@ use craft\models\Site;
  */
 class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Affiliated Site');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['affiliatedSite', 'affiliatedSiteId'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         return array_map(fn(Site $site): array => [
@@ -43,8 +37,6 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
         ], Craft::$app->getSites()->getAllSites());
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $sites = Craft::$app->getSites();
@@ -52,8 +44,6 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
         $query->affiliatedSiteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

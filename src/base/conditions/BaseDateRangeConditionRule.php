@@ -44,8 +44,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
 
     private ?string $_endDate = null;
 
-    /**
-     */
     public function __construct($config = [])
     {
         if (
@@ -88,8 +86,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
         $this->_endDate = ($value ? DateTimeHelper::toIso8601($value) : null);
     }
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -269,8 +265,6 @@ JS,
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

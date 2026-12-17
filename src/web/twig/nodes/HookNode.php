@@ -20,8 +20,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class HookNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

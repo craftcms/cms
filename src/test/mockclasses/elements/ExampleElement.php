@@ -22,8 +22,6 @@ class ExampleElement extends Element
 
     public mixed $someField = null;
 
-    /**
-     */
     public function getUriFormat(): ?string
     {
         return $this->uriFormat;

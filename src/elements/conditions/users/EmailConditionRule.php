@@ -18,30 +18,22 @@ use craft\elements\User;
  */
 class EmailConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Email');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['email'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
         $query->email($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

@@ -36,8 +36,6 @@ class SecFetchSiteFilter extends ActionFilter
 
     public ?array $safeMethods = null;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         $this->setDefaults();

@@ -86,8 +86,6 @@ abstract class Controller extends \yii\web\Controller
         return [];
     }
 
-    /**
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();

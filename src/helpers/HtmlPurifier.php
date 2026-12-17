@@ -31,8 +31,6 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
         return HTMLPurifier_Encoder::convertToUTF8($string, $config, null);
     }
 
-    /**
-     */
     public static function configure($config): void
     {
         // Don't set alt attributes to filenames by default

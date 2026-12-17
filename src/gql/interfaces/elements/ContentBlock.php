@@ -24,15 +24,11 @@ use GraphQL\Type\Definition\Type;
  */
 class ContentBlock extends Element
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return ContentBlockGenerator::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -51,15 +47,11 @@ class ContentBlock extends Element
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'ContentBlockInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         $contentBlockArguments = ContentBlockArguments::getArguments();

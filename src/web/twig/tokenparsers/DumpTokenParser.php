@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class DumpTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): DumpNode
     {
         $lineno = $token->getLine();
@@ -37,8 +35,6 @@ class DumpTokenParser extends AbstractTokenParser
         return new DumpNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'dump';

@@ -10,16 +10,12 @@ use craft\db\Table;
  */
 class m240723_214330_drop_bulkop_fk extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropForeignKeyIfExists(Table::ELEMENTS_BULKOPS, ['elementId']);
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m240723_214330_drop_bulkop_fk cannot be reverted.\n";

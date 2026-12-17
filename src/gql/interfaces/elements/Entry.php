@@ -30,15 +30,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Entry extends Structure
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return EntryType::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -57,15 +53,11 @@ class Entry extends Structure
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'EntryInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         $gqlService = Craft::$app->getGql();
@@ -231,8 +223,6 @@ class Entry extends Structure
         ]), self::getName());
     }
 
-    /**
-     */
     private static function getConditionalFields(array $sectionFieldArguments): array
     {
         $fields = [];

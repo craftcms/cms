@@ -64,8 +64,6 @@ class Paginate extends BaseObject
      */
     private string $_basePath;
 
-    /**
-     */
     public function init()
     {
         parent::init();

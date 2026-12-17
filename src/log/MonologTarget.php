@@ -30,15 +30,11 @@ use yii\web\HttpException;
  */
 class MonologTarget extends PsrTarget
 {
-    /**
-     */
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
     ];
 
-    /**
-     */
     public $maskVars = [
         '_SERVER.HTTP_AUTHORIZATION',
         '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',

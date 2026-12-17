@@ -18,15 +18,11 @@ use craft\base\ElementAction;
  */
 class RenameFile extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Rename file');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(

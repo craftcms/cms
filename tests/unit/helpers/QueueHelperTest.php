@@ -148,20 +148,14 @@ class QueueHelperTest extends TestCase
  */
 class QueueHelperBatchedJob extends BaseBatchedJob
 {
-    /**
-     */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
-            /**
-             */
             public function count(): int
             {
                 return 0;
             }
 
-            /**
-             */
             public function getSlice(int $offset, int $limit): iterable
             {
                 return [];
@@ -169,8 +163,6 @@ class QueueHelperBatchedJob extends BaseBatchedJob
         };
     }
 
-    /**
-     */
     protected function processItem(mixed $item): void
     {
     }
@@ -181,15 +173,11 @@ class QueueHelperBatchedJob extends BaseBatchedJob
  */
 class QueueHelperRetryableJob extends QueueHelperBatchedJob implements RetryableJobInterface
 {
-    /**
-     */
     public function getTtr(): int
     {
         return 90;
     }
 
-    /**
-     */
     public function canRetry($attempt, $error): bool
     {
         return false;

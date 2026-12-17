@@ -23,12 +23,8 @@ use yii\base\InvalidArgumentException;
  */
 class FieldFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = Field::class;
 
-    /**
-     */
     public function load(): void
     {
         foreach ($this->getData() as $row) {
@@ -53,8 +49,6 @@ class FieldFixture extends ActiveFixture
         // TODO: How do we updated content behavior here?
     }
 
-    /**
-     */
     public function unload(): void
     {
         $fieldsThatDidntSave = [];

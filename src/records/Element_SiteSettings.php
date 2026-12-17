@@ -29,8 +29,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Element_SiteSettings extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::ELEMENTS_SITES;

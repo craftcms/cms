@@ -26,36 +26,26 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
      */
     public string $elementType = Entry::class;
 
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Related To');
     }
 
-    /**
-     */
     protected function elementType(): string
     {
         return $this->elementType;
     }
 
-    /**
-     */
     protected function allowMultiple(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return [];
     }
 
-    /**
-     */
     protected function elementSelectConfig(): array
     {
         return array_merge(parent::elementSelectConfig(), [
@@ -63,8 +53,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $elementIds = $this->getElementIds();
@@ -73,8 +61,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         }
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         $id = 'element-type';
@@ -112,8 +98,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         return $options;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -121,8 +105,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -130,8 +112,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $elementIds = $this->getElementIds();

@@ -76,8 +76,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
      */
     private ?array $_selectableConditionRules = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -91,8 +89,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         }
     }
 
-    /**
-     */
     public function createConditionRule(array|string $config): ConditionRuleInterface
     {
         if (is_string($config)) {
@@ -105,8 +101,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return Craft::$app->getConditions()->createConditionRule($config);
     }
 
-    /**
-     */
     public function getSelectableConditionRules(): array
     {
         if (!isset($this->_selectableConditionRules)) {
@@ -157,15 +151,11 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
-    /**
-     */
     public function getConditionRules(): array
     {
         return $this->_conditionRules->all();
     }
 
-    /**
-     */
     public function setConditionRules(array $rules): void
     {
         $this->_conditionRules = Collection::make();
@@ -194,8 +184,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         $this->_selectableConditionRules = null;
     }
 
-    /**
-     */
     public function addConditionRule(ConditionRuleInterface $rule): void
     {
         if (!$this->validateConditionRule($rule)) {
@@ -230,8 +218,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return false;
     }
 
-    /**
-     */
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
@@ -245,8 +231,6 @@ JS, [$view->namespaceInputId($this->id)]);
         ]);
     }
 
-    /**
-     */
     public function getBuilderInnerHtml(bool $autofocusAddButton = false): string
     {
         $view = Craft::$app->getView();
@@ -560,8 +544,6 @@ JS,
             ]);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return [
@@ -569,15 +551,11 @@ JS,
         ];
     }
 
-    /**
-     */
     public function getBuilderConfig(): array
     {
         return $this->config();
     }
 
-    /**
-     */
     public function getConfig(): array
     {
         return array_merge($this->config(), [

@@ -19,8 +19,6 @@ use craft\helpers\Console;
  */
 class BackupController extends Controller
 {
-    /**
-     */
     public $defaultAction = 'db';
 
     /**
@@ -35,8 +33,6 @@ class BackupController extends Controller
      */
     public bool $overwrite = false;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

@@ -21,15 +21,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class NavTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function getTag(): string
     {
         return 'nav';
     }
 
-    /**
-     */
     public function parse(Token $token): NavNode
     {
         $lineno = $token->getLine();

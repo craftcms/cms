@@ -16,25 +16,17 @@ use craft\web\assets\fileupload\FileUploadAsset;
  */
 class UserPhotoAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
         FileUploadAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/UserPhotoInput.css',
     ];
 
-    /**
-     */
     public $js = [
         'UserPhotoInput.js',
     ];

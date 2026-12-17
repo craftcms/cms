@@ -91,8 +91,6 @@ trait SoftDeleteTrait
         return static::find()->where(['not', ['dateDeleted' => null]]);
     }
 
-    /**
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();

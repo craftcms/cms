@@ -46,8 +46,6 @@ class HelpController extends BaseHelpController
      */
     public $asJson = false;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -59,8 +57,6 @@ class HelpController extends BaseHelpController
         return $options;
     }
 
-    /**
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -100,8 +96,6 @@ class HelpController extends BaseHelpController
         return ExitCode::OK;
     }
 
-    /**
-     */
     protected function getDefaultHelpHeader()
     {
         return implode("\n", [

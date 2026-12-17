@@ -29,43 +29,31 @@ use GraphQL\Type\Definition\Type;
  */
 class Users extends BaseRelationField
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Users');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'user-group';
     }
 
-    /**
-     */
     public static function elementType(): string
     {
         return User::class;
     }
 
-    /**
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add a user');
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', UserQuery::class, ElementCollection::class, User::class);
     }
 
-    /**
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryUsers($schema);
@@ -112,8 +100,6 @@ class Users extends BaseRelationField
         ];
     }
 
-    /**
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = User::createCondition();

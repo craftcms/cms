@@ -57,8 +57,6 @@ class Raster extends Image
 
     private ?ColorInterface $_fill = null;
 
-    /**
-     */
     public function __construct($config = [])
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -94,29 +92,21 @@ class Raster extends Image
         return $this->_image;
     }
 
-    /**
-     */
     public function getWidth(): int
     {
         return $this->_image->getSize()->getWidth();
     }
 
-    /**
-     */
     public function getHeight(): int
     {
         return $this->_image->getSize()->getHeight();
     }
 
-    /**
-     */
     public function getExtension(): string
     {
         return $this->_extension;
     }
 
-    /**
-     */
     public function loadImage(string $path): self
     {
         $imageService = Craft::$app->getImages();
@@ -181,8 +171,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
         $width = $x2 - $x1;
@@ -212,8 +200,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -292,8 +278,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -399,8 +383,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -519,8 +501,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
         $extension = mb_strtolower(pathinfo($targetPath, PATHINFO_EXTENSION));
@@ -590,8 +570,6 @@ class Raster extends Image
         return $this;
     }
 
-    /**
-     */
     public function getIsTransparent(): bool
     {
         if (Craft::$app->getImages()->getIsImagick()) {

@@ -38,8 +38,6 @@ class Field extends ActiveRecord
 
     private ?string $_oldHandle = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -64,8 +62,6 @@ class Field extends ActiveRecord
         return $this->_oldHandle;
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::FIELDS;

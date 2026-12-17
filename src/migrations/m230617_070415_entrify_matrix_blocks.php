@@ -24,8 +24,6 @@ use yii\helpers\Inflector;
  */
 class m230617_070415_entrify_matrix_blocks extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         // update the schema
@@ -305,8 +303,6 @@ SQL,
         } while (true);
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m230617_070415_entrify_matrix_blocks cannot be reverted.\n";

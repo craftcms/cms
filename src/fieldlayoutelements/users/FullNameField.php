@@ -20,12 +20,8 @@ use yii\base\InvalidArgumentException;
  */
 class FullNameField extends BaseFullNameField
 {
-    /**
-     */
     public bool $mandatory = true;
 
-    /**
-     */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         if (!$element instanceof User) {

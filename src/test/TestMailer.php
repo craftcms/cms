@@ -32,16 +32,12 @@ class TestMailer extends Mailer
 
     public User|string|array|null $from = 'test@test.craft';
 
-    /**
-     */
     protected function sendMessage($message): bool
     {
         call_user_func($this->callback, $message);
         return true;
     }
 
-    /**
-     */
     protected function saveMessage($message): bool
     {
         call_user_func($this->callback, $message);

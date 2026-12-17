@@ -37,8 +37,6 @@ class SlugValidator extends Validator
      */
     public ?string $language = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -50,8 +48,6 @@ class SlugValidator extends Validator
         $this->limitAutoSlugsToAscii ??= Craft::$app->getConfig()->getGeneral()->limitAutoSlugsToAscii;
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $slug = (string)$model->$attribute;
@@ -89,8 +85,6 @@ class SlugValidator extends Validator
         }
     }
 
-    /**
-     */
     protected function validateValue($value): ?array
     {
         $value = (string)$value;

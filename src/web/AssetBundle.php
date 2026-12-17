@@ -9,12 +9,8 @@ namespace craft\web;
 
 use Craft;
 
-/**
- */
 class AssetBundle extends \yii\web\AssetBundle
 {
-    /**
-     */
     public function init()
     {
         parent::init();

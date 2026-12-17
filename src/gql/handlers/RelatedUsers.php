@@ -20,8 +20,6 @@ class RelatedUsers extends RelationArgumentHandler
 {
     protected string $argumentName = 'relatedToUsers';
 
-    /**
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $argumentValue = parent::handleArgument($argumentValue);

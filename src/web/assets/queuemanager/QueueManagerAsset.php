@@ -22,32 +22,22 @@ use craft\web\View;
  */
 class QueueManagerAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
         HighlightAsset::class,
         VueAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/queue-manager.css',
     ];
 
-    /**
-     */
     public $js = [
         'queue-manager.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

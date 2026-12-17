@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m241120_190905_user_affiliated_sites extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::USERS, 'affiliatedSiteId', $this->integer()->after('photoId'));
@@ -19,8 +17,6 @@ class m241120_190905_user_affiliated_sites extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropForeignKeyIfExists(Table::USERS, 'affiliatedSiteId');

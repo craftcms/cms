@@ -16,7 +16,5 @@ use craft\web\AssetBundle;
  */
 class FocusVisibleAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 }

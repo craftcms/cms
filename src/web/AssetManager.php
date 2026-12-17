@@ -32,8 +32,6 @@ class AssetManager extends \yii\web\AssetManager
      */
     public bool $cacheSourcePaths = true;
 
-    /**
-     */
     public function publish($path, $options = []): array
     {
         if (App::isEphemeral()) {
@@ -76,8 +74,6 @@ class AssetManager extends \yii\web\AssetManager
         return $url;
     }
 
-    /**
-     */
     protected function hash($path): string
     {
         $hash = $this->hashInternal($path, $alias);
@@ -125,8 +121,6 @@ class AssetManager extends \yii\web\AssetManager
         return implode(':', [self::CACHE_TAG, $hash]);
     }
 
-    /**
-     */
     protected function publishDirectory($src, $options): array
     {
         // If we're not publishing assets as symlinks, get a mutex lock to guard against
@@ -156,8 +150,6 @@ class AssetManager extends \yii\web\AssetManager
         return [$dir, $url];
     }
 
-    /**
-     */
     protected function publishFile($src): array
     {
         [$file, $url] = parent::publishFile($src);

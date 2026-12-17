@@ -25,16 +25,10 @@ use yii\base\InvalidArgumentException;
  */
 class AltField extends TextareaField
 {
-    /**
-     */
     public string $attribute = 'alt';
 
-    /**
-     */
     public bool $requirable = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         unset(
@@ -49,8 +43,6 @@ class AltField extends TextareaField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -63,15 +55,11 @@ class AltField extends TextareaField
         return $fields;
     }
 
-    /**
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function previewHtml(ElementInterface $element): string
     {
         return Html::tag('div', parent::previewHtml($element), [
@@ -81,8 +69,6 @@ class AltField extends TextareaField
         ]);
     }
 
-    /**
-     */
     protected function inputTemplateVariables(?ElementInterface $element, bool $static): array
     {
         return ArrayHelper::merge(parent::inputTemplateVariables($element, $static), [
@@ -90,15 +76,11 @@ class AltField extends TextareaField
         ]);
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Alternative Text');
     }
 
-    /**
-     */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
         if (!$element instanceof Asset) {
@@ -108,8 +90,6 @@ class AltField extends TextareaField
         return $element->getVolume()->altTranslationMethod !== Field::TRANSLATION_METHOD_NONE;
     }
 
-    /**
-     */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Asset) {
@@ -119,8 +99,6 @@ class AltField extends TextareaField
         return ElementHelper::translationDescription($element->getVolume()->altTranslationMethod);
     }
 
-    /**
-     */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
         return true;

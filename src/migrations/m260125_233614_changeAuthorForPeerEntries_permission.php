@@ -12,8 +12,6 @@ use craft\db\Table;
  */
 class m260125_233614_changeAuthorForPeerEntries_permission extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -74,8 +72,6 @@ class m260125_233614_changeAuthorForPeerEntries_permission extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         return true;

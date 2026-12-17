@@ -17,11 +17,7 @@ use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
  */
 class EntryWithMatrixFixture extends BaseEntryFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/entry-with-matrix.php';
 
-    /**
-     */
     public $depends = [EntryFixture::class];
 }

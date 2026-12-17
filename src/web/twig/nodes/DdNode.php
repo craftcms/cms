@@ -22,8 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class DdNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);

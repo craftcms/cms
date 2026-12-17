@@ -20,29 +20,21 @@ use craft\web\assets\systemmessages\SystemMessagesAsset;
  */
 class SystemMessages extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'System Messages');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'system-messages';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'envelope';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         Craft::$app->requireEdition(CmsEdition::Pro);

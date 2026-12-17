@@ -20,44 +20,32 @@ use craft\web\assets\craftsupport\CraftSupportAsset;
  */
 class CraftSupport extends Widget
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Craft Support');
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         // Only admins get the Craft Support widget.
         return (parent::isSelectable() && Craft::$app->getUser()->getIsAdmin());
     }
 
-    /**
-     */
     protected static function allowMultipleInstances(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'life-ring';
     }
 
-    /**
-     */
     public function getTitle(): ?string
     {
         return null;
     }
 
-    /**
-     */
     public function getBodyHtml(): ?string
     {
         // Only admins get the Craft Support widget.

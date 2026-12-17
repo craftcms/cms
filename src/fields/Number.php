@@ -56,29 +56,21 @@ class Number extends Field implements
      */
     public const FORMAT_NONE = 'none';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Number');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'input-numeric';
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return 'int|float|null';
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         if (Craft::$app->getDb()->getIsMysql()) {
@@ -88,8 +80,6 @@ class Number extends Field implements
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -164,8 +154,6 @@ class Number extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -192,15 +180,11 @@ class Number extends Field implements
         return $rules;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -214,15 +198,11 @@ class Number extends Field implements
         ]);
     }
 
-    /**
-     */
     public function getDefaultValue(): int|null|float
     {
         return $this->defaultValue;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -261,8 +241,6 @@ class Number extends Field implements
         return null;
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -275,8 +253,6 @@ class Number extends Field implements
         return $this->decimals === 0 ? (int)$value : $value;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = Craft::$app->getView();
@@ -346,8 +322,6 @@ JS;
         ]);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -355,8 +329,6 @@ JS;
         ];
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         if ($this->decimals) {
@@ -369,8 +341,6 @@ JS;
         return NumberFieldConditionRule::class;
     }
 
-    /**
-     */
     protected function dbTypeForValueSql(): array|string|null
     {
         if (!$this->decimals) {
@@ -384,8 +354,6 @@ JS;
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -411,8 +379,6 @@ JS;
         return $formatted;
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -433,8 +399,6 @@ JS;
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return NumberType::getType();

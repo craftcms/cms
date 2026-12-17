@@ -22,8 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class SwitchNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

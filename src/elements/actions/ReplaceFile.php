@@ -18,15 +18,11 @@ use craft\base\ElementAction;
  */
 class ReplaceFile extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Replace file');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

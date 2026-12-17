@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RequireGuestTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): RequireGuestNode
     {
         $lineno = $token->getLine();
@@ -31,8 +29,6 @@ class RequireGuestTokenParser extends AbstractTokenParser
         return new RequireGuestNode([], [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'requireGuest';

@@ -57,8 +57,6 @@ class FindAndReplace extends BaseBatchedJob
         );
     }
 
-    /**
-     */
     public function execute($queue): void
     {
         // for this job, we need to ensure the offset is zero for each batch;
@@ -105,8 +103,6 @@ class FindAndReplace extends BaseBatchedJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Replacing “{find}” with “{replace}”', [

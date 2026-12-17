@@ -13,8 +13,6 @@ namespace craft\i18n;
  */
 class FormatConverter extends \yii\helpers\FormatConverter
 {
-    /**
-     */
     public static function convertDatePhpToIcu($pattern): string
     {
         // Special cases for standalone values

@@ -26,15 +26,11 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 class Profiler implements NodeVisitorInterface
 {
-    /**
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         return $node;
     }
 
-    /**
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($node instanceof ModuleNode) {
@@ -66,8 +62,6 @@ class Profiler implements NodeVisitorInterface
         return $node;
     }
 
-    /**
-     */
     public function getPriority(): int
     {
         return 0;

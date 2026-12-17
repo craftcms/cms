@@ -23,8 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Session extends ActiveRecord
 {
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -33,8 +31,6 @@ class Session extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::SESSIONS;

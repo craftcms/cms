@@ -29,8 +29,6 @@ class UtilityAccess extends ActionFilter
      */
     public string $utility;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!Craft::$app->getUtilities()->checkAuthorization($this->utility)) {

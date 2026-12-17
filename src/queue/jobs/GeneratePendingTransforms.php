@@ -22,8 +22,6 @@ use Throwable;
  */
 class GeneratePendingTransforms extends BaseJob
 {
-    /**
-     */
     public function execute($queue): void
     {
         $transformer = Craft::createObject(ImageTransformer::class);
@@ -54,8 +52,6 @@ class GeneratePendingTransforms extends BaseJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Generating pending image transforms');

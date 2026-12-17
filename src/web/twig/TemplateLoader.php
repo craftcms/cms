@@ -27,15 +27,11 @@ class TemplateLoader implements LoaderInterface
     {
     }
 
-    /**
-     */
     public function exists(string $name): bool
     {
         return $this->view->doesTemplateExist($name);
     }
 
-    /**
-     */
     public function getSourceContext(string $name): Source
     {
         $template = $this->_resolveTemplate($name);

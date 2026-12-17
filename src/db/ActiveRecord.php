@@ -78,8 +78,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
         parent::setAttribute($name, $value);
     }
 
-    /**
-     */
     public function beforeSave($insert): bool
     {
         $this->prepareForDb();

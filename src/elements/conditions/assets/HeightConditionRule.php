@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class HeightConditionRule extends BaseNumberConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Height');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['height'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->height($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

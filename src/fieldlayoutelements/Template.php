@@ -51,22 +51,16 @@ class Template extends BaseUiElement
      */
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
-    /**
-     */
     protected function selectorLabel(): string
     {
         return $this->template ?: Craft::t('app', 'Template');
     }
 
-    /**
-     */
     protected function selectorIcon(): ?string
     {
         return 'file-code';
     }
 
-    /**
-     */
     protected function selectorLabelAttributes(): array
     {
         $attr = parent::selectorLabelAttributes();
@@ -76,22 +70,16 @@ class Template extends BaseUiElement
         return $attr;
     }
 
-    /**
-     */
     public function hasCustomWidth(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::autosuggestFieldHtml([
@@ -106,8 +94,6 @@ class Template extends BaseUiElement
         ]);
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$this->template) {
@@ -139,8 +125,6 @@ class Template extends BaseUiElement
         return Html::tag('div', $content, $this->containerAttributes($element, $static));
     }
 
-    /**
-     */
     public function alwaysRefresh(): bool
     {
         return true;

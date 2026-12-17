@@ -46,8 +46,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return 'QueryArgument';
     }
 
-    /**
-     */
     public function serialize($value)
     {
         // If it's neither int or string, attempt to make it a string.
@@ -58,8 +56,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_string($value) && !is_bool($value)) {
@@ -69,8 +65,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode instanceof StringValueNode) {

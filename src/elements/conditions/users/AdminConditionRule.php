@@ -19,37 +19,27 @@ use craft\enums\CmsEdition;
  */
 class AdminConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Admin');
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         return Craft::$app->edition->value >= CmsEdition::Pro->value;
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['admin'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
         $query->admin($this->value);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

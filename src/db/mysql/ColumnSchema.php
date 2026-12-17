@@ -15,8 +15,6 @@ class ColumnSchema extends \yii\db\mysql\ColumnSchema
      */
     public ?string $collation = null;
 
-    /**
-     */
     protected function typecast($value)
     {
         // Prevent Yii from typecasting our custom text column types to null

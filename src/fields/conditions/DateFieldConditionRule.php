@@ -17,8 +17,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
 {
     use FieldConditionRuleTrait;
 
-    /**
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof Date) {
@@ -28,8 +26,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
         return parent::inputHtml();
     }
 
-    /**
-     */
     protected function elementQueryParam(): array|string|null
     {
         if (!$this->field() instanceof Date) {
@@ -39,8 +35,6 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
         return $this->queryParamValue();
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof Date) {

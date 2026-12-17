@@ -251,8 +251,6 @@ class Formatter extends \yii\i18n\Formatter
         return $withPreposition ? Craft::t('app', 'on {date}', ['date' => $date]) : $date;
     }
 
-    /**
-     */
     public function asPercent($value, $decimals = null, $options = [], $textOptions = []): string
     {
         if (empty($value)) {

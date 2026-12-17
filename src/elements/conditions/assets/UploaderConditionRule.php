@@ -19,22 +19,16 @@ use craft\elements\User;
  */
 class UploaderConditionRule extends BaseElementSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Uploaded By');
     }
 
-    /**
-     */
     protected function elementType(): string
     {
         return User::class;
     }
 
-    /**
-     */
     protected function criteria(): ?array
     {
         return [
@@ -42,23 +36,17 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
         ];
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['uploader', 'uploaderId'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->uploader($this->getElementId());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

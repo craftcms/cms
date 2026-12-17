@@ -27,8 +27,6 @@ class ConditionsController extends Controller
 {
     private ConditionInterface $_condition;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

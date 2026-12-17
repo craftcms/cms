@@ -21,8 +21,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class RequireAdminNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

@@ -34,22 +34,16 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
      */
     public bool $hard = false;
 
-    /**
-     */
     public function canHardDelete(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function setHardDelete(): void
     {
         $this->hard = true;
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         if ($this->hard) {
@@ -59,15 +53,11 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
         return Craft::t('app', 'Delete…');
     }
 
-    /**
-     */
     public static function isDestructive(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         if ($this->hard) {
@@ -119,8 +109,6 @@ JS,
         return null;
     }
 
-    /**
-     */
     public function getConfirmationMessage(): ?string
     {
         if ($this->hard) {
@@ -132,8 +120,6 @@ JS,
         return null;
     }
 
-    /**
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         /** @var User[] $users */

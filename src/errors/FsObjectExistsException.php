@@ -15,8 +15,6 @@ namespace craft\errors;
  */
 class FsObjectExistsException extends FsException
 {
-    /**
-     */
     public function getName(): string
     {
         return 'Filesystem object exists';

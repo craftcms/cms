@@ -49,8 +49,6 @@ class IconData implements Serializable, Stringable
         return $this->name;
     }
 
-    /**
-     */
     public function serialize(): string
     {
         return $this->set !== null ? "$this->set:$this->name" : $this->name;

@@ -20,8 +20,6 @@ use yii\web\NotFoundHttpException;
  */
 class RemoveController extends BaseUpdaterController
 {
-    /**
-     */
     public function beforeAction($action): bool
     {
         // Plugin removals never install Composer packages
@@ -39,15 +37,11 @@ class RemoveController extends BaseUpdaterController
         return true;
     }
 
-    /**
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Plugin Uninstaller');
     }
 
-    /**
-     */
     protected function initialData(): array
     {
         return [
@@ -55,8 +49,6 @@ class RemoveController extends BaseUpdaterController
         ];
     }
 
-    /**
-     */
     protected function initialState(bool $force = false): array
     {
         // Make sure we can find composer.json
@@ -67,8 +59,6 @@ class RemoveController extends BaseUpdaterController
         return $this->actionState(self::ACTION_COMPOSER_REMOVE);
     }
 
-    /**
-     */
     protected function postComposerInstallState(): array
     {
         return $this->actionState(self::ACTION_FINISH, [
@@ -76,8 +66,6 @@ class RemoveController extends BaseUpdaterController
         ]);
     }
 
-    /**
-     */
     protected function returnUrl(): string
     {
         return 'settings/plugins';

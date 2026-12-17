@@ -149,8 +149,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
     }
 
-    /**
-     */
     public function getNodeVisitors(): array
     {
         $eventTagAdder = new EventTagAdder($this->view);
@@ -162,8 +160,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
         ];
     }
 
-    /**
-     */
     public function getTokenParsers(): array
     {
         return [

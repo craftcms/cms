@@ -50,8 +50,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
      */
     public const EVENT_AFTER_DELETE = 'afterDelete';
 
-    /**
-     */
     public function getIsNew(): bool
     {
         return (!$this->id || str_starts_with($this->id, 'new'));
@@ -60,8 +58,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeSave(bool $isNew): bool
     {
         // Fire a 'beforeSave' event
@@ -74,8 +70,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
         return true;
     }
 
-    /**
-     */
     public function afterSave(bool $isNew): void
     {
         // Fire an 'afterSave' event
@@ -86,8 +80,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
         }
     }
 
-    /**
-     */
     public function beforeDelete(): bool
     {
         // Fire a 'beforeDelete' event
@@ -100,8 +92,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
         return true;
     }
 
-    /**
-     */
     public function beforeApplyDelete(): void
     {
         // Fire an 'beforeApplyDelete' event
@@ -110,8 +100,6 @@ abstract class SavableComponent extends ConfigurableComponent implements Savable
         }
     }
 
-    /**
-     */
     public function afterDelete(): void
     {
         // Fire an 'afterDelete' event

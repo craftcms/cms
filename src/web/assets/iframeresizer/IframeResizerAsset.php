@@ -16,12 +16,8 @@ use craft\web\AssetBundle;
  */
 class IframeResizerAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $js = [
         'iframeResizer.js',
     ];

@@ -26,8 +26,6 @@ class GenerateImageTransform extends BaseJob
      */
     public int $transformId;
 
-    /**
-     */
     public function execute($queue): void
     {
         $transformer = Craft::createObject(ImageTransformer::class);
@@ -46,8 +44,6 @@ class GenerateImageTransform extends BaseJob
         }
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Generating image transform');

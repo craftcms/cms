@@ -30,8 +30,6 @@ class UriFormatValidator extends Validator
      */
     public bool $disallowTriggers = true;
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $uriFormat = $model->$attribute;
@@ -44,8 +42,6 @@ class UriFormatValidator extends Validator
         parent::validateAttribute($model, $attribute);
     }
 
-    /**
-     */
     protected function validateValue($value)
     {
         if ($this->requireSlug && !ElementHelper::doesUriFormatHaveSlugTag($value)) {

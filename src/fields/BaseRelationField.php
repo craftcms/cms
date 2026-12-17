@@ -122,15 +122,11 @@ abstract class BaseRelationField extends Field implements
         return Craft::t('app', 'Choose');
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', ElementQueryInterface::class, ElementCollection::class, ElementInterface::class);
     }
 
-    /**
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_JSON;
@@ -500,8 +496,6 @@ abstract class BaseRelationField extends Field implements
      */
     private array|null|ElementConditionInterface $_selectionCondition = null;
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // limit => maxRelations
@@ -620,8 +614,6 @@ abstract class BaseRelationField extends Field implements
         }
     }
 
-    /**
-     */
     public function settingsAttributes(): array
     {
         $attributes = parent::settingsAttributes();
@@ -643,8 +635,6 @@ abstract class BaseRelationField extends Field implements
         return $attributes;
     }
 
-    /**
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -664,8 +654,6 @@ abstract class BaseRelationField extends Field implements
         return $settings;
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         $variables = $this->settingsTemplateVariables();
@@ -689,8 +677,6 @@ JS, [
         return $view->renderTemplate($this->settingsTemplate, $variables);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         $rules = [
@@ -803,8 +789,6 @@ JS, [
         return $validates;
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -815,8 +799,6 @@ JS, [
         return $value->isEmpty();
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If we're propagating a value, and we don't show the site menu,
@@ -958,8 +940,6 @@ JS, [
         return true;
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($this->maintainHierarchy) {
@@ -976,15 +956,11 @@ JS, [
         return $this->_all($value, $element)->ids();
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return RelationalFieldConditionRule::class;
     }
 
-    /**
-     */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
         $criteria = [
@@ -1004,15 +980,11 @@ JS, [
         $query->andWith([$this->handle, $criteria]);
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, $element, $inline, false);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, $element, false, true);
@@ -1078,8 +1050,6 @@ JS, [
         return $value;
     }
 
-    /**
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         /** @var ElementQuery|ElementCollection $value */
@@ -1098,8 +1068,6 @@ JS, [
         return parent::searchKeywords($titles, $element);
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1117,8 +1085,6 @@ JS, [
         return $this->previewHtml($value);
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $mockup = new (static::elementType());
@@ -1137,8 +1103,6 @@ JS, [
         return Cp::elementPreviewHtml($elements->all());
     }
 
-    /**
-     */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1150,8 +1114,6 @@ JS, [
         return $value->one()?->getThumbHtml($size);
     }
 
-    /**
-     */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
     {
         $sourceSiteId = $sourceElements[0]->siteId;
@@ -1254,8 +1216,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method just changed, resave all the elements
@@ -1271,22 +1231,16 @@ JS, [
         parent::afterSave($isNew);
     }
 
-    /**
-     */
     public function localizeRelations(): bool
     {
         return $this->localizeRelations;
     }
 
-    /**
-     */
     public function forceUpdateRelations(ElementInterface $element): bool
     {
         return $this->maintainHierarchy;
     }
 
-    /**
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1343,8 +1297,6 @@ JS, [
         return $targetIds;
     }
 
-    /**
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // Skip if nothing changed, or the element is just propagating and we're not localizing relations
@@ -1525,8 +1477,6 @@ JS, [
         ]);
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return true;

@@ -21,8 +21,6 @@ use yii\web\NotFoundHttpException;
 #[YieldReady]
 class RequireEditionNode extends Node
 {
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

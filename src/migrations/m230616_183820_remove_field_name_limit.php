@@ -10,16 +10,12 @@ use craft\db\Table;
  */
 class m230616_183820_remove_field_name_limit extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->alterColumn(Table::FIELDS, 'name', $this->text()->notNull());
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m230616_183820_remove_field_name_limit cannot be reverted.\n";

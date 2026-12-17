@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class OrganizationConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Organization');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['organization'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->organization($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

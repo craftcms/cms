@@ -20,8 +20,6 @@ use yii\base\NotSupportedException;
  */
 class QueryBuilder extends \yii\db\mysql\QueryBuilder
 {
-    /**
-     */
     public function init(): void
     {
         parent::init();

@@ -87,8 +87,6 @@ class ElementIndexesController extends BaseElementsController
      */
     protected ?array $exporters = null;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

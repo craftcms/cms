@@ -192,8 +192,6 @@ class Sites extends Component
         return $vars;
     }
 
-    /**
-     */
     public function init(): void
     {
         // Load all the sites up front

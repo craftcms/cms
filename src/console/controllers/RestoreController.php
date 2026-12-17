@@ -19,8 +19,6 @@ use craft\helpers\Console;
  */
 class RestoreController extends Controller
 {
-    /**
-     */
     public $defaultAction = 'db';
 
     /**

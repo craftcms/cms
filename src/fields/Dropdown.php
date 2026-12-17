@@ -25,34 +25,22 @@ use craft\helpers\Cp;
  */
 class Dropdown extends BaseOptionsField implements SortableFieldInterface, InlineEditableFieldInterface
 {
-    /**
-     */
     protected static bool $optgroups = true;
 
-    /**
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     */
     protected static bool $optionColors = true;
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Dropdown');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'ballot-check';
     }
 
-    /**
-     */
     public function getStatus(ElementInterface $element): ?array
     {
         // If the value is invalid and has a default value (which is going to be pulled in via inputHtml()),
@@ -70,15 +58,11 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
         return parent::getStatus($element);
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -134,15 +118,11 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
         return $encValue === null || $encValue === '' ? '__blank__' : $encValue;
     }
 
-    /**
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Dropdown Options');
     }
 
-    /**
-     */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
         // special case for blank options, when $value is null

@@ -107,8 +107,6 @@ class SectionsController extends Controller
         return true;
     }
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

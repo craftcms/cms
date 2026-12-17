@@ -632,8 +632,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         parent::__construct($config);
     }
 
-    /**
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -642,15 +640,11 @@ class ElementQuery extends Query implements ElementQueryInterface
         };
     }
 
-    /**
-     */
     public function __toString(): string
     {
         return self::class;
     }
 
-    /**
-     */
     public function offsetExists(mixed $offset): bool
     {
         // Cached?
@@ -664,8 +658,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::offsetExists($offset);
     }
 
-    /**
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
@@ -1266,8 +1258,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this;
     }
 
-    /**
-     */
     public function eagerly(string|bool $value = true): static
     {
         $this->eagerly = $value !== false;
@@ -1426,8 +1416,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     // Query preparation/execution
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function prepForEagerLoading(string $handle, ElementInterface $sourceElement): static
     {
         // Prefix the handle with the provider's handle, if there is one
@@ -1442,8 +1430,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this;
     }
 
-    /**
-     */
     public function wasEagerLoaded(?string $alias = null): bool
     {
         if (!isset($this->eagerLoadHandle, $this->eagerLoadSourceElement)) {
@@ -1461,8 +1447,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->eagerLoadSourceElement->hasEagerLoadedElements($planHandle);
     }
 
-    /**
-     */
     public function wasCountEagerLoaded(?string $alias = null): bool
     {
         if (!isset($this->eagerLoadHandle, $this->eagerLoadSourceElement)) {
@@ -1480,8 +1464,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->eagerLoadSourceElement->getEagerLoadedElementCount($planHandle) !== null;
     }
 
-    /**
-     */
     public function cache($duration = true, $dependency = null): \yii\db\Query|ElementQuery
     {
         $dependency ??= new ElementQueryTagDependency($this);
@@ -1750,8 +1732,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->afterPopulate($elements);
     }
 
-    /**
-     */
     public function afterPopulate(array $elements): array
     {
         if (!$this->asArray) {
@@ -1782,8 +1762,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $elements;
     }
 
-    /**
-     */
     public function count($q = '*', $db = null): bool|int|string|null
     {
         // Cached?
@@ -1926,8 +1904,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::column($db);
     }
 
-    /**
-     */
     public function exists($db = null): bool
     {
         $cachedResult = $this->getCachedResult();
@@ -1986,8 +1962,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::nth($n, $db);
     }
 
-    /**
-     */
     public function ids(?YiiConnection $db = null): array
     {
         $select = $this->select;
@@ -1998,8 +1972,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $result;
     }
 
-    /**
-     */
     public function collectIds(?YiiConnection $db = null): Collection
     {
         return Collection::make($this->ids($db));
@@ -2131,8 +2103,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->prepare($builder)->from['subquery'];
     }
 
-    /**
-     */
     protected function queryScalar($selectExpression, $db): bool|string|null
     {
         // Mostly copied from yii\db\Query::queryScalar(),
@@ -2251,8 +2221,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     // Internal Methods
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function createElement(array $row): ElementInterface
     {
         // Do we have a placeholder for this element?
@@ -2524,8 +2492,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $fields;
     }
 
-    /**
-     */
     public function getFieldLayouts(): array
     {
         return $this->fieldLayouts();
@@ -2603,8 +2569,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         }
     }
 
-    /**
-     */
     protected function normalizeOrderBy($columns): array
     {
         // Special case for 'score' - that should be shorthand for SORT_DESC, not SORT_ASC

@@ -217,8 +217,6 @@ class DraftsTest extends TestCase
         return $draft;
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();

@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m221107_112121_add_max_authors_to_sections extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         // add maxAuthors to section
@@ -24,8 +22,6 @@ class m221107_112121_add_max_authors_to_sections extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::SECTIONS, 'maxAuthors');

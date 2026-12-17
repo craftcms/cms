@@ -191,8 +191,6 @@ abstract class FieldLayoutComponent extends Model
         return $condition;
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();

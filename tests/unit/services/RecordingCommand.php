@@ -66,8 +66,6 @@ class RecordingCommand extends Command
         return $statements;
     }
 
-    /**
-     */
     public function execute()
     {
         self::$executed[] = $this->getSql();
@@ -75,8 +73,6 @@ class RecordingCommand extends Command
         return parent::execute();
     }
 
-    /**
-     */
     protected function queryInternal($method, $fetchMode = null)
     {
         self::$statements[] = $this->getSql();

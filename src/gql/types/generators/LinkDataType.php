@@ -28,8 +28,6 @@ use GraphQL\Type\Definition\Type;
  */
 class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -43,8 +41,6 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
         return 'LinkData';
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         // @TODO at next breaking change name space the types per field as they can have different settings

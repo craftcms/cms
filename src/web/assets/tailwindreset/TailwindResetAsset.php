@@ -14,18 +14,12 @@ use craft\web\AssetBundle;
  */
 class TailwindResetAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $css = [
         'css/tailwind_reset.css',
     ];
 
-    /**
-     */
     public $js = [
         'tailwind_reset.js',
     ];

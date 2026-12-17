@@ -18,8 +18,6 @@ use craft\base\ElementAction;
  */
 class Copy extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Copy');

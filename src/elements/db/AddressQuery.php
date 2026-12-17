@@ -863,8 +863,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return $this;
     }
 
-    /**
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -972,8 +970,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return false;
     }
 
-    /**
-     */
     protected function fieldLayouts(): array
     {
         return [

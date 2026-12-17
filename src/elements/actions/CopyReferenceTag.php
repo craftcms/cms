@@ -19,15 +19,11 @@ use yii\base\Exception;
  */
 class CopyReferenceTag extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Copy reference tag');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         $refHandle = $this->elementType::refHandle();

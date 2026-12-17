@@ -36,8 +36,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Asset extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::ASSETS;

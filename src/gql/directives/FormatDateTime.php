@@ -30,8 +30,6 @@ class FormatDateTime extends Directive
     public const DEFAULT_FORMAT = 'Y-m-d\TH:i:sP';
     public const DEFAULT_TIMEZONE = 'UTC';
 
-    /**
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -70,15 +68,11 @@ class FormatDateTime extends Directive
         ]));
     }
 
-    /**
-     */
     public static function name(): string
     {
         return 'formatDateTime';
     }
 
-    /**
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if ($value instanceof DateTime) {

@@ -43,8 +43,6 @@ class DeleteElementsController extends Controller
     protected ElementCollection $elements;
     protected bool $hardDelete;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

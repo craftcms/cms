@@ -23,16 +23,12 @@ class AppPathDependency extends Dependency
      */
     public string $appPath;
 
-    /**
-     */
     public function init(): void
     {
         $this->reusable = true;
         parent::init();
     }
 
-    /**
-     */
     protected function generateDependencyData($cache): string
     {
         return $this->appPath = Craft::$app->getBasePath();

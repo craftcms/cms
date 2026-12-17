@@ -19,8 +19,6 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class IconData extends ObjectType
 {
-    /**
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $fieldName = $resolveInfo->fieldName;

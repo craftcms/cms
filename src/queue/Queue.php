@@ -83,8 +83,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public ?string $channel = null;
 
-    /**
-     */
     public $commandClass = Command::class;
 
     /**
@@ -130,8 +128,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     private ?string $_componentId = null;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -243,8 +239,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->status($id) === self::STATUS_FAILED;
     }
 
-    /**
-     */
     public function status($id): int
     {
         $payload = $this->db->usePrimary(fn() => $this->_createJobQuery()
@@ -256,8 +250,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->_status($payload);
     }
 
-    /**
-     */
     public function push($job): ?string
     {
         // Capture the description so pushMessage() can access it
@@ -283,8 +275,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $id;
     }
 
-    /**
-     */
     public function retry(string $id): void
     {
         $this->_retry([
@@ -292,8 +282,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     */
     public function retryAll(): void
     {
         $this->_retry([
@@ -346,8 +334,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     */
     public function release(string $id): void
     {
         $this->_lock(function() use ($id): void {
@@ -361,8 +347,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     */
     public function releaseAll(): void
     {
         $this->_lock(function(): void {
@@ -376,8 +360,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     */
     public function setProgress(int $progress, ?string $label = null): void
     {
         $this->_lock(function() use ($progress, $label): void {
@@ -396,8 +378,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     */
     public function getHasWaitingJobs(): bool
     {
         // Move expired messages into waiting list
@@ -406,8 +386,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->db->usePrimary(fn() => $this->_createWaitingJobQuery()->exists($this->db));
     }
 
-    /**
-     */
     public function getHasReservedJobs(): bool
     {
         // Move expired messages into waiting list
@@ -460,8 +438,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->db->usePrimary(fn() => $this->_createFailedJobQuery()->count('*', $this->db));
     }
 
-    /**
-     */
     public function getJobDetails(string $id): array
     {
         $result = $this->db->usePrimary(fn() => (new Query())
@@ -493,16 +469,12 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     */
     public function getTotalJobs(): int
     {
         return $this->db->usePrimary(fn() => $this->_createJobQuery()
             ->count('*', $this->db));
     }
 
-    /**
-     */
     public function getJobInfo(?int $limit = null): array
     {
         // Move expired messages into waiting list
@@ -550,8 +522,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $info;
     }
 
-    /**
-     */
     public function handleError(ExecEvent $event): bool
     {
         $this->_executingJobId = null;

@@ -66,8 +66,6 @@ class Console extends \yii\helpers\Console
         return str_repeat('   ', self::$indent);
     }
 
-    /**
-     */
     public static function output($string = null): int|bool
     {
         self::$outputCount++;
@@ -133,8 +131,6 @@ class Console extends \yii\helpers\Console
         return $controller instanceof Controller && $controller->isColorEnabled();
     }
 
-    /**
-     */
     public static function markdownToAnsi($markdown)
     {
         $parser = new MarkdownParser();

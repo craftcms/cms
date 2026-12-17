@@ -15,8 +15,6 @@ use craft\web\assets\cp\CpAsset;
  */
 class UtilitiesAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';

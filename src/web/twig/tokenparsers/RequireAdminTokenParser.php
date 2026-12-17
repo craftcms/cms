@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RequireAdminTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): RequireAdminNode
     {
         $lineno = $token->getLine();
@@ -37,8 +35,6 @@ class RequireAdminTokenParser extends AbstractTokenParser
         return new RequireAdminNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'requireAdmin';

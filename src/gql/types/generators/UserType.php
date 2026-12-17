@@ -25,8 +25,6 @@ use craft\gql\types\elements\User;
  */
 class UserType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         // Users have no context
@@ -34,8 +32,6 @@ class UserType extends Generator implements GeneratorInterface, SingleGeneratorI
         return [$type->name => $type];
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         return GqlEntityRegistry::getOrCreate(UserElement::GQL_TYPE_NAME, fn(): User => new User([

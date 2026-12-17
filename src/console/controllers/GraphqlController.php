@@ -60,8 +60,6 @@ class GraphqlController extends Controller
      */
     public ?string $expiry = null;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

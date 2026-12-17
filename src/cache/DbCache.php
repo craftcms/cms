@@ -26,8 +26,6 @@ use yii\db\PdoValue;
  */
 class DbCache extends YiiDbCache
 {
-    /**
-     */
     protected function setValue($key, $value, $duration): bool
     {
         $enableSchemaCache = $this->db->enableSchemaCache;
@@ -78,8 +76,6 @@ class DbCache extends YiiDbCache
         }
     }
 
-    /**
-     */
     protected function addValue($key, $value, $duration): bool
     {
         $this->gc();

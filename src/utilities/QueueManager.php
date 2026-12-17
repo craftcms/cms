@@ -20,43 +20,31 @@ use craft\web\assets\queuemanager\QueueManagerAsset;
  */
 class QueueManager extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Queue Manager');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'queue-manager';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'play';
     }
 
-    /**
-     */
     public static function toolbarHtml(): string
     {
         return Craft::$app->getView()->renderTemplate('_components/utilities/QueueManager/toolbar.twig');
     }
 
-    /**
-     */
     public static function footerHtml(): string
     {
         return Craft::$app->getView()->renderTemplate('_components/utilities/QueueManager/footer.twig');
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

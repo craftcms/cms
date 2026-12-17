@@ -16,8 +16,6 @@ use yii\console\Exception;
  */
 class m230511_215903_content_refactor extends BaseContentRefactorMigration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         // Before anything else, be absolutely certain that all custom fields' layout elements have unique UUIDs
@@ -144,8 +142,6 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m230511_215903_content_refactor cannot be reverted.\n";

@@ -20,45 +20,29 @@ use craft\helpers\ArrayHelper;
  */
 class Checkboxes extends BaseOptionsField
 {
-    /**
-     */
     protected static bool $multi = true;
 
-    /**
-     */
     protected static bool $allowCustomOptions = true;
 
-    /**
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     */
     protected static bool $optionColors = true;
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Checkboxes');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'square-check';
     }
 
-    /**
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         if (!$this->customOptions && ArrayHelper::contains($value, fn(OptionData $option): bool => !$option->valid)) {
@@ -74,8 +58,6 @@ class Checkboxes extends BaseOptionsField
         ]);
     }
 
-    /**
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Checkbox Options');

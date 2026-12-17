@@ -42,8 +42,6 @@ class Application extends \yii\console\Application
 {
     use ApplicationTrait;
 
-    /**
-     */
     public function init(): void
     {
         $this->state = self::STATE_INIT;
@@ -52,8 +50,6 @@ class Application extends \yii\console\Application
         $this->_postInit();
     }
 
-    /**
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -64,8 +60,6 @@ class Application extends \yii\console\Application
         parent::bootstrap();
     }
 
-    /**
-     */
     public function runAction($route, $params = []): int|BaseResponse|null
     {
         if ($this->_requireInfoTable($route, $params) && !$this->getIsInstalled(true)) {
@@ -88,8 +82,6 @@ class Application extends \yii\console\Application
         return parent::runAction($route, $params);
     }
 
-    /**
-     */
     public function setTimeZone($value): void
     {
         parent::setTimeZone($value);
@@ -107,8 +99,6 @@ class Application extends \yii\console\Application
         }
     }
 
-    /**
-     */
     public function handleRequest($request)
     {
         // Disable read/write splitting for all console requests

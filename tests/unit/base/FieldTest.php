@@ -23,8 +23,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class FieldTest extends TestCase
 {
-    /**
-     */
     public function _fixtures(): array
     {
         return [

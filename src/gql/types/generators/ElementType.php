@@ -23,8 +23,6 @@ use craft\gql\types\elements\Element;
  */
 class ElementType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         // Base elements have no context
@@ -32,8 +30,6 @@ class ElementType implements GeneratorInterface, SingleGeneratorInterface
         return [$type->name => $type];
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = 'Element';

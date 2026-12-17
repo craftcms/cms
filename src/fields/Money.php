@@ -49,15 +49,11 @@ class Money extends Field implements
     DefaultableFieldInterface,
     InputSchemaFieldInterface
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Money');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return self::currencyIcon(Craft::$app->getLocale()->getDefaultCurrency());
@@ -78,8 +74,6 @@ class Money extends Field implements
         };
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s', MoneyLibrary::class);
@@ -140,8 +134,6 @@ class Money extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -159,22 +151,16 @@ class Money extends Field implements
         return $rules;
     }
 
-    /**
-     */
     public function getIcon(): ?string
     {
         return self::currencyIcon($this->currency);
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -197,30 +183,22 @@ class Money extends Field implements
         ]);
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
         return Db::parseMoneyParam($valueSql, $instances[0]->currency, $value);
     }
 
-    /**
-     */
     public function getDefaultValue(): float|int|null
     {
         return $this->defaultValue;
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MoneyLibrary) {
@@ -306,8 +284,6 @@ class Money extends Field implements
         return $money->getAmount();
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = Craft::$app->getView();
@@ -369,8 +345,6 @@ class Money extends Field implements
         return $this->_isoCurrencies->subunitFor($currency);
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -378,22 +352,16 @@ class Money extends Field implements
         ];
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return MoneyFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         return MoneyHelper::toString($value) ?: '';
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -403,15 +371,11 @@ class Money extends Field implements
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     */
     public function getContentGqlType(): Type|array
     {
         return MoneyType::getType();
     }
 
-    /**
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return [

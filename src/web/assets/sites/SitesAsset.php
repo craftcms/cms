@@ -16,19 +16,13 @@ use craft\web\assets\vue\VueAsset;
  */
 class SitesAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
         VueAsset::class,
     ];
 
-    /**
-     */
     public $js = [
         'sites.js',
     ];

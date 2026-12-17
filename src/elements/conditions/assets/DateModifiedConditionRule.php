@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class DateModifiedConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'File Modification Date');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['dateModified'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->dateModified($this->queryParamValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

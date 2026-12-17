@@ -95,8 +95,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     private AddressFormatRepository $_addressFormatRepository;
 
-    /**
-     */
     public function init()
     {
         $this->_countryRepository = new CountryRepository();
@@ -317,8 +315,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return null;

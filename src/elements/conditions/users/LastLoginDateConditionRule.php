@@ -18,30 +18,22 @@ use craft\elements\User;
  */
 class LastLoginDateConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Last Login Date');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['lastLoginDate'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
         $query->lastLoginDate($this->queryParamValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

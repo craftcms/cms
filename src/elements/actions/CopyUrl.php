@@ -21,15 +21,11 @@ class CopyUrl extends ElementAction
     // Public Methods
     // =========================================================================
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Copy URL');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

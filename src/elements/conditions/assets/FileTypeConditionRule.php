@@ -19,22 +19,16 @@ use craft\helpers\Assets as AssetsHelper;
  */
 class FileTypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'File Type');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['kind'];
     }
 
-    /**
-     */
     protected function operators(): array
     {
         return [
@@ -42,8 +36,6 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
         ];
     }
 
-    /**
-     */
     protected function options(): array
     {
         $options = [];
@@ -53,16 +45,12 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
         return $options;
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->kind($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

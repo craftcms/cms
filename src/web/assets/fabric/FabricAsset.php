@@ -14,8 +14,6 @@ use craft\web\AssetBundle;
  */
 class FabricAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';

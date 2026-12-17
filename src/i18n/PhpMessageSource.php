@@ -24,8 +24,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
      */
     public bool $allowOverrides = false;
 
-    /**
-     */
     protected function loadMessages($category, $language): array
     {
         $messages = parent::loadMessages($category, $language);
@@ -38,8 +36,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return $messages;
     }
 
-    /**
-     */
     protected function getMessageFilePath($category, $language): string
     {
         if ($category === 'yii') {
@@ -55,8 +51,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return parent::getMessageFilePath($category, $language);
     }
 
-    /**
-     */
     protected function loadMessagesFromFile($messageFile): ?array
     {
         $messages = parent::loadMessagesFromFile($messageFile);

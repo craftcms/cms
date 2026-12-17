@@ -415,8 +415,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         if (!is_dir(__DIR__ . '/sandbox/copyInto')) {

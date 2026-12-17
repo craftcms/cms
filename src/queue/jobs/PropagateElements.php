@@ -47,8 +47,6 @@ class PropagateElements extends BaseBatchedElementJob
      */
     public bool $isNewSite = false;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -58,8 +56,6 @@ class PropagateElements extends BaseBatchedElementJob
         }
     }
 
-    /**
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -77,8 +73,6 @@ class PropagateElements extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
@@ -107,8 +101,6 @@ class PropagateElements extends BaseBatchedElementJob
         $item->afterPropagate(false);
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Propagating {type}', [

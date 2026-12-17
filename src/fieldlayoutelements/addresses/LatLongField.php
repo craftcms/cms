@@ -23,16 +23,10 @@ use yii\base\InvalidArgumentException;
  */
 class LatLongField extends BaseNativeField
 {
-    /**
-     */
     public string $attribute = 'latLong';
 
-    /**
-     */
     public bool $requirable = true;
 
-    /**
-     */
     public function __construct($config = [])
     {
         unset(
@@ -45,8 +39,6 @@ class LatLongField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -59,22 +51,16 @@ class LatLongField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     */
     public function hasCustomWidth(): bool
     {
         return false;
     }
 
-    /**
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function previewHtml(ElementInterface $element): string
     {
         /** @var Address $element */
@@ -85,30 +71,22 @@ class LatLongField extends BaseNativeField
         return sprintf('%s, %s', $element->latitude ?? '0', $element->longitude ?? '0');
     }
 
-    /**
-     */
     protected function showLabel(): bool
     {
         return false;
     }
 
-    /**
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         // we need it for the card view designer
         return Craft::t('app', 'Latitude/Longitude');
     }
 
-    /**
-     */
     protected function selectorLabel(): ?string
     {
         return Craft::t('app', 'Latitude/Longitude');
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -150,8 +128,6 @@ class LatLongField extends BaseNativeField
             Html::endTag('div');
     }
 
-    /**
-     */
     protected function errors(?ElementInterface $element = null): array
     {
         if (!$element) {
@@ -160,8 +136,6 @@ class LatLongField extends BaseNativeField
         return array_merge($element->getErrors('latitude'), $element->getErrors('longitude'));
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if ($element) {

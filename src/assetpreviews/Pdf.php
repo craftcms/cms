@@ -19,8 +19,6 @@ use yii\base\NotSupportedException;
  */
 class Pdf extends AssetPreviewHandler
 {
-    /**
-     */
     public function getPreviewHtml(array $variables = []): string
     {
         $url = $this->asset->getUrl();

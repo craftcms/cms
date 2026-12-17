@@ -68,8 +68,6 @@ class Install extends Migration
      */
     public bool $applyProjectConfigYaml = true;
 
-    /**
-     */
     public function safeUp(): bool
     {
         if (!$this->_validateProjectConfig($error)) {
@@ -86,16 +84,12 @@ class Install extends Migration
         return true;
     }
 
-    /**
-     */
     protected function afterUp(): void
     {
         $this->insertDefaultData();
         parent::afterUp();
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         return false;

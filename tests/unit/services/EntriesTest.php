@@ -454,8 +454,6 @@ class EntriesTest extends TestCase
         );
     }
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -482,8 +480,6 @@ class EntriesTest extends TestCase
         $this->tester->saveElement($this->entryB);
     }
 
-    /**
-     */
     protected function _after(): void
     {
         $this->tester->deleteElement($this->entryA);

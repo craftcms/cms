@@ -14,8 +14,6 @@ namespace craft\i18n;
  */
 class MessageFormatter extends \yii\i18n\MessageFormatter
 {
-    /**
-     */
     public function format($pattern, $params, $language): string|false
     {
         if ($params === []) {

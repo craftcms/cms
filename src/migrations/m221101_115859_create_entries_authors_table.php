@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m221101_115859_create_entries_authors_table extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::ENTRIES_AUTHORS);
@@ -47,8 +45,6 @@ SQL, Table::ENTRIES_AUTHORS, Table::ENTRIES));
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m221101_115859_create_entries_authors_table cannot be reverted.\n";

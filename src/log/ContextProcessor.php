@@ -39,8 +39,6 @@ class ContextProcessor implements ProcessorInterface
     ) {
     }
 
-    /**
-     */
     public function __invoke(LogRecord $record): LogRecord
     {
         $data['environment'] = Craft::$app->env;

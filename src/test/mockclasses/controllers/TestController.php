@@ -18,8 +18,6 @@ use craft\web\Controller;
  */
 class TestController extends Controller
 {
-    /**
-     */
     protected array|bool|int $allowAnonymous = ['allow-anonymous'];
 
     /**

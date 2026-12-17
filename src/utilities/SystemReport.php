@@ -26,29 +26,21 @@ use yii\base\Module;
  */
 class SystemReport extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'System Report');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'system-report';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'list-check';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $modules = [];

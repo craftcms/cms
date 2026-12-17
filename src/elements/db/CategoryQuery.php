@@ -58,8 +58,6 @@ class CategoryQuery extends ElementQuery
      */
     public mixed $groupId = null;
 
-    /**
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -69,8 +67,6 @@ class CategoryQuery extends ElementQuery
         }
     }
 
-    /**
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -186,8 +182,6 @@ class CategoryQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -323,8 +317,6 @@ class CategoryQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeGroupId();

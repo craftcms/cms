@@ -20,8 +20,6 @@ trait ConditionalFilterTrait
      */
     public mixed $when = null;
 
-    /**
-     */
     protected function isActive(mixed $action): bool
     {
         // Retain only/except logic

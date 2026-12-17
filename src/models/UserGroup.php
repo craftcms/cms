@@ -28,8 +28,6 @@ use Stringable;
  */
 class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable, Stringable
 {
-    /**
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -66,36 +64,26 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
      */
     public ?string $uid = null;
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -105,8 +93,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
         return "settings/users/groups/$this->id";
     }
 
-    /**
-     */
     public function getActionMenuItems(): array
     {
         $items = [];
@@ -139,8 +125,6 @@ JS, [
         return $items;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -149,8 +133,6 @@ JS, [
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

@@ -18,8 +18,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Transform extends Arguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return [

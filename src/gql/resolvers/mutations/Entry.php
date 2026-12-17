@@ -35,7 +35,6 @@ class Entry extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** */
     protected array $immutableAttributes = ['id', 'uid', 'draftId'];
 
     /**

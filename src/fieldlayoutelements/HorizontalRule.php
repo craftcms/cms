@@ -21,15 +21,11 @@ use craft\helpers\Html;
  */
 class HorizontalRule extends FieldLayoutElement
 {
-    /**
-     */
     public function isMultiInstance(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function selectorHtml(): string
     {
         $label = Craft::t('app', 'Horizontal Rule');
@@ -51,8 +47,6 @@ class HorizontalRule extends FieldLayoutElement
 HTML;
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Html::tag('hr');

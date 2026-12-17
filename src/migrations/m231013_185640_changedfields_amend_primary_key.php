@@ -10,8 +10,6 @@ use craft\db\Table;
  */
 class m231013_185640_changedfields_amend_primary_key extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         if ($this->db->getIsMysql()) {
@@ -32,8 +30,6 @@ SQL, Table::CHANGEDFIELDS, $this->db->getPrimaryKeyName()));
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m231013_185640_changedfields_amend_primary_key cannot be reverted.\n";

@@ -27,15 +27,11 @@ class MockNonLocalFs extends Fs
      */
     public string $path;
 
-    /**
-     */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
         yield from [];
     }
 
-    /**
-     */
     public function getFileSize(string $uri): int
     {
         $size = @filesize($this->prefixPath($uri));
@@ -45,8 +41,6 @@ class MockNonLocalFs extends Fs
         return $size;
     }
 
-    /**
-     */
     public function getDateModified(string $uri): int
     {
         clearstatcache();
@@ -57,22 +51,16 @@ class MockNonLocalFs extends Fs
         return $dateModified;
     }
 
-    /**
-     */
     public function write(string $path, string $contents, array $config = []): void
     {
         FileHelper::writeToFile($this->prefixPath($path), $contents);
     }
 
-    /**
-     */
     public function read(string $path): string
     {
         return file_get_contents($this->prefixPath($path));
     }
 
-    /**
-     */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
         $target = @fopen($this->prefixPath($path), 'wb');
@@ -80,36 +68,26 @@ class MockNonLocalFs extends Fs
         fclose($target);
     }
 
-    /**
-     */
     public function fileExists(string $path): bool
     {
         return is_file($this->prefixPath($path));
     }
 
-    /**
-     */
     public function deleteFile(string $path): void
     {
         FileHelper::unlink($this->prefixPath($path));
     }
 
-    /**
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
         rename($this->prefixPath($path), $this->prefixPath($newPath));
     }
 
-    /**
-     */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
         copy($this->prefixPath($path), $this->prefixPath($newPath));
     }
 
-    /**
-     */
     public function getFileStream(string $uriPath)
     {
         $stream = @fopen($this->prefixPath($uriPath), 'rb');
@@ -119,29 +97,21 @@ class MockNonLocalFs extends Fs
         return $stream;
     }
 
-    /**
-     */
     public function directoryExists(string $path): bool
     {
         return is_dir($this->prefixPath($path));
     }
 
-    /**
-     */
     public function createDirectory(string $path, array $config = []): void
     {
         FileHelper::createDirectory($this->prefixPath($path));
     }
 
-    /**
-     */
     public function deleteDirectory(string $path): void
     {
         FileHelper::removeDirectory($this->prefixPath($path));
     }
 
-    /**
-     */
     public function renameDirectory(string $path, string $newName): void
     {
         rename($this->prefixPath($path), $this->prefixPath($newName));

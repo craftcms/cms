@@ -26,8 +26,6 @@ class MoneyTest extends TestCase
 {
     public Money $field;
 
-    /**
-     */
     protected function _before(): void
     {
         $this->field = new Money();

@@ -23,12 +23,8 @@ use yii\base\InvalidArgumentException;
  */
 class AffiliatedSiteField extends BaseNativeField
 {
-    /**
-     */
     public string $attribute = 'affiliatedSiteId';
 
-    /**
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -43,8 +39,6 @@ class AffiliatedSiteField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -58,22 +52,16 @@ class AffiliatedSiteField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Affiliated Site');
     }
 
-    /**
-     */
     protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Determines which site the user will receive emails from, when sent via the control panel.');
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element && !$element instanceof User) {
@@ -98,8 +86,6 @@ class AffiliatedSiteField extends BaseNativeField
         ]);
     }
 
-    /**
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

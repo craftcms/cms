@@ -14,8 +14,6 @@ use craft\elements\conditions\LevelConditionRule;
  */
 class EntryCondition extends ElementCondition
 {
-    /**
-     */
     protected function selectableConditionRules(): array
     {
         return array_merge(parent::selectableConditionRules(), [

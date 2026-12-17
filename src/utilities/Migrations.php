@@ -18,36 +18,26 @@ use craft\base\Utility;
  */
 class Migrations extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Migrations');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'migrations';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'up';
     }
 
-    /**
-     */
     public static function badgeCount(): int
     {
         return count(Craft::$app->getContentMigrator()->getNewMigrations());
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

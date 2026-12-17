@@ -17,8 +17,6 @@ use craft\gql\interfaces\elements\GlobalSet as GlobalSetInterface;
  */
 class GlobalSet extends Element
 {
-    /**
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [

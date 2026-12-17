@@ -20,8 +20,6 @@ class RelatedAssets extends RelationArgumentHandler
 {
     protected string $argumentName = 'relatedToAssets';
 
-    /**
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $argumentValue = parent::handleArgument($argumentValue);

@@ -52,8 +52,6 @@ class PersonalAccessTokens extends Component
      */
     private array $factories = [];
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

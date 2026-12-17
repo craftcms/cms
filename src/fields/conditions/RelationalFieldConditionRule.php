@@ -27,16 +27,10 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
 
     public const OPERATOR_RELATED_TO = 'relatedTo';
 
-    /**
-     */
     public string $operator = self::OPERATOR_RELATED_TO;
 
-    /**
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     */
     protected function elementType(): string
     {
         /** @var BaseRelationField $field */
@@ -44,8 +38,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field::elementType();
     }
 
-    /**
-     */
     protected function sources(): ?array
     {
         /** @var BaseRelationField $field */
@@ -53,8 +45,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return (array)$field->getInputSources();
     }
 
-    /**
-     */
     protected function selectionCondition(): ?ElementConditionInterface
     {
         /** @var BaseRelationField $field */
@@ -62,8 +52,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field->getSelectionCondition();
     }
 
-    /**
-     */
     protected function criteria(): ?array
     {
         /** @var BaseRelationField $field */
@@ -71,15 +59,11 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field->getInputSelectionCriteria();
     }
 
-    /**
-     */
     protected function allowMultiple(): bool
     {
         return true;
     }
 
-    /**
-     */
     protected function operators(): array
     {
         return [
@@ -89,8 +73,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         ];
     }
 
-    /**
-     */
     protected function operatorLabel(string $operator): string
     {
         return match ($operator) {
@@ -99,8 +81,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         };
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof BaseRelationField) {
@@ -113,8 +93,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         };
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $field = $this->field();
@@ -174,16 +152,12 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         }
     }
 
-    /**
-     */
     protected function elementQueryParam(): array|null
     {
         // $this->operator will always be OPERATOR_RELATED_TO at this point
         return $this->getElementIds();
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof BaseRelationField) {

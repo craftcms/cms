@@ -30,15 +30,11 @@ use craft\db\Table;
  */
 class AssetIndexingSession extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::ASSETINDEXINGSESSIONS;
     }
 
-    /**
-     */
     public function rules(): array
     {
         return [

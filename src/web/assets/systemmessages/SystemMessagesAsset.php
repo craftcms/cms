@@ -16,30 +16,20 @@ use craft\web\View;
  */
 class SystemMessagesAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/system_messages.css',
     ];
 
-    /**
-     */
     public $js = [
         'system_messages.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

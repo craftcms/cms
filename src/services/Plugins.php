@@ -143,8 +143,6 @@ class Plugins extends Component
      */
     private array $_classPluginHandles = [];
 
-    /**
-     */
     public function init(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

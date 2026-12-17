@@ -24,8 +24,6 @@ trait ProviderTrait
      */
     public ?string $handle = null;
 
-    /**
-     */
     public function getHandle(): string
     {
         return $this->handle;

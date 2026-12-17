@@ -19,11 +19,7 @@ use craft\test\fixtures\elements\AssetFixture as BaseAssetFixture;
  */
 class AssetFixture extends BaseAssetFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/assets.php';
 
-    /**
-     */
     public $depends = [VolumesFixture::class, VolumesFolderFixture::class];
 }

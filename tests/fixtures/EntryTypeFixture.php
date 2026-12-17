@@ -20,23 +20,15 @@ use craft\test\ActiveFixture;
  */
 class EntryTypeFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/entry-types.php';
 
-    /**
-     */
     public $modelClass = EntryType::class;
 
-    /**
-     */
     public function afterLoad()
     {
         Craft::$app->getEntries()->refreshEntryTypes();
     }
 
-    /**
-     */
     public function afterUnload()
     {
         Craft::$app->getEntries()->refreshEntryTypes();

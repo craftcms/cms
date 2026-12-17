@@ -19,36 +19,26 @@ use craft\web\assets\updates\UpdatesAsset;
  */
 class Updates extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Updates');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'updates';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'certificate';
     }
 
-    /**
-     */
     public static function badgeCount(): int
     {
         return Craft::$app->getUpdates()->getTotalAvailableUpdates();
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

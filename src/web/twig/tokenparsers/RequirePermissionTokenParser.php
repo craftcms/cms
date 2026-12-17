@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RequirePermissionTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): RequirePermissionNode
     {
         $lineno = $token->getLine();
@@ -34,8 +32,6 @@ class RequirePermissionTokenParser extends AbstractTokenParser
         return new RequirePermissionNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'requirePermission';

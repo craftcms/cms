@@ -67,8 +67,6 @@ class Drafts extends Component
      */
     public string|array|Connection $db = 'db';
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

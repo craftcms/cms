@@ -25,8 +25,6 @@ use yii\web\Response;
  */
 class SystemMessagesController extends Controller
 {
-    /**
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -37,8 +35,6 @@ class SystemMessagesController extends Controller
         ]);
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

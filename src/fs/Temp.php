@@ -17,19 +17,13 @@ use Craft;
  */
 class Temp extends Local
 {
-    /**
-     */
     public bool $hasUrls = false;
 
-    /**
-     */
     public static function displayName(): string
     {
         return 'Temp';
     }
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -39,8 +33,6 @@ class Temp extends Local
         parent::__construct($config);
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         return null;

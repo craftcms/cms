@@ -18,8 +18,6 @@ class Request extends \yii\console\Request
 {
     use RequestTrait;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();

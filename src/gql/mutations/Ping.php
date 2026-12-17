@@ -18,8 +18,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Ping extends Mutation
 {
-    /**
-     */
     public static function getMutations(): array
     {
         return [

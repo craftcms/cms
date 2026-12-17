@@ -50,8 +50,6 @@ class FsListing extends Model
      */
     private ?int $dateModified = null;
 
-    /**
-     */
     public function __construct($config = [])
     {
         foreach ($config as $property => $value) {

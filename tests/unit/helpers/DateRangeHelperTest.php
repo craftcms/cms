@@ -123,8 +123,6 @@ class DateRangeHelperTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         Craft::$app->getUser()->setIdentity(

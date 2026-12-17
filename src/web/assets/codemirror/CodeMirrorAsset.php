@@ -14,16 +14,13 @@ use craft\web\AssetBundle;
  */
 class CodeMirrorAsset extends AssetBundle
 {
-    /** */
     public $sourcePath = __DIR__ . '/dist';
 
-    /** */
     public $js = [
         'codemirror.js',
         'javascript.js',
     ];
 
-    /** */
     public $css = [
         'codemirror.css',
     ];

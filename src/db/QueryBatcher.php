@@ -34,8 +34,6 @@ class QueryBatcher implements Batchable
     ) {
     }
 
-    /**
-     */
     public function count(): int
     {
         try {
@@ -55,8 +53,6 @@ class QueryBatcher implements Batchable
         return $count;
     }
 
-    /**
-     */
     public function getSlice(int $offset, int $limit): iterable
     {
         /** @var YiiQuery $query */

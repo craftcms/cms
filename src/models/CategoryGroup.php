@@ -44,8 +44,6 @@ class CategoryGroup extends Model implements
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_END = 'end';
 
-    /**
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -104,8 +102,6 @@ class CategoryGroup extends Model implements
      */
     private array $_siteSettings;
 
-    /**
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -116,22 +112,16 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -140,8 +130,6 @@ class CategoryGroup extends Model implements
         return UrlHelper::cpUrl("settings/categories/$this->id");
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -150,8 +138,6 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -199,15 +185,11 @@ class CategoryGroup extends Model implements
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */

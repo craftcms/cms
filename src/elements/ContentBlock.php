@@ -31,57 +31,41 @@ class ContentBlock extends Element implements NestedElementInterface
 {
     use NestedElementTrait;
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Content Block');
     }
 
-    /**
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'content block');
     }
 
-    /**
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Content Blocks');
     }
 
-    /**
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'content blocks');
     }
 
-    /**
-     */
     public static function refHandle(): ?string
     {
         return 'block';
     }
 
-    /**
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     */
     public static function isLocalized(): bool
     {
         return true;
@@ -95,8 +79,6 @@ class ContentBlock extends Element implements NestedElementInterface
         return new ContentBlockQuery(static::class);
     }
 
-    /**
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         /** @var ContentBlockField[] $fields */
@@ -112,15 +94,11 @@ class ContentBlock extends Element implements NestedElementInterface
         return sprintf('%s_ContentBlock', $field->layoutElement?->getOriginalHandle() ?? $field->handle);
     }
 
-    /**
-     */
     public static function baseGqlType(): Type
     {
         return ContentBlockInterface::getType();
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         return [
@@ -129,15 +107,11 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     */
     public function getSupportedSites(): array
     {
         return $this->getField()->getSupportedSitesForElement($this);
     }
 
-    /**
-     */
     protected function cacheTags(): array
     {
         return [
@@ -146,29 +120,21 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return '';
     }
 
-    /**
-     */
     protected function uiLabel(): ?string
     {
         return null;
     }
 
-    /**
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         return $this->getField()->getFieldLayout();
     }
 
-    /**
-     */
     public function getGqlTypeName(): string
     {
         return self::gqlTypeName($this->getField());

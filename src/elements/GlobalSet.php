@@ -34,50 +34,36 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
      */
     public const SCENARIO_SAVE_SET = 'saveSet';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Global set');
     }
 
-    /**
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'global set');
     }
 
-    /**
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Global sets');
     }
 
-    /**
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'global sets');
     }
 
-    /**
-     */
     public static function refHandle(): ?string
     {
         return 'globalset';
     }
 
-    /**
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
-    /**
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         // fetch them through the global set instances so $provider gets set
@@ -89,29 +75,21 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $this->handle;
     }
 
-    /**
-     */
     public function canView(User $user): bool
     {
         return $user->can("editGlobalSet:$this->uid");
     }
 
-    /**
-     */
     public function canSave(User $user): bool
     {
         return $user->can("editGlobalSet:$this->uid");
     }
 
-    /**
-     */
     public function canDuplicate(User $user): bool
     {
         return false;
     }
 
-    /**
-     */
     public function canDelete(User $user): bool
     {
         return false;
@@ -165,8 +143,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return parent::__toString();
     }
 
-    /**
-     */
     protected function defineBehaviors(): array
     {
         $behaviors = parent::defineBehaviors();
@@ -177,8 +153,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $behaviors;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return array_merge(parent::attributeLabels(), [
@@ -187,8 +161,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         ]);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -220,8 +192,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $rules;
     }
 
-    /**
-     */
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
@@ -230,15 +200,11 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $scenarios;
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -246,15 +212,11 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $behavior->getFieldLayout();
     }
 
-    /**
-     */
     protected function cpEditUrl(): ?string
     {
         return UrlHelper::cpUrl('globals/' . $this->handle);
     }
 
-    /**
-     */
     public function getPostEditUrl(): ?string
     {
         return $this->getCpEditUrl();
@@ -271,8 +233,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -292,8 +252,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return true;
     }
 
-    /**
-     */
     public function afterRestore(): void
     {
         // Restore the field layout too

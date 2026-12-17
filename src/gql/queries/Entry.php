@@ -31,8 +31,6 @@ use yii\base\InvalidConfigException;
  */
 class Entry extends Query
 {
-    /**
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         if ($checkToken && !GqlHelper::canQueryEntries()) {

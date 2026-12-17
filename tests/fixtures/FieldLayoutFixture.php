@@ -18,11 +18,7 @@ use craft\test\fixtures\FieldLayoutFixture as BaseFieldLayoutFixture;
  */
 class FieldLayoutFixture extends BaseFieldLayoutFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/field-layout.php';
 
-    /**
-     */
     public $depends = [EntryTypeFixture::class];
 }

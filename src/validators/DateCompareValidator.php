@@ -60,8 +60,6 @@ class DateCompareValidator extends Validator
      */
     public $message;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -77,8 +75,6 @@ class DateCompareValidator extends Validator
         };
     }
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         if (!isset($this->compareValue) && !isset($this->compareAttribute)) {
@@ -112,8 +108,6 @@ class DateCompareValidator extends Validator
         }
     }
 
-    /**
-     */
     protected function validateValue($value): ?array
     {
         if (!isset($this->compareValue)) {

@@ -24,15 +24,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Tag extends Element
 {
-    /**
-     */
     public static function getTypeGenerator(): string
     {
         return TagType::class;
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -51,15 +47,11 @@ class Tag extends Element
         return $type;
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'TagInterface';
     }
 
-    /**
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), Gql::canSchema('settings.taggroups') ? [

@@ -27,8 +27,6 @@ use yii\db\ActiveQueryInterface;
  */
 class CategoryGroup_SiteSettings extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::CATEGORYGROUPS_SITES;

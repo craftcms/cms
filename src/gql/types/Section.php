@@ -24,15 +24,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Section extends ObjectType implements SingularTypeInterface
 {
-    /**
-     */
     public static function getName(): string
     {
         return 'Section';
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([
@@ -91,8 +87,6 @@ class Section extends ObjectType implements SingularTypeInterface
         return Craft::$app->getGql()->prepareFieldDefinitions($fields, self::getName());
     }
 
-    /**
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var SectionModel $source */

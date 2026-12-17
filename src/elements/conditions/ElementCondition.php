@@ -21,8 +21,6 @@ use yii\base\InvalidConfigException;
  */
 class ElementCondition extends BaseCondition implements ElementConditionInterface
 {
-    /**
-     */
     public bool $sortable = false;
 
     /**
@@ -85,8 +83,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         parent::__construct($config);
     }
 
-    /**
-     */
     public function getFieldLayouts(): array
     {
         if (isset($this->_fieldLayouts)) {
@@ -120,8 +116,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }, $fieldLayouts);
     }
 
-    /**
-     */
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
         if (!$rule instanceof ElementConditionRuleInterface) {
@@ -150,8 +144,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return true;
     }
 
-    /**
-     */
     protected function selectableConditionRules(): array
     {
         $types = [
@@ -226,8 +218,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $types;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -235,8 +225,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $rules;
     }
 
-    /**
-     */
     public function getBuilderConfig(): array
     {
         $config = parent::getBuilderConfig();
@@ -246,15 +234,11 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $config;
     }
 
-    /**
-     */
     protected function config(): array
     {
         return $this->toArray(['elementType', 'fieldContext']);
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         foreach ($this->getConditionRules() as $rule) {
@@ -267,8 +251,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         foreach ($this->getConditionRules() as $rule) {

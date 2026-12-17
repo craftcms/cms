@@ -24,22 +24,14 @@ use craft\test\ActiveFixture;
  */
 class SectionsFixture extends ActiveFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/sections.php';
 
-    /**
-     */
     public $modelClass = Section::class;
 
-    /**
-     */
     public $depends = [SectionSettingFixture::class, EntryTypeFixture::class];
 
     private array $entryTypeIds = [];
 
-    /**
-     */
     public function load(): void
     {
         parent::load();

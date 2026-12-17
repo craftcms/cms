@@ -29,8 +29,6 @@ class EventTagFinder extends BaseEventTagVisitor
     ) {
     }
 
-    /**
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Ignore if we're not rendering a page template
@@ -89,15 +87,11 @@ class EventTagFinder extends BaseEventTagVisitor
         return $node;
     }
 
-    /**
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     */
     public function getPriority(): int
     {
         // This needs to run before EventTagAdder

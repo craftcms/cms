@@ -16,8 +16,6 @@ use yii\caching\FileCache as YiiFileCache;
  */
 class FileCache extends YiiFileCache
 {
-    /**
-     */
     protected function getCacheFile($normalizedKey): string
     {
         if ($this->keyPrefix === '') {

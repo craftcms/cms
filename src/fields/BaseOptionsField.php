@@ -80,22 +80,16 @@ abstract class BaseOptionsField extends Field implements
      */
     protected static bool $allowCustomOptions = false;
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s', static::$multi ? MultiOptionsFieldData::class : SingleOptionFieldData::class);
     }
 
-    /**
-     */
     public static function dbType(): string
     {
         return static::$multi ? Schema::TYPE_JSON : Schema::TYPE_STRING;
     }
 
-    /**
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         if (static::$multi) {
@@ -145,8 +139,6 @@ abstract class BaseOptionsField extends Field implements
      */
     public bool $customOptions = false;
 
-    /**
-     */
     public function __construct($config = [])
     {
         // Normalize the options
@@ -183,8 +175,6 @@ abstract class BaseOptionsField extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     */
     public function settingsAttributes(): array
     {
         $attributes = parent::settingsAttributes();
@@ -193,8 +183,6 @@ abstract class BaseOptionsField extends Field implements
         return $attributes;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -265,8 +253,6 @@ abstract class BaseOptionsField extends Field implements
         }
     }
 
-    /**
-     */
     public function getSettingsHtml(): ?string
     {
         if ($this->options === []) {
@@ -349,15 +335,11 @@ abstract class BaseOptionsField extends Field implements
         return $html;
     }
 
-    /**
-     */
     public function getDefaultValue(): array|string|null
     {
         return $this->defaultValue();
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MultiOptionsFieldData || $value instanceof SingleOptionFieldData) {
@@ -446,8 +428,6 @@ abstract class BaseOptionsField extends Field implements
         return in_array($option['value'], $selectedValues, true);
     }
 
-    /**
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MultiOptionsFieldData) {
@@ -476,8 +456,6 @@ abstract class BaseOptionsField extends Field implements
         return parent::serializeValue($value, $element);
     }
 
-    /**
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         $keywords = [];
@@ -499,15 +477,11 @@ abstract class BaseOptionsField extends Field implements
         return implode(' ', $keywords);
     }
 
-    /**
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return OptionsFieldConditionRule::class;
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -526,8 +500,6 @@ abstract class BaseOptionsField extends Field implements
         ];
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         if ($value instanceof MultiOptionsFieldData) {
@@ -537,8 +509,6 @@ abstract class BaseOptionsField extends Field implements
         return $value->value === null || $value->value === '';
     }
 
-    /**
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if (static::$multi) {
@@ -587,8 +557,6 @@ abstract class BaseOptionsField extends Field implements
         return '';
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));

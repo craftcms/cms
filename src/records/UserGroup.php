@@ -24,8 +24,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UserGroup extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::USERGROUPS;

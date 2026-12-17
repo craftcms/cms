@@ -21,15 +21,11 @@ use GraphQL\Type\Definition\Type;
  */
 class CategoryGroup extends ObjectType implements SingularTypeInterface
 {
-    /**
-     */
     public static function getName(): string
     {
         return 'CategoryGroup';
     }
 
-    /**
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([

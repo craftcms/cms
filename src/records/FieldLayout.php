@@ -26,8 +26,6 @@ class FieldLayout extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::FIELDLAYOUTS;

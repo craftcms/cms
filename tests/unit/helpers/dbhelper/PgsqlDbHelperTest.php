@@ -122,8 +122,6 @@ class PgsqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         if (!Craft::$app->getDb()->getIsPgsql()) {

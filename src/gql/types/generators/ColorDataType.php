@@ -23,8 +23,6 @@ use GraphQL\Type\Definition\Type;
  */
 class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -38,8 +36,6 @@ class ColorDataType implements GeneratorInterface, SingleGeneratorInterface
         return 'ColorData';
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName();

@@ -23,8 +23,6 @@ use yii\db\ActiveQueryInterface;
  */
 class ContentBlock extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::CONTENTBLOCKS;

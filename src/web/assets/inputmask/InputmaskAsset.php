@@ -16,12 +16,8 @@ use craft\web\AssetBundle;
  */
 class InputmaskAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $js = [
         'jquery.inputmask.bundle.js',
     ];

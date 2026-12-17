@@ -25,8 +25,6 @@ class CacheNode extends Node
 {
     private static int $_cacheCount = 1;
 
-    /**
-     */
     public function compile(Compiler $compiler): void
     {
         $n = self::$_cacheCount++;

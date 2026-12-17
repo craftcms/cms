@@ -17,8 +17,6 @@ use Craft;
  */
 trait HintableConditionRuleTrait
 {
-    /**
-     */
     public function showLabelHint(): bool
     {
         return Craft::$app->getUser()->getIdentity()?->getPreference('showFieldHandles') ?? false;

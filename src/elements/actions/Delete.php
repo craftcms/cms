@@ -51,8 +51,6 @@ class Delete extends ElementAction implements DeleteActionInterface
 
     private string $triggerId;
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -64,15 +62,11 @@ class Delete extends ElementAction implements DeleteActionInterface
         return $this->triggerId;
     }
 
-    /**
-     */
     public function canHardDelete(): bool
     {
         return !$this->withDescendants;
     }
 
-    /**
-     */
     public function setHardDelete(): void
     {
         $this->hard = true;
@@ -136,8 +130,6 @@ JS, [
         return null;
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         if ($this->hard) {
@@ -151,15 +143,11 @@ JS, [
         return Craft::t('app', 'Delete');
     }
 
-    /**
-     */
     public static function isDestructive(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getConfirmationMessage(): ?string
     {
         if (isset($this->confirmationMessage)) {
@@ -183,8 +171,6 @@ JS, [
         ]);
     }
 
-    /**
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         $withDescendants = $this->withDescendants && !$this->hard;

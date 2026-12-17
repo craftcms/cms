@@ -30,8 +30,6 @@ class NestedElementsController extends Controller
     private string $attribute;
     private ElementQueryInterface|ElementCollection $nestedElements;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

@@ -67,65 +67,47 @@ abstract class BaseNativeField extends BaseField
      */
     public bool $translatable = false;
 
-    /**
-     */
     public function attribute(): string
     {
         return $this->attribute;
     }
 
-    /**
-     */
     public function mandatory(): bool
     {
         return $this->mandatory;
     }
 
-    /**
-     */
     public function requirable(): bool
     {
         return $this->requirable;
     }
 
-    /**
-     */
     protected function id(): string
     {
         return $this->id ?? parent::id();
     }
 
-    /**
-     */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         $attributes = parent::containerAttributes($element, $static);
         return ArrayHelper::merge($attributes, $this->containerAttributes);
     }
 
-    /**
-     */
     protected function inputContainerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         return $this->inputContainerAttributes;
     }
 
-    /**
-     */
     protected function labelAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         return $this->labelAttributes;
     }
 
-    /**
-     */
     protected function orientation(?ElementInterface $element = null, bool $static = false): string
     {
         return $this->orientation ?? parent::orientation($element, $static);
     }
 
-    /**
-     */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
         return $this->translatable;

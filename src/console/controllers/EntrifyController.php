@@ -65,8 +65,6 @@ class EntrifyController extends Controller
     private EntryType $_entryType;
     private User $_author;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -80,8 +78,6 @@ class EntrifyController extends Controller
         return $options;
     }
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

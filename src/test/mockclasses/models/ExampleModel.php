@@ -47,8 +47,6 @@ class ExampleModel extends Model
 
     public bool $boolParam;
 
-    /**
-     */
     public function datetimeAttributes(): array
     {
         $attr = parent::datetimeAttributes();

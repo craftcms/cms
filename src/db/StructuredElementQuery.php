@@ -16,8 +16,6 @@ use creocoder\nestedsets\NestedSetsQueryBehavior;
  */
 class StructuredElementQuery extends ActiveQuery
 {
-    /**
-     */
     public function behaviors(): array
     {
         return [

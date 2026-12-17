@@ -18,30 +18,22 @@ use craft\elements\User;
  */
 class FirstNameConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'First Name');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['firstName'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
         $query->firstName($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

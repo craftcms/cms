@@ -32,8 +32,6 @@ class FsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

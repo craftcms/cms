@@ -67,8 +67,6 @@ class FolderCriteria extends Model
      */
     public mixed $uid = null;
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

@@ -27,8 +27,6 @@ class Structure extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -36,8 +34,6 @@ class Structure extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::STRUCTURES;

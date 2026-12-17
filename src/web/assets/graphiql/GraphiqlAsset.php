@@ -19,26 +19,20 @@ use craft\web\View;
  */
 class GraphiqlAsset extends AssetBundle
 {
-    /** */
     public $depends = [
         CpAsset::class,
     ];
 
-    /** */
     public $sourcePath = __DIR__ . '/dist';
 
-    /** */
     public $js = [
         'graphiql.js',
     ];
 
-    /** */
     public $css = [
         'css/graphiql.css',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

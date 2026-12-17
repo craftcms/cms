@@ -41,8 +41,6 @@ class EntryTypeChangeContentTest extends TestCase
     private Section $section;
     private int $relatedId;
 
-    /**
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -87,8 +85,6 @@ class EntryTypeChangeContentTest extends TestCase
         }
     }
 
-    /**
-     */
     protected function _after(): void
     {
         $entriesService = Craft::$app->getEntries();

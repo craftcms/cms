@@ -89,8 +89,6 @@ class Gc extends Component
 
     private GeneralConfig $_generalConfig;
 
-    /**
-     */
     public function init()
     {
         $this->db = Instance::ensure($this->db, Connection::class);

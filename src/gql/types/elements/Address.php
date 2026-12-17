@@ -17,8 +17,6 @@ use craft\gql\interfaces\elements\Address as AddressInterface;
  */
 class Address extends Element
 {
-    /**
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [

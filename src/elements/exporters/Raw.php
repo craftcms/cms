@@ -19,15 +19,11 @@ use craft\elements\db\ElementQueryInterface;
  */
 class Raw extends ElementExporter
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Raw data (fastest)');
     }
 
-    /**
-     */
     public function export(ElementQueryInterface $query): mixed
     {
         return $query->asArray()->all();

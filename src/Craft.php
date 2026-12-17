@@ -40,8 +40,6 @@ class Craft extends Yii
      */
     private static array $_baseCookieConfig;
 
-    /**
-     */
     public static function getAlias($alias, $throwException = true)
     {
         // @app/icons/file.svg => @appicons/file.svg

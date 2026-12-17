@@ -26,8 +26,6 @@ use craft\helpers\Gql as GqlHelper;
  */
 class CategoryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $categoryGroups = Craft::$app->getCategories()->getAllGroups();
@@ -48,8 +46,6 @@ class CategoryType extends Generator implements GeneratorInterface, SingleGenera
         return $gqlTypes;
     }
 
-    /**
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = CategoryElement::gqlTypeName($context);

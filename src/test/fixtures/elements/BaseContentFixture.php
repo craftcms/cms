@@ -53,8 +53,6 @@ abstract class BaseContentFixture extends DbFixture
      */
     private array $_elements = [];
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -64,8 +62,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     */
     public function load(): void
     {
         foreach ($this->loadData($this->dataFile) as $key => $data) {
@@ -88,8 +84,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     */
     public function unload(): void
     {
         $this->_elements = [];

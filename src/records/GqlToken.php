@@ -27,8 +27,6 @@ use yii\db\ActiveQueryInterface;
  */
 class GqlToken extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::GQLTOKENS;

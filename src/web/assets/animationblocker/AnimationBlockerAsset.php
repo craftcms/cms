@@ -14,12 +14,8 @@ use craft\web\AssetBundle;
  */
 class AnimationBlockerAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $js = [
         'AnimationBlocker.js',
     ];

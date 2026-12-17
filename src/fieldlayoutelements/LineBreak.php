@@ -21,15 +21,11 @@ use craft\helpers\Html;
  */
 class LineBreak extends FieldLayoutElement
 {
-    /**
-     */
     public function isMultiInstance(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function selectorHtml(): string
     {
         $label = Craft::t('app', 'Line Break');
@@ -51,8 +47,6 @@ class LineBreak extends FieldLayoutElement
 HTML;
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Html::tag('div', '', ['class' => 'line-break']);

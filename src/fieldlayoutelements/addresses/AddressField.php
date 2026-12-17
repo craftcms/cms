@@ -23,36 +23,26 @@ use yii\base\InvalidArgumentException;
  */
 class AddressField extends BaseField
 {
-    /**
-     */
     public function attribute(): string
     {
         return 'address';
     }
 
-    /**
-     */
     public function mandatory(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function hasCustomWidth(): bool
     {
         return false;
     }
 
-    /**
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function previewHtml(ElementInterface $element): string
     {
         /** @var Address $element */
@@ -61,30 +51,22 @@ class AddressField extends BaseField
         ]);
     }
 
-    /**
-     */
     protected function showLabel(): bool
     {
         return false;
     }
 
-    /**
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         // we need it for the card view designer
         return Craft::t('app', 'Address');
     }
 
-    /**
-     */
     protected function selectorLabel(): ?string
     {
         return Craft::t('app', 'Address');
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -194,16 +176,12 @@ class AddressField extends BaseField
         return Cp::addressFieldsHtml($element, $static);
     }
 
-    /**
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         // Not actually needed since we're overriding formHtml()
         return null;
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if ($element instanceof Address) {

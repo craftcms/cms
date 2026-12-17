@@ -34,8 +34,6 @@ class DeprecationException extends Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     */
     public function getName(): string
     {
         return 'Deprecation Error';

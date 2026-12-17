@@ -14,8 +14,6 @@ use craft\web\AssetBundle;
  */
 class XregexpAsset extends AssetBundle
 {
-    /**
-     */
     public function init(): void
     {
         $this->sourcePath = __dir__ . '/dist';

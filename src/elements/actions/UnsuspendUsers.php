@@ -21,15 +21,11 @@ use Throwable;
  */
 class UnsuspendUsers extends ElementAction
 {
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Unsuspend');
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
@@ -59,8 +55,6 @@ JS, [
         return null;
     }
 
-    /**
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         // Get the users that are suspended

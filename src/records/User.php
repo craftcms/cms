@@ -49,8 +49,6 @@ use yii\db\ActiveQueryInterface;
  */
 class User extends ActiveRecord
 {
-    /**
-     */
     public static function tableName(): string
     {
         return Table::USERS;

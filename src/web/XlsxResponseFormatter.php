@@ -26,8 +26,6 @@ class XlsxResponseFormatter extends BaseSpreadsheetResponseFormatter
      */
     public string $contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-    /**
-     */
     protected function createWriter(Spreadsheet $spreadsheet): BaseWriter
     {
         return new Xlsx($spreadsheet);

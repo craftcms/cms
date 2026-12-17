@@ -33,15 +33,11 @@ class MoveUp extends ElementAction
         parent::__construct($config);
     }
 
-    /**
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move forward'); //up
     }
 
-    /**
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(

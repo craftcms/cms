@@ -78,8 +78,6 @@ class SetupController extends Controller
      */
     private bool $_useEnvDefaults = true;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

@@ -21,8 +21,6 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 class GetAttrAdjuster implements NodeVisitorInterface
 {
-    /**
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Make sure this is a GetAttrExpression (and not a subclass)
@@ -73,15 +71,11 @@ class GetAttrAdjuster implements NodeVisitorInterface
         return $getAttrNode;
     }
 
-    /**
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     */
     public function getPriority(): int
     {
         return 0;

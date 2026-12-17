@@ -15,29 +15,21 @@ use craft\elements\db\ElementQueryInterface;
  */
 class DateCreatedConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Date Created');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['dateCreated'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->dateCreated($this->queryParamValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->dateCreated);

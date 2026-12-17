@@ -70,8 +70,6 @@ trait NestedElementQueryTrait
      */
     public ?bool $allowOwnerRevisions = null;
 
-    /**
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -402,8 +400,6 @@ trait NestedElementQueryTrait
         return $tags;
     }
 
-    /**
-     */
     protected function fieldLayouts(): array
     {
         $this->normalizeFieldId();

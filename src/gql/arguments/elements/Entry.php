@@ -23,8 +23,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Entry extends StructureElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [
@@ -111,8 +109,6 @@ class Entry extends StructureElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();

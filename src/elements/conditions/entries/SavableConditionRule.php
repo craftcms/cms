@@ -18,30 +18,22 @@ use craft\elements\Entry;
  */
 class SavableConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Savable');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['savable'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
         $query->savable($this->value);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $savable = Craft::$app->getElements()->canSave($element);

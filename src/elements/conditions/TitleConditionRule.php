@@ -15,29 +15,21 @@ use craft\elements\db\ElementQueryInterface;
  */
 class TitleConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Title');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['title'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $query->title($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->title);

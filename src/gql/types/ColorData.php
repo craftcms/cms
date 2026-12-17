@@ -19,8 +19,6 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class ColorData extends ObjectType
 {
-    /**
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var FieldColorData $source */

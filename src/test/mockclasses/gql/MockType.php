@@ -23,29 +23,21 @@ class MockType extends ScalarType
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
     }
 
-    /**
-     */
     public static function getName(): string
     {
         return 'mockType';
     }
 
-    /**
-     */
     public function serialize($value)
     {
         return 'mock';
     }
 
-    /**
-     */
     public function parseValue($value)
     {
         return 'mock';
     }
 
-    /**
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         return 'mock';

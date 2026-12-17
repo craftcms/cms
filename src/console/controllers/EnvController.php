@@ -22,8 +22,6 @@ use yii\console\ExitCode;
  */
 class EnvController extends Controller
 {
-    /**
-     */
     public $defaultAction = 'show';
 
     /**

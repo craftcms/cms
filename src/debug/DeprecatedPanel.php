@@ -20,15 +20,11 @@ use yii\web\NotFoundHttpException;
  */
 class DeprecatedPanel extends Panel
 {
-    /**
-     */
     public function getName(): string
     {
         return 'Deprecated';
     }
 
-    /**
-     */
     public function getSummary(): string
     {
         return Craft::$app->getView()->render('@app/views/debug/deprecated/summary', [
@@ -67,8 +63,6 @@ class DeprecatedPanel extends Panel
         ]);
     }
 
-    /**
-     */
     public function save()
     {
         return ArrayHelper::toArray(Craft::$app->getDeprecator()->getRequestLogs());

@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class DdTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): DdNode
     {
         $lineno = $token->getLine();
@@ -37,8 +35,6 @@ class DdTokenParser extends AbstractTokenParser
         return new DdNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'dd';

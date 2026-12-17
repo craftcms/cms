@@ -21,8 +21,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Asset extends ElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -94,23 +92,17 @@ class Asset extends ElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $volumeFieldArguments = Craft::$app->getGql()->getContentArguments(Craft::$app->getVolumes()->getAllVolumes(), AssetElement::class);
         return array_merge(parent::getContentArguments(), $volumeFieldArguments);
     }
 
-    /**
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     */
     public static function getRevisionArguments(): array
     {
         return [];

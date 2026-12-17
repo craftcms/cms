@@ -117,15 +117,11 @@ class Site extends Model implements Chippable, Stringable
      */
     private ?string $_language = null;
 
-    /**
-     */
     public function getId(): string|int|null
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->getName());
@@ -235,8 +231,6 @@ class Site extends Model implements Chippable, Stringable
         $this->_language = $language;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -247,8 +241,6 @@ class Site extends Model implements Chippable, Stringable
         ];
     }
 
-    /**
-     */
     public function beforeValidate(): bool
     {
         if (!parent::beforeValidate()) {
@@ -262,8 +254,6 @@ class Site extends Model implements Chippable, Stringable
         return true;
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -282,8 +272,6 @@ class Site extends Model implements Chippable, Stringable
         return $rules;
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();

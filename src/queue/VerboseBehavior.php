@@ -17,8 +17,6 @@ use yii\queue\ExecEvent;
  */
 class VerboseBehavior extends \yii\queue\cli\VerboseBehavior
 {
-    /**
-     */
     protected function jobTitle(ExecEvent $event): string
     {
         if (!$event->job instanceof JobInterface) {

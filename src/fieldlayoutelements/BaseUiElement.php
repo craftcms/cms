@@ -21,15 +21,11 @@ use craft\helpers\Html;
  */
 abstract class BaseUiElement extends FieldLayoutElement
 {
-    /**
-     */
     public function isMultiInstance(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function selectorHtml(): string
     {
         $icon = $this->selectorIcon();

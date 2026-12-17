@@ -20,8 +20,6 @@ use craft\helpers\Html;
  */
 class Text extends AssetPreviewHandler
 {
-    /**
-     */
     public function getPreviewHtml(array $variables = []): string
     {
         $localCopy = $this->asset->getCopyOfFile();

@@ -40,8 +40,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
             ->all();
     }
 
-    /**
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof BaseOptionsField) {
@@ -51,8 +49,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return parent::inputHtml();
     }
 
-    /**
-     */
     protected function elementQueryParam(): string|array|null
     {
         if (!$this->field() instanceof BaseOptionsField) {
@@ -62,8 +58,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return $this->paramValue();
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof BaseOptionsField) {

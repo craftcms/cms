@@ -62,8 +62,6 @@ class UriFormatValidatorTest extends TestCase
         ];
     }
 
-    /**
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

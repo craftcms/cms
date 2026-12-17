@@ -23,8 +23,6 @@ abstract class CategoryFixture extends BaseElementFixture
 {
     protected array $groupIds = [];
 
-    /**
-     */
     public function init(): void
     {
         parent::init();
@@ -34,8 +32,6 @@ abstract class CategoryFixture extends BaseElementFixture
         }
     }
 
-    /**
-     */
     protected function createElement(): ElementInterface
     {
         return new Category();

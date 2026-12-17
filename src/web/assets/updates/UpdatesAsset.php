@@ -16,30 +16,20 @@ use craft\web\View;
  */
 class UpdatesAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/UpdatesUtility.css',
     ];
 
-    /**
-     */
     public $js = [
         'UpdatesUtility.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

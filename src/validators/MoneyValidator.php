@@ -27,8 +27,6 @@ class MoneyValidator extends Validator
 
     public int|null|float $min = null;
 
-    /**
-     */
     public function validateAttribute($model, $attribute): void
     {
         $currencies = new ISOCurrencies();

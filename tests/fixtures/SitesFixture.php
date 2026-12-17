@@ -20,24 +20,16 @@ use craft\test\ActiveFixture;
  */
 class SitesFixture extends ActiveFixture
 {
-    /**
-     */
     public $modelClass = Site::class;
 
-    /**
-     */
     public $dataFile = __DIR__ . '/data/sites.php';
 
-    /**
-     */
     public function load(): void
     {
         parent::load();
         Craft::$app->getSites()->refreshSites();
     }
 
-    /**
-     */
     public function unload(): void
     {
         parent::unload();

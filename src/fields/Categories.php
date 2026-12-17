@@ -35,54 +35,38 @@ use GraphQL\Type\Definition\Type;
  */
 class Categories extends BaseRelationField
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Categories');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'sitemap';
     }
 
-    /**
-     */
     public static function elementType(): string
     {
         return Category::class;
     }
 
-    /**
-     */
     protected static function canShowSiteMenu(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add a category');
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', CategoryQuery::class, ElementCollection::class, Category::class);
     }
 
-    /**
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // allow categories to limit selection if `maintainHierarchy` isn't checked
@@ -96,8 +80,6 @@ class Categories extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         $query = parent::normalizeValue($value, $element);
@@ -202,8 +184,6 @@ class Categories extends BaseRelationField
         return $map;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         // Make sure the field is set to a valid category group
@@ -218,8 +198,6 @@ class Categories extends BaseRelationField
         return parent::inputHtml($value, $element, $inline);
     }
 
-    /**
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryCategories($schema);

@@ -37,8 +37,6 @@ class UpdateController extends Controller
 {
     use BackupTrait;
 
-    /**
-     */
     public $defaultAction = 'update';
 
     /**
@@ -84,8 +82,6 @@ class UpdateController extends Controller
      */
     public bool $migrate = true;
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -103,8 +99,6 @@ class UpdateController extends Controller
         return $options;
     }
 
-    /**
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();

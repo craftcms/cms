@@ -32,22 +32,16 @@ class Markdown extends BaseUiElement
      */
     public bool $displayInPane = true;
 
-    /**
-     */
     protected function selectorLabel(): string
     {
         return StringHelper::firstLine($this->content) ?: 'Markdown';
     }
 
-    /**
-     */
     protected function selectorIcon(): ?string
     {
         return 'markdown';
     }
 
-    /**
-     */
     protected function selectorLabelAttributes(): array
     {
         $attr = parent::selectorLabelAttributes();
@@ -57,22 +51,16 @@ class Markdown extends BaseUiElement
         return $attr;
     }
 
-    /**
-     */
     public function hasCustomWidth(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     */
     protected function settingsHtml(): ?string
     {
         return
@@ -91,8 +79,6 @@ class Markdown extends BaseUiElement
             ]);
     }
 
-    /**
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $content = Html::tag('div', MarkdownHelper::process(Html::encode(Craft::t('site', $this->content))), [

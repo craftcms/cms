@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class DependentLocalityConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Dependent Locality');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['dependentLocality'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
         $query->dependentLocality($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

@@ -19,22 +19,16 @@ use craft\elements\User;
  */
 class AuthorConditionRule extends BaseElementSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Author');
     }
 
-    /**
-     */
     protected function elementType(): string
     {
         return User::class;
     }
 
-    /**
-     */
     protected function criteria(): ?array
     {
         return [
@@ -42,30 +36,22 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
         ];
     }
 
-    /**
-     */
     protected function allowMultiple(): bool
     {
         return true;
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['author', 'authorId'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
         $query->authorId($this->getElementIds());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

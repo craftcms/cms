@@ -41,7 +41,6 @@ use yii\base\InvalidArgumentException;
  */
 class Asset extends ElementMutationResolver
 {
-    /** */
     protected array $immutableAttributes = ['id', 'uid', 'volumeId', 'folderId'];
 
     private ?string $filename = null;
@@ -170,8 +169,6 @@ class Asset extends ElementMutationResolver
         return $elementService->deleteElementById($assetId, hardDelete: $hardDelete);
     }
 
-    /**
-     */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
         if (!empty($arguments['_file'])) {

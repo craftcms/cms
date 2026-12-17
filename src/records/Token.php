@@ -25,8 +25,6 @@ use craft\validators\DateTimeValidator;
  */
 class Token extends ActiveRecord
 {
-    /**
-     */
     public function rules(): array
     {
         return [
@@ -38,8 +36,6 @@ class Token extends ActiveRecord
         ];
     }
 
-    /**
-     */
     public static function tableName(): string
     {
         return Table::TOKENS;

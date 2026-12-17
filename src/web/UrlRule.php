@@ -78,8 +78,6 @@ class UrlRule extends \yii\web\UrlRule
         parent::__construct($config);
     }
 
-    /**
-     */
     public function parseRequest($manager, $request)
     {
         /** @var UrlManager $manager */

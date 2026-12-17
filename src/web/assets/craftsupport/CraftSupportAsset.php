@@ -16,30 +16,20 @@ use craft\web\View;
  */
 class CraftSupportAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     */
     public $css = [
         'css/CraftSupportWidget.css',
     ];
 
-    /**
-     */
     public $js = [
         'CraftSupportWidget.js',
     ];
 
-    /**
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

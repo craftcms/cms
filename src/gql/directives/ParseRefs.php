@@ -22,8 +22,6 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class ParseRefs extends Directive
 {
-    /**
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -38,15 +36,11 @@ class ParseRefs extends Directive
         ]));
     }
 
-    /**
-     */
     public static function name(): string
     {
         return 'parseRefs';
     }
 
-    /**
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         return Craft::$app->getElements()->parseRefs((string)$value);

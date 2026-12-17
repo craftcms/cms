@@ -18,30 +18,22 @@ use craft\elements\db\ElementQueryInterface;
  */
 class HasAltConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Has alternative text');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['hasAlt'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
         $query->hasAlt($this->value);
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */

@@ -26,8 +26,6 @@ abstract class Component extends Model implements ComponentInterface
         return array_pop($classNameParts);
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         return true;

@@ -19,8 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RequireEditionTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function parse(Token $token): RequireEditionNode
     {
         $lineno = $token->getLine();
@@ -34,8 +32,6 @@ class RequireEditionTokenParser extends AbstractTokenParser
         return new RequireEditionNode($nodes, [], $lineno);
     }
 
-    /**
-     */
     public function getTag(): string
     {
         return 'requireEdition';

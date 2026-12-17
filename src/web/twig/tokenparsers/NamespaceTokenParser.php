@@ -19,15 +19,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class NamespaceTokenParser extends AbstractTokenParser
 {
-    /**
-     */
     public function getTag(): string
     {
         return 'namespace';
     }
 
-    /**
-     */
     public function parse(Token $token): NamespaceNode
     {
         $lineno = $token->getLine();

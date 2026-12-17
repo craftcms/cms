@@ -119,8 +119,6 @@ class Entry extends BaseElementLinkType
         return $criteria;
     }
 
-    /**
-     */
     protected function elementSelectConfig(): array
     {
         $config = parent::elementSelectConfig();

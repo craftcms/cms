@@ -18,22 +18,16 @@ use craft\elements\User;
  */
 class CredentialedConditionRule extends BaseLightswitchConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Credentialed');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['status'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
@@ -44,8 +38,6 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
         }
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */

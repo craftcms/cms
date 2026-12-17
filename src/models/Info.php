@@ -64,8 +64,6 @@ class Info extends Model
      */
     public ?DateTime $dateCreated = null;
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

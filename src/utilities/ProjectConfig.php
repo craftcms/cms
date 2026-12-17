@@ -20,29 +20,21 @@ use Symfony\Component\Yaml\Yaml;
  */
 class ProjectConfig extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Project Config');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'project-config';
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'gear';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         $projectConfig = Craft::$app->getProjectConfig();

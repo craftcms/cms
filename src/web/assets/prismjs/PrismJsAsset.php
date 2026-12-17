@@ -20,18 +20,12 @@ use craft\web\assets\highlight\HighlightAsset;
  */
 class PrismJsAsset extends AssetBundle
 {
-    /**
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     */
     public $depends = [
         HighlightAsset::class,
     ];
 
-    /**
-     */
     public $js = [
         'prism.js',
     ];

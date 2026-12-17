@@ -10,16 +10,12 @@ use craft\db\Table;
  */
 class m240207_182452_address_line_3 extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ADDRESSES, 'addressLine3', $this->string()->after('addressLine2'));
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         echo "m240207_182452_address_line_3 cannot be reverted.\n";

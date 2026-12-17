@@ -22,8 +22,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Address extends ElementArguments
 {
-    /**
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -45,8 +43,6 @@ class Address extends ElementArguments
         ]);
     }
 
-    /**
-     */
     public static function getContentArguments(): array
     {
         $contentArguments = [];
@@ -62,8 +58,6 @@ class Address extends ElementArguments
         return array_merge(parent::getContentArguments(), $contentArguments);
     }
 
-    /**
-     */
     public static function getRevisionArguments(): array
     {
         return [];

@@ -16,8 +16,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
 {
     use FieldConditionRuleTrait;
 
-    /**
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof Lightswitch) {
@@ -27,8 +25,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
         return parent::inputHtml();
     }
 
-    /**
-     */
     protected function elementQueryParam(): ?bool
     {
         if (!$this->field() instanceof Lightswitch) {
@@ -38,8 +34,6 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
         return $this->value;
     }
 
-    /**
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof Lightswitch) {

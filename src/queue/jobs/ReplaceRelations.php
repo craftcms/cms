@@ -57,8 +57,6 @@ class ReplaceRelations extends BaseBatchedElementJob
      */
     public int $newTargetId;
 
-    /**
-     */
     protected function loadData(): Batchable
     {
         $query = $this->sourceElementType::find()
@@ -76,8 +74,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
@@ -184,8 +180,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         $saveElement = true;
     }
 
-    /**
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Replacing {type} relations', [

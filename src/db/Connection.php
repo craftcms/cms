@@ -455,8 +455,6 @@ class Connection extends \yii\db\Connection
         };
     }
 
-    /**
-     */
     public function trigger($name, ?Event $event = null)
     {
         if (

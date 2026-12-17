@@ -63,43 +63,31 @@ class Assets extends BaseRelationField
      */
     public const EVENT_LOCATE_UPLOADED_FILES = 'locateUploadedFiles';
 
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Assets');
     }
 
-    /**
-     */
     public static function icon(): string
     {
         return 'image';
     }
 
-    /**
-     */
     public static function elementType(): string
     {
         return Asset::class;
     }
 
-    /**
-     */
     protected static function canShowSiteMenu(): bool
     {
         return false;
     }
 
-    /**
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add an asset');
     }
 
-    /**
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', AssetQuery::class, ElementCollection::class, Asset::class);
@@ -182,20 +170,12 @@ class Assets extends BaseRelationField
      */
     public string $previewMode = self::PREVIEW_MODE_FULL;
 
-    /**
-     */
     protected bool $allowLargeThumbsView = true;
 
-    /**
-     */
     protected string $settingsTemplate = '_components/fieldtypes/Assets/settings.twig';
 
-    /**
-     */
     protected string $inputTemplate = '_components/fieldtypes/Assets/input.twig';
 
-    /**
-     */
     protected ?string $inputJsClass = 'Craft.AssetSelectInput';
 
     /**
@@ -203,8 +183,6 @@ class Assets extends BaseRelationField
      */
     private ?array $_uploadedDataFiles = null;
 
-    /**
-     */
     public function __construct(array $config = [])
     {
         // Rename old settings
@@ -227,8 +205,6 @@ class Assets extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -242,8 +218,6 @@ class Assets extends BaseRelationField
         return $rules;
     }
 
-    /**
-     */
     public function getSourceOptions(): array
     {
         $sourceOptions = [];
@@ -274,8 +248,6 @@ class Assets extends BaseRelationField
         return $fileKindOptions;
     }
 
-    /**
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         try {
@@ -293,8 +265,6 @@ class Assets extends BaseRelationField
         }
     }
 
-    /**
-     */
     public function getElementValidationRules(): array
     {
         $rules = parent::getElementValidationRules();
@@ -375,8 +345,6 @@ class Assets extends BaseRelationField
         }
     }
 
-    /**
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If data strings are passed along, make sure the array keys are retained.
@@ -412,8 +380,6 @@ class Assets extends BaseRelationField
         return parent::normalizeValue($value, $element);
     }
 
-    /**
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         return parent::isValueEmpty($value, $element) && empty($this->_getUploadedFiles($element));
@@ -428,8 +394,6 @@ class Assets extends BaseRelationField
         return $this->_uploadFolder($element)->id;
     }
 
-    /**
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryAssets($schema);
@@ -449,8 +413,6 @@ class Assets extends BaseRelationField
         ];
     }
 
-    /**
-     */
     protected function previewHtml(ElementCollection $elements): string
     {
         return Cp::elementPreviewHtml(
@@ -459,8 +421,6 @@ class Assets extends BaseRelationField
         );
     }
 
-    /**
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $asset = new Asset();
@@ -482,8 +442,6 @@ class Assets extends BaseRelationField
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
         // Only handle file uploads for the initial site
@@ -592,8 +550,6 @@ class Assets extends BaseRelationField
         return parent::beforeElementSave($element, $isNew);
     }
 
-    /**
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // No special treatment for revisions
@@ -696,8 +652,6 @@ class Assets extends BaseRelationField
         return $conditions;
     }
 
-    /**
-     */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         $folder = $this->_uploadFolder($element, false, false);
@@ -759,8 +713,6 @@ class Assets extends BaseRelationField
         return $sources;
     }
 
-    /**
-     */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
@@ -800,8 +752,6 @@ class Assets extends BaseRelationField
         return $variables;
     }
 
-    /**
-     */
     public function getInputSelectionCriteria(): array
     {
         $criteria = parent::getInputSelectionCriteria();
@@ -814,8 +764,6 @@ class Assets extends BaseRelationField
         return $criteria;
     }
 
-    /**
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = Asset::createCondition();
@@ -823,8 +771,6 @@ class Assets extends BaseRelationField
         return $condition;
     }
 
-    /**
-     */
     protected function showSearchInput(?ElementInterface $element): bool
     {
         if (!$this->showSearchInput || $this->sources === '*') {

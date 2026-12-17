@@ -110,8 +110,6 @@ class User extends \yii\web\User
         }
     }
 
-    /**
-     */
     public function getReturnUrl($defaultUrl = null): string
     {
         // Set the default based on the config, if it’s not specified
@@ -379,8 +377,6 @@ class User extends \yii\web\User
         return ($this->getElevatedSessionTimeout() !== 0);
     }
 
-    /**
-     */
     public function login(IdentityInterface $identity, $duration = 0): bool
     {
         $authTimeout = $this->authTimeout;
@@ -403,8 +399,6 @@ class User extends \yii\web\User
         return $success;
     }
 
-    /**
-     */
     protected function beforeLogin($identity, $cookieBased, $duration): bool
     {
         // Only allow the login if the request meets our user agent and IP requirements
@@ -416,8 +410,6 @@ class User extends \yii\web\User
         return parent::beforeLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     */
     protected function afterLogin($identity, $cookieBased, $duration): void
     {
         /** @var UserElement $identity */
@@ -448,8 +440,6 @@ class User extends \yii\web\User
         parent::afterLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     */
     public function switchIdentity($identity, $duration = 0): void
     {
         if ($this->enableSession) {
@@ -484,8 +474,6 @@ class User extends \yii\web\User
         SessionHelper::set($this->tokenParam, $token);
     }
 
-    /**
-     */
     public function setReturnUrl($url): void
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
@@ -495,8 +483,6 @@ class User extends \yii\web\User
         parent::setReturnUrl(strip_tags($url));
     }
 
-    /**
-     */
     protected function renewAuthStatus(): void
     {
         // Only renew if the request meets our user agent and IP requirements
@@ -539,8 +525,6 @@ class User extends \yii\web\User
         }
     }
 
-    /**
-     */
     protected function beforeLogout($identity): bool
     {
         /** @var UserElement $identity */
@@ -564,8 +548,6 @@ class User extends \yii\web\User
         return true;
     }
 
-    /**
-     */
     protected function afterLogout($identity): void
     {
         /** @var UserElement $identity */

@@ -39,8 +39,6 @@ class Mutex extends YiiMutex
      */
     public YiiMutex|array|string $mutex;
 
-    /**
-     */
     public function init(): void
     {
         $this->_init();
@@ -56,15 +54,11 @@ class Mutex extends YiiMutex
         $this->mutex = Instance::ensure($this->mutex, YiiMutex::class);
     }
 
-    /**
-     */
     protected function acquireLock($name, $timeout = 0): bool
     {
         return $this->mutex->acquire($name, $timeout);
     }
 
-    /**
-     */
     protected function releaseLock($name): bool
     {
         return $this->mutex->release($name);

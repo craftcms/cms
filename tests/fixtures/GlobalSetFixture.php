@@ -18,11 +18,7 @@ use craft\test\fixtures\elements\GlobalSetFixture as BaseGlobalSetFixture;
  */
 class GlobalSetFixture extends BaseGlobalSetFixture
 {
-    /**
-     */
     public $dataFile = __DIR__ . '/data/global-sets.php';
 
-    /**
-     */
     public $depends = [FieldLayoutFixture::class];
 }

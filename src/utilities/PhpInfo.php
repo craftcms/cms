@@ -18,36 +18,26 @@ use craft\base\Utility;
  */
 class PhpInfo extends Utility
 {
-    /**
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'PHP Info');
     }
 
-    /**
-     */
     public static function id(): string
     {
         return 'php-info';
     }
 
-    /**
-     */
     public static function isSelectable(): bool
     {
         return function_exists('phpinfo');
     }
 
-    /**
-     */
     public static function icon(): ?string
     {
         return 'circle-info';
     }
 
-    /**
-     */
     public static function contentHtml(): string
     {
         return Craft::$app->getView()->renderTemplate('_components/utilities/PhpInfo.twig', [

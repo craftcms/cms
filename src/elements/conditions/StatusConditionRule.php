@@ -16,22 +16,16 @@ use yii\db\QueryInterface;
  */
 class StatusConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Status');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['status'];
     }
 
-    /**
-     */
     protected function options(): array
     {
         /** @var ElementCondition $condition */
@@ -39,16 +33,12 @@ class StatusConditionRule extends BaseMultiSelectConditionRule implements Elemen
         return array_map(fn($info) => $info['label'] ?? $info, $condition->elementType::statuses());
     }
 
-    /**
-     */
     public function modifyQuery(QueryInterface $query): void
     {
         /** @var ElementQueryInterface $query */
         $query->status($this->paramValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getStatus());

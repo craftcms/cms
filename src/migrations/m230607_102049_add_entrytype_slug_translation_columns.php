@@ -11,8 +11,6 @@ use craft\db\Table;
  */
 class m230607_102049_add_entrytype_slug_translation_columns extends Migration
 {
-    /**
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRYTYPES, 'slugTranslationMethod', $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_SITE)->after('titleFormat'));
@@ -20,8 +18,6 @@ class m230607_102049_add_entrytype_slug_translation_columns extends Migration
         return true;
     }
 
-    /**
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::ENTRYTYPES, 'slugTranslationMethod');

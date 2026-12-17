@@ -59,8 +59,6 @@ class SiteGroup extends Model implements Stringable
         $this->_name = $name;
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();
@@ -68,8 +66,6 @@ class SiteGroup extends Model implements Stringable
         return $attributes;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -77,8 +73,6 @@ class SiteGroup extends Model implements Stringable
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

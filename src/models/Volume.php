@@ -46,8 +46,6 @@ class Volume extends Model implements
     CpEditable,
     FieldLayoutProviderInterface
 {
-    /**
-     */
     public static function get(string|int $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -177,8 +175,6 @@ class Volume extends Model implements
         parent::__construct($config);
     }
 
-    /**
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -189,22 +185,16 @@ class Volume extends Model implements
         ];
     }
 
-    /**
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -213,8 +203,6 @@ class Volume extends Model implements
         return UrlHelper::cpUrl("settings/assets/volumes/$this->id");
     }
 
-    /**
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();
@@ -223,8 +211,6 @@ class Volume extends Model implements
         return $attributes;
     }
 
-    /**
-     */
     public function attributeLabels(): array
     {
         return [
@@ -238,8 +224,6 @@ class Volume extends Model implements
         ];
     }
 
-    /**
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -342,15 +326,11 @@ class Volume extends Model implements
         }
     }
 
-    /**
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -502,8 +482,6 @@ class Volume extends Model implements
         return $config;
     }
 
-    /**
-     */
     public function getRootUrl(): ?string
     {
         $rootUrl = $this->getFs()->getRootUrl() ?? '';
@@ -564,109 +542,79 @@ class Volume extends Model implements
         $this->_transformSubpath = $subpath ?? '';
     }
 
-    /**
-     */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
         return $this->getFs()->getFileList($this->getSubpath() . $directory, $recursive);
     }
 
-    /**
-     */
     public function getFileSize(string $uri): int
     {
         return $this->getFs()->getFileSize($this->getSubpath() . $uri);
     }
 
-    /**
-     */
     public function getDateModified(string $uri): int
     {
         return $this->getFs()->getDateModified($this->getSubpath() . $uri);
     }
 
 
-    /**
-     */
     public function write(string $path, string $contents, array $config = []): void
     {
         $this->getFs()->write($this->getSubpath() . $path, $contents, $config);
     }
 
-    /**
-     */
     public function read(string $path): string
     {
         return $this->getFs()->read($this->getSubpath() . $path);
     }
 
-    /**
-     */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
         $this->getFs()->writeFileFromStream($this->getSubpath() . $path, $stream, $config);
     }
 
-    /**
-     */
     public function fileExists(string $path): bool
     {
         return $this->getFs()->fileExists($this->getSubpath() . $path);
     }
 
-    /**
-     */
     public function deleteFile(string $path): void
     {
         $this->getFs()->deleteFile($this->getSubpath() . $path);
     }
 
-    /**
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->renameFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->copyFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     */
     public function getFileStream(string $uriPath)
     {
         return $this->getFs()->getFileStream($this->getSubpath() . $uriPath);
     }
 
-    /**
-     */
     public function directoryExists(string $path): bool
     {
         return $this->getFs()->directoryExists($this->getSubpath() . $path);
     }
 
-    /**
-     */
     public function createDirectory(string $path, array $config = []): void
     {
         $this->getFs()->createDirectory($this->getSubpath() . $path, $config);
     }
 
-    /**
-     */
     public function deleteDirectory(string $path): void
     {
         $this->getFs()->deleteDirectory($this->getSubpath() . $path);
     }
 
-    /**
-     */
     public function renameDirectory(string $path, string $newName): void
     {
         $this->getFs()->renameDirectory($this->getSubpath() . $path, $newName);

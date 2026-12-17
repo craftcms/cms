@@ -18,30 +18,22 @@ use craft\elements\Entry;
  */
 class PostDateConditionRule extends BaseDateRangeConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Post Date');
     }
 
-    /**
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['postDate', 'after', 'before'];
     }
 
-    /**
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
         $query->postDate($this->queryParamValue());
     }
 
-    /**
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

@@ -90,8 +90,6 @@ class Controller extends YiiController
      */
     private ?string $_actionId = null;
 
-    /**
-     */
     public function __isset($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -101,8 +99,6 @@ class Controller extends YiiController
         return parent::__isset($name);
     }
 
-    /**
-     */
     public function __get($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -112,8 +108,6 @@ class Controller extends YiiController
         return parent::__get($name);
     }
 
-    /**
-     */
     public function __set($name, $value)
     {
         if ($this->_isCustomOption($name)) {
@@ -173,8 +167,6 @@ class Controller extends YiiController
         return array_map(fn(array $action): string|array => $action['action'], $this->_actions);
     }
 
-    /**
-     */
     public function options($actionID): array
     {
         $options = $this->traitOptions($actionID);
@@ -186,8 +178,6 @@ class Controller extends YiiController
         return $options;
     }
 
-    /**
-     */
     public function run($route, $params = [])
     {
         // Pass along the common params
@@ -201,8 +191,6 @@ class Controller extends YiiController
         return parent::run($route, $params);
     }
 
-    /**
-     */
     public function runAction($id, $params = []): int
     {
         $this->_actionId = $id;
@@ -229,8 +217,6 @@ class Controller extends YiiController
         return Console::output($string);
     }
 
-    /**
-     */
     public function stdout($string)
     {
         if ($this->isColorEnabled()) {
@@ -242,8 +228,6 @@ class Controller extends YiiController
         return Console::stdout($string);
     }
 
-    /**
-     */
     public function getActionHelpSummary($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -254,8 +238,6 @@ class Controller extends YiiController
         return parent::getActionHelpSummary($action);
     }
 
-    /**
-     */
     public function getActionHelp($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -265,8 +247,6 @@ class Controller extends YiiController
         return parent::getActionHelp($action);
     }
 
-    /**
-     */
     public function getActionArgsHelp($action): array
     {
         $args = parent::getActionArgsHelp($action);
@@ -282,8 +262,6 @@ class Controller extends YiiController
         return $args;
     }
 
-    /**
-     */
     public function getActionOptionsHelp($action): array
     {
         $options = parent::getActionOptionsHelp($action);
