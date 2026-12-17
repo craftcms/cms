@@ -1031,6 +1031,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $values['verificationCodeIssuedDate'],
         );
 
+        if (array_key_exists('username', $values) && ! Gate::check('changeUsername', $this)) {
+            unset($values['username']);
+        }
+
         if (isset($values['email'])) {
             $values['email'] = trim((string) $values['email']);
             if ($values['email'] === '' || $values['email'] === $this->email) {
