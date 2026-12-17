@@ -288,7 +288,7 @@ class ConfigSyncController extends BaseUpdaterController
 
     private function firstPluginHandle(mixed $handles): string
     {
-        if (! is_array($handles) || ! is_string($handle = array_find($handles, is_string(...)))) {
+        if (! is_array($handles) || ! is_string($handle = array_find($handles, fn (mixed $handle): bool => is_string($handle)))) {
             throw new \UnexpectedValueException('Invalid plugin handles.');
         }
 
