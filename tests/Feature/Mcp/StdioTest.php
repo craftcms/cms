@@ -65,7 +65,7 @@ it('serves the capabilities the named user may use, except HTTP-only capabilitie
 
     app(CapabilityRegistry::class)->register(Example::class);
     $editor = User::factory()->withPermissions([])->create(['username' => 'editor']);
-    $call = static fn (string $tool, array $arguments = []): array => ['jsonrpc' => '2.0', 'id' => $tool, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]];
+    $call = static fn (string $tool, array $arguments = []): array => ['jsonrpc' => '2.0', 'id' => $tool, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $arguments]];
 
     $admin = ($this->serve)(User::query()->where('admin', true)->firstOrFail()->username, [$call('info_get'), $call('configuration_list', ['type' => 'sections']), $call('example_http')]);
     $editorResponses = ($this->serve)($editor->email, [$call('configuration_list', ['type' => 'sections'])]);
