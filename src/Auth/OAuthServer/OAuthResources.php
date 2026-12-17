@@ -140,11 +140,17 @@ class OAuthResources
             "$prefix/register" => ['POST'],
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
         ];
+        $triggers = EndpointConflicts::triggers();
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
+            // placeholders count too
+            $matched = EndpointConflicts::matchingPaths($route, array_keys($paths), $triggers);
+
             // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
             if (
-                $route->isFallback
+                $matched === []
+                || $route->isFallback
                 || $route->getControllerClass() === ProjectConfigRouteController::class
                 || $route->getDomain() !== null
                 || ($route->defaults['oauthResource'] ?? null) === $resource->handle
@@ -153,12 +159,10 @@ class OAuthResources
                 continue;
             }
 
-            // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
-            // placeholders count too
-            foreach ($paths as $path => $pathMethods) {
-                $methods = array_values(array_intersect($pathMethods, $route->methods()));
+            foreach ($matched as $path) {
+                $methods = array_values(array_intersect($paths[$path], $route->methods()));
 
-                if ($methods !== [] && EndpointConflicts::matchesPath($route, $path)) {
+                if ($methods !== []) {
                     return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
                 }
             }

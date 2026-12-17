@@ -29,18 +29,19 @@ readonly class EndpointConflicts
     public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods, ?string $controller = null): ?string
     {
         $path = '/'.trim($endpoint, '/');
+        $triggers = self::triggers();
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too. Static routes match before the endpoint's routes, so they would take its requests.
             // Settings → Routes routes yield to endpoints, through ProjectConfigRouteValidator.
             if (
-                $route->isFallback
+                self::matchingPaths($route, [$path], $triggers) === []
+                || $route->isFallback
                 || ($route->defaults[$marker] ?? false) === true
                 || $route->getControllerClass() === ProjectConfigRouteController::class
                 || ($controller !== null && $route->getControllerClass() === $controller && ! str_starts_with((string) $route->getName(), 'craft.'))
                 || $route->getDomain() !== null
-                || ! self::matchesPath($route, $path)
             ) {
                 continue;
             }
@@ -61,21 +62,43 @@ readonly class EndpointConflicts
     }
 
     /**
-     * Whether the route's URI pattern matches the path, as Laravel's UriValidator checks it.
+     * The values of the trigger placeholders that route URIs can contain, for {@see matchingPaths()}.
+     *
+     * @return array<string, string>
+     */
+    public static function triggers(): array
+    {
+        $routing = Cms::config()->routing;
+
+        return [
+            '{cpTrigger}' => trim((string) $routing->cpTrigger, '/'),
+            '{actionTrigger}' => trim($routing->actionTrigger, '/'),
+        ];
+    }
+
+    /**
+     * Returns the paths that the route's URI pattern matches, as Laravel's UriValidator checks them.
      *
      * Compiling a route's pattern is slow, and the endpoints check every route when they register, so routes whose URI
      * starts with other literal text are ruled out first.
+     *
+     * @param  list<string>  $paths
+     * @param  array<string, string>  $triggers  The trigger placeholders' values, from {@see triggers()}.
+     * @return list<string>
      */
-    public static function matchesPath(Route $route, string $path): bool
+    public static function matchingPaths(Route $route, array $paths, array $triggers): array
     {
-        $uri = strtr($route->uri(), [
-            '{cpTrigger}' => trim((string) Cms::config()->routing->cpTrigger, '/'),
-            '{actionTrigger}' => trim(Cms::config()->routing->actionTrigger, '/'),
-        ]);
+        $uri = strtr($route->uri(), $triggers);
         $parameter = strpos($uri, '{');
         $literal = trim($parameter === false ? $uri : substr($uri, 0, $parameter), '/');
+        $paths = array_filter($paths, fn (string $path): bool => str_starts_with(ltrim($path, '/'), $literal));
 
-        return str_starts_with(ltrim($path, '/'), $literal)
-            && preg_match($route->toSymfonyRoute()->compile()->getRegex(), '/'.ltrim($path, '/')) === 1;
+        if ($paths === []) {
+            return [];
+        }
+
+        $regex = $route->toSymfonyRoute()->compile()->getRegex();
+
+        return array_values(array_filter($paths, fn (string $path): bool => preg_match($regex, '/'.ltrim($path, '/')) === 1));
     }
 }
