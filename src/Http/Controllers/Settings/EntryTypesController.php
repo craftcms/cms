@@ -391,7 +391,7 @@ class EntryTypesController
 
             $entryType->validateHandleUniqueness = false;
 
-            if (! $entryType->validate($settings)) {
+            if (! $entryType->validate(array_keys($settings))) {
                 return $this->asModelFailure($entryType, t('Couldn’t apply changes.'), 'entryType');
             }
         }
