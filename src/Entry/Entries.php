@@ -326,7 +326,10 @@ class Entries
 
                 // Add the entry to the new section’s sites it isn’t in yet, as propagation would
                 $entry->newSiteIds = [];
-                $existingSiteIds = [$entry->siteId, ...array_map(fn (Entry $localized): int => $localized->siteId, $localizedEntries)];
+                $existingSiteIds = DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $entry->id)
+                    ->pluck('siteId')
+                    ->all();
                 $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
                 $siteElements = [$entry->siteId => $entry];

@@ -576,9 +576,44 @@ it('takes an entry’s drafts and revisions out of the sites its new section doe
 
     $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
 
-    expect(elementSiteIds([$entry->id, $draft->id, $revisionId]))->toBe([$primarySiteId])
+    expect(elementSiteIds([$entry->id]))->toBe([$primarySiteId])
+        ->and(elementSiteIds([$draft->id]))->toBe([$primarySiteId])
+        ->and(elementSiteIds([$revisionId]))->toBe([$primarySiteId])
         ->and(elementSiteIds([$archivedDraft->id]))->toBe([$primarySiteId])
         ->and(DB::table(Table::ENTRIES)->where('id', $archivedDraft->id)->value('sectionId'))->toBe($newSection->id);
+});
+
+it('keeps a trashed entry’s sites when moving it', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $uriFormats = fn (string $prefix): array => [$primarySiteId => "$prefix-a/{slug}", $otherSiteId => "$prefix-b/{slug}"];
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, $uriFormats('old'));
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, $uriFormats('new'));
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    Elements::deleteElement($entry);
+
+    $this->entries->moveEntryToSection(EntryElement::find()->id($entry->id)->trashed()->one(), $newSection);
+
+    expect(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
+});
+
+it('keeps a Custom propagation entry’s other sites when archiving it', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'a/{slug}',
+        $otherSiteId => 'b/{slug}',
+    ], PropagationMethod::Custom);
+    $entry = saveEntryWithSlug($section, $entryType, 'archiving', [$primarySiteId, $otherSiteId]);
+
+    $entry = $this->entries->getEntryById($entry->id);
+    $entry->archived = true;
+    expect(Elements::saveElement($entry))->toBeTrue()
+        ->and(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
 });
 
 it('takes drafts out of sites only they were saved in when their entry moves', function () {
