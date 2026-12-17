@@ -200,7 +200,7 @@ class ContentSeeder extends Seeder
         Fields::refreshFields();
 
         $fieldLayout = null;
-        $this->components->task('Creating field layout', function () use (&$fieldLayout, $markdownField, $linkField) {
+        $this->components->task('Creating field layout', function () use (&$fieldLayout, $markdownField, $linkField): void {
             $fieldLayout = FieldLayout::create([
                 'uid' => Str::uuid()->toString(),
                 'type' => Entry::class,
@@ -235,7 +235,7 @@ class ContentSeeder extends Seeder
         Fields::refreshFields();
 
         $pageType = null;
-        $this->components->task('Page entry type', function () use ($fieldLayout, &$pageType) {
+        $this->components->task('Page entry type', function () use ($fieldLayout, &$pageType): void {
             $pageType = new EntryType([
                 'fieldLayoutId' => $fieldLayout->id,
                 'name' => 'Page',
@@ -314,7 +314,7 @@ class ContentSeeder extends Seeder
         $posts = Sections::getSectionByHandle('posts');
         $pages = Sections::getSectionByHandle('pages');
 
-        $this->components->task('Post entries', function () use ($site, $pageType, $posts) {
+        $this->components->task('Post entries', function () use ($site, $pageType, $posts): void {
             $titles = [
                 'Welcome to Craft 6',
                 'Porting the element index to Vue',
@@ -334,7 +334,7 @@ class ContentSeeder extends Seeder
             $this->createEntry($site->id, $posts->id, $pageType->id, 'Draft ideas (disabled)', now()->subMonth(), enabled: false);
         });
 
-        $this->components->task('Page entries', function () use ($site, $pageType, $pages) {
+        $this->components->task('Page entries', function () use ($site, $pageType, $pages): void {
             foreach (['About', 'Contact', 'Pricing'] as $i => $title) {
                 $this->createEntry($site->id, $pages->id, $pageType->id, $title, now()->subDays($i + 1));
             }
@@ -551,7 +551,7 @@ MARKDOWN,
     {
         $section = null;
 
-        $this->components->task("{$title} section ({$sectionType->label()})", function () use ($uriFormat, $entryTypes, $sectionType, $title, $site, $template, &$section) {
+        $this->components->task("{$title} section ({$sectionType->label()})", function () use ($uriFormat, $entryTypes, $sectionType, $title, $site, $template, &$section): void {
             Sections::saveSection($section = new Section([
                 'name' => $title,
                 'handle' => Str::slug($title),

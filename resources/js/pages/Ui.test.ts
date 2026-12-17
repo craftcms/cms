@@ -106,6 +106,9 @@ vi.mock('@inertiajs/vue3', () => ({
   },
 }));
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
 vi.mock('@/modules/auth/elevated-session', () => ({
   elevatedSessionManager: {require: state.confirmElevation},
 }));
@@ -341,8 +344,7 @@ it.each([
 );
 
 it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a slideout', async () => {
-  const confirm = vi.fn(() => true);
-  vi.stubGlobal('confirm', confirm);
+  confirmInDialog.mockResolvedValue(true);
   app = createApp(UiPage, {
     ui: payload,
     submit: {method: 'post', url: '/settings/assets/volumes'},
@@ -364,14 +366,20 @@ it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a
   if (!layoutCall) throw new Error('Expected the layout registration.');
   layoutCall[0].onSave({redirect: false});
 
-  expect(confirm).toHaveBeenCalledWith('Are you sure?');
-  expect(state.submit).toHaveBeenCalledWith(
-    expect.objectContaining({
-      url: '/actions/plugin/save-volume',
-    }),
-    expect.anything()
+  expect(confirmInDialog).toHaveBeenCalledWith({
+    label: 'Save and continue editing',
+    message: 'Are you sure?',
+    confirmLabel: 'Save and continue editing',
+    variant: 'primary',
+  });
+  await vi.waitFor(() =>
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/actions/plugin/save-volume',
+      }),
+      expect.anything()
+    )
   );
-  vi.unstubAllGlobals();
 });
 
 it('downloads the file a slideout save sends back', async () => {
@@ -405,8 +413,7 @@ it('downloads the file a slideout save sends back', async () => {
 });
 
 it('asks before a nested reload control discards unsaved edits to its siblings', async () => {
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+  confirmInDialog.mockReset().mockResolvedValue(false);
   const reload = vi.fn().mockResolvedValue(undefined);
   app = createApp(UiPage, {
     ui: {...payload, values: {settings: {language: 'en', subject: 'Hi'}}},
@@ -425,10 +432,9 @@ it('asks before a nested reload control discards unsaved edits to its siblings',
     {settings: {language: 'fr', subject: 'Edited'}}
   );
 
-  expect(confirm).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(confirmInDialog).toHaveBeenCalledOnce());
+  await nextTick();
   expect(reload).not.toHaveBeenCalled();
-
-  vi.unstubAllGlobals();
 });
 
 it.each([

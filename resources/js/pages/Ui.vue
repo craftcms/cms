@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import type {UrlMethodPair} from '@inertiajs/core';
   import {router, useForm, usePage} from '@inertiajs/vue3';
   import {
@@ -275,13 +276,22 @@
     })
   );
 
-  function submitAction(action: FormSubmissionAction): void {
+  async function submitAction(action: FormSubmissionAction): Promise<void> {
     if (
       !save ||
       inertiaForm.processing ||
       action.hidden ||
       action.disabled ||
-      (action.confirm && !window.confirm(action.confirm))
+      (action.confirm &&
+        !(await confirmInDialog({
+          label: action.label,
+          message: action.confirm,
+          confirmLabel: action.label,
+          variant:
+            action.destructive || action.variant === 'danger'
+              ? 'danger'
+              : 'primary',
+        })))
     ) {
       return;
     }
@@ -371,7 +381,7 @@
     emit('change', change, values);
 
     if (change.reloadsScreen) {
-      reloadScreen(change.path, values);
+      void reloadScreen(change.path, values);
     }
   }
 
@@ -379,7 +389,10 @@
   let revertingReload = false;
 
   /** Fetches the screen again for a changed value. See `Control::reloadsScreen()`. */
-  function reloadScreen(path: string[], values: UiPayload['values']): void {
+  async function reloadScreen(
+    path: string[],
+    values: UiPayload['values']
+  ): Promise<void> {
     if (revertingReload) {
       return;
     }
@@ -395,7 +408,11 @@
 
     if (
       others(values) !== others(baseline) &&
-      !window.confirm(t('Are you sure you want to discard your changes?'))
+      !(await confirmInDialog({
+        label: t('Discard changes'),
+        message: t('Are you sure you want to discard your changes?'),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       // Next tick, so the control renders the chosen value before it's put back.
       void nextTick(() => {

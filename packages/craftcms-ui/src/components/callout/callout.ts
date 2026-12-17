@@ -232,6 +232,7 @@ export default class CraftCallout extends Paddable(LitElement, {
     const hasIcon =
       !this.hideIcon && (!!this.resolvedIcon || hasSlotted(this, 'icon'));
     const hasDismiss = hasSlotted(this, 'dismiss');
+    const hasAction = hasSlotted(this, 'action');
 
     const content = html`
       <div class="callout__body">
@@ -267,7 +268,7 @@ export default class CraftCallout extends Paddable(LitElement, {
       </div>
 
       ${
-        hasSlotted(this, 'action')
+        hasAction
           ? html`<div class="callout__action"><slot name="action"></slot></div>`
           : nothing
       }
@@ -283,6 +284,7 @@ export default class CraftCallout extends Paddable(LitElement, {
           'callout--hide-icon': !hasIcon,
           'callout--small': this.size === 'small',
           'callout--dismissible': hasDismiss,
+          'callout--has-action': hasAction,
         })}"
       >
         ${

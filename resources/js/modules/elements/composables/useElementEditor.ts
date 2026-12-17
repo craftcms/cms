@@ -1706,6 +1706,8 @@ export function useElementEditor({
         visit.method === 'get' &&
         !visit.prefetch &&
         hasUnsavedChanges() &&
+        // The visit goes ahead unless this handler cancels it synchronously,
+        // so this can't wait for an in-page dialog.
         !window.confirm(t('Any changes will be lost if you leave this page.'))
       ) {
         event.preventDefault();

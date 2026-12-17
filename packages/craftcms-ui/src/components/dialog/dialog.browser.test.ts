@@ -105,6 +105,30 @@ it('focuses an autofocus element on open', async () => {
   expect(deepActiveElement()).toBe(target);
 });
 
+it('focuses its title with focusTitle(), and Tab moves on from there', async () => {
+  const inside = button('Inside');
+  const dialog = await openDialog((dialog) => dialog.append(inside));
+
+  dialog.focusTitle();
+
+  expect(deepActiveElement()).toBe(shadow(dialog, '.title'));
+  expect(deepActiveElement()?.textContent?.trim()).toBe('Test dialog');
+  await userEvent.tab();
+  expect(deepActiveElement()).toBe(shadow(dialog, '.close'));
+});
+
+it('leaves focus alone on focusTitle() when the title is hidden', async () => {
+  const dialog = await openDialog((dialog) => {
+    dialog.noHeader = true;
+    dialog.append(button('Inside'));
+  });
+  const before = deepActiveElement();
+
+  dialog.focusTitle();
+
+  expect(deepActiveElement()).toBe(before);
+});
+
 it('keeps Tab and Shift+Tab inside a modal dialog', async () => {
   document.body.append(button('Before'));
   const inside = button('Inside');
