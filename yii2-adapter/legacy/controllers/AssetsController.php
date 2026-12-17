@@ -90,6 +90,8 @@ class AssetsController extends Controller
      */
     public function actionSaveAsset(): ?Response
     {
+        $this->requirePostRequest();
+
         $assetId = $this->request->getBodyParam('sourceId') ?? $this->request->getRequiredParam('assetId');
         $siteId = $this->request->getBodyParam('siteId');
         $assetVariable = $this->request->getValidatedBodyParam('assetVariable') ?? 'asset';
