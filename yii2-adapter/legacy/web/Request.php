@@ -1646,11 +1646,14 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
             return true;
         }
 
-        // Action param?
-        if ($this->getNormalizedContentType() !== 'application/json') {
-            $actionParam = $this->getParam('action');
-        } else {
+        // Action param? A GET or HEAD body must not change the request's target (RFC 9110 §9.3.1).
+        if (
+            in_array($this->getMethod(), ['GET', 'HEAD'], true) ||
+            $this->getNormalizedContentType() === 'application/json'
+        ) {
             $actionParam = $this->getQueryParam('action');
+        } else {
+            $actionParam = $this->getParam('action');
         }
 
         if ($actionParam !== null) {
