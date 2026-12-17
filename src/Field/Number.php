@@ -365,9 +365,11 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return '';
         }
 
-        $formatted = match ($this->previewFormat) {
-            self::FORMAT_DECIMAL => I18N::getFormatter()->asDecimal($value, $this->decimals),
-            self::FORMAT_CURRENCY => I18N::getFormatter()->asCurrency($value, $this->previewCurrency, ! $this->decimals),
+        $formatted = match (true) {
+            // Input that isn't a number is kept as entered until it fails validation, so show it as text
+            ! is_numeric($value) => Html::encode((string) $value),
+            $this->previewFormat === self::FORMAT_DECIMAL => I18N::getFormatter()->asDecimal($value, $this->decimals),
+            $this->previewFormat === self::FORMAT_CURRENCY => I18N::getFormatter()->asCurrency($value, $this->previewCurrency, ! $this->decimals),
             default => (string) $value,
         };
 
