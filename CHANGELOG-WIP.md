@@ -159,6 +159,7 @@
 ### Dependencies
 
 - Updated `commerceguys/addressing` to v2.3. ([#19488](https://github.com/craftcms/cms/pull/19488))
+- Updated `yiisoft/yii2-debug` to 2.1.29.
 
 ### Bug Fixes
 
