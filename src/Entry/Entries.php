@@ -6,10 +6,13 @@ namespace CraftCms\Cms\Entry;
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Events\EntryMovedToSection;
@@ -179,6 +182,7 @@ class Entries
         $entry->getFieldValues();
 
         $oldSection = $entry->getSection();
+        $oldSiteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
         // move to new section
         $entry->sectionId = $section->id;
@@ -211,6 +215,7 @@ class Entries
             $entry,
             $section,
             $oldSection,
+            $oldSiteIds,
         ): void {
             DB::beginTransaction();
             try {
@@ -319,11 +324,33 @@ class Entries
                     }
                 }
 
+                // Add the entry to the new section’s sites it isn’t in yet, as propagation would
                 $entry->newSiteIds = [];
-                $entry->afterPropagate(false);
+                $existingSiteIds = DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $entry->id)
+                    ->pluck('siteId')
+                    ->all();
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
-                // now assign drafts & revisions to the new section too
-                $ids = array_merge($draftsQuery->ids(), $revisionsQuery->ids());
+                $siteElements = [$entry->siteId => $entry];
+
+                foreach ($localizedEntries as $localized) {
+                    $siteElements[$localized->siteId] = $localized;
+                }
+
+                foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
+                    $siteElements[$siteId] = $this->elements->propagateElement($entry, $siteId, false);
+                }
+
+                app(ElementWrites::class)->afterPropagate($entry, false, $siteElements);
+                $entry->newSiteIds = [];
+
+                // now assign drafts & revisions to the new section too, including archived and trashed ones
+                $ids = DB::table(Table::ELEMENTS)
+                    ->where('canonicalId', $entry->id)
+                    ->pluck('id')
+                    ->all();
+
                 if (! empty($ids)) {
                     DB::table(Table::ENTRIES)
                         ->whereIn('id', $ids)
@@ -331,6 +358,35 @@ class Entries
                             'sectionId' => $section->id,
                             'dateUpdated' => Query::prepareDateForDb(now()),
                         ]);
+
+                    // Resave them if the sites changed, so they drop or gain the same sites
+                    if (
+                        array_diff($oldSiteIds, $siteIds) ||
+                        array_diff($siteIds, $oldSiteIds) ||
+                        array_diff($oldSection->getSiteIds(), $section->getSiteIds()) ||
+                        array_diff($section->getSiteIds(), $oldSection->getSiteIds()) ||
+                        $oldSection->propagationMethod !== $section->propagationMethod
+                    ) {
+                        // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
+                        foreach ([false, true] as $archived) {
+                            dispatch(new ResaveElements(
+                                elementType: Entry::class,
+                                criteria: [
+                                    'id' => $ids,
+                                    'siteId' => $section->getSiteIds(),
+                                    'preferSites' => [$entry->siteId],
+                                    'unique' => true,
+                                    'status' => null,
+                                    'archived' => $archived,
+                                    'trashed' => null,
+                                    'drafts' => null,
+                                    'provisionalDrafts' => null,
+                                    'revisions' => null,
+                                ],
+                                updateSearchIndex: true,
+                            ))->afterCommit();
+                        }
+                    }
                 }
 
                 DB::commit();
