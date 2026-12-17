@@ -32,6 +32,7 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\Structure;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
@@ -335,6 +336,10 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
                 ? $url !== null && Url::removeParam($url, 'returnUrl') === $entry->getCpEditUrl()
                 : $url === null)
             ->where('data.0.viewUrl', 'https://localhost/'.$entry->uri)
+            // The title, card, or thumbnail links to the edit page only for someone who may view it.
+            ->where('data.0', fn ($row) => collect(Arr::dot($row))->contains(
+                fn ($value) => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
+            ) === $canView)
         );
 })->with([
     'authorized table' => ['table', true],

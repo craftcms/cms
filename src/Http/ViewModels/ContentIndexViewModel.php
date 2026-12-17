@@ -2066,8 +2066,16 @@ abstract class ContentIndexViewModel extends ViewModel
         return static::RENDER_CONTEXT !== ElementSources::CONTEXT_MODAL;
     }
 
+    /**
+     * Returns the element's edit URL, or `null` if the current user may not view it,
+     * since its edit page would refuse them.
+     */
     protected function editUrl(ElementInterface $element): ?string
     {
+        if (! currentUser()?->can('view', $element)) {
+            return null;
+        }
+
         return $this->withEditReturnUrl($element->getCpEditUrl());
     }
 }
