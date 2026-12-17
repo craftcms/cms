@@ -56,6 +56,29 @@ class CraftCodeceptionModuleTest extends TestCase
         self::assertSame(1, $process->getExitCode());
     }
 
+    public function testWarmUpPreservesErrorHandlerFactory(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            // Yii requires a class definition when it registers the error handler itself.
+            define('YII_ENABLE_ERROR_HANDLER', false);
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            $config = craft\test\TestSetup::createTestCraftObjectConfig();
+            $config['components']['config']->configDir = 'tests/_data/error-handler-factory';
+            $app = craft\test\TestSetup::warmCraft();
+            echo $app->getErrorHandler()->errorAction;
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+        self::assertSame('custom/error', $process->getOutput());
+    }
+
     /**
      *
      */
