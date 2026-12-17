@@ -109,6 +109,14 @@ export function setLayoutProps(props) {
 }
 
 /**
+ * Mock usePoll. Storybook has no server to reload props from, so polling does
+ * nothing.
+ */
+export function usePoll() {
+  return {start() {}, stop() {}};
+}
+
+/**
  * Mock router for Inertia
  */
 export const router = {

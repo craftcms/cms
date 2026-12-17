@@ -674,7 +674,9 @@ it('wraps long text inside its box, even opened from text that doesn’t wrap', 
   await tooltip.updateComplete;
 
   await userEvent.hover(document.querySelector('button')!);
-  await after(300);
+  await vi.advanceTimersByTimeAsync(300);
+  // the tooltip fits itself to its lines on the next frame
+  await new Promise(requestAnimationFrame);
 
   const box = tooltip.querySelector<HTMLElement>('[slot="content"]')!;
   const range = document.createRange();
@@ -695,7 +697,9 @@ it('centers wrapped text on balanced lines, in a box no wider than them', async 
   await tooltip.updateComplete;
 
   await userEvent.hover(document.querySelector('button')!);
-  await after(400);
+  await vi.advanceTimersByTimeAsync(400);
+  // the tooltip fits itself to its lines on the next frame
+  await new Promise(requestAnimationFrame);
 
   const content = tooltip.querySelector<HTMLElement>('[slot="content"]')!;
   const range = document.createRange();

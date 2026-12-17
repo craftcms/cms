@@ -1,17 +1,16 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './metadata-list.js';
 import '../badge/badge.js';
 import type CraftMetadataList from './metadata-list.js';
 
-const {args, argTypes} = getStorybookHelpers<CraftMetadataList>(
-  'craft-metadata-list'
-);
-
-type MetadataListArgs = CraftMetadataList & typeof args;
+/**
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
+ */
+type MetadataListArgs = Partial<CraftMetadataList>;
 
 const facts = html`
   <dl>
@@ -37,8 +36,9 @@ const facts = html`
 const meta = {
   title: 'Components/Metadata List',
   component: 'craft-metadata-list',
-  args,
-  argTypes,
+  args: {layout: 'auto'},
+  // the list renders into its own light DOM, so it's written out rather than
+  // filled in by renderWithContent()
   render: ({layout}) => html`
     <craft-metadata-list layout=${layout}>${facts}</craft-metadata-list>
   `,
