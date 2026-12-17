@@ -54,6 +54,8 @@
       sidebarTabOutlets?: SidebarTabOutlets;
       /** Where the tab strip renders, rather than above the fields. */
       tabsOutlet?: HTMLElement | null;
+      /** Whether the tab strip shows even when there's only one tab. */
+      alwaysShowTabs?: boolean;
       /** See {@link UiNodeListLayout}. */
       layout?: UiNodeListLayout;
       /** Attributes for each field group, such as `separated`. */
@@ -180,6 +182,11 @@
       )
   );
 
+  /** A lone tab has no strip, unless the UI asks for one. */
+  const showsTabs = computed(
+    () => tabs.value.length > (props.alwaysShowTabs ? 0 : 1)
+  );
+
   /**
    * The first of the sidebar tabs shown as ordinary ones, after the others,
    * which starts their group at the end of the strip.
@@ -262,7 +269,7 @@
 
   function isDeferred(node: UiNodePayload): boolean {
     return (
-      tabs.value.length > 1 &&
+      showsTabs.value &&
       node.component === 'craft:tab' &&
       node.uid != null &&
       !renderedTabs.value.has(node.uid)
@@ -364,7 +371,7 @@
   }
 
   function panelAttributes(node: UiNodePayload): {id?: string} {
-    if (tabs.value.length <= 1 || node.component !== 'craft:tab' || !node.uid) {
+    if (!showsTabs.value || node.component !== 'craft:tab' || !node.uid) {
       return {};
     }
 
@@ -393,7 +400,7 @@
 <template>
   <!-- UiNodeList -->
   <component :is="root" v-bind="rootAttributes">
-    <Teleport v-if="tabs.length > 1" :to="tabsOutlet" :disabled="!tabsOutlet">
+    <Teleport v-if="showsTabs" :to="tabsOutlet" :disabled="!tabsOutlet">
       <craft-tabs
         class="ui-node-list__tabs"
         :label="t('Primary fields')"

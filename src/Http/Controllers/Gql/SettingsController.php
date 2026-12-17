@@ -182,7 +182,7 @@ readonly class SettingsController
         if (! ($values['enabled'] ?? false)) {
             return Ui::make([
                 Tab::make('graphql-settings', t('Settings'), [$this->enabledField()]),
-            ]);
+            ])->alwaysShowTabs();
         }
 
         return Ui::make([

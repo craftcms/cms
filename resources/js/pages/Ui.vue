@@ -301,7 +301,7 @@
   const hasTabs = computed(
     () =>
       shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
-        .length > 1
+        .length > (shownUi.value.alwaysShowTabs ? 0 : 1)
   );
 
   useAppLayout(() => ({

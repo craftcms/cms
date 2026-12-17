@@ -127,11 +127,13 @@ export type UiNodePayload<
 export type UiPayload<
   ControlProps extends object = UiProperties,
   NodeProps extends object = UiProperties,
-> = Omit<GeneratedUiPayload, 'nodes' | 'values' | 'gap'> & {
+> = Omit<GeneratedUiPayload, 'nodes' | 'values' | 'gap' | 'alwaysShowTabs'> & {
   nodes: UiNodePayload<NodeProps, ControlProps>[];
   values: UiValues;
   /** The space between the top-level nodes. */
   gap?: UiLayout['gap'];
+  /** Whether the tab strip shows even when there's only one tab. */
+  alwaysShowTabs?: boolean;
 };
 
 /**
