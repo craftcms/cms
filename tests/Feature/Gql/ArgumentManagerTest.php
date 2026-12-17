@@ -196,6 +196,7 @@ it('applies orderBy inside relation criteria', function () {
     $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
     $charlie = EntryModel::factory()->createElement(['title' => 'Charlie']);
     $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
+    gqlActivateFullAccessSchema();
 
     $arguments = new ArgumentManager()->prepareArguments([
         'relatedToEntries' => [[
@@ -217,6 +218,7 @@ it('applies orderBy inside relation criteria', function () {
 it('ignores query builder keys inside relation criteria', function () {
     $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
     $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
+    gqlActivateFullAccessSchema();
 
     // Applied, `where` would match nothing and `orders` would order by a column that doesn't exist
     $arguments = new ArgumentManager()->prepareArguments([
