@@ -1542,7 +1542,6 @@ JS, [
     /**
      * Restores the nested elements that were trashed along with the given owner.
      *
-     * @param ElementInterface $owner
      * @throws Exception if they can't be restored, so the owner's restore rolls back rather than leaving
      * the owner without them
      */

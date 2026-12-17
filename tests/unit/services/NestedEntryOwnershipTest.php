@@ -161,6 +161,9 @@ class NestedEntryOwnershipTest extends TestCase
         self::assertNotNull(Entry::find()->id($blockId)->trashed()->status(null)->one());
     }
 
+    /**
+     * @param string[] $blocks
+     */
     private function _savePage(string $title, array $blocks): Entry
     {
         $page = new Entry();
@@ -169,7 +172,7 @@ class NestedEntryOwnershipTest extends TestCase
         $page->title = $title;
         $page->setFieldValue('blocks', [
             'sortOrder' => array_keys($blocks),
-            'entries' => array_map(fn(string $title) => ['type' => 'block', 'title' => $title], $blocks),
+            'entries' => array_map(fn(string $title): array => ['type' => 'block', 'title' => $title], $blocks),
         ]);
         $this->_save($page);
         return $page;
