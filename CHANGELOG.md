@@ -8,7 +8,7 @@
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Email verification links sent before updating no longer work.
-- Duplicating an entry with the `entries/save-entry` action now requires permission to create entries in its section.
+- Duplicating an entry with the `entries/save-entry` action now requires permission to create and save entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))

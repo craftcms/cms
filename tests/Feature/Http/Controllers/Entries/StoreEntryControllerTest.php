@@ -474,12 +474,11 @@ it('returns the correct entry when duplication or saving fails', function (bool 
     }
 })->with([true, false])->with([true, false]);
 
-it('only duplicates entries for users who can create entries in the section', function (bool $canCreate, bool $json, mixed $duplicate) {
-    $author = User::factory()->withPermissions(array_filter([
-        "viewEntries:{$this->section->uid}",
-        "saveEntries:{$this->section->uid}",
-        $canCreate ? "createEntries:{$this->section->uid}" : null,
-    ]))->createElement();
+it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate) {
+    $author = User::factory()->withPermissions(array_map(
+        fn (string $permission) => "$permission:{$this->section->uid}",
+        ['viewEntries', ...$permissions],
+    ))->createElement();
     actingAs($author);
 
     $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
@@ -495,7 +494,7 @@ it('only duplicates entries for users who can create entries in the section', fu
     ];
     $response = $json ? postJson(action(StoreEntryController::class), $data) : post(action(StoreEntryController::class), $data);
 
-    if ($canCreate) {
+    if ($canDuplicate) {
         $json ? $response->assertOk() : $response->assertRedirect();
         expect(Entry::find()->status(null)->id(['not', $source->id])->one()?->title)->toBe('Copy title');
     } else {
@@ -505,8 +504,9 @@ it('only duplicates entries for users who can create entries in the section', fu
 
     expect(Entry::find()->id($source->id)->status(null)->one()->title)->toBe('Original title');
 })->with([
-    'can create' => true,
-    'cannot create' => false,
+    'can create and save' => [['createEntries', 'saveEntries'], true],
+    'cannot create' => [['saveEntries'], false],
+    'cannot save' => [['createEntries'], false],
 ])->with([
     'JSON true' => [true, true],
     'JSON 1' => [true, 1],
