@@ -53,6 +53,7 @@ class NumberTest extends TestCase
 
     public function testSettingsThatArentNumbersAreStillCast(): void
     {
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (localized setting, as posted by the field settings form)
         $field = new Number(['min' => ['locale' => 'en-US', 'value' => '1.2.3']]);
 
         self::assertSame(1.2, $field->min);
