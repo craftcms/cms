@@ -4,6 +4,8 @@
 
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
+- OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
+- OAuth authorization requests now require an S256 PKCE challenge from every client. ([#21789](https://github.com/craftcms/cms/pull/21789))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
@@ -55,6 +57,7 @@
 - Deprecated `CraftCms\Cms\Ui\Nodes\Table::createActionInPageHeader()`. `createActionPosition(CreateActionPosition::Header)` should be used instead. ([#21740](https://github.com/craftcms/cms/pull/21740))
 - Deprecated `CraftCms\Cms\Plugin\Plugin::$schemaVersion` and `CraftCms\Cms\Plugin\Contracts\PluginInterface::$schemaVersion`. Craft detects plugins’ pending migrations from their migration files. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Deprecated `craft\services\ProjectConfig::getAreConfigSchemaVersionsCompatible()`. `CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()` should be used instead. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Updated webonyx/graphql-php to 15.53 and yiisoft/yii2-debug to 2.1.29, and Craft now requires symfony/psr-http-message-bridge 7.4.27 or later and symfony/serializer 6.4.53 or later when their 7.x and 6.x versions are installed. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))
@@ -131,6 +134,7 @@
 - Fixed a bug where nested entries that failed validation when saved to a draft reported the draft as their owner. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where the Yii2 adapter logged a deprecation warning for the `cpTrigger` config setting on every request. ([#21733](https://github.com/craftcms/cms/pull/21733))
+- MCP endpoints and their OAuth routes now take precedence over Settings → Routes routes that match the same paths. ([#21790](https://github.com/craftcms/cms/pull/21790))
 - Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
 - Fixed a bug where applying the project config could invalidate pending and approved workflow runs on MySQL and PostgreSQL, even if their workflow hadn’t changed. ([#21741](https://github.com/craftcms/cms/issues/21741), [#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where applying the project config could regenerate image transforms with custom parameters on MySQL and PostgreSQL, even if the transforms hadn’t changed. ([#21745](https://github.com/craftcms/cms/pull/21745))
@@ -148,6 +152,8 @@
 - Fixed a bug where MCP settings could fail to save without showing a validation error. ([#21753](https://github.com/craftcms/cms/pull/21753))
 - Fixed a bug where MCP settings changes didn’t take effect in Laravel Octane workers until they restarted. ([#21753](https://github.com/craftcms/cms/pull/21753))
 - Fixed a bug where the MCP server’s OAuth routes could replace existing routes at the same paths. ([#21753](https://github.com/craftcms/cms/pull/21753))
+- Fixed a bug where MCP endpoints could be saved at paths that existing routes with parameters already matched. ([#21790](https://github.com/craftcms/cms/pull/21790))
+- Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

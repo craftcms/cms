@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\User\Elements\User;
 

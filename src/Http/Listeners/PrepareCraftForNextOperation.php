@@ -95,9 +95,10 @@ class PrepareCraftForNextOperation
         $app->make(SiteGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
-        $app->make(ProjectConfigRoutes::class)->refresh();
+        // Before the Settings → Routes routes, which yield to the endpoints these register
         $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();
+        $app->make(ProjectConfigRoutes::class)->refresh();
 
         // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
         // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.

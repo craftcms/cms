@@ -391,7 +391,7 @@ it('creates assets from local project files through the stdio server', function 
     $response = collect(file($outputPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
         ->map(static fn (string $line): array => Json::decode($line))
         ->firstWhere('id', 'create');
-    unlink($outputPath);
+    File::delete($outputPath);
     $asset = Asset::findOne($response['result']['structuredContent']['asset']['id'] ?? null);
 
     expect($response['result']['isError'] ?? null)->toBeFalse()
@@ -418,7 +418,7 @@ it('prepares uploads over stdio that clients transfer with the upload’s own cr
         $response = collect(file($outputPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES))
             ->map(static fn (string $line): array => Json::decode($line))
             ->firstWhere('id', 'call');
-        unlink($outputPath);
+        File::delete($outputPath);
 
         return $response['result'];
     };

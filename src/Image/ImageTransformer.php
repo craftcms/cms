@@ -701,7 +701,7 @@ class ImageTransformer
         // TODO Is this hacky? It seems hacky.
         // We're rasterizing SVG, we have to make sure that the filename change does not get lost
         if (strtolower($asset->getExtension()) === 'svg') {
-            unlink($imageCopy);
+            \Illuminate\Support\Facades\File::delete($imageCopy);
             $imageCopy = preg_replace('/(svg)$/i', 'png', $imageCopy);
             $asset->setFilename(preg_replace('/(svg)$/i', 'png', $asset->getFilename()));
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Auth\SessionTimeout;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
+use CraftCms\Cms\Http\Middleware\StartLazySession;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Tests\TestClasses\Http\HostStartSession;
 use CraftCms\Cms\Tests\TestClasses\Http\HostTokenStartSession;
@@ -103,6 +104,15 @@ it('opts routes in with withLazySession()', function () {
     get('/lazy-session')->assertOk()->assertCookieMissing(config('session.cookie'));
     get('/lazy-route-session')->assertOk()->assertCookieMissing(config('session.cookie'));
     get('/lazy-first-session')->assertOk()->assertCookieMissing(config('session.cookie'));
+});
+
+it('keeps middleware added to a lazy route after it opts in', function () {
+    $route = Route::middleware('web')->withLazySession()->get('late-middleware', fn () => 'ok');
+
+    StartLazySession::applyTo($route);
+    $route->middleware('late-middleware');
+
+    expect($route->gatherMiddleware())->toContain(StartLazySession::class, 'late-middleware');
 });
 
 it('uses the host app’s StartSession subclass', function () {

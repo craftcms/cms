@@ -26,7 +26,7 @@ it('can get the composer.lock path', function () {
 
     expect($this->composer->getLockPath())->toBe(File::normalizePath(base_path('composer.lock')));
 
-    unlink(base_path('composer.lock'));
+    Illuminate\Support\Facades\File::delete(base_path('composer.lock'));
 });
 
 it('can get the composer config', function () {

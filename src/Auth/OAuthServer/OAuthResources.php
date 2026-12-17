@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\AuthorizationController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\MetadataController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\RegisterClientController;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
@@ -139,18 +140,11 @@ class OAuthResources
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
         ];
 
-        // Control panel and action routes begin with placeholders for their fixed triggers
-        $triggers = [
-            '{cpTrigger}' => trim((string) Cms::config()->routing->cpTrigger, '/'),
-            '{actionTrigger}' => trim(Cms::config()->routing->actionTrigger, '/'),
-        ];
-
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            $path = strtr($route->uri(), $triggers);
-
+            // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
             if (
-                ! isset($paths[$path])
-                || $route->isFallback
+                $route->isFallback
+                || $route->getControllerClass() === ProjectConfigRouteController::class
                 || $route->getDomain() !== null
                 || ($route->defaults['oauthResource'] ?? null) === $resource->handle
                 || ($marker !== null && ($route->defaults[$marker] ?? false) === true)
@@ -158,10 +152,16 @@ class OAuthResources
                 continue;
             }
 
-            $methods = array_values(array_intersect($paths[$path], $route->methods()));
+            // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
+            // placeholders count too
+            $regex = $route->toSymfonyRoute()->compile()->getRegex();
 
-            if ($methods !== []) {
-                return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
+            foreach ($paths as $path => $pathMethods) {
+                $methods = array_values(array_intersect($pathMethods, $route->methods()));
+
+                if ($methods !== [] && preg_match($regex, "/$path") === 1) {
+                    return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
+                }
             }
         }
 
