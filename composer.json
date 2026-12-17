@@ -1,6 +1,6 @@
 {
-  "name": "craftcms/cms",
-  "description": "Craft CMS",
+  "name": "craftcms/cms-canary",
+  "description": "Craft CMS Canary: upcoming Craft CMS features, released from craftcms/cms-canary for testing",
   "keywords": [
     "cms",
     "craftcms",
@@ -37,7 +37,6 @@
     "bacon/bacon-qr-code": "^3.0",
     "commerceguys/addressing": "^2.3.0",
     "composer/semver": "^3.3.2",
-    "craftcms/cms-assets": "self.version",
     "craftcms/laravel-aliases": "^2.0",
     "craftcms/laravel-dependency-aware-cache": "^1.2.4",
     "craftcms/laravel-ruleset-validation": "^1.1.1",
@@ -103,6 +102,10 @@
     "phpstan/tally": "^1.0.1",
     "rector/rector": "^2.3",
     "spatie/laravel-typescript-transformer": "^3.2"
+  },
+  "replace": {
+    "craftcms/cms": "6.0.0-beta.4",
+    "craftcms/cms-assets": "6.0.0-beta.4"
   },
   "conflict": {
     "spomky-labs/cbor-php": "<3.4.3",

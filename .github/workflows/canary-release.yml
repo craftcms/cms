@@ -1,0 +1,74 @@
+name: Canary release
+
+# Tags a Craft CMS Canary release for every push to 6.x in craftcms/cms-canary.
+# craftcms/cms-canary replaces craftcms/cms-assets, so each release commits the built assets on a commit that only
+# the tag points to, the same way the cms-assets split does.
+
+on:
+  push:
+    branches:
+      - 6.x
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Releases run one at a time, so two pushes on the same day can't take the same version
+concurrency:
+  group: canary-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'craftcms/cms-canary'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '26'
+          cache: true
+          run-install: false
+
+      - name: Install frontend dependencies
+        run: |
+          echo "//npm.fontawesome.com/:_authToken=${CRAFT_FONTAWESOME_TOKEN}" >> ~/.npmrc
+          vp install --frozen-lockfile
+        env:
+          CRAFT_FONTAWESOME_TOKEN: ${{ secrets.CRAFT_FONTAWESOME_TOKEN }}
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Build assets
+        run: |
+          php ./scripts/copyicons.php
+          rm -rf cms-assets/resources/build cms-assets/resources/legacy
+          vp run build:all
+          test -f cms-assets/resources/build/manifest.json
+          test -f cms-assets/resources/legacy/cpcompat/dist/craft.js
+          test -f cms-assets/resources/icons/index.php
+
+      - name: Tag the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(.github/scripts/canary.sh next-version)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f cms-assets/resources/build cms-assets/resources/legacy cms-assets/resources/icons
+          git commit -q -m "Craft CMS Canary $version"
+          git tag "$version"
+          git push origin "refs/tags/$version"
+          gh release create "$version" --prerelease --verify-tag \
+            --title "Craft CMS Canary $version" \
+            --notes "Built from ${GITHUB_SHA}, based on Craft CMS $(.github/scripts/canary.sh base-release)."

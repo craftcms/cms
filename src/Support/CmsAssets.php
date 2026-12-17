@@ -20,7 +20,9 @@ class CmsAssets
 
     public static function packagePath(string $path = ''): string
     {
-        self::$packagePath ??= InstalledVersions::getInstallPath(self::PACKAGE);
+        // Craft CMS Canary replaces the package, and ships the assets in its own cms-assets folder
+        self::$packagePath ??= InstalledVersions::getInstallPath(self::PACKAGE)
+            ?? (is_dir($bundledPath = dirname(__DIR__, 2).'/cms-assets') ? $bundledPath : null);
 
         if (self::$packagePath === null) {
             throw new RuntimeException(sprintf('Unable to locate the %s package.', self::PACKAGE));
