@@ -724,7 +724,7 @@ class ElementQueryConditionBuilder extends Component
             }
 
             // If the field isn't selected, count all of its elements
-            if (empty($countPlans)) {
+            if ($countPlans === []) {
                 $countPlans[] = new EagerLoadPlan([
                     'handle' => $countedHandle,
                     'alias' => $countedHandle,

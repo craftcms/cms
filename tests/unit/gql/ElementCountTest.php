@@ -89,7 +89,7 @@ class ElementCountTest extends TestCase
             $this->targets[] = $this->_makeEntry("Target $i", $siteId);
         }
 
-        $this->source = $this->_makeEntry('Source', $siteId, array_map(fn(Entry $entry) => $entry->id, $this->targets));
+        $this->source = $this->_makeEntry('Source', $siteId, array_map(fn(Entry $entry): ?int => $entry->id, $this->targets));
     }
 
     protected function _after(): void
@@ -116,7 +116,7 @@ class ElementCountTest extends TestCase
 
         self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
 
-        $targetIds = array_map(fn(Entry $entry) => ['id' => (string)$entry->id], $this->targets);
+        $targetIds = array_map(fn(Entry $entry): array => ['id' => (string)$entry->id], $this->targets);
 
         self::assertSame([
             $listKey => array_slice($targetIds, 0, $listLength),
@@ -145,7 +145,7 @@ class ElementCountTest extends TestCase
         $entry->title = $title;
         $entry->siteId = $siteId;
 
-        if ($relatedIds) {
+        if ($relatedIds !== []) {
             $entry->setFieldValue('countTestRelated', $relatedIds);
         }
 
