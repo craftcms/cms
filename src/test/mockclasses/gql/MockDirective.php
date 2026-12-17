@@ -7,7 +7,6 @@ use GraphQL\Language\DirectiveLocation;
 use GraphQL\Type\Definition\Directive as GqlDirective;
 use GraphQL\Type\Definition\ResolveInfo;
 
-
 class MockDirective extends Directive
 {
     /**

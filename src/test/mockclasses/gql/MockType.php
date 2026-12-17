@@ -5,7 +5,6 @@ namespace craft\test\mockclasses\gql;
 use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ScalarType;
 
-
 class MockType extends ScalarType
 {
     /**
