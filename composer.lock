@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0697b729992ea0bcf50ce430747bae0b",
+    "content-hash": "bf89f591c164c0ee6f156f76436a2b9b",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -3031,16 +3031,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.13",
+            "version": "2.10.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99"
+                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/3c3d4c57b257654f0d582cc06585717b8bd1dd99",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
+                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
                 "shasum": ""
             },
             "require": {
@@ -3130,8 +3130,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-16T03:04:03+00:00",
-            "published-time": "2026-12-16T03:08:07+00:00"
+            "time": "2026-12-17T13:36:52+00:00",
+            "published-time": "2026-12-17T13:42:52+00:00"
         },
         {
             "name": "league/config",
@@ -4081,16 +4081,16 @@
         },
         {
             "name": "moneyphp/money",
-            "version": "v4.10.0",
+            "version": "v4.10.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/moneyphp/money.git",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039"
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/moneyphp/money/zipball/8b7d0557d5583999f656cce22f0a177d3d040039",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039",
+                "url": "https://api.github.com/repos/moneyphp/money/zipball/bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
                 "shasum": ""
             },
             "require": {
@@ -4164,10 +4164,10 @@
             ],
             "support": {
                 "issues": "https://github.com/moneyphp/money/issues",
-                "source": "https://github.com/moneyphp/money/tree/v4.10.0"
+                "source": "https://github.com/moneyphp/money/tree/v4.10.1"
             },
-            "time": "2026-11-23T19:18:31+00:00",
-            "published-time": "2026-11-23T19:19:11+00:00"
+            "time": "2026-12-16T21:02:13+00:00",
+            "published-time": "2026-12-16T21:02:54+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -11029,16 +11029,16 @@
         },
         {
             "name": "webonyx/graphql-php",
-            "version": "v15.53.0",
+            "version": "v15.54.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webonyx/graphql-php.git",
-                "reference": "fa25d30c9509625ea62704456775d8efb3caf63d"
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/fa25d30c9509625ea62704456775d8efb3caf63d",
-                "reference": "fa25d30c9509625ea62704456775d8efb3caf63d",
+                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
                 "shasum": ""
             },
             "require": {
@@ -11091,7 +11091,7 @@
             ],
             "support": {
                 "issues": "https://github.com/webonyx/graphql-php/issues",
-                "source": "https://github.com/webonyx/graphql-php/tree/v15.53.0"
+                "source": "https://github.com/webonyx/graphql-php/tree/v15.54.6"
             },
             "funding": [
                 {
@@ -11103,8 +11103,8 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-12-16T13:46:08+00:00",
-            "published-time": "2026-12-16T13:46:31+00:00"
+            "time": "2026-12-17T13:33:59+00:00",
+            "published-time": "2026-12-17T13:34:08+00:00"
         },
         {
             "name": "yiisoft/aliases",
@@ -13078,16 +13078,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.415.0",
+            "version": "3.415.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4"
+                "reference": "238ffa1d73839c50089a9615594dbdbcc0fd2d72"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4",
-                "reference": "cbf1aa2a2ef39bd4cd1057e849daf8de35486dd4",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/238ffa1d73839c50089a9615594dbdbcc0fd2d72",
+                "reference": "238ffa1d73839c50089a9615594dbdbcc0fd2d72",
                 "shasum": ""
             },
             "require": {
@@ -13169,10 +13169,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.415.0"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.415.1"
             },
-            "time": "2026-12-15T19:05:09+00:00",
-            "published-time": "2026-12-15T19:12:53+00:00"
+            "time": "2026-12-16T19:06:20+00:00",
+            "published-time": "2026-12-16T19:14:05+00:00"
         },
         {
             "name": "barryvdh/laravel-debugbar",
@@ -14168,16 +14168,16 @@
         },
         {
             "name": "laminas/laminas-diactoros",
-            "version": "3.10.1",
+            "version": "3.10.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-diactoros.git",
-                "reference": "b8c8c3cd636e3b56fb421688470ce14fffa231d2"
+                "reference": "b2c57f790a3e3157de8d97e9036a2a5483dde2be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-diactoros/zipball/b8c8c3cd636e3b56fb421688470ce14fffa231d2",
-                "reference": "b8c8c3cd636e3b56fb421688470ce14fffa231d2",
+                "url": "https://api.github.com/repos/laminas/laminas-diactoros/zipball/b2c57f790a3e3157de8d97e9036a2a5483dde2be",
+                "reference": "b2c57f790a3e3157de8d97e9036a2a5483dde2be",
                 "shasum": ""
             },
             "require": {
@@ -14253,8 +14253,8 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-04T14:56:46+00:00",
-            "published-time": "2026-12-04T14:57:48+00:00"
+            "time": "2026-12-16T19:49:14+00:00",
+            "published-time": "2026-12-16T19:56:42+00:00"
         },
         {
             "name": "larastan/larastan",
@@ -15810,16 +15810,16 @@
         },
         {
             "name": "orchestra/sidekick",
-            "version": "v1.2.23",
+            "version": "v1.2.24",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/sidekick.git",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00"
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/cbdfe583afc069be2ca6790489e9dda007d14d00",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00",
+                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
                 "shasum": ""
             },
             "require": {
@@ -15863,10 +15863,10 @@
             "description": "Packages Toolkit Utilities and Helpers for Laravel",
             "support": {
                 "issues": "https://github.com/orchestral/sidekick/issues",
-                "source": "https://github.com/orchestral/sidekick/tree/v1.2.23"
+                "source": "https://github.com/orchestral/sidekick/tree/v1.2.24"
             },
-            "time": "2026-09-29T13:27:26+00:00",
-            "published-time": "2026-09-29T13:36:25+00:00"
+            "time": "2026-12-17T07:13:39+00:00",
+            "published-time": "2026-12-17T07:14:49+00:00"
         },
         {
             "name": "orchestra/testbench",
@@ -16021,16 +16021,16 @@
         },
         {
             "name": "orchestra/workbench",
-            "version": "v11.3.0",
+            "version": "v11.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/workbench.git",
-                "reference": "660046639af4538d6c56373c9222ca4c93055c42"
+                "reference": "d31d452351c6acfb7fd73631955d83d16c7b1edf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/workbench/zipball/660046639af4538d6c56373c9222ca4c93055c42",
-                "reference": "660046639af4538d6c56373c9222ca4c93055c42",
+                "url": "https://api.github.com/repos/orchestral/workbench/zipball/d31d452351c6acfb7fd73631955d83d16c7b1edf",
+                "reference": "d31d452351c6acfb7fd73631955d83d16c7b1edf",
                 "shasum": ""
             },
             "require": {
@@ -16082,10 +16082,10 @@
             ],
             "support": {
                 "issues": "https://github.com/orchestral/workbench/issues",
-                "source": "https://github.com/orchestral/workbench/tree/v11.3.0"
+                "source": "https://github.com/orchestral/workbench/tree/v11.3.1"
             },
-            "time": "2026-09-23T23:52:50+00:00",
-            "published-time": "2026-09-23T23:55:19+00:00"
+            "time": "2026-12-17T05:59:44+00:00",
+            "published-time": "2026-12-17T05:59:54+00:00"
         },
         {
             "name": "pestphp/pest",

@@ -73,7 +73,7 @@
     "twig/twig": "~3.31.1",
     "voku/portable-ascii": "^2.0",
     "web-auth/webauthn-lib": "~5.3.18",
-    "webonyx/graphql-php": "~15.53.0",
+    "webonyx/graphql-php": "~15.54.6",
     "yiisoft/arrays": "^3.2",
     "yiisoft/html": "^4.1",
     "yiisoft/translator": "^3.2",
