@@ -1205,16 +1205,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             $section->propagationMethod === PropagationMethod::Custom
         ) {
             if ($this->id) {
-                $currentSites = self::find()
-                    ->status(null)
-                    ->id($this->id)
-                    ->site('*')
-                    ->select('elements_sites.siteId')
-                    ->drafts(null)
-                    ->provisionalDrafts(null)
-                    ->revisions($this->getIsRevision())
-                    ->archived($this->archived)
-                    ->trashed(null)
+                // Read the rows directly, so the element’s unsaved archived or trashed state doesn’t hide them
+                $currentSites = (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $this->id])
                     ->column();
             } else {
                 $currentSites = [];

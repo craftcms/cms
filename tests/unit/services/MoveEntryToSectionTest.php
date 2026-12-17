@@ -13,6 +13,7 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
@@ -174,7 +175,9 @@ class MoveEntryToSectionTest extends TestCase
         );
         $this->_runQueue();
 
-        self::assertSame([$this->_primarySiteId()], $this->_siteIds([$entry->id, $draft->id, $revisionId]));
+        foreach ([$entry->id, $draft->id, $revisionId] as $elementId) {
+            self::assertSame([$this->_primarySiteId()], $this->_siteIds([$elementId]));
+        }
         self::assertSame([$this->_primarySiteId()], $this->_siteIds([$archivedDraft->id]));
         self::assertSame($targetSection->id, (int)(new Query())
             ->select('sectionId')
@@ -315,6 +318,57 @@ class MoveEntryToSectionTest extends TestCase
         $this->_runQueue();
 
         self::assertSame([$draft->id], Entry::find()->drafts()->siteId($this->_otherSiteId())->search('moving')->ids());
+    }
+
+    public function testTrashedEntryKeepsItsSitesWhenMoved(): void
+    {
+        $sourceSection = $this->_createSection('old');
+        $targetSection = $this->_createSection('new');
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        Craft::$app->getElements()->deleteElement($entry);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Entry::find()->id($entry->id)->siteId($this->_primarySiteId())->trashed()->one(),
+            $targetSection,
+        );
+
+        self::assertSame([$this->_primarySiteId(), $this->_otherSiteId()], $this->_siteIds([$entry->id]));
+    }
+
+    public function testArchivingKeepsCustomPropagationSites(): void
+    {
+        $section = $this->_createSection('custom', propagationMethod: PropagationMethod::Custom);
+        $entry = $this->_saveEntry($section, 'archiving', [$this->_primarySiteId(), $this->_otherSiteId()]);
+
+        $entry = Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId());
+        $entry->archived = true;
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+
+        self::assertSame([$this->_primarySiteId(), $this->_otherSiteId()], $this->_siteIds([$entry->id]));
+    }
+
+    public function testGeneratedFieldsAreStoredInSitesTheMovedEntryIsAddedTo(): void
+    {
+        $fieldLayout = $this->entryType->getFieldLayout();
+        $fieldLayout->setGeneratedFields([
+            ['uid' => 'generated', 'handle' => 'siteTitle', 'template' => '{{ object.slug }} {{ object.siteId }}'],
+        ]);
+        Craft::$app->getEntries()->saveEntryType($this->entryType);
+        $sourceSection = $this->_createSection('old', withOtherSite: false);
+        $targetSection = $this->_createSection('new');
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+
+        $content = (new Query())
+            ->select('content')
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $entry->id, 'siteId' => $this->_otherSiteId()])
+            ->scalar();
+        self::assertSame("moving {$this->_otherSiteId()}", Json::decode($content)['generated'] ?? null);
     }
 
     /**

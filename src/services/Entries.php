@@ -2329,11 +2329,26 @@ SQL)->execute();
 
                 // Add the entry to the new section’s sites it isn’t in yet, as propagation would
                 $entry->newSiteIds = [];
-                $existingSiteIds = [$entry->siteId, ...array_map(fn(Entry $localized): int => $localized->siteId, $localizedEntries)];
+                $existingSiteIds = array_map(intval(...), (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $entry->id])
+                    ->column());
                 $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
+                $newSiteElements = [];
                 foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
-                    $elementsService->propagateElement($entry, $siteId, false);
+                    $newSiteElements[] = $elementsService->propagateElement($entry, $siteId, false);
+                }
+
+                // Propagated copies don’t store generated field values, so save them on their own
+                if ($entry->getFieldLayout()?->getGeneratedFields()) {
+                    foreach ($newSiteElements as $siteElement) {
+                        $siteElement->propagating = false;
+                        $siteElement->propagatingFrom = null;
+                        $siteElement->resaving = true;
+                        $elementsService->saveElement($siteElement, false, false, false);
+                    }
                 }
 
                 $entry->afterPropagate(false);
@@ -2366,34 +2381,34 @@ SQL)->execute();
 
                 $transaction->commit();
 
-                if ($resaveDerivatives) {
-                    // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
-                    foreach ([false, true] as $archived) {
-                        Queue::push(new ResaveElements([
-                            'elementType' => Entry::class,
-                            'updateSearchIndex' => true,
-                            'criteria' => [
-                                'id' => $ids,
-                                'siteId' => $section->getSiteIds(),
-                                'preferSites' => [$entry->siteId],
-                                'unique' => true,
-                                'status' => null,
-                                'archived' => $archived,
-                                'trashed' => null,
-                                'drafts' => null,
-                                'provisionalDrafts' => null,
-                                'revisions' => null,
-                            ],
-                        ]));
-                    }
-                }
-
                 // Invalidate caches for the old section
                 $tag = sprintf('element::%s::section:%s', Entry::class, $oldSection->id);
                 TagDependency::invalidate(Craft::$app->getCache(), $tag);
             } catch (Throwable $e) {
                 $transaction->rollBack();
                 throw $e;
+            }
+
+            if ($resaveDerivatives) {
+                // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
+                foreach ([false, true] as $archived) {
+                    Queue::push(new ResaveElements([
+                        'elementType' => Entry::class,
+                        'updateSearchIndex' => true,
+                        'criteria' => [
+                            'id' => $ids,
+                            'siteId' => $section->getSiteIds(),
+                            'preferSites' => [$entry->siteId],
+                            'unique' => true,
+                            'status' => null,
+                            'archived' => $archived,
+                            'trashed' => null,
+                            'drafts' => null,
+                            'provisionalDrafts' => null,
+                            'revisions' => null,
+                        ],
+                    ]));
+                }
             }
         });
 
