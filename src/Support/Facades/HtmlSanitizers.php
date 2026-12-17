@@ -21,10 +21,10 @@ use Override;
  * @method static \Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig defaultConfig()
  * @method static \Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig|null config(string|null $name = null)
  * @method static \Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface|null withMaxInputLength(string|null $name, int $maxInputLength)
+ * @method static \CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager forgetDrivers()
  * @method static array getDrivers()
  * @method static \Illuminate\Contracts\Container\Container getContainer()
  * @method static \CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager setContainer(\Illuminate\Contracts\Container\Container $container)
- * @method static \CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager forgetDrivers()
  *
  * @see HtmlSanitizerManager
  */
