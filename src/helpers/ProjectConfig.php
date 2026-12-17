@@ -660,9 +660,14 @@ class ProjectConfig
         $foundTimestamp = false;
 
         // Conflict stuff. "bt" = "before timestamp"; "at" = "after timestamp"
-        $inMine = $inTheirs = $foundTimestampInConflict = false;
+        $inMine = false;
+        $inTheirs = false;
+        $foundTimestampInConflict = false;
         $mineMarker = null;
-        $btMine = $atMine = $btTheirs = $atTheirs = null;
+        $btMine = null;
+        $atMine = null;
+        $btTheirs = null;
+        $atTheirs = null;
         $conflictDl = "=======\n";
 
         $newContents = '';
@@ -706,8 +711,12 @@ class ProjectConfig
                         }
                         $foundTimestamp = true;
                     }
-                    $inMine = $inTheirs = false;
-                    $btMine = $atMine = $btTheirs = $atTheirs = null;
+                    $inMine = false;
+                    $inTheirs = false;
+                    $btMine = null;
+                    $atMine = null;
+                    $btTheirs = null;
+                    $atTheirs = null;
                     continue;
                 }
             }

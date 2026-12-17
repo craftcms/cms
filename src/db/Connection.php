@@ -212,7 +212,7 @@ class Connection extends \yii\db\Connection
         $systemName = FileHelper::sanitizeFilename(Craft::$app->getSystemName(), [
             'asciiOnly' => true,
         ]);
-        $systemName = str_replace(['\'', '"'], '', strtolower($systemName));
+        $systemName = str_replace(["'", '"'], '', strtolower($systemName));
         $version = Craft::$app->getInfo()->version ?? Craft::$app->getVersion();
         $filename = ($systemName ? "$systemName--" : '') . gmdate('Y-m-d-His') . "--v$version";
         $backupPath = Craft::$app->getPath()->getDbBackupPath();

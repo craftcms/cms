@@ -260,7 +260,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function defineSources(string $context): array
     {
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $sections = Craft::$app->getEntries()->getEditableSections();
             $editable = true;
         } else {
@@ -1260,7 +1260,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     );
                     break;
                 default:
-                    $include = $propagate = true;
+                    $include = true;
+                    $propagate = true;
                     break;
             }
 
@@ -2245,7 +2246,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function canCreateDrafts(User $user): bool
     {
         // Everyone with view permissions can create drafts
-        return true;
+        return Craft::$app->getElements()->canView($this, $user);
     }
 
     /**

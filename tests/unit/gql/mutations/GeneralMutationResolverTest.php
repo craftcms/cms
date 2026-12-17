@@ -13,6 +13,8 @@ use Craft;
 use craft\base\Element;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
+use craft\elements\Tag;
+use craft\elements\User;
 use craft\fields\Matrix;
 use craft\gql\base\ElementMutationResolver;
 use craft\gql\base\Mutation;
@@ -105,6 +107,110 @@ class GeneralMutationResolverTest extends TestCase
             ]),
         ]);
         $this->invokeMethod($this->resolver, 'requireSchemaAction', ['missingScope', 'implode']);
+    }
+
+    /**
+     * Test that authenticated requests can’t change nested elements owned by tags, even though tags can be saved by anyone.
+     */
+    public function testAuthenticatedUsersCannotChangeNestedElementsOwnedByTags(): void
+    {
+        $user = new User(['id' => 1]);
+        $tag = new Tag(['id' => 10]);
+        $entry = new Entry(['id' => 20, 'title' => 'Owner']);
+
+        $this->tester->mockCraftMethods('elements', [
+            'canSave' => true,
+            'canSaveCanonical' => true,
+            'canDelete' => true,
+            'canCreateDrafts' => true,
+        ]);
+
+        $tagOwned = $this->make(Entry::class, [
+            'getOwners' => [],
+            'getOwner' => $tag,
+            'getPrimaryOwner' => $tag,
+        ]);
+        $tagPrimaryOwned = $this->make(Entry::class, [
+            'getOwners' => [],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $tag,
+        ]);
+        $entryOwned = $this->make(Entry::class, [
+            'getOwners' => [],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $entry,
+        ]);
+        // A Matrix entry nested in a Matrix entry owned by a tag
+        $tagOwnedOuter = $this->make(Entry::class, [
+            'getOwners' => [],
+            'id' => 30,
+            'getOwner' => $tag,
+            'getPrimaryOwner' => $tag,
+        ]);
+        $tagOwnedInner = $this->make(Entry::class, [
+            'getOwners' => [],
+            'getOwner' => $tagOwnedOuter,
+            'getPrimaryOwner' => $tagOwnedOuter,
+        ]);
+        // A nested entry shared with another owner entry that's owned by a tag
+        $shared = $this->make(Entry::class, [
+            'id' => 50,
+            'getOwners' => [$entry, $this->make(Entry::class, ['id' => 31, 'getOwners' => [], 'getOwner' => $tag, 'getPrimaryOwner' => $tag])],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $entry,
+        ]);
+        // A nested entry shared with another owner entry that isn't
+        $sharedEntryOwned = $this->make(Entry::class, [
+            'id' => 51,
+            'getOwners' => [$entry, $this->make(Entry::class, ['id' => 32, 'getOwners' => [], 'getOwner' => $entry, 'getPrimaryOwner' => $entry])],
+            'getOwner' => $entry,
+            'getPrimaryOwner' => $entry,
+        ]);
+        // Owners that refer to each other, with no tag
+        /** @var Entry|null $cycleA */
+        $cycleA = null;
+        $cycleB = $this->make(Entry::class, [
+            'getOwners' => [],
+            'id' => 41,
+            'getOwner' => function() use (&$cycleA): ?Entry {
+                return $cycleA;
+            },
+            'getPrimaryOwner' => function() use (&$cycleA): ?Entry {
+                return $cycleA;
+            },
+        ]);
+        $cycleA = $this->make(Entry::class, [
+            'getOwners' => [],
+            'id' => 40,
+            'getOwner' => $cycleB,
+            'getPrimaryOwner' => $cycleB,
+        ]);
+
+        // Schema tokens aren’t affected
+        $this->tester->mockCraftMethods('gql', [
+            'getActiveSchema' => $this->make(GqlSchema::class, ['scope' => []]),
+        ]);
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$tagOwned, 'save']);
+
+        $this->tester->mockCraftMethods('gql', [
+            'getActiveSchema' => $this->make(GqlSchema::class, ['scope' => [], 'user' => $user]),
+        ]);
+
+        // Nested elements owned by other elements are still authorized through their owners
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$entryOwned, 'save']);
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$sharedEntryOwned, 'save']);
+        $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$cycleA, 'save']);
+
+        foreach (['save', 'saveCanonical', 'delete', 'createDrafts'] as $action) {
+            foreach ([$tagOwned, $tagPrimaryOwned, $tagOwnedInner, $shared] as $element) {
+                try {
+                    $this->invokeMethod($this->resolver, 'requireUserAuthorization', [$element, $action]);
+                    self::fail("The “{$action}” action was authorized for a nested element owned by a tag.");
+                } catch (Error $e) {
+                    self::assertSame('Unable to perform the action.', $e->getMessage());
+                }
+            }
+        }
     }
 
     /**

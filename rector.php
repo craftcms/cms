@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
+use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
+use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
+use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
+use Rector\CodingStyle\Rector\String_\UseClassKeywordForClassNameResolutionRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
 use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
@@ -251,6 +255,23 @@ return RectorConfig::configure()
         // param types are guessed from docblocks and inner calls, callers pass other types too
         AddArrayFunctionClosureParamTypeRector::class,
         AddArrowFunctionParamArrayWhereDimFetchRector::class,
+
+        // keep the short $e names
+        CatchExceptionNameMatchingTypeRector::class,
+
+        // keep class names in messages as plain text
+        UseClassKeywordForClassNameResolutionRector::class,
+
+        // plugin classes can call the methods with wider visibility
+        MakeInheritedMethodVisibilitySameAsParentRector::class,
+
+        // compares values of mixed types, e.g. numeric array keys or ids from the database
+        StrictArraySearchRector::class => [
+            __DIR__ . '/src/controllers/ElementIndexSettingsController.php',
+            __DIR__ . '/src/fields/Table.php',
+            __DIR__ . '/src/helpers/Cp.php',
+            __DIR__ . '/tests/unit/services/AssetsTest.php',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
@@ -277,7 +298,7 @@ return RectorConfig::configure()
         \Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector::class,
         \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
     ])
-    ->withPreparedSets(deadCode: true, typeDeclarations: true, phpunitCodeQuality: true)
+    ->withPreparedSets(deadCode: true, codingStyle: true, typeDeclarations: true, phpunitCodeQuality: true)
     ->withRules([
         \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
         \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,

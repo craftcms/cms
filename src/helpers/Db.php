@@ -137,7 +137,7 @@ class Db
 
         // If this isn’t a JSON column and the value is an object or array, JSON-encode it
         if (is_object($value) || is_array($value)) {
-            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB])) {
+            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB], true)) {
                 return ArrayHelper::toArray($value);
             }
             return Json::encode($value);
@@ -306,7 +306,7 @@ class Db
         }
 
         // Postgres doesn't impose a limit for text/binary fields
-        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY])) {
+        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY], true)) {
             return null;
         }
 
@@ -491,7 +491,7 @@ class Db
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 
@@ -678,7 +678,7 @@ class Db
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
-                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                     $val = ltrim($val, '\\');
                 } else {
                     $val = str_replace('\*', '*', $val);

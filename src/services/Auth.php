@@ -277,7 +277,7 @@ class Auth extends Component
             !$authError ||
             // if preventUserEnumeration is true and the account is locked, still show the same message
             (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration &&
-            in_array($authError, [User::AUTH_ACCOUNT_LOCKED, User::AUTH_ACCOUNT_COOLDOWN]))
+            in_array($authError, [User::AUTH_ACCOUNT_LOCKED, User::AUTH_ACCOUNT_COOLDOWN], true))
         ) {
             if ($defaultMessage) {
                 return $defaultMessage;
@@ -551,7 +551,12 @@ class Auth extends Component
             return false;
         }
 
-        $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        try {
+            $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        } catch (InvalidArgumentException $e) {
+            Craft::warning('Passkey registration failed: ' . $e->getMessage());
+            return false;
+        }
 
         return true;
     }

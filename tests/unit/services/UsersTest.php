@@ -28,6 +28,7 @@ use ReflectionException;
 use Throwable;
 use UnitTester;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
 use yii\db\Exception as YiiDbException;
 use yii\web\ServerErrorHttpException;
@@ -596,6 +597,51 @@ class UsersTest extends TestCase
         } finally {
             $userSession->setIdentity(null);
             Session::reset();
+        }
+    }
+
+    public function testEnsureUserByEmailMatchesExistingUser(): void
+    {
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail('active@user.com')->id);
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail(' active@user.com ')->id);
+    }
+
+    /**
+     * @dataProvider ensureUserByEmailPatternDataProvider
+     */
+    public function testEnsureUserByEmailRejectsQueryParamPatterns(string $email): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->users->ensureUserByEmail($email);
+    }
+
+    public static function ensureUserByEmailPatternDataProvider(): array
+    {
+        return [
+            ['*'],
+            ['active*'],
+            [':notempty:'],
+            ['not'],
+            ['and'],
+            ['or'],
+            ['or :notempty:'],
+            ['and not active@user.com'],
+            ['not active@user.com'],
+            ['not active@user.com,locked@user.com'],
+            ['active@user.com,locked@user.com'],
+        ];
+    }
+
+    public function testEnsureUserByEmailTreatsWildcardsLiterally(): void
+    {
+        $user = $this->users->ensureUserByEmail('*@user.com');
+
+        try {
+            self::assertNotSame($this->activeUser->id, $user->id);
+            self::assertSame('*@user.com', $user->email);
+            self::assertSame($user->id, $this->users->ensureUserByEmail('*@user.com')->id);
+        } finally {
+            Craft::$app->getElements()->deleteElement($user, true);
         }
     }
 

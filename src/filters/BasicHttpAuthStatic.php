@@ -21,7 +21,8 @@ use yii\filters\auth\HttpBasicAuth;
  */
 class BasicHttpAuthStatic extends HttpBasicAuth
 {
-    use SiteFilterTrait, BasicHttpAuthTrait;
+    use SiteFilterTrait;
+    use BasicHttpAuthTrait;
 
     public ?string $username = null;
     public ?string $password = null;

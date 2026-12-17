@@ -10,6 +10,7 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
+use craft\elements\Address;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\errors\ImageException;
@@ -408,6 +409,68 @@ class UsersControllerTest extends TestCase
         }
         $this->users[] = $user;
         return $user;
+    }
+
+    public function testSaveAddressIgnoresOwnershipParams(): void
+    {
+        $owner = $this->createActiveUser('address-owner');
+        $otherUser = $this->createActiveUser('address-other');
+        $addressId = null;
+
+        try {
+            Craft::$app->getUser()->setIdentity($owner);
+
+            $response = $this->saveAddress([
+                'primaryOwnerId' => $otherUser->id,
+                'fieldId' => 1,
+                'title' => 'Home',
+                'fullName' => 'Address Owner',
+                'addressLine1' => '1 Main Street',
+                'countryCode' => 'US',
+                'administrativeArea' => 'IL',
+                'locality' => 'Springfield',
+                'postalCode' => '62701',
+            ]);
+            self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+            $addressId = $response->data['modelId'];
+            $address = Address::find()->id($addressId)->status(null)->one();
+            self::assertNotNull($address);
+            self::assertSame($owner->id, $address->getOwnerId());
+            self::assertSame($owner->id, $address->getPrimaryOwnerId());
+            self::assertNull($address->fieldId);
+
+            self::assertSame(1, (int)Address::find()->owner($owner)->status(null)->count());
+            self::assertSame(0, (int)Address::find()->owner($otherUser)->status(null)->count());
+        } finally {
+            if ($addressId) {
+                Craft::$app->getElements()->deleteElementById($addressId, Address::class, hardDelete: true);
+            }
+            $this->tester->deleteElement($owner);
+            $this->tester->deleteElement($otherUser);
+        }
+    }
+
+    private function createActiveUser(string $username): User
+    {
+        $user = new User([
+            'username' => $username,
+            'email' => "$username@example.com",
+            'active' => true,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
+        return $user;
+    }
+
+    private function saveAddress(array $params): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams($params);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new UsersController('users', Craft::$app);
+        return $controller->actionSaveAddress();
     }
 
     /**

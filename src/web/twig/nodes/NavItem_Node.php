@@ -45,13 +45,13 @@ class NavItem_Node extends Node
             // Get this item's level
             ->write('$_thisItemLevel = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'level\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'level', [], " . Template::class . "::ANY_CALL, false, true);\n")
             ->write('$_thisItemLft = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'lft\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'lft', [], " . Template::class . "::ANY_CALL, false, true);\n")
             ->write('$_thisItemRgt = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'rgt\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'rgt', [], " . Template::class . "::ANY_CALL, false, true);\n")
             // Was there a previous item?
             ->write("if (isset(\$_contextsByLevel)) {\n")
             ->indent()
