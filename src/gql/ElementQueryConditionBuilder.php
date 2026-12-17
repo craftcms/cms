@@ -693,26 +693,24 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
-        // Count plans from nested fragments get applied first. If this level also counts their field, the counts rebuilt
-        // here from its selections at this level replace them for the elements those selections apply to.
+        // Count plans from nested fragments are rebuilt here, from the selections of their field at this level in
+        // fragments on the same type, so the unaliased selection is preferred across sibling and nested fragments
         $nestedCountPlans = [];
         foreach ($plans as $i => $plan) {
             if ($plan->count) {
-                $countedHandle = preg_replace('/^.*:/', '', (string)$plan->handle);
-                $nestedCountPlans[$countedHandle][] = $plan;
+                $nestedCountPlans[preg_replace('/^.*:/', '', (string)$plan->handle)][] = $plan;
                 unset($plans[$i]);
             }
         }
         $plans = array_values($plans);
 
-        foreach ($nestedCountPlans as $countedHandle => $countPlans) {
-            if (!in_array($countedHandle, $countedHandles, true)) {
-                array_push($plans, ...$countPlans);
-            }
-        }
-
         // For each required count
-        foreach (array_unique($countedHandles) as $countedHandle) {
+        foreach (array_unique([...$countedHandles, ...array_keys($nestedCountPlans)]) as $countedHandle) {
+            $isCountedHere = in_array($countedHandle, $countedHandles, true);
+            $nestedKeys = [];
+            foreach ($nestedCountPlans[$countedHandle] ?? [] as $plan) {
+                $nestedKeys[$this->_fragmentTypeNamesByPlan[$plan] ?? ''] = true;
+            }
             $countPlans = [];
 
             // Count the elements a selected list of the same field would query, so the count gets the same arguments
@@ -728,6 +726,10 @@ class ElementQueryConditionBuilder extends Component
                 // Fragments on different types get their own counts. If the field is selected more than once for the
                 // same type, prefer the arguments of the selection that isn't aliased.
                 $key = $this->_fragmentTypeNamesByPlan[$plan] ?? '';
+                if (!$isCountedHere && !isset($nestedKeys[$key])) {
+                    continue;
+                }
+
                 $isAliased = $plan->alias !== $plan->handle;
                 if (isset($countPlans[$key]) && ($isAliased || !$countPlans[$key][1])) {
                     continue;
@@ -745,23 +747,30 @@ class ElementQueryConditionBuilder extends Component
                 ];
             }
 
-            array_push($plans, ...($nestedCountPlans[$countedHandle] ?? []));
-
-            if ($countPlans === []) {
-                // If the field isn't selected, count all of its elements
-                if (!isset($nestedCountPlans[$countedHandle])) {
-                    $plans[] = new EagerLoadPlan([
-                        'handle' => $countedHandle,
-                        'alias' => $countedHandle,
-                        'count' => true,
-                    ]);
+            // If the field isn't selected, count all of its elements
+            if ($isCountedHere && $countPlans === []) {
+                $plan = new EagerLoadPlan([
+                    'handle' => $countedHandle,
+                    'alias' => $countedHandle,
+                    'count' => true,
+                ]);
+                if ($wrappingFragment instanceof InlineFragmentNode || $wrappingFragment instanceof FragmentDefinitionNode) {
+                    $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                 }
-
-                continue;
+                $plans[] = $plan;
             }
 
-            // A later count replaces an earlier one for the elements both apply to, so apply the counts of unaliased
-            // selections last, and within those, the counts of the narrowest fragments
+            // A later count replaces an earlier one for the elements both apply to, so apply nested counts that weren't
+            // rebuilt first, then the counts of aliased selections, then of unaliased ones, the narrowest fragments last
+            foreach ($nestedCountPlans[$countedHandle] ?? [] as $plan) {
+                if (!isset($countPlans[$this->_fragmentTypeNamesByPlan[$plan] ?? ''])) {
+                    $plans[] = $plan;
+                }
+            }
+
+            foreach ($countPlans as $key => [$plan]) {
+                $this->_fragmentTypeNamesByPlan[$plan] = $key;
+            }
             usort($countPlans, fn(array $a, array $b): int => [!$a[1], $a[0]->when !== null] <=> [!$b[1], $b[0]->when !== null]);
             array_push($plans, ...array_column($countPlans, 0));
         }

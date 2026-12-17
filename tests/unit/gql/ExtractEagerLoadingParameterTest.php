@@ -482,10 +482,6 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'count' => true, 'when' => function(): void {
-                        }, 'siteIds' => [],
-                    ]),
-                    new EagerLoadPlan([
                         'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
@@ -536,6 +532,72 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     new EagerLoadPlan([
                         'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
                         }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => [], 'count' => true, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'counts in sibling fragments on the same type, unaliased first' => [
+                '{ entry { ... on plain_Entry { children(id: 10) { id } _count(field: "children") } ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'counts in sibling fragments on the same type, aliased first' => [
+                '{ entry { ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } ... on plain_Entry { children(id: 10) { id } _count(field: "children") } }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count only in a nested fragment beside an unaliased selection in the enclosing one' => [
+                '{ entry { ... on plain_Entry { children(id: 10) { id } ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } } }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count outside a fragment and within one, with no selections' => [
+                '{ entry { _count(field: "children") ... on plain_Entry { _count(field: "children") } }}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'children', 'alias' => 'children', 'criteria' => [], 'count' => true, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
                         'handle' => 'children', 'alias' => 'children', 'criteria' => [], 'count' => true, 'siteIds' => [],
