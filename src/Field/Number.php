@@ -265,6 +265,16 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
             return null;
         }
 
+        // Was this submitted with a locale ID?
+        if (isset($value['locale'], $value['value'])) {
+            $value = I18N::normalizeNumber($value['value'], $value['locale']);
+        }
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        if (is_string($value) && $value !== '' && ! is_numeric($value)) {
+            return $value;
+        }
+
         return $this->_normalizeNumber($value);
     }
 
