@@ -241,8 +241,9 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
 
     $assertMcp();
 
-    // Re-registers the Settings → Routes routes after MCP's
-    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['blog/', ['slug', '[^\/]+']], template: 'blog'));
+    // Re-registers the Settings → Routes routes after MCP's, including one with the endpoint's exact URI, which would
+    // replace the endpoint's GET route
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['mcp'], template: 'mcp-page'));
     app(ProjectConfigRoutes::class)->refresh();
 
     expect(Arr::last(Route::getRoutes()->getRoutes())->getControllerClass())->toBe(ProjectConfigRouteController::class);

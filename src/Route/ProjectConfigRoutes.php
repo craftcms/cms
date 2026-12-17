@@ -52,9 +52,12 @@ class ProjectConfigRoutes
         $routes = $this->routes();
         $registered = [];
         $this->regexes = [];
+        $endpointUris = $this->endpointUris();
 
         $this->signature = $this->signature($routes);
         $this->siteRoutes = $routes
+            // A route with an endpoint's URI would replace the endpoint's GET route, which takes precedence
+            ->reject(fn (Route $route): bool => isset($endpointUris[$route->getUri()]))
             ->map(function (Route $route) use (&$registered): array {
                 $uri = $route->getUri();
                 $registered[$uri] ??= $this->router
@@ -64,8 +67,31 @@ class ProjectConfigRoutes
 
                 return [$route, $registered[$uri]];
             })
+            ->values()
             ->all();
         $this->registered = array_values($registered);
+    }
+
+    /**
+     * Returns the URIs of the GET routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults.
+     *
+     * @return array<string, true>
+     */
+    private function endpointUris(): array
+    {
+        $uris = [];
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if (
+                $route->getDomain() === null
+                && in_array('GET', $route->methods(), true)
+                && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
+            ) {
+                $uris[$route->uri()] = true;
+            }
+        }
+
+        return $uris;
     }
 
     /**
