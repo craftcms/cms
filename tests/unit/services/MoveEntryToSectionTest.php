@@ -16,9 +16,14 @@ use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\queue\jobs\ResaveElements;
+use craft\queue\Queue;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\base\Event;
+use yii\queue\PushEvent;
+use yii\queue\Queue as BaseQueue;
 
 /**
  * Tests for `craft\services\Entries::moveEntryToSection()`.
@@ -167,15 +172,10 @@ class MoveEntryToSectionTest extends TestCase
             Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
             $targetSection,
         );
-        Craft::$app->getQueue()->run();
+        $this->_runQueue();
 
-        $siteIds = (new Query())
-            ->select('siteId')
-            ->distinct()
-            ->from(Table::ELEMENTS_SITES)
-            ->where(['elementId' => [$entry->id, $draft->id, $revisionId]])
-            ->column();
-        self::assertSame([$this->_primarySiteId()], array_map('intval', $siteIds));
+        self::assertSame([$this->_primarySiteId()], $this->_siteIds([$entry->id, $draft->id, $revisionId]));
+        self::assertSame([$this->_primarySiteId()], $this->_siteIds([$archivedDraft->id]));
         self::assertSame($targetSection->id, (int)(new Query())
             ->select('sectionId')
             ->from(Table::ENTRIES)
@@ -194,11 +194,133 @@ class MoveEntryToSectionTest extends TestCase
             $targetSection,
         );
 
+        $this->_runQueue();
+
         self::assertSame('new-b/moving', $this->_uris($entry->id)[$this->_otherSiteId()] ?? null);
         self::assertSame([$entry->id], Entry::find()->siteId($this->_otherSiteId())->search('moving')->ids());
     }
 
-    private function _saveEntry(Section $section, string $slug): Entry
+    public function testDraftsLeaveSitesOnlyTheyWereSavedIn(): void
+    {
+        $sourceSection = $this->_createSection('old', propagationMethod: PropagationMethod::Custom);
+        $targetSection = $this->_createSection('new', withOtherSite: false);
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+        Db::insert(Table::ELEMENTS_SITES, [
+            'elementId' => $draft->id,
+            'siteId' => $this->_otherSiteId(),
+            'slug' => 'moving',
+            'enabled' => true,
+        ]);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+        $this->_runQueue();
+
+        self::assertSame([$this->_primarySiteId()], $this->_siteIds([$draft->id]));
+    }
+
+    public function testDraftsLeaveTheirPreferredSiteWhenTheNewSectionDropsIt(): void
+    {
+        $sourceSection = $this->_createSection('old');
+        $targetSection = $this->_createSection('new', withPrimarySite: false);
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_otherSiteId()),
+            $targetSection,
+        );
+        $this->_runQueue();
+
+        self::assertSame([$this->_otherSiteId()], $this->_siteIds([$draft->id]));
+    }
+
+    public function testDraftsAreQueuedForResavingAfterTheMoveCommits(): void
+    {
+        $sourceSection = $this->_createSection('old');
+        $targetSection = $this->_createSection('new', withOtherSite: false);
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        Craft::$app->getDrafts()->createDraft($entry);
+        $db = Craft::$app->getDb();
+        $levelBeforeMove = $db->getTransaction()?->level;
+        $pushLevels = [];
+        $handler = function(PushEvent $event) use ($db, &$pushLevels): void {
+            if ($event->job instanceof ResaveElements) {
+                $pushLevels[] = $db->getTransaction()?->level;
+            }
+        };
+        Event::on(BaseQueue::class, BaseQueue::EVENT_AFTER_PUSH, $handler);
+
+        try {
+            Craft::$app->getEntries()->moveEntryToSection(
+                Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+                $targetSection,
+            );
+        } finally {
+            Event::off(BaseQueue::class, BaseQueue::EVENT_AFTER_PUSH, $handler);
+        }
+
+        self::assertNotEmpty($pushLevels);
+        self::assertSame([$levelBeforeMove], array_values(array_unique($pushLevels)));
+    }
+
+    public function testArchivedDraftsKeepTheirSitesWithCustomPropagation(): void
+    {
+        $sourceSection = $this->_createSection('old', propagationMethod: PropagationMethod::Custom);
+        $thirdSiteId = (int)Craft::$app->getSites()->getSiteByHandle('testSite2')->id;
+        $targetSection = $this->_createSection('new', propagationMethod: PropagationMethod::Custom, extraSiteIds: [$thirdSiteId]);
+        $entry = $this->_saveEntry($sourceSection, 'moving', [$this->_primarySiteId(), $this->_otherSiteId()]);
+        $archivedDraft = Craft::$app->getDrafts()->createDraft($entry, newAttributes: ['archived' => true]);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+        $this->_runQueue();
+
+        self::assertSame([$this->_primarySiteId(), $this->_otherSiteId()], $this->_siteIds([$archivedDraft->id]));
+    }
+
+    public function testTrashedDraftsLeaveSitesTheNewSectionDoesNotSupport(): void
+    {
+        $sourceSection = $this->_createSection('old');
+        $targetSection = $this->_createSection('new', withOtherSite: false);
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        $trashedDraft = Craft::$app->getDrafts()->createDraft($entry);
+        Craft::$app->getElements()->deleteElement($trashedDraft);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+        $this->_runQueue();
+
+        self::assertSame([$this->_primarySiteId()], $this->_siteIds([$trashedDraft->id]));
+    }
+
+    public function testDraftsAreSearchableInSitesOnlyTheNewSectionSupports(): void
+    {
+        $sourceSection = $this->_createSection('old', withOtherSite: false);
+        $targetSection = $this->_createSection('new');
+        $entry = $this->_saveEntry($sourceSection, 'moving');
+        $draft = Craft::$app->getDrafts()->createDraft($entry);
+
+        Craft::$app->getEntries()->moveEntryToSection(
+            Craft::$app->getEntries()->getEntryById($entry->id, $this->_primarySiteId()),
+            $targetSection,
+        );
+        $this->_runQueue();
+
+        self::assertSame([$draft->id], Entry::find()->drafts()->siteId($this->_otherSiteId())->search('moving')->ids());
+    }
+
+    /**
+     * @param int[] $siteIds The sites to enable the entry for, with Custom propagation
+     */
+    private function _saveEntry(Section $section, string $slug, array $siteIds = []): Entry
     {
         $entry = new Entry([
             'sectionId' => $section->id,
@@ -207,6 +329,9 @@ class MoveEntryToSectionTest extends TestCase
             'title' => ucfirst($slug),
             'slug' => $slug,
         ]);
+        if ($siteIds !== []) {
+            $entry->setEnabledForSite(array_fill_keys($siteIds, true));
+        }
         if (!Craft::$app->getElements()->saveElement($entry)) {
             throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
         }
@@ -214,26 +339,40 @@ class MoveEntryToSectionTest extends TestCase
         return $entry;
     }
 
-    private function _createSection(string $prefix, ?string $otherSiteUriFormat = null, bool $withOtherSite = true): Section
-    {
+    private function _createSection(
+        string $prefix,
+        ?string $otherSiteUriFormat = null,
+        bool $withOtherSite = true,
+        bool $withPrimarySite = true,
+        PropagationMethod $propagationMethod = PropagationMethod::All,
+        array $extraSiteIds = [],
+    ): Section {
         $section = new Section();
         $section->name = "Move Test $prefix";
         $section->handle = "moveTest_$prefix";
         $section->type = Section::TYPE_CHANNEL;
-        $section->propagationMethod = PropagationMethod::All;
+        $section->propagationMethod = $propagationMethod;
         $section->setEntryTypes([$this->entryType]);
-        $siteSettings = [
-            new Section_SiteSettings([
+        $siteSettings = [];
+        if ($withPrimarySite) {
+            $siteSettings[] = new Section_SiteSettings([
                 'siteId' => $this->_primarySiteId(),
                 'hasUrls' => true,
                 'uriFormat' => "$prefix-a/{slug}",
-            ]),
-        ];
+            ]);
+        }
         if ($withOtherSite) {
             $siteSettings[] = new Section_SiteSettings([
                 'siteId' => $this->_otherSiteId(),
                 'hasUrls' => true,
                 'uriFormat' => $otherSiteUriFormat ?? "$prefix-b/{slug}",
+            ]);
+        }
+        foreach ($extraSiteIds as $siteId) {
+            $siteSettings[] = new Section_SiteSettings([
+                'siteId' => $siteId,
+                'hasUrls' => true,
+                'uriFormat' => "$prefix-$siteId/{slug}",
             ]);
         }
         $section->setSiteSettings($siteSettings);
@@ -256,6 +395,28 @@ class MoveEntryToSectionTest extends TestCase
             ->orderBy(['siteId' => SORT_ASC])
             ->indexBy('siteId')
             ->column();
+    }
+
+    /**
+     * @param int[] $elementIds
+     * @return int[]
+     */
+    private function _siteIds(array $elementIds): array
+    {
+        return array_map(intval(...), (new Query())
+            ->select('siteId')
+            ->distinct()
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $elementIds])
+            ->orderBy(['siteId' => SORT_ASC])
+            ->column());
+    }
+
+    private function _runQueue(): void
+    {
+        /** @var Queue $queue */
+        $queue = Craft::$app->getQueue();
+        $queue->run();
     }
 
     private function _primarySiteId(): int

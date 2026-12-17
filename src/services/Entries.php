@@ -1164,10 +1164,6 @@ class Entries extends Component
 [[elements.dateDeleted]] IS NULL
 SQL;
 
-            if ($sectionRecord->structureId) {
-                $this->_rememberParentIds($conditionSql, $sectionRecord->structureId);
-            }
-
             if ($db->getIsMysql()) {
                 $db->createCommand(<<<SQL
 UPDATE $elementsTable [[elements]]
@@ -1221,51 +1217,6 @@ SQL)->execute();
 
         // Invalidate entry caches
         Craft::$app->getElements()->invalidateCachesForElementType(Entry::class);
-    }
-
-    /**
-     * Records the parent of each entry deleted with a Structure section, as `Entry::beforeDelete()` does,
-     * so restoring the section puts the entries back where they were.
-     */
-    private function _rememberParentIds(string $conditionSql, int $structureId): void
-    {
-        $entryIds = (new Query())
-            ->select('entries.id')
-            ->from(['entries' => Table::ENTRIES])
-            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[entries.id]]')
-            ->where($conditionSql)
-            ->column();
-
-        if (empty($entryIds)) {
-            return;
-        }
-
-        Db::update(Table::ENTRIES, ['parentId' => null], ['id' => $entryIds], updateTimestamp: false);
-
-        $nodes = (new Query())
-            ->select(['elementId', 'level'])
-            ->from(Table::STRUCTUREELEMENTS)
-            ->where(['structureId' => $structureId])
-            ->andWhere(['not', ['elementId' => null]])
-            ->orderBy(['lft' => SORT_ASC])
-            ->all();
-
-        $elementIdsByLevel = [];
-        $childIdsByParentId = [];
-
-        foreach ($nodes as $node) {
-            $elementIdsByLevel[$node['level']] = $node['elementId'];
-
-            if ($node['level'] > 1) {
-                $childIdsByParentId[$elementIdsByLevel[$node['level'] - 1]][] = $node['elementId'];
-            }
-        }
-
-        foreach ($childIdsByParentId as $parentId => $childIds) {
-            Db::update(Table::ENTRIES, ['parentId' => $parentId], [
-                'id' => array_values(array_intersect($childIds, $entryIds)),
-            ], updateTimestamp: false);
-        }
     }
 
     /**
@@ -2394,6 +2345,7 @@ SQL)->execute();
                     ->from(Table::ELEMENTS)
                     ->where(['canonicalId' => $entry->id])
                     ->column();
+                $resaveDerivatives = false;
 
                 if ($ids !== []) {
                     Db::update(Table::ENTRIES, [
@@ -2402,15 +2354,32 @@ SQL)->execute();
                         'id' => $ids,
                     ]);
 
-                    // Resave them if the entry’s sites changed, so they drop or gain the same sites
-                    if (array_diff($oldSiteIds, $siteIds) || array_diff($siteIds, $oldSiteIds)) {
+                    // Resave them if the sites changed, so they drop or gain the same sites
+                    $resaveDerivatives = (
+                        array_diff($oldSiteIds, $siteIds) ||
+                        array_diff($siteIds, $oldSiteIds) ||
+                        array_diff($oldSection->getSiteIds(), $section->getSiteIds()) ||
+                        array_diff($section->getSiteIds(), $oldSection->getSiteIds()) ||
+                        $oldSection->propagationMethod !== $section->propagationMethod
+                    );
+                }
+
+                $transaction->commit();
+
+                if ($resaveDerivatives) {
+                    // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
+                    foreach ([false, true] as $archived) {
                         Queue::push(new ResaveElements([
                             'elementType' => Entry::class,
+                            'updateSearchIndex' => true,
                             'criteria' => [
                                 'id' => $ids,
-                                'site' => '*',
+                                'siteId' => $section->getSiteIds(),
+                                'preferSites' => [$entry->siteId],
                                 'unique' => true,
                                 'status' => null,
+                                'archived' => $archived,
+                                'trashed' => null,
                                 'drafts' => null,
                                 'provisionalDrafts' => null,
                                 'revisions' => null,
@@ -2418,8 +2387,6 @@ SQL)->execute();
                         ]));
                     }
                 }
-
-                $transaction->commit();
 
                 // Invalidate caches for the old section
                 $tag = sprintf('element::%s::section:%s', Entry::class, $oldSection->id);
