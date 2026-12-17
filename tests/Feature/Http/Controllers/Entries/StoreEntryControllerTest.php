@@ -14,6 +14,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -354,6 +355,67 @@ it('clears existing native entry attributes', function () {
     $entry = Entry::find()->id($entryModel->id)->status(null)->one();
     expect($entry->expiryDate)->toBeNull();
 });
+
+it('rejects dates it can’t parse instead of clearing them', function (string $attribute, string|array $value, bool $hasExpiryDate = true) {
+    $postDate = new DateTime('2020-01-01 10:00:30');
+    $expiryDate = $hasExpiryDate ? new DateTime('2030-01-01 10:00:30') : null;
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create([
+        'postDate' => $postDate,
+        'expiryDate' => $expiryDate,
+    ]);
+
+    post(action(StoreEntryController::class), [
+        'entryId' => $entryModel->id,
+        'enabled' => true,
+        $attribute => $value,
+    ])->assertInvalid([$attribute => 'must be a valid date']);
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    expect($entry->postDate->getTimestamp())->toBe($postDate->getTimestamp())
+        ->and($entry->expiryDate?->getTimestamp())->toBe($expiryDate?->getTimestamp());
+})->with([
+    'expiry date' => ['expiryDate', 'bogus'],
+    'expiry date that wasn’t set' => ['expiryDate', 'bogus', false],
+    'post date' => ['postDate', 'bogus'],
+    'post date from the date picker' => ['postDate', ['date' => 'bogus', 'time' => '10:00 AM', 'timezone' => 'UTC']],
+]);
+
+it('only reports dates it can’t parse when validating those dates', function () {
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setAttributesFromRequest(['expiryDate' => 'bogus']);
+
+    expect($entry->validate(['title']))->toBeTrue()
+        ->and($entry->validate(['expiryDate']))->toBeFalse()
+        ->and($entry->errors()->get('expiryDate'))->toBe(['The Expiry Date field must be a valid date.']);
+});
+
+it('rejects Number field values that aren’t numbers instead of casting them', function (string|array $value) {
+    $field = Field::factory()->create(['handle' => 'weight', 'type' => Number::class, 'settings' => ['decimals' => 2]]);
+    $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
+    $this->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('weight', 5.5);
+    Elements::saveElement($entry);
+
+    post(action(StoreEntryController::class), [
+        'entryId' => $entryModel->id,
+        'fields' => ['weight' => $value],
+    ])->assertInvalid(['weight' => 'must be a number']);
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    expect($entry->getFieldValue('weight'))->toBe(5.5);
+})->with([
+    'letters' => ['abc'],
+    'a number followed by a unit' => ['12.75kg'],
+    'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
+]);
 
 it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict) {
     $field = Field::factory()->create(['handle' => 'bodyField', 'type' => PlainText::class]);
