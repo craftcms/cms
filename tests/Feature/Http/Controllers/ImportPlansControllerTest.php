@@ -913,7 +913,7 @@ it('reports where each step of an import plan’s latest run got to', function (
     $runState()
         ->assertJsonPath('runState.status', 'running')
         ->assertJsonPath('runState.progress', 65)
-        ->assertJsonPath("runState.steps.{$steps[0]['uid']}.status", 'failed')
+        ->assertJsonPath("runState.steps.{$steps[0]['uid']}.status", 'finishedWithErrors')
         ->assertJsonPath("runState.steps.{$steps[0]['uid']}.failures", [$failure])
         ->assertJsonPath("runState.steps.{$steps[0]['uid']}.counts.failed", 1)
         ->assertJsonPath("runState.steps.{$steps[1]['uid']}.status", 'running')

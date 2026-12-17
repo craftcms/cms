@@ -466,7 +466,7 @@ it('stops importing and doesn’t queue the next chunk once the job is canceled'
     Event::fake([ItemImporting::class]);
     $this->importPlan->steps[0]->batchSize(1);
     $queueJob = Mockery::mock(QueueJob::class);
-    $queueJob->allows(['uuid' => 'canceled-job-uuid', 'getConnectionName' => 'database']);
+    $queueJob->allows(['uuid' => 'canceled-job-uuid', 'getQueue' => 'default']);
 
     [$job, $batch] = new ImportJob($this->importPlan, 'step-1', 'run-id')->withFakeBatch();
     $job->setJob($queueJob);
