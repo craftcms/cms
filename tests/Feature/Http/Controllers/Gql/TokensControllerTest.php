@@ -283,6 +283,32 @@ it('keeps the expiry date when saving the edit page unchanged in a non-UTC time 
     expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->value('expiryDate'))->toBe('2026-12-31 12:00:00');
 });
 
+it('rejects an unreadable expiry date without clearing the existing one', function () {
+    $token = createTokenForTokensControllerTest(overrides: [
+        'expiryDate' => new DateTimeImmutable('2026-12-31T12:00:00+00:00'),
+    ]);
+
+    patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
+        'name' => 'Renamed Token',
+        'enabled' => true,
+        'schema' => $token->schemaId,
+        'expiryDate' => ['date' => 'not a date', 'time' => '', 'timezone' => 'America/New_York'],
+    ])->assertJsonValidationErrors('expiryDate');
+
+    expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->first(['name', 'expiryDate']))
+        ->name->toBe($token->name)
+        ->expiryDate->toBe('2026-12-31 12:00:00');
+
+    patchJson(action([TokensController::class, 'update'], ['tokenId' => $token->id]), [
+        'name' => $token->name,
+        'enabled' => true,
+        'schema' => $token->schemaId,
+        'expiryDate' => ['date' => '', 'time' => '', 'timezone' => 'America/New_York'],
+    ])->assertOk();
+
+    expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->value('expiryDate'))->toBeNull();
+});
+
 it('redirects to the saved token edit page when saving and continuing', function () {
     $schema = createSchemaForTokensControllerTest();
 
