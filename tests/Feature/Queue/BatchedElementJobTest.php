@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Tests\Feature\Queue\TestClasses\TestBatchedElementJob;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 it('can be dispatched to the queue', function () {
@@ -171,4 +174,23 @@ it('processes with empty result set without error', function () {
     $job->handle();
 
     expect($job->processedElementIds)->toBeEmpty();
+});
+
+it('stores the bulk operation’s watched events before queuing the next batch', function () {
+    Entry::factory()->count(2)->create();
+
+    app(BulkOpDeferrals::class)->defer('test.batched-element-job', fn () => null);
+
+    Queue::fake();
+
+    $job = new TestBatchedElementJob(EntryElement::class);
+    $job->batchSize = 1;
+    $job->event = 'test.batched-element-job';
+
+    $job->handle();
+
+    Queue::assertPushed(TestBatchedElementJob::class);
+
+    expect(DB::connection('db2')->table(Table::BULKOPEVENTS)->where('key', $job->bulkOpKey)->pluck('eventName')->all())
+        ->toBe(['test.batched-element-job']);
 });
