@@ -597,7 +597,25 @@ class GraphqlController extends Controller
         $token->schemaId = $this->request->getBodyParam('schema');
 
         if (($expiryDate = $this->request->getBodyParam('expiryDate')) !== null) {
-            $token->expiryDate = DateTimeHelper::toDateTime($expiryDate) ?: null;
+            $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
+
+            // A blank date clears the expiry, but one that can't be read mustn't
+            $blank = !$expiryDate || (is_array($expiryDate) && empty($expiryDate['datetime']) && empty($expiryDate['date']) && empty($expiryDate['time']));
+
+            if ($expiryDateTime === false && !$blank) {
+                $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
+                    'attribute' => $token->getAttributeLabel('expiryDate'),
+                ]));
+
+                return $this->asFailure(
+                    Craft::t('app', 'Couldn’t save token.'),
+                    routeParams: [
+                        'token' => $token,
+                    ]
+                );
+            }
+
+            $token->expiryDate = $expiryDateTime ?: null;
         }
 
         if (!$gqlService->saveToken($token)) {
