@@ -35,6 +35,7 @@ use craft\models\Site;
 use Generator;
 use Throwable;
 use yii\base\Component;
+use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
@@ -1538,6 +1539,12 @@ JS, [
     /**
      * Restores nested elements which had been deleted alongside their owner.
      */
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws Exception if they can't be restored, so the owner's restore rolls back rather than leaving
+     * the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         $elementsService = Craft::$app->getElements();
@@ -1552,7 +1559,9 @@ JS, [
             $query->{$this->primaryOwnerIdParam} = $owner->id;
             /** @var NestedElementInterface[] $elements */
             $elements = $query->all();
-            $elementsService->restoreElements($elements);
+            if (!$elementsService->restoreElements($elements)) {
+                throw new Exception("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

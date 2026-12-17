@@ -4125,6 +4125,12 @@ class Elements extends Component
                     fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
+
+                // Applying the draft saves the canonical element without validation, which would replace an invalid
+                // title with a placeholder.
+                if ($element::hasTitles() && $element->propagatingFrom?->applyingDraft) {
+                    $names[] = 'title';
+                }
             } else {
                 $names = null;
             }
