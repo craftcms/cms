@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
@@ -44,6 +45,13 @@ class Asset extends BaseElementLinkType
     protected static function elementType(): string
     {
         return AssetElement::class;
+    }
+
+    /** @return array<string, mixed>|null */
+    #[Override]
+    public function getGqlConditions(): ?array
+    {
+        return new AssetsField()->getEagerLoadingGqlConditions();
     }
 
     #[Override]

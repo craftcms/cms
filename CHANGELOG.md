@@ -22,6 +22,7 @@
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
+- Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::getGqlConditions()`.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - GraphQL Schemas have moved to Settings → GraphQL, which also has the GraphQL API’s status and endpoint. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default, and is only enabled for upgraded sites with a private schema or an enabled public schema. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))

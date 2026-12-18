@@ -8,6 +8,8 @@ use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
@@ -45,6 +47,15 @@ class Element extends ObjectType
         $fieldName = $resolveInfo->fieldName;
 
         if ($fieldName === Gql::GRAPHQL_COUNT_FIELD && ! empty($arguments['field'])) {
+            $linkField = self::countedLinkField($source, $arguments['field']);
+
+            // Link fields hold one link, so count it from the field value, leaving out elements the schema can't query
+            if ($linkField !== null) {
+                $link = $source->getFieldValue((string) $linkField->handle);
+
+                return $link instanceof LinkData && $link->getElementQuery() !== null && Link::canQueryLinkedElementWithGql($link) ? 1 : 0;
+            }
+
             return $source->getEagerLoadedElementCount($arguments['field']);
         }
 
@@ -143,5 +154,22 @@ class Element extends ObjectType
     protected static function elementResolverClass(): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns the Link field a `_count` field counts on an element, if it counts one.
+     */
+    private static function countedLinkField(BaseElementInterface $source, string $handle): ?Link
+    {
+        [$providerHandle, $fieldHandle] = str_contains($handle, ':') ? explode(':', $handle, 2) : [null, $handle];
+        $fieldLayout = $source->getFieldLayout();
+
+        if ($fieldLayout === null || ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle)) {
+            return null;
+        }
+
+        $field = $fieldLayout->getFieldByHandle($fieldHandle);
+
+        return $field instanceof Link ? $field : null;
     }
 }

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -35,6 +36,13 @@ class Entry extends BaseElementLinkType
     protected static function elementType(): string
     {
         return EntryElement::class;
+    }
+
+    /** @return array<string, mixed>|null */
+    #[Override]
+    public function getGqlConditions(): ?array
+    {
+        return new EntriesField()->getEagerLoadingGqlConditions();
     }
 
     /** @param array<string, bool|list<string>|null> $config */
