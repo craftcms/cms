@@ -8,9 +8,8 @@ import type {Input} from '@atlaskit/pragmatic-drag-and-drop/types';
  * Clones `element` for a drag preview. `cloneNode()` copies attributes but not
  * properties, so web components in the clone would lose what was set on them
  * as properties (a color select's `value`, a slide picker's `min` and `max`)
- * and render as if new. Their reactive properties are copied across too, while
- * the clone's tree still matches the original's, before it's connected and
- * they add children of their own. Internal state is left behind.
+ * and render as if new. Their reactive properties are copied across too,
+ * before the clone is connected. Internal state is left behind.
  */
 function cloneForDragPreview(element: HTMLElement): HTMLElement {
   const preview = element.cloneNode(true);
@@ -18,35 +17,47 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
     throw new Error('Expected an HTML drag preview.');
   }
 
-  const sources = [element, ...element.querySelectorAll('*')];
-  const clones = [preview, ...preview.querySelectorAll('*')];
+  type Properties = Map<PropertyKey, {state?: boolean} | undefined>;
+  const propertiesOf = (el: Element) =>
+    (el.constructor as {elementProperties?: Properties}).elementProperties;
+  // A component may add children of its own as it's cloned, so each one is
+  // paired with the original of the same tag in the same place among them.
+  const components = (root: Element) => {
+    const byTag = new Map<string, Element[]>();
 
-  sources.forEach((source, index) => {
-    const properties = (
-      source.constructor as {
-        elementProperties?: Map<PropertyKey, {state?: boolean} | undefined>;
-      }
-    ).elementProperties;
-    const clone = clones[index];
-
-    if (!properties || !clone) {
-      return;
-    }
-
-    for (const [name, options] of properties) {
-      if (options?.state) {
-        continue;
-      }
-
-      try {
-        (clone as unknown as Record<PropertyKey, unknown>)[name] = (
-          source as unknown as Record<PropertyKey, unknown>
-        )[name];
-      } catch {
-        // A read-only property; the clone keeps its own.
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      if (propertiesOf(el)) {
+        byTag.set(el.localName, [...(byTag.get(el.localName) ?? []), el]);
       }
     }
-  });
+
+    return byTag;
+  };
+  const clones = components(preview);
+
+  for (const [tag, sources] of components(element)) {
+    sources.forEach((source, index) => {
+      const clone = clones.get(tag)?.[index];
+
+      if (!clone) {
+        return;
+      }
+
+      for (const [name, options] of propertiesOf(source)!) {
+        if (options?.state) {
+          continue;
+        }
+
+        try {
+          (clone as unknown as Record<PropertyKey, unknown>)[name] = (
+            source as unknown as Record<PropertyKey, unknown>
+          )[name];
+        } catch {
+          // A read-only property; the clone keeps its own.
+        }
+      }
+    });
+  }
 
   return preview;
 }
