@@ -82,15 +82,17 @@
 
 <style scoped lang="scss">
   .row-action-menu {
-    display: inline-grid;
-    place-items: center;
-
-    > * {
-      grid-area: 1 / 1;
-    }
+    position: relative;
+    display: inline-flex;
   }
 
   craft-spinner {
     --size: 1em;
+
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 </style>
