@@ -314,6 +314,8 @@ Craft resolves the class from the Laravel container for each call, so constructo
 
 Import the SDK's attributes and exceptions from `Mcp\Server\…`, as the examples below do. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
 
+0.10 also splits the SDK's exceptions into server and client classes. The aliased `Mcp\Exception\Exception`, `RuntimeException`, `LogicException`, and `InvalidArgumentException` now only match server errors, so catch `Mcp\Schema\Exception\ExceptionInterface` to handle any SDK error. `Mcp\JsonRpc\MessageFactory` has no alias, because `Mcp\Schema\MessageFactory` changed its API.
+
 ### Tools
 
 This tool lists reviews for an entry:

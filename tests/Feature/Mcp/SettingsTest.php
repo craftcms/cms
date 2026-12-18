@@ -395,6 +395,29 @@ it('runs plugin tools that import the mcp/sdk 0.9 class names', function (): voi
         ->assertJsonPath('result.content.0.text', 'Legacy tool failed.');
 });
 
+it('matches the mcp/sdk 0.9 names in catch and instanceof on first use', function (): void {
+    // catch blocks and instanceof checks don't trigger autoloading, so run them in a process that hasn't used the old names
+    $code = <<<'PHP'
+        require $argv[1];
+        try {
+            throw new Mcp\Server\Exception\ToolCallException('x');
+        } catch (Mcp\Exception\ToolCallException) {
+            echo 'caught,';
+        }
+        try {
+            throw new Mcp\Client\Exception\ConnectionException('x');
+        } catch (Mcp\Exception\ExceptionInterface) {
+            echo 'caught,';
+        }
+        $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
+        echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn () => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof' : 'missed';
+        PHP;
+
+    $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
+
+    expect($output)->toBe('caught,caught,instanceof');
+});
+
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
     app(CapabilityRegistry::class)->register(Example::class);
     $key = passportKey();

@@ -96,6 +96,8 @@ return RectorConfig::configure()
         RemoveNullPropertyInitializationRector::class,
         StringClassNameToClassConstantRector::class => [
             __DIR__.'/src/Console/PromptTask.php',
+            // The keys are mcp/sdk 0.9 class names, which only exist as the aliases this file registers
+            __DIR__.'/src/Mcp/legacy-sdk-aliases.php',
         ],
     ])
     ->withSets([
