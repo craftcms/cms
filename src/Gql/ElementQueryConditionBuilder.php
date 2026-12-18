@@ -31,6 +31,7 @@ use CraftCms\Cms\Gql\Gql as GqlService;
 use CraftCms\Cms\Gql\Interfaces\Elements\Asset as AssetInterface;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
@@ -628,6 +629,15 @@ class ElementQueryConditionBuilder extends Component
         $criteria = $this->_countedFieldCriteria($handle, $context, $fragmentEntity);
         $builtInFor = $this->_builtInHandleElementType($handle);
 
+        // Within a fragment whose layout has the field, the plan gets the fragment's prefix, so it counts that field
+        if (
+            $fragmentEntity instanceof FieldLayoutProviderInterface &&
+            ! str_contains($handle, ':') &&
+            $fragmentEntity->getFieldLayout()->getFieldByHandle($handle) instanceof EagerLoadingFieldInterface
+        ) {
+            $builtInFor = null;
+        }
+
         if ($builtInFor === null || $builtInFor === ElementInterface::class || $criteria === []) {
             return [new EagerLoadPlan(
                 handle: $handle,
@@ -716,19 +726,12 @@ class ElementQueryConditionBuilder extends Component
         }
         // Element types resolve their own handles, such as `drafts` or users’ `photo`, before custom fields
         $builtInFor = $this->_builtInHandleElementType($handle);
-        $layouts = Fields::getAllLayouts();
+        $layouts = Fields::getAllLayouts()->all();
 
-        // Layouts only know their provider once it has loaded them, so load them the way `eagerLoadingMap()` does
-        if ($providerHandle !== null) {
-            $elementTypes = [];
-            foreach ($layouts as $fieldLayout) {
-                if ($fieldLayout->provider === null && is_string($fieldLayout->type) && is_subclass_of($fieldLayout->type, ElementInterface::class)) {
-                    $elementTypes[$fieldLayout->type] = true;
-                }
-            }
-            foreach (array_keys($elementTypes) as $elementType) {
-                $elementType::fieldLayouts(null);
-            }
+        // Include the layouts element types define in code, which also gives layouts their providers, the way
+        // `eagerLoadingMap()` resolves them
+        foreach (Elements::getAllElementTypes() as $elementType) {
+            array_push($layouts, ...$elementType::fieldLayouts(null));
         }
 
         foreach ($layouts as $fieldLayout) {
