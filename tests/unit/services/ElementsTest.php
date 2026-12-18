@@ -20,6 +20,7 @@ use craft\base\Model;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\elements\Category;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
@@ -33,6 +34,8 @@ use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
+use craft\models\CategoryGroup;
+use craft\models\CategoryGroup_SiteSettings;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -930,6 +933,86 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testRestoreKeepsSlugsOfStructureEntriesRestoredWithTheirNodes(): void
+    {
+        $section = $this->_createStructureSection('restoreNodesUriTest');
+
+        try {
+            $about = $this->_saveStructureEntry($section, 'about');
+            $nested = $this->_saveStructureEntry($section, 'contact', $about->id);
+            $root = $this->_saveStructureEntry($section, 'contact');
+            // Entries deleted along with their section keep their structure nodes
+            Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new \DateTime())], [
+                'id' => [$about->id, $nested->id, $root->id],
+            ]);
+
+            self::assertTrue($this->elements->restoreElements(
+                Entry::find()->id([$nested->id, $root->id, $about->id])->fixedOrder()->trashed()->all(),
+            ));
+            self::assertSame('pages/about/contact', $this->_primaryUri($nested->id));
+            self::assertSame('pages/contact', $this->_primaryUri($root->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreBuildsUriFromWhereEntryIsPlacedWhenItsParentIsDisabled(): void
+    {
+        $section = $this->_createStructureSection('restoreDisabledParentUriTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            self::assertTrue($this->elements->deleteElement($child));
+            // A sibling takes the child’s URI under the parent, which is then disabled
+            $this->_saveStructureEntry($section, 'child', $parent->id);
+            Db::update(Table::ELEMENTS, ['enabled' => false], ['id' => $parent->id]);
+
+            // The child is restored at the root, where its URI is free
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreBuildsNestedCategoryUriFromItsParent(): void
+    {
+        $group = new CategoryGroup([
+            'name' => 'Restore URI Categories',
+            'handle' => 'restoreUriCategories',
+        ]);
+        $group->setSiteSettings(array_map(fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+        ]), Craft::$app->getSites()->getAllSiteIds()));
+        self::assertTrue(Craft::$app->getCategories()->saveGroup($group));
+
+        try {
+            $saveCategory = function(string $slug, ?int $parentId = null) use ($group): Category {
+                $category = new Category();
+                $category->groupId = $group->id;
+                $category->title = $slug;
+                $category->slug = $slug;
+                $category->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($category));
+                return $category;
+            };
+
+            $parent = $saveCategory('parent');
+            $child = $saveCategory('child', $parent->id);
+            // A root category takes the URI the child would have at the root
+            $saveCategory('child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Category::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/parent/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getCategories()->deleteGroup($group);
+        }
+    }
+
     public function testRestoreThrowsAndRollsBackWhenAnotherSiteFailsEssentialValidation(): void
     {
         Craft::$app->getIsMultiSite(true);
@@ -1410,6 +1493,48 @@ class ElementsTest extends TestCase
             Craft::$app->getEntries()->deleteSection($pagesSection);
             Craft::$app->getEntries()->deleteSection($newsSection);
         }
+    }
+
+    private function _createStructureSection(string $handle): Section
+    {
+        $section = new Section([
+            'name' => $handle,
+            'handle' => $handle,
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        return $section;
+    }
+
+    private function _saveStructureEntry(Section $section, string $slug, ?int $parentId = null): Entry
+    {
+        $entry = new Entry();
+        $entry->sectionId = $section->id;
+        $entry->typeId = $this->ownerEntryType->id;
+        $entry->title = $slug;
+        $entry->slug = $slug;
+        $entry->setParentId($parentId);
+        self::assertTrue($this->elements->saveElement($entry));
+
+        return $entry;
+    }
+
+    private function _primaryUri(int $elementId): ?string
+    {
+        return (new Query())
+            ->select(['uri'])
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $elementId, 'siteId' => Craft::$app->getSites()->getPrimarySite()->id])
+            ->scalar() ?: null;
     }
 
     private function _createTwoSiteSection(string $handle, PropagationMethod $propagationMethod, bool $enableVersioning = false): Section
