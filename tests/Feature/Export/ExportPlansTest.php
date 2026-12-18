@@ -19,11 +19,17 @@ use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\Jobs\FinishExport;
 use CraftCms\Cms\Export\Jobs\StartExport;
 use CraftCms\Cms\Export\Models\ExportRun;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveStaleExportData;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
 use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Export;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
@@ -288,6 +294,33 @@ it('includes sensitive data in an element index export only when someone who can
     'asked, but can’t' => [[], true, "Username,Email\njo,\n"],
     'can, but didn’t ask' => [['exportSensitiveData'], false, "Username,Email\njo,\n"],
 ]);
+
+it('stores a mask only when it differs from the field’s “On export” choice and the field type offers it', function () {
+    $notes = FieldModel::factory()->create(['handle' => 'notes', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
+    $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $notes->uid]),
+        new CustomField(config: ['fieldUid' => $count->uid]),
+    ]))->create();
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
+    Fields::refreshFields();
+    Sections::refreshSections();
+
+    postJson(action([ExportPlansController::class, 'store']), [
+        'name' => 'Orders',
+        'handle' => 'orders',
+        'type' => EntryExportSource::class,
+        'settings' => ['section' => 'orders'],
+        'columnMode' => 'chosen',
+        'columns' => [
+            'notes' => ['include' => true, 'mask' => 'redact'],
+            'count' => ['include' => true, 'mask' => 'hash'],
+        ],
+        'format' => 'csv',
+    ])->assertOk();
+
+    expect(app(ExportPlans::class)->getPlanByHandle('orders')->step->columns)->toBe([['key' => 'notes'], ['key' => 'count']]);
+});
 
 it('lets only those who can export sensitive data save a plan that leaves it unmasked', function (array $permissions, array $columns) {
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());

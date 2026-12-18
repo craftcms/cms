@@ -10,13 +10,16 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Export\EntryExportSource;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Formats\Xlsx;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Sources\QueryExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
@@ -157,6 +160,51 @@ it('empties a custom field that its field layout marks as sensitive data', funct
     EntryTypes::refreshEntryTypes();
 
     expect(exportJson($source(), ['title', 'notes']))->toBe([['title' => 'Order', 'notes' => null]]);
+});
+
+it('masks a sensitive field with its “On export” choice unless the export picks another mask its field type offers', function () {
+    $notes = FieldModel::factory()->create(['handle' => 'notes', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
+    $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $notes->uid]),
+        new CustomField(config: ['fieldUid' => $count->uid]),
+    ]))->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
+    Fields::refreshFields();
+    Sections::refreshSections();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Order']);
+    $entry->setFieldValues(['notes' => 'Ring the bell twice', 'count' => 3]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $export = fn (array $masks = []) => exportJson(new EntryExportSource(['section' => 'orders']), ['notes', 'count'], masks: $masks)[0];
+
+    expect($export())->toBe(['notes' => ExportMask::REDACTED, 'count' => null])
+        ->and($export(['notes' => 'none', 'count' => 'none']))->toBe(['notes' => 'Ring the bell twice', 'count' => 3])
+        // Number fields don't offer Hash, so the column gets its default
+        ->and($export(['count' => 'hash'])['count'])->toBeNull();
+});
+
+it('keeps only the country and region of addresses when an Addresses field is set to', function () {
+    $entry = EntryModel::factory()
+        ->withField('addresses', Addresses::class)
+        ->createElementWithFields(['title' => 'Customer'])
+        ->element;
+    $field = Fields::getFieldByHandle('addresses');
+    $field->sensitive = true;
+    $field->exportMask = Addresses::EXPORT_MASK_KEEP_REGION;
+    expect(Fields::saveField($field))->toBeTrue();
+    Fields::invalidateCaches();
+    EntryTypes::refreshEntryTypes();
+    $entry = Entry::find()->id($entry->id)->one();
+    $uid = 'uid:'.Str::uuid();
+    $entry->setFieldValueFromRequest('addresses', [
+        'entries' => [$uid => ['type' => 'address', 'title' => 'Home', 'countryCode' => 'US', 'address' => ['addressLine1' => '1 Elm St.', 'locality' => 'Portland', 'administrativeArea' => 'OR', 'postalCode' => '97201']]],
+        'sortOrder' => [$uid],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $export = fn (array $masks = []) => exportJson(new EntryExportSource(['section' => $entry->getSection()->handle]), ['addresses'], masks: $masks)[0]['addresses'];
+
+    expect($export())->toBe([['countryCode' => 'US', 'administrativeArea' => 'OR']])
+        ->and($export(['addresses' => 'none'])[0])->toMatchArray(['addressLine1' => '1 Elm St.', 'locality' => 'Portland', 'postalCode' => '97201']);
 });
 
 it('masks columns before a transformer sees them, and hashes a value the same way in every export', function () {

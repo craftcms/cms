@@ -16,6 +16,7 @@ use CraftCms\Cms\Export\Formats\Craft;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
@@ -759,6 +760,8 @@ class ElementExportSource extends ExportSource
         // nested elements' sensitive data is marked in their own layouts, and masked within each of them
         if (! $layoutElement->isSensitive() && $field instanceof ElementContainerFieldInterface && self::containerHasSensitiveData($field)) {
             $column->masksNested();
+        } elseif ($field instanceof FieldType) {
+            $column->masks($field::exportMasks(), $field->exportMask);
         }
 
         // Link fields export their values, not their linked elements

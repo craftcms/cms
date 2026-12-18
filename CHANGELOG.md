@@ -13,7 +13,7 @@
 - Added the Export section of the control panel, for creating export plans and running them in the background.
 - Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
 - Element index Export menus can now save the index as an export plan.
-- Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings. Element index exports leave out sensitive data unless the user includes it, and export plans can remove, redact, or hash each column.
+- Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings, with each field’s “On export” setting. Element index exports leave out sensitive data unless the user includes it, and export plans can remove, redact, or hash each column.
 - Added the “View export plans”, “Save export plans”, “Delete export plans”, “Run export plans”, and “Export sensitive data” user permissions.
 - Added the `exportDisk` config setting.
 - Exports can now be written in the Craft format, which Import reads, to move content between environments.

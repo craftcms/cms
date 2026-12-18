@@ -46,14 +46,17 @@ enum ExportMask: string
     }
 
     /**
-     * Returns how each column is masked, keyed by column key: the mask chosen for it, or else Remove for a column
-     * marked as sensitive data and None for any other.
+     * Returns how each column is masked, keyed by column key: the mask chosen for it, or else its default mask for a
+     * column marked as sensitive data and None for any other. A mask the column doesn’t offer is ignored.
+     *
+     * A mask that isn’t one of these cases is a field type’s own, such as Addresses’ `keepRegion`, and is returned as
+     * its string value.
      *
      * @param  list<ExportColumn>  $columns
      * @param  array<string, self|string>  $masks  The masks chosen, keyed by column key.
      * @param  bool  $allowUnmasked  Whether sensitive data can be exported unmasked. When it can't, a sensitive column
-     *                               chosen to be exported unmasked is removed.
-     * @return array<string, self>
+     *                               chosen to be exported unmasked gets its default mask.
+     * @return array<string, self|string>
      */
     public static function resolve(array $columns, array $masks = [], bool $allowUnmasked = true): array
     {
@@ -61,14 +64,17 @@ enum ExportMask: string
 
         foreach ($columns as $column) {
             $mask = $masks[$column->key] ?? null;
-            $mask = $mask instanceof self ? $mask : self::tryFrom((string) $mask);
-            $mask ??= $column->sensitive ? self::Remove : self::None;
+            $mask = $mask instanceof self ? $mask->value : $mask;
 
-            if ($mask === self::None && $column->sensitive && ! $allowUnmasked) {
-                $mask = self::Remove;
+            if (! is_string($mask) || ! $column->allowsMask($mask)) {
+                $mask = $column->sensitive ? $column->defaultMask : self::None->value;
             }
 
-            $resolved[$column->key] = $mask;
+            if ($mask === self::None->value && $column->sensitive && ! $allowUnmasked) {
+                $mask = $column->defaultMask;
+            }
+
+            $resolved[$column->key] = self::tryFrom($mask) ?? $mask;
         }
 
         return $resolved;

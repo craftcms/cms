@@ -22,10 +22,12 @@ Each column has one `ExportMask`:
 
 | Mask | What the export writes |
 | --- | --- |
-| `remove` | Empties each value, and keeps the column. The default for sensitive columns. |
+| `remove` | Empties each value, and keeps the column. The default for sensitive columns that aren't custom fields. |
 | `redact` | `[redacted]` for each value that isn't empty. |
 | `hash` | An HMAC-SHA256 of each value, keyed with a key derived from the app key. The same value hashes the same in every export until the app key changes, so masked rows can still be joined. |
 | `none` | The value as it is. The default for other columns. |
+
+A sensitive custom field's column defaults to the field's **On export** setting (`Field::$exportMask`), and offers only the masks its field type lists in `Field::exportMasks()`: Redact and Hash only for text fields, plus any the field type adds, such as `keepRegion` for Addresses fields. A mask a column doesn't offer falls back to its default. A field type's own mask reaches its `serializeValueForExport()` as `ExportColumn::fieldMask($settings)`, and the field applies it there, as `Addresses` keeps only each address's country and administrative area for `keepRegion`.
 
 An export plan sets masks on its chosen columns. A code-registered plan sets them the same way:
 
@@ -40,9 +42,9 @@ new ExportPlan()
     ]);
 ```
 
-Plans that export all columns, or an element index source's columns, remove the data in every sensitive column.
+Plans that export all columns, or an element index source's columns, mask every sensitive column with its default.
 
-Only users with the `exportSensitiveData` permission can save a plan that leaves a sensitive column unmasked, or tick **Include sensitive data** in an element index's export menu. When someone without the permission runs a plan that leaves a sensitive column unmasked, the run removes that column's data. Command-line runs have no user, so they follow the plan as saved, and the `craft:export:*` commands take masks with `--masks='{"email":"none"}'`.
+Only users with the `exportSensitiveData` permission can save a plan that leaves a sensitive column unmasked, or tick **Include sensitive data** in an element index's export menu. When someone without the permission runs a plan that leaves a sensitive column unmasked, the run masks that column with its default. Command-line runs have no user, so they follow the plan as saved, and the `craft:export:*` commands take masks with `--masks='{"email":"none"}'`.
 
 ### Element exporters
 

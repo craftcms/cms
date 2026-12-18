@@ -83,7 +83,7 @@ class ExportPlanEditViewModel extends ViewModel
 
             if ($step->columnMode === ExportColumnMode::Chosen) {
                 $nodes[] = Field::make(t('Chosen Columns'), $this->columnsTable($step))
-                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name. Sensitive data is removed unless you choose another way to mask it. In a column of nested elements, such as a Matrix field, the mask applies to each nested element’s sensitive data.'));
+                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name. Sensitive data is masked the way its field’s “On export” setting says, or removed, unless you choose another way to mask it. In a column of nested elements, such as a Matrix field, the mask applies to each nested element’s sensitive data.'));
             }
 
             $nodes[] = Field::make(t('Transformer'), Text::make('transformer')->placeholder('App\\Export\\MyTransformer')->monospace())
@@ -200,7 +200,7 @@ class ExportPlanEditViewModel extends ViewModel
                 'exportAs' => $exportAs !== null
                     ? (string) ($chosen[$key]['settings']['exportAs'] ?? $exportAs->default)
                     : null,
-                'mask' => ExportMask::resolve([$column], isset($chosen[$key]['mask']) ? [$key => $chosen[$key]['mask']] : [], $allowUnmasked)[$key]->value,
+                'mask' => self::maskValue(ExportMask::resolve([$column], isset($chosen[$key]['mask']) ? [$key => $chosen[$key]['mask']] : [], $allowUnmasked)[$key]),
             ];
         }
 
@@ -232,7 +232,8 @@ class ExportPlanEditViewModel extends ViewModel
                 $column['settings'] = ['exportAs' => $row['exportAs']];
             }
 
-            if (is_string($row['mask'] ?? null) && ExportMask::tryFrom($row['mask']) !== null) {
+            // masks a column doesn't offer fall back to its default when the plan runs
+            if (is_string($row['mask'] ?? null) && $row['mask'] !== '') {
                 $column['mask'] = $row['mask'];
             }
 
@@ -277,11 +278,24 @@ class ExportPlanEditViewModel extends ViewModel
      */
     private function maskOptions(ExportColumn $column): array
     {
-        $masks = $column->sensitive
-            ? [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash, ...($this->canExportSensitiveData ? [ExportMask::None] : [])]
-            : [ExportMask::None, ExportMask::Redact, ExportMask::Hash, ExportMask::Remove];
+        $masks = $column->masks ?? array_map(
+            fn (ExportMask $mask): array => ['label' => $mask->label(), 'value' => $mask->value],
+            [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash],
+        );
+        $none = ['label' => ExportMask::None->label(), 'value' => ExportMask::None->value];
 
-        return array_map(fn (ExportMask $mask): array => ['label' => $mask->label(), 'value' => $mask->value], $masks);
+        if (! $column->sensitive) {
+            return [$none, ...$masks];
+        }
+
+        usort($masks, fn (array $a, array $b): int => ($b['value'] === $column->defaultMask) <=> ($a['value'] === $column->defaultMask));
+
+        return [...$masks, ...($this->canExportSensitiveData ? [$none] : [])];
+    }
+
+    private static function maskValue(ExportMask|string $mask): string
+    {
+        return $mask instanceof ExportMask ? $mask->value : $mask;
     }
 
     private static function exportAsSetting(ExportColumn $column): ?ExportColumnSetting

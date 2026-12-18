@@ -347,7 +347,7 @@ class ExportPlansController
     /**
      * Stores only the masks that differ from a column's default, so a column marked as sensitive data later is removed
      * rather than kept as it was. Only people with the `exportSensitiveData` permission can leave a sensitive column
-     * unmasked; for anyone else, it's removed.
+     * unmasked; for anyone else, it gets its default mask.
      *
      * @return list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>
      */
@@ -361,11 +361,12 @@ class ExportPlansController
 
             if ($column !== null && isset($chosen['mask'])) {
                 $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportSensitiveData)[$column->key];
+                $mask = $mask instanceof ExportMask ? $mask->value : $mask;
 
-                if ($mask === ($column->sensitive ? ExportMask::Remove : ExportMask::None)) {
+                if ($mask === ($column->sensitive ? $column->defaultMask : ExportMask::None->value)) {
                     unset($chosen['mask']);
                 } else {
-                    $chosen['mask'] = $mask->value;
+                    $chosen['mask'] = $mask;
                 }
             }
 

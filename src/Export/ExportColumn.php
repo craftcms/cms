@@ -9,6 +9,7 @@ use Closure;
 use CraftCms\Cms\Export\Data\ExportColumnSetting;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
 use JsonSerializable;
@@ -56,6 +57,19 @@ class ExportColumn
     public private(set) bool $masksNested = false;
 
     /**
+     * @var list<array{label: string, value: string}>|null The masks the column can be given, other than Don’t mask, or
+     *                                                     null for Remove, Redact and Hash. A custom field’s column
+     *                                                     offers its field type’s {@see Field::exportMasks()}.
+     */
+    public private(set) ?array $masks = null;
+
+    /**
+     * @var string The mask a sensitive column gets unless an export chooses another: an `ExportMask` value, or a mask
+     *             from `$masks`. A custom field’s column uses the field’s “On export” choice.
+     */
+    public private(set) string $defaultMask = 'remove';
+
+    /**
      * @var string|null The attribute Import reads the column's value into, such as `authorIds`, which the Craft
      *                  format's header maps the column to. Null for columns Import doesn't read, or custom fields,
      *                  which `$field` names.
@@ -76,6 +90,12 @@ class ExportColumn
      * The column setting a value callback gets the mask for its nested sensitive data in.
      */
     public const string SENSITIVE_DATA_MASK = 'sensitiveDataMask';
+
+    /**
+     * The column setting a value callback gets a field type’s own mask in, such as Addresses’ `keepRegion`. The field
+     * applies it in {@see FieldInterface::serializeValueForExport()}, and the export doesn’t mask the value again.
+     */
+    public const string FIELD_MASK = 'fieldMask';
 
     /**
      * The column setting that's true when the value is written in the Craft format, which Import reads. Related
@@ -146,6 +166,42 @@ class ExportColumn
         $this->masksNested = $masksNested;
 
         return $this->sensitive($masksNested || $this->sensitive);
+    }
+
+    /**
+     * Sets the masks the column can be given, other than Don’t mask, and the one a sensitive column gets by default.
+     * The default falls back to Remove when it isn’t among them.
+     *
+     * @param  list<array{label: string, value: string}>  $masks
+     */
+    public function masks(array $masks, string $default = 'remove'): self
+    {
+        $this->masks = array_values(array_map(fn (array $mask): array => ['label' => $mask['label'], 'value' => $mask['value']], $masks));
+        $this->defaultMask = in_array($default, array_column($this->masks, 'value'), true) ? $default : ExportMask::Remove->value;
+
+        return $this;
+    }
+
+    /**
+     * Returns whether the column can be given a mask: Don’t mask, or one of its masks.
+     */
+    public function allowsMask(string $mask): bool
+    {
+        return $mask === ExportMask::None->value || in_array($mask, $this->masks !== null
+            ? array_column($this->masks, 'value')
+            : [ExportMask::Remove->value, ExportMask::Redact->value, ExportMask::Hash->value], true);
+    }
+
+    /**
+     * Returns the field type’s own mask a value callback should apply, or null if the export masks the value itself.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public static function fieldMask(array $settings): ?string
+    {
+        $mask = $settings[self::FIELD_MASK] ?? null;
+
+        return is_string($mask) ? $mask : null;
     }
 
     /**

@@ -89,7 +89,7 @@
 - Added the Export section of the control panel, for creating export plans and running them in the background.
 - Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
 - Element index Export menus can now save the index as an export plan.
-- Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings. Element index exports leave out sensitive data unless the user includes it, and export plans can remove, redact, or hash each column.
+- Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings, with each field’s “On export” setting. Element index exports leave out sensitive data unless the user includes it, and export plans can remove, redact, or hash each column.
 - Added Markdown comments to element activity timelines, with support for editing, removing, structured user mentions, syntax-highlighted code blocks, and email notifications.
 - Clicking anywhere on an element index table row or card (other than an interactive control) now selects it. ([#19351](https://github.com/craftcms/cms/pull/19351))
 - Element index table rows now have a light fill when hovered. ([#20645](https://github.com/craftcms/cms/pull/20645))

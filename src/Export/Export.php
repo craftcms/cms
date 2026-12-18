@@ -281,7 +281,7 @@ class Export
      * @param  list<ExportColumn>  $columns
      * @param  array<string, string>  $labels  Labels to use instead of the columns', keyed by column key.
      * @param  array<array-key, mixed>|null  $firstRow  A transformer's first row, if rows are transformed.
-     * @param  array<string, ExportMask>  $masks  How each column is masked, from `ExportMask::resolve()`.
+     * @param  array<string, ExportMask|string>  $masks  How each column is masked, from `ExportMask::resolve()`.
      * @return array<string, string>
      */
     public function headers(array $columns, array $labels = [], ?array $firstRow = null, array $masks = []): array
@@ -328,7 +328,7 @@ class Export
      * @param  iterable<mixed>  $items  Items the source read.
      * @param  list<ExportColumn>  $columns
      * @param  array<string, array<string, mixed>>  $columnSettings
-     * @param  array<string, ExportMask>  $masks  How each column is masked, from `ExportMask::resolve()`.
+     * @param  array<string, ExportMask|string>  $masks  How each column is masked, from `ExportMask::resolve()`.
      * @param  bool  $craftFormat  Whether the rows are for the Craft format, which writes references Import reads.
      * @return Generator<int, array<string, mixed>>
      */
@@ -343,6 +343,11 @@ class Export
             if ($column->masksNested) {
                 $settings[$column->key][ExportColumn::SENSITIVE_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
             }
+
+            // a field type's own mask is applied by the field as it builds the value
+            if (is_string($masks[$column->key] ?? null)) {
+                $settings[$column->key][ExportColumn::FIELD_MASK] = $masks[$column->key];
+            }
         }
 
         foreach ($items as $item) {
@@ -350,7 +355,8 @@ class Export
 
             foreach ($columns as $column) {
                 $value = $column->value($item, $settings[$column->key]);
-                $row[$column->key] = isset($masks[$column->key]) && ! $column->masksNested ? $masks[$column->key]->apply($value) : $value;
+                $mask = $masks[$column->key] ?? null;
+                $row[$column->key] = $mask instanceof ExportMask && ! $column->masksNested ? $mask->apply($value) : $value;
             }
 
             yield $transformer?->transform($row, $item, $source) ?? $row;

@@ -715,6 +715,13 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
         /** @var AddressQuery|ElementCollection<int, Address> $value */
+        if (ExportColumn::fieldMask($settings) === self::EXPORT_MASK_KEEP_REGION) {
+            return array_map(fn (Address $address): array => [
+                'countryCode' => $address->countryCode,
+                'administrativeArea' => $address->administrativeArea,
+            ], $value->all());
+        }
+
         return self::exportAddresses($value->all(), ExportColumn::sensitiveDataMask($settings), ExportColumn::isCraftFormat($settings));
     }
 

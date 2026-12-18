@@ -192,7 +192,7 @@ class ExportStep
     /**
      * Returns how each of the step's columns is masked, keyed by column key.
      *
-     * @return array<string, ExportMask>
+     * @return array<string, ExportMask|string>
      */
     public function resolvedMasks(): array
     {
