@@ -587,7 +587,7 @@ it('limits counts to the elements the schema allows the counted field to return'
         $layout('page', ['mixed' => $sections]),
         // Only users resolve `photo` before custom fields
         $layout('photos', ['photo' => $images]),
-        $layout('users', ['photo' => $sections], User::class),
+        $layout('users', ['photo' => $sections, 'owner' => $sections], User::class),
     ]));
 
     // An element type that defines a layout in code, which `getAllLayouts()` doesn’t return
@@ -642,4 +642,5 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]], []],
     'count of a provider-prefixed handle that resolves to no field' => ['_count(field: "unknown:photos")', ['id' => ['and', 1, 2]]],
     'count of a field in a layout defined in code' => ['_count(field: "codeDefined")', ['volumeId' => [5]]],
+    'count of a field whose handle is built into nested elements' => ['_count(field: "owner")', [], ['sectionId' => [5]]],
 ]);

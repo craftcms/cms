@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
@@ -672,6 +673,7 @@ class ElementQueryConditionBuilder extends Component
             in_array($handle, ['photo', 'addresses'], true) => User::class,
             in_array($handle, ['author', 'authors'], true) => Entry::class,
             $handle === 'uploader' => Asset::class,
+            in_array($handle, ['owner', 'primaryOwner'], true) => NestedElementInterface::class,
             isset($this->_getKnownSpecialEagerLoadNodes()[$handle]) => ElementInterface::class,
             default => null,
         };
