@@ -324,10 +324,12 @@ class Html extends \yii\helpers\Html
 
         // If this is a void element, we're done here
         if ($isVoid) {
-            $htmlStart = $htmlEnd = null;
+            $htmlStart = null;
+            $htmlEnd = null;
         } else {
             // Otherwise look for nested tags
-            $htmlStart = $cursor = $end;
+            $htmlStart = $end;
+            $cursor = $end;
 
             if (!in_array($type, ['script', 'style'])) {
                 do {
@@ -364,7 +366,15 @@ class Html extends \yii\helpers\Html
             }
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**
@@ -476,7 +486,7 @@ class Html extends \yii\helpers\Html
             $offset += strlen($m[0]);
 
             // Wrapped in quotes?
-            if (isset($html[$offset]) && in_array($html[$offset], ['\'', '"'])) {
+            if (isset($html[$offset]) && in_array($html[$offset], ["'", '"'], true)) {
                 $q = preg_quote($html[$offset], '/');
                 if (!preg_match("/$q(.*?)$q/sA", $html, $m, 0, $offset)) {
                     // No matching end quote
@@ -580,7 +590,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers): string {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function(array $match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;
@@ -852,7 +862,7 @@ class Html extends \yii\helpers\Html
 
         // Namespace & capture the ID attributes
         $ids = [];
-        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function($match) use ($namespace, &$ids): string {
+        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function(array $match) use ($namespace, &$ids): string {
             $ids[] = $match[2];
             return $match[1] . $namespace . '-' . $match[2] . $match[1];
         }, $html) ?? '';
@@ -903,7 +913,7 @@ class Html extends \yii\helpers\Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace): string {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function(array $match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -980,7 +990,7 @@ class Html extends \yii\helpers\Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 

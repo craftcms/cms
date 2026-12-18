@@ -38,11 +38,7 @@ class UrlHelper
         }
 
         // Make sure it's not a Windows file path
-        if (preg_match('/^[a-z]:(?:$|\\\)/i', $url)) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/^[a-z]:(?:$|\\\)/i', $url);
     }
 
     /**
@@ -104,7 +100,7 @@ class UrlHelper
      */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
         // build the query string
@@ -206,7 +202,7 @@ class UrlHelper
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (!empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (!in_array($param, $except)) {
                     unset($params[$param]);
@@ -333,7 +329,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -389,7 +385,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -468,7 +464,7 @@ class UrlHelper
 
         // Just in case the URL had an invalid query string
         if (($qIndex = mb_strpos($url, '&')) !== false) {
-            $url = mb_substr($url, 0, $qIndex);
+            return mb_substr($url, 0, $qIndex);
         }
 
         return $url;
@@ -651,7 +647,7 @@ class UrlHelper
         // Trim off the URI
         $uriPos = strpos($host, '/', $slashes + 2);
         if ($uriPos !== false) {
-            $host = substr($host, 0, $uriPos);
+            return substr($host, 0, $uriPos);
         }
 
         return $host;

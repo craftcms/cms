@@ -270,7 +270,7 @@ class Volume extends Model implements
             ],
         ];
         $rules[] = [['fieldLayout'], 'validateFieldLayout'];
-        $rules[] = [['subpath'], fn($attribute) => $this->validateUniqueSubpath($attribute), 'skipOnEmpty' => false];
+        $rules[] = [['subpath'], $this->validateUniqueSubpath(...), 'skipOnEmpty' => false];
 
         $tempAssetUploadFs = App::parseEnv(Craft::$app->getConfig()->getGeneral()->tempAssetUploadFs);
         if ($tempAssetUploadFs) {
@@ -454,7 +454,8 @@ class Volume extends Model implements
             $this->_transformFs = $fs;
             $this->_transformFsHandle = $fs->handle;
         } else {
-            $this->_transformFsHandle = $this->_transformFs = null;
+            $this->_transformFsHandle = null;
+            $this->_transformFs = null;
         }
     }
 

@@ -366,7 +366,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
             fn(?string $valueSql): bool => $valueSql !== null,
         );
 
-        if (empty($valuesSql)) {
+        if ($valuesSql === []) {
             return null;
         }
 
@@ -800,7 +800,7 @@ JS, [
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         // Default to yii\validators\Validator::isEmpty()'s behavior
-        return $value === null || $value === [] || $value === '';
+        return in_array($value, [null, [], ''], true);
     }
 
     /**
@@ -892,7 +892,8 @@ JS, [
         // The attribute name should match the table attribute name,
         // per ElementSources::getTableAttributesForFieldLayouts()
         return [
-            'label' => Craft::t('site', $this->name),
+            // The layout element's label falls back to the field's own name where the layout hides it
+            'label' => $this->layoutElement->label() ?? '',
             'orderBy' => $orderBy,
             'attribute' => isset($this->layoutElement->handle)
                 ? "fieldInstance:{$this->layoutElement->uid}"

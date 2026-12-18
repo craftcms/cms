@@ -55,7 +55,8 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         ];
 
         if ($this->includeEmptyOperators) {
-            array_push($operators, self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY);
+            $operators[] = self::OPERATOR_NOT_EMPTY;
+            $operators[] = self::OPERATOR_EMPTY;
         }
 
         return $operators;
@@ -105,7 +106,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected function inputHtml(): string
     {
-        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return '';
         }
 
@@ -140,7 +141,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected function paramValue(?callable $normalizeValue = null): string|array|null
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_NOT_EMPTY => ':notempty:',
                 self::OPERATOR_EMPTY => ':empty:',
@@ -158,7 +159,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             $values[] = Db::escapeParam($value);
         }
 
-        if (!$values) {
+        if ($values === []) {
             return null;
         }
 
@@ -176,7 +177,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected function matchValue(array|string|null $value): bool
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_EMPTY => empty($value),
                 self::OPERATOR_NOT_EMPTY => !empty($value),

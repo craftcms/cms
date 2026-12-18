@@ -80,6 +80,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 use UnitEnum;
+use WeakMap;
 use yii\base\Behavior;
 use yii\base\Component;
 use yii\base\Exception;
@@ -572,6 +573,12 @@ class Elements extends Component
     private int $_saveDepth = 0;
 
     /**
+     * @var WeakMap<ElementInterface, callable[]>|null
+     * @see onSaveFailure()
+     */
+    private ?WeakMap $_saveFailureCallbacks = null;
+
+    /**
      * @var array<int,class-string<ElementInterface>> Element types memoized by element ID, while element saves are in progress
      * @see _elementTypeById()
      */
@@ -783,7 +790,7 @@ class Elements extends Component
         $duration = $this->_cacheDuration;
 
         // Was there another active collection?
-        if (!empty($this->_cacheTagBuffers)) {
+        if ($this->_cacheTagBuffers !== []) {
             $this->_cacheTags = array_merge(array_pop($this->_cacheTagBuffers), $tags);
 
             // Override the parent duration if ours is shorter
@@ -796,7 +803,7 @@ class Elements extends Component
             $this->_cacheDuration = null;
         }
 
-        if (empty($tags)) {
+        if ($tags === []) {
             return [null, null];
         }
 
@@ -1264,6 +1271,20 @@ class Elements extends Component
     }
 
     /**
+     * Stops tracking element saves and deletes as part of a bulk operation in this request, without finishing it.
+     *
+     * A batched job calls this after queuing its next batch, so later jobs on the same worker aren’t tracked under
+     * the bulk operation. [[resumeBulkOp()]] resumes it.
+     *
+     * @param string $key The bulk operation key returned by [[beginBulkOp()]].
+     * @internal
+     */
+    public function suspendBulkOp(string $key): void
+    {
+        unset($this->bulkKeys[$key]);
+    }
+
+    /**
      * Finishes tracking element saves and deletes as part of a bulk operation.
      *
      * @param string $key The bulk operation key returned by [[beginBulkOp()]].
@@ -1291,7 +1312,7 @@ class Elements extends Component
      */
     public function trackElementInBulkOps(ElementInterface $element): void
     {
-        if (empty($this->bulkKeys) || $this->isMigrationRequest()) {
+        if ($this->bulkKeys === [] || $this->isMigrationRequest()) {
             return;
         }
 
@@ -1326,7 +1347,7 @@ class Elements extends Component
      */
     public function ensureBulkOp(callable $callback): mixed
     {
-        if (empty($this->bulkKeys)) {
+        if ($this->bulkKeys === []) {
             $bulkKey = $this->beginBulkOp();
         }
 
@@ -1486,7 +1507,7 @@ class Elements extends Component
             Craft::$app->getDb()->transaction(function() use ($element, $supportedSites): void {
                 // Start with the other sites (if any), so we don't update dateLastMerged until the end
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $siteElements = $this->_localizedElementQuery($element)
                         ->siteId($otherSiteIds)
                         ->status(null)
@@ -1940,7 +1961,7 @@ class Elements extends Component
         $mainClone->setDirtyFields($dirtyFields, false);
 
         // Check authorization?
-        if ($checkAuthorization && !($this->canDuplicate($mainClone) && $this->canSave($mainClone))) {
+        if ($checkAuthorization && (!$this->canDuplicate($mainClone) || !$this->canSave($mainClone))) {
             throw new ForbiddenHttpException('User not authorized to duplicate this element.');
         }
 
@@ -1997,7 +2018,7 @@ class Elements extends Component
         }
 
         if ($mainClone->hasErrors()) {
-            throw new InvalidElementException($mainClone, 'Element ' . $element->id . ' could not be duplicated because it doesn\'t validate.');
+            throw new InvalidElementException($mainClone, 'Element ' . $element->id . " could not be duplicated because it doesn't validate.");
         }
 
         $this->ensureBulkOp(function() use (
@@ -2027,7 +2048,7 @@ class Elements extends Component
                     $placeInStructure &&
                     $mainClone->getIsCanonical() &&
                     !$mainClone->root &&
-                    (!$mainClone->structureId || !$element->structureId || $mainClone->structureId == $element->structureId)
+                    (!$mainClone->structureId || !$element->structureId || $mainClone->structureId === $element->structureId)
                 ) {
                     $canonical = $element->getCanonical(true);
                     if ($canonical->structureId && $canonical->root) {
@@ -2041,7 +2062,7 @@ class Elements extends Component
 
                 // Propagate it
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
-                if ($element->id && !empty($otherSiteIds)) {
+                if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
                         ->all();
@@ -2188,7 +2209,7 @@ class Elements extends Component
         $timestamp = Db::prepareDateForDb($to->dateUpdated);
         $userId = Craft::$app->getUser()->getId();
 
-        if (!empty($modifiedAttributes)) {
+        if ($modifiedAttributes !== []) {
             $data = [];
 
             foreach ($modifiedAttributes as $attribute) {
@@ -2212,7 +2233,7 @@ class Elements extends Component
             ], $data);
         }
 
-        if (!empty($modifiedFields)) {
+        if ($modifiedFields !== []) {
             $data = [];
             $fieldLayout = $to->getFieldLayout();
 
@@ -2344,7 +2365,7 @@ class Elements extends Component
         if ($queue) {
             $childIds = $query->ids();
 
-            if (!empty($childIds)) {
+            if ($childIds !== []) {
                 Queue::push(new UpdateElementSlugsAndUris([
                     'elementId' => $childIds,
                     'elementType' => $element::class,
@@ -2530,7 +2551,7 @@ class Elements extends Component
                 }
             }
 
-            if (!empty($childIds)) {
+            if ($childIds !== []) {
                 // Update each site separately, so a URI change in any site reaches the children's descendants
                 foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
                     Queue::push(new UpdateElementSlugsAndUris([
@@ -2671,7 +2692,7 @@ class Elements extends Component
                 // The children moved up a level, so their URIs (and their descendants’) may have changed.
                 // Update each site on its own, since the children may not exist in this element’s site,
                 // and their URIs may only depend on their parent in some sites.
-                if (!empty($movedChildIds)) {
+                if ($movedChildIds !== []) {
                     $movedChildIds = array_values(array_unique($movedChildIds));
                     foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
                         Queue::push(new UpdateElementSlugsAndUris([
@@ -2757,7 +2778,7 @@ class Elements extends Component
      */
     public function deleteElementsForSite(array $elements): void
     {
-        if (empty($elements)) {
+        if ($elements === []) {
             return;
         }
 
@@ -2799,7 +2820,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($multiSiteElements)) {
+        if ($multiSiteElements !== []) {
             // Fire 'beforeDeleteForSite' events
             if ($this->hasEventHandlers(self::EVENT_BEFORE_DELETE_FOR_SITE)) {
                 foreach ($multiSiteElements as $element) {
@@ -2912,7 +2933,7 @@ class Elements extends Component
                 // Get the element in each supported site
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $siteElements = $this->_localizedElementQuery($element)
                         ->siteId($otherSiteIds)
                         ->status(null)
@@ -2963,6 +2984,55 @@ class Elements extends Component
             // Fire "after" events
             foreach ($elements as $element) {
                 $element->afterRestore();
+
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. The element is only back in its structure now, so its URIs can use its parent.
+                if ($element::hasUris()) {
+                    $siteElements = $element::find()
+                        ->id($element->id)
+                        ->siteId(array_column(ElementHelper::supportedSitesForElement($element), 'siteId'))
+                        ->status(null)
+                        ->archived($element->archived)
+                        ->drafts(null)
+                        ->provisionalDrafts(null)
+                        ->revisions(null)
+                        ->all();
+
+                    foreach ($siteElements as $siteElement) {
+                        $oldUri = $siteElement->uri;
+                        try {
+                            $this->setElementUri($siteElement);
+                        } catch (OperationAbortedException) {
+                            // Restoring validation only allows this for disabled elements, which keep their current URI
+                            if ($siteElement->enabled && $siteElement->getEnabledForSite()) {
+                                Craft::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $siteElement->siteId.", __METHOD__);
+                                $transaction->rollBack();
+                                return false;
+                            }
+                        }
+
+                        Db::update(Table::ELEMENTS_SITES, [
+                            'slug' => $siteElement->slug,
+                            'uri' => $siteElement->uri,
+                        ], [
+                            'elementId' => $element->id,
+                            'siteId' => $siteElement->siteId,
+                        ], updateTimestamp: false);
+
+                        // Validation may have indexed another slug
+                        Craft::$app->getSearch()->indexElementAttributes($siteElement);
+
+                        // Descendants restored before the element still have URIs based on its old one
+                        if ($siteElement->uri !== $oldUri) {
+                            try {
+                                $this->updateDescendantSlugsAndUris($siteElement, false);
+                            } catch (OperationAbortedException) {
+                                // Keep the descendants’ current URIs
+                            }
+                        }
+                    }
+                }
+
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
@@ -3396,7 +3466,7 @@ class Elements extends Component
             return [];
         }
 
-        return call_user_func_array('array_merge', $this->_placeholderElements);
+        return array_merge(...$this->_placeholderElements);
     }
 
     /**
@@ -3544,7 +3614,7 @@ class Elements extends Component
     public function eagerLoadElements(string $elementType, array $elements, array|string $with): void
     {
         // Bail if there aren't even any elements
-        if (empty($elements)) {
+        if ($elements === []) {
             return;
         }
 
@@ -3580,7 +3650,7 @@ class Elements extends Component
                 // Filter out any elements that the plan doesn't like
                 if ($plan->when !== null) {
                     $filteredElements = array_values(array_filter($elements, $plan->when));
-                    if (empty($filteredElements)) {
+                    if ($filteredElements === []) {
                         continue;
                     }
                 } else {
@@ -3707,7 +3777,7 @@ class Elements extends Component
 
                         // Loop through the source elements and count up their targets
                         foreach ($filteredElements as $sourceElement) {
-                            if (!empty($targetElementIdCounts) && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
+                            if ($targetElementIdCounts !== [] && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                                 $count = 0;
                                 foreach (array_keys($targetElementIdsBySourceIds[$sourceElement->id]) as $targetElementId) {
                                     if (isset($targetElementIdCounts[$targetElementId])) {
@@ -3788,7 +3858,7 @@ class Elements extends Component
                             }
                         }
 
-                        if (!empty($targetElementsForSource)) {
+                        if ($targetElementsForSource !== []) {
                             if (!empty($criteria['withProvisionalDrafts'])) {
                                 ElementHelper::swapInProvisionalDrafts($targetElementsForSource);
                             }
@@ -3801,7 +3871,7 @@ class Elements extends Component
                         }
                     }
 
-                    if (!empty($targetElements)) {
+                    if ($targetElements !== []) {
                         /** @var ElementInterface[] $flatTargetElements */
                         $flatTargetElements = array_merge(...array_values($targetElements));
 
@@ -3818,10 +3888,10 @@ class Elements extends Component
                     }
 
                     // Now eager-load any sub paths
-                    if (!empty($map['map']) && !empty($plan->nested)) {
+                    if (!empty($map['map']) && $plan->nested !== []) {
                         $this->_eagerLoadElementsInternal(
                             $map['elementType'],
-                            array_map('array_values', $targetElements),
+                            array_map(array_values(...), $targetElements),
                             $plan->nested,
                         );
                     }
@@ -3871,7 +3941,7 @@ class Elements extends Component
      */
     private function groupMapsByElementType(array $map): array
     {
-        if (empty($map)) {
+        if ($map === []) {
             return [];
         }
 
@@ -3890,7 +3960,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($untypedMaps)) {
+        if ($untypedMaps !== []) {
             $elementTypesById = [];
 
             foreach (array_chunk($untypedTargetIds, 100) as $ids) {
@@ -3989,18 +4059,60 @@ class Elements extends Component
             $saveContent,
             &$siteSettingsRecord,
         ): bool {
-            return $this->_saveElementInScope(
-                $element,
-                $runValidation,
-                $propagate,
-                $updateSearchIndex,
-                $supportedSites,
-                $forceTouch,
-                $crossSiteValidate,
-                $saveContent,
-                $siteSettingsRecord,
-            );
+            $this->_saveFailureCallbacks ??= new WeakMap();
+            $outerSaveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? null;
+            unset($this->_saveFailureCallbacks[$element]);
+            $saved = false;
+
+            try {
+                $saved = $this->_saveElementInScope(
+                    $element,
+                    $runValidation,
+                    $propagate,
+                    $updateSearchIndex,
+                    $supportedSites,
+                    $forceTouch,
+                    $crossSiteValidate,
+                    $saveContent,
+                    $siteSettingsRecord,
+                );
+            } finally {
+                $saveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? [];
+
+                if ($outerSaveFailureCallbacks !== null) {
+                    $this->_saveFailureCallbacks[$element] = $outerSaveFailureCallbacks;
+                } else {
+                    unset($this->_saveFailureCallbacks[$element]);
+                }
+
+                if (!$saved) {
+                    foreach ($saveFailureCallbacks as $callback) {
+                        try {
+                            $callback();
+                        } catch (Throwable $e) {
+                            Craft::$app->getErrorHandler()->logException($e);
+                        }
+                    }
+                }
+            }
+
+            return $saved;
         });
+    }
+
+    /**
+     * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
+     * uploaded with it as an asset, in case the save doesn’t succeed.
+     *
+     * The callback runs once the element’s current save returns `false` or throws before it’s committed, and is
+     * discarded once it’s committed. A callback that throws is logged, and the remaining callbacks still run.
+     *
+     * @internal
+     */
+    public function onSaveFailure(ElementInterface $element, callable $callback): void
+    {
+        $this->_saveFailureCallbacks ??= new WeakMap();
+        $this->_saveFailureCallbacks[$element] = [...$this->_saveFailureCallbacks[$element] ?? [], $callback];
     }
 
     /**
@@ -4125,11 +4237,17 @@ class Elements extends Component
                     fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
+
+                // Applying the draft saves the canonical element without validation, which would replace an invalid
+                // title with a placeholder.
+                if ($element::hasTitles() && $element->propagatingFrom?->applyingDraft) {
+                    $names[] = 'title';
+                }
             } else {
                 $names = null;
             }
 
-            if (($names === null || !empty($names)) && !$element->validate($names)) {
+            if (($names === null || $names !== []) && !$element->validate($names)) {
                 Craft::info('Element not saved due to validation error: ' . print_r($element->errors, true), __METHOD__);
                 $element->firstSave = $originalFirstSave;
                 $element->isNewForSite = $originalIsNewForSite;
@@ -4160,7 +4278,8 @@ class Elements extends Component
         ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
-            $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;
+            $updateSearchIndex ??= $this->_updateSearchIndex ?? true;
+            $this->_updateSearchIndex = $updateSearchIndex;
 
             $newSiteIds = $element->newSiteIds;
             $element->newSiteIds = [];
@@ -4191,7 +4310,8 @@ class Elements extends Component
                     $elementRecord->canonicalId = $canonicalId !== $element->id ? $canonicalId : null;
                     $elementRecord->draftId = (int)$element->draftId ?: null;
                     $elementRecord->revisionId = (int)$element->revisionId ?: null;
-                    $elementRecord->fieldLayoutId = $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+                    $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+                    $elementRecord->fieldLayoutId = $element->fieldLayoutId;
                     $elementRecord->enabled = (bool)$element->enabled;
                     $elementRecord->archived = (bool)$element->archived;
                     $elementRecord->dateLastMerged = Db::prepareDateForDb($element->dateLastMerged);
@@ -4290,7 +4410,7 @@ class Elements extends Component
                 $saveContent = $saveContent || $element->isNewForSite;
                 $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
 
-                if ($saveContent || !empty($dirtyFields) || !empty($generatedFields)) {
+                if ($saveContent || $dirtyFields !== [] || $generatedFields !== []) {
                     $oldContent = $siteSettingsRecord->content ?? []; // we'll need that if we're not saving all the content
                     if (is_string($oldContent)) {
                         $oldContent = $oldContent !== '' ? Json::decode($oldContent) : [];
@@ -4375,7 +4495,7 @@ class Elements extends Component
                 if ($propagate) {
                     $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
 
-                    if (!empty($otherSiteIds)) {
+                    if ($otherSiteIds !== []) {
                         if (!$isNewElement) {
                             $siteElements = $this->_otherSiteElements($element)
                                 ->siteId($otherSiteIds)
@@ -4408,7 +4528,7 @@ class Elements extends Component
                 // Save the generated fields after the element has been fully propagated,
                 // so Matrix/CB/etc. have had a chance to save their data via afterElementPropagate()
                 // (see https://github.com/craftcms/cms/issues/17938)
-                if (!$element->propagating && !empty($generatedFields)) {
+                if (!$element->propagating && $generatedFields !== []) {
                     $siteElements[$element->siteId] = $element;
                     $siteSettingsRecords[$element->siteId] = $siteSettingsRecord;
 
@@ -4463,6 +4583,10 @@ class Elements extends Component
                     $this->trackElementInBulkOps($element);
                 }
 
+                // The element is about to be saved, so nothing done for it may be undone, even if something below throws,
+                // such as a callback that runs once the transaction is committed
+                unset($this->_saveFailureCallbacks[$element]);
+
                 $transaction->commit();
             } catch (Throwable $e) {
                 $transaction->rollBack();
@@ -4506,7 +4630,7 @@ class Elements extends Component
 
                 if (
                     !$trackChanges ||
-                    !empty($searchableDirtyFields) ||
+                    $searchableDirtyFields !== [] ||
                     !empty(array_intersect($dirtyAttributes, ElementHelper::searchableAttributes($element)))
                 ) {
                     // Fire a 'beforeUpdateSearchIndex' event
@@ -4879,15 +5003,14 @@ class Elements extends Component
             // if the element we're trying to save has validation errors, notify original element about them
             if ($siteElement->hasErrors()) {
                 return $this->_crossSiteValidationErrors($siteElement, $element);
-            } else {
-                // Log the errors
-                $error = 'Couldn’t propagate element to other site due to validation errors:';
-                foreach ($siteElement->getFirstErrors() as $attributeError) {
-                    $error .= "\n- " . $attributeError;
-                }
-                Craft::error($error);
-                throw new Exception('Couldn’t propagate element to other site.');
             }
+            // Log the errors
+            $error = 'Couldn’t propagate element to other site due to validation errors:';
+            foreach ($siteElement->getFirstErrors() as $attributeError) {
+                $error .= "\n- " . $attributeError;
+            }
+            Craft::error($error);
+            throw new Exception('Couldn’t propagate element to other site.');
         }
 
         return true;

@@ -1260,7 +1260,7 @@ class Fields extends Component
 
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1580,7 +1580,7 @@ class Fields extends Component
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (!empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->andWhere(['or', ...$searchParams]);
             }
         }

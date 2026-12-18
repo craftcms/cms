@@ -150,7 +150,7 @@ class Cp
             }
         }
 
-        if (!empty($resolvableLicenseAlerts)) {
+        if ($resolvableLicenseAlerts !== []) {
             $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
                 'items' => $resolvableLicenseItems,
             ]);
@@ -288,7 +288,7 @@ class Cp
                 break;
         }
 
-        $childTagHtml = array_map(fn(array $childTagInfo): string => self::alertTagHtml($childTagInfo), $tagInfo['children'] ?? []);
+        $childTagHtml = array_map(self::alertTagHtml(...), $tagInfo['children'] ?? []);
 
         return trim(static::renderTemplate('_layouts/components/tag.twig', [
             'type' => $tagInfo['type'],
@@ -749,7 +749,7 @@ JS, [
             $element->isProvisionalDraft || $element->hasProvisionalChanges ? self::changeStatusLabelHtml() : null,
         ]);
 
-        if (!empty($labels)) {
+        if ($labels !== []) {
             $bodyContent .= Html::ul($labels, [
                 'class' => ['flex', 'gap-xs'],
                 'encode' => false,
@@ -1224,7 +1224,7 @@ JS, [
                         'class' => array_keys(array_filter([
                             'action-btn' => true,
                             'small' => true,
-                            'hidden' => empty($actionMenuItems),
+                            'hidden' => $actionMenuItems === [],
                         ])),
                         'removeClass' => 'menubtn',
                         'data' => ['icon' => 'ellipsis'],
@@ -1279,16 +1279,16 @@ JS, [
         if (Event::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML)) {
             $parsed = Html::parseTag($html);
             $innerHtml = substr($html, $parsed['htmlStart'], $parsed['htmlEnd'] - $parsed['htmlStart']);
-            $event = new DefineElementInnerHtmlEvent(compact(
-                'element',
-                'context',
-                'size',
-                'showStatus',
-                'showThumb',
-                'showLabel',
-                'showDraftName',
-                'innerHtml',
-            ));
+            $event = new DefineElementInnerHtmlEvent([
+                'element' => $element,
+                'context' => $context,
+                'size' => $size,
+                'showStatus' => $showStatus,
+                'showThumb' => $showThumb,
+                'showLabel' => $showLabel,
+                'showDraftName' => $showDraftName,
+                'innerHtml' => $innerHtml,
+            ]);
             Event::trigger(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML, $event);
             return substr($html, 0, $parsed['htmlStart']) .
                 $event->innerHtml .
@@ -1317,7 +1317,7 @@ JS, [
         bool $showLabel = true,
         bool $showDraftName = true,
     ): string {
-        if (empty($elements)) {
+        if ($elements === []) {
             return '';
         }
 
@@ -1331,7 +1331,7 @@ JS, [
                 'size' => $size,
             ]);
 
-        if (!empty($elements)) {
+        if ($elements !== []) {
             $otherHtml = '';
             foreach ($elements as $other) {
                 $otherHtml .= static::elementChipHtml($other, [
@@ -1368,7 +1368,7 @@ JS, [
      */
     public static function componentPreviewHtml(array $components, array $chipConfig = []): string
     {
-        if (empty($components)) {
+        if ($components === []) {
             return '';
         }
 
@@ -1376,7 +1376,7 @@ JS, [
         $html = Html::beginTag('div', ['class' => 'inline-chips']) .
             static::chipHtml($first, $chipConfig);
 
-        if (!empty($components)) {
+        if ($components !== []) {
             $otherHtml = '';
             foreach ($components as $other) {
                 $otherHtml .= static::chipHtml($other, $chipConfig);
@@ -1465,7 +1465,7 @@ JS, [
                 $sources = ElementSources::filterExtraHeadings($sources);
 
                 // Did we miss any source keys? (This could happen if some are nested)
-                if (!empty($indexedSourceKeys)) {
+                if ($indexedSourceKeys !== []) {
                     foreach (array_keys($indexedSourceKeys) as $key) {
                         $source = ElementHelper::findSource($elementType, $key, $config['context']);
                         if ($source !== null) {
@@ -1630,7 +1630,7 @@ JS, [
 
     private static function contextIsAdministrative(string $context): bool
     {
-        return in_array($context, ['index', 'embedded-index', 'field']);
+        return in_array($context, ['index', 'embedded-index', 'field'], true);
     }
 
     /**
@@ -1686,7 +1686,7 @@ JS, [
                     $tip ? $tipId : null,
                     $warning ? $warningId : null,
                 ]);
-                $config['describedBy'] = $descriptorIds ? implode(' ', $descriptorIds) : null;
+                $config['describedBy'] = $descriptorIds !== [] ? implode(' ', $descriptorIds) : null;
             }
 
             if (is_callable($input)) {
@@ -2592,13 +2592,13 @@ JS, [
         $localityParents = [$address->countryCode];
         $administrativeAreas = $baseSubdivisionRepository->getList([$address->countryCode]);
 
-        if (array_key_exists('administrativeArea', $visibleFields) || empty($administrativeAreas)) {
+        if (array_key_exists('administrativeArea', $visibleFields) || $administrativeAreas === []) {
             $localityParents[] = $address->administrativeArea;
         }
 
         $dependentLocalityParents = $localityParents;
         $localities = $baseSubdivisionRepository->getList($localityParents);
-        if (array_key_exists('locality', $visibleFields) || empty($localities)) {
+        if (array_key_exists('locality', $visibleFields) || $localities === []) {
             $dependentLocalityParents[] = $address->locality;
         }
 
@@ -3063,7 +3063,7 @@ JS, [
             $tab->name = $config['pretendTabName'] ?? Craft::t('app', 'Content');
 
             // Any extra tabs?
-            if (!empty($tabs)) {
+            if ($tabs !== []) {
                 $elements = $tab->getElements();
                 foreach ($tabs as $extraTab) {
                     array_push($elements, ...$extraTab->getElements());
@@ -3292,7 +3292,7 @@ JS;
         if ($element instanceof BaseField) {
             $attributes = ArrayHelper::merge($attributes, [
                 'data' => [
-                    'keywords' => $forLibrary ? implode(' ', array_map('mb_strtolower', $element->keywords())) : false,
+                    'keywords' => $forLibrary ? implode(' ', array_map(mb_strtolower(...), $element->keywords())) : false,
                 ],
             ]);
         }
@@ -3470,7 +3470,7 @@ JS, [
             }
         }
 
-        if (empty($defs)) {
+        if ($defs === []) {
             return '';
         }
 

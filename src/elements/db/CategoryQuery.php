@@ -290,8 +290,8 @@ class CategoryQuery extends ElementQuery
         foreach ($refs as $ref) {
             $parts = array_filter(explode('/', $ref));
 
-            if (!empty($parts)) {
-                if (count($parts) == 1) {
+            if ($parts !== []) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [

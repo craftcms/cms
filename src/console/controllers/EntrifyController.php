@@ -293,7 +293,7 @@ class EntrifyController extends Controller
                 ($config['type'] ?? null) === Categories::class &&
                 ($config['settings']['source'] ?? null) === "group:$categoryGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$categoryGroup->name}” category group.\n", $total === 1 ? 'one Categories field' : "$total Categories fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
@@ -460,7 +460,7 @@ class EntrifyController extends Controller
                 ($config['type'] ?? null) === Tags::class &&
                 ($config['settings']['source'] ?? null) === "taggroup:$tagGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$tagGroup->name}” tag group.\n", $total === 1 ? 'one Tags field' : "$total Tags fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
@@ -703,12 +703,12 @@ class EntrifyController extends Controller
         return $this->_author;
     }
 
-    private function _updateUserPermissions(array $map, $updateUserGroups): void
+    private function _updateUserPermissions(array $map, bool $updateUserGroups): void
     {
         // Normalize the permission map
         $map = array_combine(
-            array_map('strtolower', array_keys($map)),
-            array_map(fn($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(strtolower(...), array_keys($map)),
+            array_map(fn($newPermissions): array => array_map(strtolower(...), (array)$newPermissions), $map)
         );
 
         $this->do('Updating user permissions', function() use ($map, $updateUserGroups): void {
@@ -722,7 +722,7 @@ class EntrifyController extends Controller
 
                 $userIds = array_unique($userIds);
 
-                if (!empty($userIds)) {
+                if ($userIds !== []) {
                     $insert = [];
 
                     foreach ($newPermissions as $newPermission) {

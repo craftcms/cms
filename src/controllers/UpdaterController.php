@@ -161,7 +161,7 @@ class UpdaterController extends BaseUpdaterController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             Craft::warning("The server doesn't meet Craft's new requirements:\n - " . implode("\n - ", $errors), __METHOD__);
             return $this->send([
                 'error' => Craft::t('app', 'The server doesn’t meet Craft’s new requirements:') . ' ' . implode(', ', $errors),

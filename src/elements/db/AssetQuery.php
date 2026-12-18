@@ -1075,10 +1075,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $fullyAuthorizedVolumeIds
+                $fullyAuthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $fullyAuthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'assets.volumeId' => $partiallyAuthorizedVolumeIds,
                         'assets.uploaderId' => $user->id,
@@ -1092,10 +1092,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $unauthorizedVolumeIds
+                $unauthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $unauthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'and',
                         ['assets.volumeId' => $partiallyAuthorizedVolumeIds],
@@ -1185,7 +1185,7 @@ class AssetQuery extends ElementQuery
      */
     private function _sizeCondition(mixed $value): ?array
     {
-        if (!is_array($value) || empty(array_filter($value, 'is_array'))) {
+        if (!is_array($value) || empty(array_filter($value, is_array(...)))) {
             return Db::parseNumericParam('assets.size', $value, '=', Schema::TYPE_BIGINT);
         }
 
@@ -1196,7 +1196,7 @@ class AssetQuery extends ElementQuery
             $operator = strtolower(trim(array_shift($value)));
         }
 
-        $conditions = array_values(array_filter(array_map(fn($v): ?array => $this->_sizeCondition($v), $value)));
+        $conditions = array_values(array_filter(array_map($this->_sizeCondition(...), $value)));
 
         if ($operator === 'not') {
             return ['not', ['or', ...$conditions]];

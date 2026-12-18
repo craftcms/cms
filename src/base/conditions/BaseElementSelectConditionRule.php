@@ -154,7 +154,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function getElementId(bool $parse = true): int|string|null
     {
         $elementIds = $this->getElementIds($parse);
-        return (is_array($elementIds) && !empty($elementIds)) ? $elementIds[0] : null;
+        return (is_array($elementIds) && $elementIds !== []) ? $elementIds[0] : null;
     }
 
     /**
@@ -183,7 +183,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         if ($this->getCondition()->forProjectConfig) {
             $value = $this->getElementIds(false);
             if (is_array($value)) {
-                $value = join(',', $value);
+                $value = implode(',', $value);
             }
             $type = $this->elementType()::displayName();
 

@@ -1026,8 +1026,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
-            if (!empty($newClasses)) {
-                $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
+            if ($newClasses !== []) {
+                return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
         } catch (InvalidArgumentException) {
@@ -1086,11 +1086,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         // make sure there's no unescaped slashes within it
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/(?<!\\\)\//', $match[1]);
     }
 
     /**
@@ -1415,7 +1411,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $index = strpos($haystack, (string) $needle);
         } elseif (is_array($haystack)) {
             $index = array_search($needle, $haystack, false);
-        } elseif (is_object($haystack) && $haystack instanceof IteratorAggregate) {
+        } elseif ($haystack instanceof IteratorAggregate) {
             $index = false;
 
             foreach ($haystack as $i => $item) {
@@ -1490,7 +1486,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         bool $encode = false,
     ): string {
         if ($encode) {
-            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'])) {
+            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'], true)) {
                 throw new InvalidArgumentException('The Markdown flavor cannot be specified when passing `encode=true`.');
             }
 
@@ -1791,7 +1787,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 
@@ -1985,7 +1981,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $siteUrl = $currentSite->getBaseUrl();
             $systemName = Craft::$app->getSystemName();
         } else {
-            $currentSite = $primarySite = $currentUser = $siteName = $siteUrl = $systemName = null;
+            $currentSite = null;
+            $primarySite = null;
+            $currentUser = null;
+            $siteName = null;
+            $siteUrl = null;
+            $systemName = null;
         }
 
         return [

@@ -80,6 +80,7 @@ use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
+use yii\validators\Validator;
 
 /**
  * Entry represents an entry element.
@@ -260,7 +261,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function defineSources(string $context): array
     {
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $sections = Craft::$app->getEntries()->getEditableSections();
             $editable = true;
         } else {
@@ -294,7 +295,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
         ];
 
-        if (!empty($singleSectionIds)) {
+        if ($singleSectionIds !== []) {
             $sources[] = [
                 'key' => 'singles',
                 'label' => Craft::t('app', 'Singles'),
@@ -335,7 +336,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                         ],
                     ];
 
-                    if ($type == Section::TYPE_STRUCTURE) {
+                    if ($type === Section::TYPE_STRUCTURE) {
                         $source['defaultSort'] = ['structure', 'asc'];
                         $source['structureId'] = $section->structureId;
                         $source['structureEditable'] = $user && $user->can("saveEntries:$section->uid");
@@ -611,15 +612,13 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     if ($dir === SORT_ASC) {
                         if (Craft::$app->getDb()->getIsMysql()) {
                             return new Expression('[[postDate]] IS NOT NULL DESC, [[postDate]] ASC');
-                        } else {
-                            return new Expression('[[postDate]] ASC NULLS LAST');
                         }
+                        return new Expression('[[postDate]] ASC NULLS LAST');
                     }
                     if (Craft::$app->getDb()->getIsMysql()) {
                         return new Expression('[[postDate]] IS NULL DESC, [[postDate]] DESC');
-                    } else {
-                        return new Expression('[[postDate]] DESC NULLS FIRST');
                     }
+                    return new Expression('[[postDate]] DESC NULLS FIRST');
                 },
                 'attribute' => 'postDate',
                 'defaultDir' => 'desc',
@@ -948,6 +947,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     private ?int $_oldTypeId = null;
 
     /**
+     * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
+     * @see setAttributesFromRequest()
+     */
+    private array $_unparsableDateAttributes = [];
+
+    /**
      * @var EntryType|null Entry Type
      * @see getType()
      */
@@ -1044,7 +1049,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 }
             },
             'skipOnEmpty' => false,
-            'when' => fn(): bool => $this->getIsCanonical(),
+            'when' => $this->getIsCanonical(...),
             'on' => self::SCENARIO_LIVE,
         ];
         $rules[] = [['fieldId'], function(string $attribute): void {
@@ -1054,6 +1059,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }];
         $rules[] = [['postDate', 'expiryDate'], DateTimeValidator::class];
         $rules[] = [['postDate', 'expiryDate'], DateTimeValidator::class];
+        $rules[] = [['postDate', 'expiryDate'], function(string $attribute, ?array $params, Validator $validator): void {
+            if (in_array($attribute, $this->_unparsableDateAttributes, true)) {
+                $validator->addError($this, $attribute, Craft::t('app', '{attribute} must be a date.'));
+            }
+        }, 'skipOnEmpty' => false];
         $rules[] = [
             ['postDate'],
             DateCompareValidator::class,
@@ -1131,6 +1141,21 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $authorIds = ArrayHelper::remove($values, 'authorIds');
         $authorId = ArrayHelper::remove($values, 'authorId');
 
+        // Normalizing would turn a date that can't be parsed into null, clearing the date, so keep the current one
+        // and have validation report it
+        $this->_unparsableDateAttributes = [];
+        foreach (['postDate', 'expiryDate'] as $attribute) {
+            $value = $values[$attribute] ?? null;
+            $isEmpty = is_array($value)
+                ? empty($value['datetime']) && empty($value['date']) && empty($value['time'])
+                : !$value;
+
+            if (!$isEmpty && !DateTimeHelper::toDateTime($value)) {
+                $this->_unparsableDateAttributes[] = $attribute;
+                unset($values[$attribute]);
+            }
+        }
+
         parent::setAttributesFromRequest($values);
 
         // Only set the author if the user has permission to change it
@@ -1164,14 +1189,17 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         if (!$entryType->hasTitleField) {
             return false;
         }
+        $fieldLayout = $entryType->getFieldLayout();
+
         try {
             /** @var EntryTitleField $titleField */
-            $titleField = $entryType->getFieldLayout()->getField('title');
+            $titleField = $fieldLayout->getField('title');
         } catch (InvalidArgumentException) {
             return true;
         }
 
-        return $titleField->required && $titleField->showInForm($this);
+        // Check the field’s tab conditions, too
+        return $titleField->required && $fieldLayout->getFirstVisibleElementByType(EntryTitleField::class, $this) === $titleField;
     }
 
     /**
@@ -1207,14 +1235,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             $section->propagationMethod === PropagationMethod::Custom
         ) {
             if ($this->id) {
-                $currentSites = self::find()
-                    ->status(null)
-                    ->id($this->id)
-                    ->site('*')
-                    ->select('elements_sites.siteId')
-                    ->drafts(null)
-                    ->provisionalDrafts(null)
-                    ->revisions($this->getIsRevision())
+                // Read the rows directly, so the element’s unsaved archived or trashed state doesn’t hide them
+                $currentSites = (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $this->id])
                     ->column();
             } else {
                 $currentSites = [];
@@ -1262,7 +1287,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     );
                     break;
                 default:
-                    $include = $propagate = true;
+                    $include = true;
+                    $propagate = true;
                     break;
             }
 
@@ -2815,7 +2841,7 @@ JS;
         $authorIds = $this->getAuthorIds();
 
         return (
-            empty($authorIds) ||
+            $authorIds === [] ||
             in_array($user->id, $authorIds) ||
             $user->can("changeAuthorForPeerEntries:$section->uid")
         );
@@ -3275,7 +3301,13 @@ JS;
         ], ['id' => $this->id]);
 
         $section = $this->getSection();
-        if ($section?->type === Section::TYPE_STRUCTURE) {
+        // Entries deleted along with their section keep their structure nodes
+        $hasNode = $section?->type === Section::TYPE_STRUCTURE && (new Query())
+            ->from(Table::STRUCTUREELEMENTS)
+            ->where(['structureId' => $section->structureId, 'elementId' => $this->id])
+            ->exists();
+
+        if ($section?->type === Section::TYPE_STRUCTURE && !$hasNode) {
             // Add the entry back into its structure
             /** @var self|null $parent */
             $parent = self::find()
@@ -3413,7 +3445,7 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (!empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
     }

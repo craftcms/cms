@@ -24,6 +24,7 @@ class Paginate extends BaseObject
     /**
      * Creates a new instance based on a Paginator object
      *
+     * @return static
      * @since 3.1.19
      */
     public static function create(Paginator $paginator): self
@@ -110,7 +111,7 @@ class Paginate extends BaseObject
         $path = $this->getBasePath();
 
         // If not using a query param, append the page to the path
-        if (!$useQueryParam && $page != 1) {
+        if (!$useQueryParam && $page !== 1) {
             if ($path) {
                 $path .= '/';
             }
@@ -124,7 +125,7 @@ class Paginate extends BaseObject
         // If using a query param, append or remove it
         if ($useQueryParam) {
             $param = trim($this->pageTrigger, '?=');
-            if ($page != 1) {
+            if ($page !== 1) {
                 $url = UrlHelper::urlWithParams($url, [$param => $page]);
             } else {
                 $url = UrlHelper::removeParam($url, $param);

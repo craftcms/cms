@@ -85,7 +85,7 @@ class Relations extends Component
             }
         }
 
-        if (!empty($updateCommands) || !empty($deleteIds) || !empty($targetIds)) {
+        if ($updateCommands !== [] || $deleteIds !== [] || $targetIds !== []) {
             $transaction = $db->beginTransaction();
             try {
                 foreach ($updateCommands as $command) {
@@ -93,7 +93,7 @@ class Relations extends Component
                 }
 
                 // Add the new ones
-                if (!empty($targetIds)) {
+                if ($targetIds !== []) {
                     $values = [];
                     foreach ($targetIds as $targetId => $sortOrder) {
                         $values[] = [
@@ -107,7 +107,7 @@ class Relations extends Component
                     Db::batchInsert(Table::RELATIONS, ['fieldId', 'sourceId', 'sourceSiteId', 'targetId', 'sortOrder'], $values, $db);
                 }
 
-                if (!empty($deleteIds)) {
+                if ($deleteIds !== []) {
                     Db::delete(Table::RELATIONS, [
                         'id' => $deleteIds,
                     ], [], $db);
@@ -155,7 +155,7 @@ class Relations extends Component
             ->from(Table::RELATIONS)
             ->where(['sourceId' => $element->id]);
 
-        if (!empty($relationFieldIds)) {
+        if ($relationFieldIds !== []) {
             $query->andWhere(['not', ['fieldId' => $relationFieldIds]]);
         }
 

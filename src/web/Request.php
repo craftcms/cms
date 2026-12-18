@@ -1303,7 +1303,7 @@ class Request extends \yii\web\Request
             ?? [];
 
         foreach ($authHeaders as $authHeader) {
-            $authValues = array_map('trim', explode(',', $authHeader));
+            $authValues = array_map(trim(...), explode(',', $authHeader));
 
             foreach ($authValues as $authValue) {
                 if (preg_match('/^Bearer\s+(.+)$/i', $authValue, $matches)) {
@@ -1325,7 +1325,7 @@ class Request extends \yii\web\Request
         if (isset($_SERVER['REQUEST_URI'])) {
             $requestUri = $_SERVER['REQUEST_URI'];
             if ($requestUri !== '' && $requestUri[0] !== '/') {
-                $requestUri = preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+                return preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
             }
             return $requestUri;
         }
@@ -1673,7 +1673,7 @@ class Request extends \yii\web\Request
 
         $sites = $this->sites->getAllSites(false);
 
-        if (empty($sites)) {
+        if ($sites === []) {
             throw new SiteNotFoundException('No sites exist');
         }
 
@@ -1952,7 +1952,7 @@ class Request extends \yii\web\Request
      */
     private function _trustsHeader(?string $ip, string $header): bool
     {
-        if ($ip === null || empty($this->trustedHosts)) {
+        if ($ip === null || $this->trustedHosts === []) {
             return false;
         }
 
@@ -1964,7 +1964,7 @@ class Request extends \yii\web\Request
             }
             $validator->setRanges($cidr);
             if ($validator->validate($ip)) {
-                return $headers === null || in_array(strtolower($header), array_map('strtolower', $headers), true);
+                return $headers === null || in_array(strtolower($header), array_map(strtolower(...), $headers), true);
             }
         }
 

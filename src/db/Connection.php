@@ -212,7 +212,7 @@ class Connection extends \yii\db\Connection
         $systemName = FileHelper::sanitizeFilename(Craft::$app->getSystemName(), [
             'asciiOnly' => true,
         ]);
-        $systemName = str_replace(['\'', '"'], '', strtolower($systemName));
+        $systemName = str_replace(["'", '"'], '', strtolower($systemName));
         $version = Craft::$app->getInfo()->version ?? Craft::$app->getVersion();
         $filename = ($systemName ? "$systemName--" : '') . gmdate('Y-m-d-His') . "--v$version";
         $backupPath = Craft::$app->getPath()->getDbBackupPath();
@@ -286,7 +286,8 @@ class Connection extends \yii\db\Connection
 
         if ($backupCommand === false) {
             throw new Exception('Database not backed up because the backup command is false.');
-        } elseif ($backupCommand === null || $backupCommand instanceof \Closure) {
+        }
+        if ($backupCommand === null || $backupCommand instanceof \Closure) {
             $backupCommand = $this->getSchema()->getDefaultBackupCommand($ignoreTables);
         }
 
@@ -349,7 +350,8 @@ class Connection extends \yii\db\Connection
 
         if ($restoreCommand === false) {
             throw new Exception('Database not restored because the restore command is false.');
-        } elseif ($restoreCommand === null || $restoreCommand instanceof \Closure) {
+        }
+        if ($restoreCommand === null || $restoreCommand instanceof \Closure) {
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
         }
 

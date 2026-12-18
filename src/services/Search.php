@@ -151,7 +151,7 @@ class Search extends Component
         $updateFieldIds = [];
         $ignoreFieldIds = [];
 
-        if (!empty($customFields)) {
+        if ($customFields !== []) {
             if ($fieldHandles !== null) {
                 $fieldHandles = array_flip($fieldHandles);
             }
@@ -174,7 +174,7 @@ class Search extends Component
             'elementId' => $element->id,
             'siteId' => $element->siteId,
         ];
-        if (!empty($ignoreFieldIds)) {
+        if ($ignoreFieldIds !== []) {
             $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
@@ -250,7 +250,7 @@ class Search extends Component
         $jobId = $this->pendingIndexJobId($element->id, $element->siteId);
 
         if ($jobId) {
-            if (empty($fieldHandles)) {
+            if ($fieldHandles === []) {
                 // nothing more to do
                 return;
             }
@@ -707,7 +707,7 @@ SQL;
             $batchSize += $rowSize;
         }
 
-        if ($batch) {
+        if ($batch !== []) {
             $this->_insertKeywordsBatch($batch);
         }
     }
@@ -718,7 +718,7 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row): array => array_values($row), $rows);
+        $values = array_map(array_values(...), $rows);
 
         for ($try = 0; $try < 3; $try++) {
             try {
@@ -893,12 +893,12 @@ SQL;
         }
 
         // If we collected full-text words, combine them into one
-        if (!empty($words)) {
+        if ($words !== []) {
             $where[] = $this->_sqlFullText($words, true, $glue);
         }
 
         // If we have valid where clauses now, stringify them
-        if (!empty($where)) {
+        if ($where !== []) {
             // Implode WHERE clause to a string
             $where = implode($glue, $where);
 

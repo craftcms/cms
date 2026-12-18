@@ -117,7 +117,7 @@ class ImageTransformsTest extends Unit
     /**
      * @dataProvider normalizeTransformProvider
      */
-    public function testNormalizeTransform($expected, $input): void
+    public function testNormalizeTransform(?array $expected, bool|string|stdClass|array $input): void
     {
         $transform = ImageTransforms::normalizeTransform($input);
 
@@ -329,7 +329,7 @@ class ImageTransformsTest extends Unit
     /**
      * @dataProvider getTransformStringProvider
      */
-    public function testGetTransformString($expected, $input): void
+    public function testGetTransformString(string $expected, array $input): void
     {
         $transform = new ImageTransform($input);
         self::assertSame($expected, ImageTransforms::getTransformString($transform));
@@ -599,7 +599,7 @@ class ImageTransformsTest extends Unit
             self::assertSame('old bytes', stream_get_contents($handle));
             fclose($handle);
             self::assertSame('new bytes', file_get_contents($destination));
-            $files = array_map('basename', FileHelper::findFiles($dir));
+            $files = array_map(basename(...), FileHelper::findFiles($dir));
             sort($files);
             self::assertSame(['destination.jpg', 'source.jpg'], $files);
         } finally {

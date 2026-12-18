@@ -741,19 +741,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("icu:YYYY-MM-dd") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("php:Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -768,19 +768,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("icu:HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("php:h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -795,19 +795,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("icu:YYYY-MM-dd HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("php:Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -820,7 +820,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::ATOM),
             '{{ d|atom }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -833,7 +833,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::RSS),
             '{{ d|rss }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -846,7 +846,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::RFC7231),
             '{{ d|httpdate }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -1271,13 +1271,13 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '1',
             '{{ array|indexOf("Smith") }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
             '-1',
             '{{ array|indexOf("Doe") }}',
-            compact('array')
+            ['array' => $array]
         );
     }
 
@@ -1544,7 +1544,7 @@ class ExtensionTest extends TestCase
     public function testCreateFunction(bool $allowed, string $class): void
     {
         if (!class_exists($class) && !interface_exists($class)) {
-            self::markTestSkipped(sprintf('%s isn\'t available in this environment.', $class));
+            self::markTestSkipped(sprintf("%s isn't available in this environment.", $class));
         }
 
         if (!$allowed) {
@@ -1552,7 +1552,7 @@ class ExtensionTest extends TestCase
             $this->expectExceptionMessage(sprintf('create() cannot be used to create instances of %s.', $class));
         }
 
-        $result = trim($this->view->renderTemplate('create.twig', compact('class'), View::TEMPLATE_MODE_SITE));
+        $result = trim($this->view->renderTemplate('create.twig', ['class' => $class], View::TEMPLATE_MODE_SITE));
 
         if ($allowed) {
             self::assertSame('created', $result);
@@ -1664,7 +1664,7 @@ class ExtensionTest extends TestCase
     public function testDataUrlFunction(): void
     {
         $path = '@root/.github/workflows/ci.yml';
-        $dataUrl = $this->view->renderString('{{ dataUrl(path) }}', compact('path'));
+        $dataUrl = $this->view->renderString('{{ dataUrl(path) }}', ['path' => $path]);
         self::assertStringStartsWith('data:application/x-yaml;base64,', $dataUrl);
     }
 
@@ -1697,7 +1697,7 @@ class ExtensionTest extends TestCase
         $valueSql = $field->getValueSql();
         $this->testRenderResult(
             $valueSql,
-            '{{ fieldValueSql(entryType(\'test1\'), \'plainTextField\') }}'
+            "{{ fieldValueSql(entryType('test1'), 'plainTextField') }}"
         );
     }
 
@@ -1737,7 +1737,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             'yes',
             '{{ array != shuffle(array) or array != shuffle(array) ? "yes" : "no" }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
@@ -1757,20 +1757,20 @@ class ExtensionTest extends TestCase
         $path = dirname(__DIR__, 3) . '/_data/assets/files/craft-logo.svg';
         $contents = file_get_contents($path);
 
-        $svg = $this->view->renderString('{{ svg(path) }}', compact('path'));
+        $svg = $this->view->renderString('{{ svg(path) }}', ['path' => $path]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('id="Symbols"', $svg);
 
-        $svg = $this->view->renderString('{{ svg(contents) }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents) }}', ['contents' => $contents]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertRegExp('/id="\w+\-Symbols"/', $svg);
 
-        $svg = $this->view->renderString('{{ svg(contents, namespace=false) }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents, namespace=false) }}', ['contents' => $contents]);
         self::assertStringStartsWith('<svg', $svg);
         self::assertStringContainsString('id="Symbols"', $svg);
 
         // deprecated
-        $svg = $this->view->renderString('{{ svg(contents, class="foobar") }}', compact('contents'));
+        $svg = $this->view->renderString('{{ svg(contents, class="foobar") }}', ['contents' => $contents]);
         self::assertStringContainsString('class="foobar"', $svg);
     }
 
@@ -1800,7 +1800,7 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<p><script>alert(\'Hello\');</script></p>',
+            "<p><script>alert('Hello');</script></p>",
             '{{ tag("p", {html: "<script>alert(\'Hello\');</script>"}) }}'
         );
     }
@@ -1841,7 +1841,7 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<h1><script>alert(\'Hello\');</script></h1>',
+            "<h1><script>alert('Hello');</script></h1>",
             '{{ h1({html: "<script>alert(\'Hello\');</script>"}) }}'
         );
 

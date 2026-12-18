@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
+use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
+use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
+use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
+use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
+use Rector\CodingStyle\Rector\String_\UseClassKeywordForClassNameResolutionRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
+use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
@@ -19,13 +25,9 @@ use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
-use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
-use Rector\Php81\Rector\MethodCall\RemoveReflectionSetAccessibleCallsRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
-use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
-use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
@@ -34,7 +36,21 @@ use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTest
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
-use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNeverTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictConstantReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictParamRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
@@ -86,10 +102,20 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/DateTimeHelper.php',
         ],
 
+        // PHPStan needs the $result variable for the static return type
+        \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class => [
+            __DIR__ . '/src/base/Element.php',
+        ],
+
         // query count() returns a string on MySQL, getElevatedSessionTimeout() returns false
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/unit/services/GcTest.php',
             __DIR__ . '/tests/unit/web/UserTest.php',
+        ],
+
+        // the parent method has no return type
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class => [
+            __DIR__ . '/src/controllers/GraphqlController.php',
         ],
 
         // keeps explicit null args
@@ -149,25 +175,162 @@ return RectorConfig::configure()
             __DIR__ . '/src/test/console/CommandTest.php',
             __DIR__ . '/src/test/mockclasses/ToString.php',
         ],
+
+        // the typed properties can be uninitialized, empty() covers that
+        \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class => [
+            __DIR__ . '/src/elements/Entry.php',
+            __DIR__ . '/src/services/Search.php',
+            __DIR__ . '/src/web/BaseSpreadsheetResponseFormatter.php',
+            __DIR__ . '/src/web/CsvResponseFormatter.php',
+        ],
+
+        // the overrides document the supported statuses
+        RemoveParentDelegatingClassMethodRector::class => [
+            __DIR__ . '/src/elements/db/EntryQuery.php',
+            __DIR__ . '/src/elements/db/UserQuery.php',
+        ],
+
+        // return types on public and protected methods would break plugin classes that override them without one
+        AddVoidReturnTypeWhereNoReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNewArrayRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        StringReturnTypeFromStrictStringReturnsRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictFluentReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnNullableTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnUnionTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNativeCallRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictParamRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictTypedCallRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        BoolReturnTypeFromBooleanConstReturnsRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
+        ReturnTypeFromStrictConstantReturnRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
+
+        // protected methods that plugin classes can override, and values that come from plugins and saved settings
+        StrictArrayParamDimFetchRector::class => [
+            __DIR__ . '/lib/ar-softdelete/src/SoftDeleteQueryBehavior.php',
+            __DIR__ . '/src/fields/Table.php',
+            __DIR__ . '/src/markdown/SafeLinkTrait.php',
+            __DIR__ . '/src/models/FieldLayout.php',
+        ],
+
+        // param types are guessed from docblocks and inner calls, callers pass other types too
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
+
+        // keep the short $e names
+        CatchExceptionNameMatchingTypeRector::class,
+
+        // keep class names in messages as plain text
+        UseClassKeywordForClassNameResolutionRector::class,
+
+        // plugin classes can call the methods with wider visibility
+        MakeInheritedMethodVisibilitySameAsParentRector::class,
+
+        // compares values of mixed types, e.g. numeric array keys or ids from the database
+        StrictArraySearchRector::class => [
+            __DIR__ . '/src/controllers/ElementIndexSettingsController.php',
+            __DIR__ . '/src/fields/Table.php',
+            __DIR__ . '/src/helpers/Cp.php',
+            __DIR__ . '/tests/unit/services/AssetsTest.php',
+        ],
+
+        // prompt validators get 2 arguments, is_numeric() accepts only 1
+        ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
+            __DIR__ . '/src/console/controllers/SetupController.php',
+        ],
+
+        // the constructor sets the properties by a dynamic name
+        ReadOnlyPropertyRector::class => [
+            __DIR__ . '/src/models/FsListing.php',
+        ],
+
+        // never on public methods would break plugin classes that override them
+        ReturnNeverTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
-    ->withPhpSets(php80: true)
-    ->withTypeCoverageLevel(6)
-    ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
+    ->withRules([
+        \Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector::class,
+        \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class,
+    ])
+    ->withPhpSets(php82: true)
+    ->withRules([
+        \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
+        \Rector\CodeQuality\Rector\Assign\CombinedAssignRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector::class,
+        \Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector::class,
+        \Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector::class,
+        \Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector::class,
+    ])
+    ->withConfiguredRule(\Rector\Renaming\Rector\FuncCall\RenameFunctionRector::class, [
+        'join' => 'implode',
+    ])
+    ->withRules([
+        \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class,
+        \Rector\EarlyReturn\Rector\Return_\PreparedValueToEarlyReturnRector::class,
+        \Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector::class,
+        \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
+    ])
+    ->withPreparedSets(deadCode: true, codingStyle: true, typeDeclarations: true, phpunitCodeQuality: true)
+    ->withRules([
+        \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
+        \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\InlineIsAInstanceOfRector::class,
+        \Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector::class,
+        \Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector::class,
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class,
+        \Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector::class,
+    ])
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,
-        ClassOnObjectRector::class,
-        ArrayToFirstClassCallableRector::class,
-        ClosureReturnTypeRector::class,
-        ExplicitNullableParamTypeRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
-        ReadOnlyClassRector::class,
-        ReadOnlyPropertyRector::class,
         RemoveDeadConditionAboveReturnRector::class,
         RemoveDeadIfBlockRector::class,
-        RemoveReflectionSetAccessibleCallsRector::class,
         RemoveUnusedPrivateMethodParameterRector::class,
         RemoveUnusedPromotedPropertyRector::class,
         RemoveUnusedVariableAssignRector::class,

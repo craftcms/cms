@@ -243,6 +243,16 @@ class Number extends Field implements
             return null;
         }
 
+        // Was this submitted with a locale ID?
+        if (isset($value['locale'], $value['value'])) {
+            $value = Localization::normalizeNumber($value['value'], $value['locale']);
+        }
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        if (is_string($value) && $value !== '' && !is_numeric($value)) {
+            return $value;
+        }
+
         return $this->_normalizeNumber($value);
     }
 
@@ -399,9 +409,11 @@ JS;
             return '';
         }
 
-        $formatted = match ($this->previewFormat) {
-            self::FORMAT_DECIMAL => Craft::$app->getFormatter()->asDecimal($value, $this->decimals),
-            self::FORMAT_CURRENCY => Craft::$app->getFormatter()->asCurrency($value, $this->previewCurrency, [], [], !$this->decimals),
+        $formatted = match (true) {
+            // Input that isn't a number is kept as entered until it fails validation, so show it as text
+            !is_numeric($value) => Html::encode((string)$value),
+            $this->previewFormat === self::FORMAT_DECIMAL => Craft::$app->getFormatter()->asDecimal($value, $this->decimals),
+            $this->previewFormat === self::FORMAT_CURRENCY => Craft::$app->getFormatter()->asCurrency($value, $this->previewCurrency, [], [], !$this->decimals),
             default => $value,
         };
 
@@ -410,7 +422,7 @@ JS;
         }
 
         if ($this->suffix) {
-            $formatted = $formatted . Markdown::processParagraph(Html::encode($this->suffix));
+            return $formatted . Markdown::processParagraph(Html::encode($this->suffix));
         }
 
         return $formatted;

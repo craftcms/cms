@@ -43,7 +43,7 @@ class Install
         $server = $request->getServerName();
         $words = preg_split('/[\-_\.]+/', $server);
         array_pop($words);
-        return implode(' ', array_map('ucfirst', $words));
+        return implode(' ', array_map(ucfirst(...), $words));
     }
 
     /**

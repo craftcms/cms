@@ -186,7 +186,7 @@ class Controller extends YiiController
         $options = $this->traitOptions($actionID);
 
         if (isset($this->_actions[$actionID]['options'])) {
-            $options = array_merge($options, array_keys($this->_actions[$actionID]['options']));
+            return array_merge($options, array_keys($this->_actions[$actionID]['options']));
         }
 
         return $options;
@@ -440,7 +440,7 @@ class Controller extends YiiController
         if ($options['confirm']) {
             $this->stdout('Confirm: ');
             if ($input !== CliPrompt::hiddenPrompt(true)) {
-                $this->output('Passwords didn\'t match, try again.', Console::FG_RED);
+                $this->output("Passwords didn't match, try again.", Console::FG_RED);
                 goto top;
             }
         }

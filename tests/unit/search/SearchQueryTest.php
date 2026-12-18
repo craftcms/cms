@@ -56,7 +56,7 @@ class SearchQueryTest extends TestCase
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));
@@ -217,7 +217,7 @@ class SearchQueryTest extends TestCase
 
         return [
             ['i said "Hello"', ['2' => $quotedPhraseConfig], 3],
-            ['i said \'Hello\'', ['2' => $quotedPhraseConfig], 3],
+            ["i said 'Hello'", ['2' => $quotedPhraseConfig], 3],
             ['i said -Hello', ['2' => $excludeTermConfig], 3],
             ['i said *Hello', ['2' => $subtermLeft], 3],
             ['i said Hello*', ['2' => $subTermRight], 3],

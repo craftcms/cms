@@ -358,7 +358,8 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
             $this->fullName = null;
         } elseif (array_key_exists('fullName', $values)) {
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $this->firstName = $this->lastName = null;
+            $this->firstName = null;
+            $this->lastName = null;
         }
 
         parent::setAttributes($values, $safeOnly);
@@ -692,7 +693,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::_addressAttributes(), $usedFields),
-            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
+            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName'], true),
         );
 
         foreach ($nullFields as $field) {
@@ -849,7 +850,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 );
             }
             // Andorra is the only country with remapped localities.
-            if ($this->countryCode == 'AD' && isset($this->locality)) {
+            if ($this->countryCode === 'AD' && isset($this->locality)) {
                 $this->locality = SubdivisionUpdater::updateValue(
                     $this->countryCode,
                     $this->locality,

@@ -1,0 +1,158 @@
+<?php
+/**
+ * @link https://craftcms.com/
+ * @copyright Copyright (c) Pixel & Tonic, Inc.
+ * @license https://craftcms.github.io/license/
+ */
+
+namespace crafttests\unit\gql;
+
+use Craft;
+use craft\elements\Entry;
+use craft\enums\PropagationMethod;
+use craft\fieldlayoutelements\CustomField;
+use craft\fieldlayoutelements\entries\EntryTitleField;
+use craft\fields\Entries;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\test\TestCase;
+use RuntimeException;
+
+/**
+ * Tests that `_count` fields count a relation field’s elements without changing a list of them
+ * that’s selected alongside, whether that list is limited or aliased.
+ */
+class ElementCountTest extends TestCase
+{
+    private Entries $field;
+    private EntryType $entryType;
+    private Section $section;
+    private Entry $source;
+    /** @var Entry[] */
+    private array $targets = [];
+
+    protected function _before(): void
+    {
+        parent::_before();
+
+        Craft::$app->getGql()->flushCaches();
+        Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
+
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+
+        $this->field = new Entries([
+            'name' => 'Count Test Related',
+            'handle' => 'countTestRelated',
+        ]);
+        if (!Craft::$app->getFields()->saveField($this->field)) {
+            throw new RuntimeException('Could not save field.');
+        }
+
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements([new EntryTitleField(), new CustomField($this->field)]);
+        $fieldLayout->setTabs([$tab]);
+
+        $this->entryType = new EntryType();
+        $this->entryType->name = 'Count Test Type';
+        $this->entryType->handle = 'countTestType';
+        $this->entryType->hasTitleField = true;
+        $this->entryType->setFieldLayout($fieldLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
+            throw new RuntimeException('Could not save entry type.');
+        }
+
+        $this->section = new Section();
+        $this->section->name = 'Count Test Section';
+        $this->section->handle = 'countTestSection';
+        $this->section->type = Section::TYPE_CHANNEL;
+        $this->section->enableVersioning = false;
+        $this->section->propagationMethod = PropagationMethod::All;
+        $this->section->setEntryTypes([$this->entryType]);
+        $this->section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $siteId,
+                'enabledByDefault' => true,
+                'hasUrls' => false,
+            ]),
+        ]);
+        if (!Craft::$app->getEntries()->saveSection($this->section)) {
+            throw new RuntimeException('Could not save section.');
+        }
+
+        $this->targets = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $this->targets[] = $this->_makeEntry("Target $i", $siteId);
+        }
+
+        $this->source = $this->_makeEntry('Source', $siteId, array_map(fn(Entry $entry): ?int => $entry->id, $this->targets));
+    }
+
+    protected function _after(): void
+    {
+        Craft::$app->getEntries()->deleteSection($this->section);
+        Craft::$app->getEntries()->deleteEntryType($this->entryType);
+        Craft::$app->getFields()->deleteField($this->field);
+
+        parent::_after();
+    }
+
+    /**
+     * @dataProvider countDataProvider
+     */
+    public function testCountAlongsideList(string $selection, string $listKey, int $listLength): void
+    {
+        $gql = Craft::$app->getGql();
+        $schema = $gql->getPublicSchema() ?? throw new RuntimeException('No public schema.');
+        $schema->scope = ["sections.{$this->section->uid}:read"];
+        $gql->setActiveSchema($schema);
+
+        $query = sprintf('{ entry(id: %d) { ... on countTestType_Entry { %s } } }', $this->source->id, $selection);
+        $response = $gql->executeQuery($schema, $query);
+
+        self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
+
+        $targetIds = array_map(fn(Entry $entry): array => ['id' => (string)$entry->id], $this->targets);
+
+        self::assertSame([
+            $listKey => array_slice($targetIds, 0, $listLength),
+            '_count' => 3,
+        ], $response['data']['entry']);
+    }
+
+    public static function countDataProvider(): array
+    {
+        return [
+            'list with a limit of 0' => ['countTestRelated(limit: 0) { id } _count(field: "countTestRelated")', 'countTestRelated', 3],
+            'limited list' => ['countTestRelated(limit: 2) { id } _count(field: "countTestRelated")', 'countTestRelated', 2],
+            'aliased list' => ['items: countTestRelated { id } _count(field: "countTestRelated")', 'items', 3],
+            'aliased limited list' => ['items: countTestRelated(limit: 1) { id } _count(field: "countTestRelated")', 'items', 1],
+        ];
+    }
+
+    /**
+     * @param int[] $relatedIds
+     */
+    private function _makeEntry(string $title, int $siteId, array $relatedIds = []): Entry
+    {
+        $entry = new Entry();
+        $entry->sectionId = $this->section->id;
+        $entry->typeId = $this->entryType->id;
+        $entry->title = $title;
+        $entry->siteId = $siteId;
+
+        if ($relatedIds !== []) {
+            $entry->setFieldValue('countTestRelated', $relatedIds);
+        }
+
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException("Could not save entry \"$title\".");
+        }
+
+        return $entry;
+    }
+}

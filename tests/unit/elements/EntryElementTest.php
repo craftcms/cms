@@ -8,13 +8,20 @@
 namespace crafttests\unit\elements;
 
 use Codeception\Attribute\DataProvider;
+use Craft;
 use craft\base\Element;
+use craft\elements\conditions\users\AdminConditionRule;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineUrlEvent;
+use craft\helpers\ArrayHelper;
 use craft\helpers\UrlHelper;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 use DateTime;
 use UnitTester;
 
@@ -27,6 +34,53 @@ use UnitTester;
 class EntryElementTest extends TestCase
 {
     protected UnitTester $tester;
+
+    public function _fixtures(): array
+    {
+        return [
+            'entries' => [
+                'class' => EntryFixture::class,
+            ],
+        ];
+    }
+
+    /**
+     * A required title shouldn’t be validated when the Title field’s tab isn’t shown to the user.
+     */
+    #[DataProvider('titleValidationOnHiddenTabDataProvider')]
+    public function testTitleValidationOnHiddenTab(bool $admin, bool $expected): void
+    {
+        $fieldLayout = Craft::$app->getEntries()->getEntryTypeById(1003)->getFieldLayout();
+        $titleField = $fieldLayout->getField('title');
+        $tab = ArrayHelper::firstWhere(
+            $fieldLayout->getTabs(),
+            fn(FieldLayoutTab $tab): bool => in_array($titleField, $tab->getElements(), true),
+        );
+
+        $condition = User::createCondition();
+        $condition->addConditionRule(new AdminConditionRule(['value' => true]));
+        $tab->setUserCondition($condition);
+        Craft::$app->getUser()->setIdentity(new User(['id' => 9999, 'admin' => $admin]));
+
+        try {
+            $entry = Entry::find()->section('withUri1')->status(null)->one();
+            $entry->title = '';
+
+            self::assertTrue($titleField->required);
+            self::assertSame($expected, $entry->validate(['title']));
+        } finally {
+            $tab->setUserCondition(null);
+            Craft::$app->getUser()->setIdentity(null);
+        }
+    }
+
+    public static function titleValidationOnHiddenTabDataProvider(): array
+    {
+        return [
+            'admin' => [true, false],
+            'non-admin' => [false, true],
+        ];
+    }
 
     #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
@@ -190,6 +244,23 @@ class EntryElementTest extends TestCase
             'owner' => ['owner'],
             'primaryOwner' => ['primaryOwner'],
         ];
+    }
+
+    /**
+     * Counts eager-loaded with the field layout provider’s handle, such as for `_count` in an entry type fragment,
+     * should be found by the field handle alone, even when the elements themselves weren’t loaded.
+     */
+    public function testEagerLoadedElementCountWithProviderHandle(): void
+    {
+        $entry = $this->make(Entry::class, [
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'provider' => $this->make(EntryType::class, ['handle' => 'news']),
+            ]),
+        ]);
+        $entry->setEagerLoadedElementCount('news:related', 3);
+
+        self::assertSame(3, $entry->getEagerLoadedElementCount('related'));
+        self::assertNull($entry->getEagerLoadedElementCount('other'));
     }
 
     /**

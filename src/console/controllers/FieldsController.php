@@ -137,7 +137,8 @@ EOD,
 
         foreach ($fields as $fieldA) {
             foreach ($fields as $fieldB) {
-                $reason1 = $reason2 = null;
+                $reason1 = null;
+                $reason2 = null;
                 $canMerge = $fieldB->canMergeInto($fieldA, $reason1) && $fieldA->canMergeFrom($fieldB, $reason2);
                 $canMergeByField[$fieldA->handle] = $canMergeByField[$fieldA->handle] && $canMerge;
                 if (!$canMerge) {
@@ -152,7 +153,7 @@ EOD,
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
-                !empty($reasons)
+                $reasons !== []
                     ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
@@ -339,13 +340,13 @@ MD, $fields->keys()->join(',')));
             $projectConfig->flush();
         }
 
-        if (!empty($migrationPaths)) {
+        if ($migrationPaths !== []) {
             $this->success(<<<EOD
 Fields merged. Commit the new content migrations and your project config changes,
 and run `craft up` on other environments for the changes to take effect.
 EOD);
 
-            if (!empty($relationFieldHandles)) {
+            if ($relationFieldHandles !== []) {
                 $this->warning(sprintf(<<<MD
 Be sure to run this command on other environments **before** deploying these changes:
 
@@ -416,7 +417,7 @@ MD, $infoByField->join("\n"))));
             ? "the `$providerHandle` $elementDisplayName layout"
             : sprintf(
                 "%s $elementDisplayName layout",
-                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u']) ? 'an' : 'a',
+                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a',
             );
     }
 

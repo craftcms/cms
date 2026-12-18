@@ -197,7 +197,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
             }
         }
 
-        if (!empty($typeIdMap)) {
+        if ($typeIdMap !== []) {
             // disable FK checks for all of this
             try {
                 $this->db->transaction(function(): void {

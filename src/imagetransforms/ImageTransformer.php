@@ -237,7 +237,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $transformsByFingerprint = [];
 
         foreach ($transforms as $transform) {
-            $transformString = $fingerprint = TransformHelper::getTransformString($transform);
+            $transformString = TransformHelper::getTransformString($transform);
+            $fingerprint = $transformString;
 
             if ($transform->format !== null) {
                 $fingerprint .= ':' . $transform->format;
@@ -290,7 +291,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // Delete any invalid indexes
-        if (!empty($invalidIndexIds)) {
+        if ($invalidIndexIds !== []) {
             Db::delete(Table::IMAGETRANSFORMINDEX, [
                 'id' => $invalidIndexIds,
             ], [], Craft::$app->getImageTransforms()->db);
@@ -587,11 +588,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // If the named transform's dimensions have changed since the time the index was created, it's no longer valid
-        if ($result['dateIndexed'] < Db::prepareDateForDb($transform->parameterChangeTime)) {
-            return false;
-        }
-
-        return true;
+        return $result['dateIndexed'] >= Db::prepareDateForDb($transform->parameterChangeTime);
     }
 
     /**

@@ -203,7 +203,7 @@ abstract class ElementArguments extends Arguments
         ]);
 
         if (Event::hasHandlers(self::class, self::EVENT_DEFINE_ARGUMENTS)) {
-            $event = new DefineGqlArgumentsEvent(compact('arguments'));
+            $event = new DefineGqlArgumentsEvent(['arguments' => $arguments]);
             Event::trigger(self::class, self::EVENT_DEFINE_ARGUMENTS, $event);
             return $event->arguments;
         }

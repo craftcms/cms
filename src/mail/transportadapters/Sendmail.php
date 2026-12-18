@@ -71,7 +71,7 @@ class Sendmail extends BaseTransportAdapter
         $rules[] = [
             ['command'],
             'in',
-            'range' => fn(): array => $this->_allowedCommands(),
+            'range' => $this->_allowedCommands(...),
             'when' => fn(): bool => $this->getUnparsedAttribute('command') === null,
         ];
         return $rules;

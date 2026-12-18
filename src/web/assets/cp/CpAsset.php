@@ -735,7 +735,7 @@ JS;
         }
 
         // Treat false as [] as well now that useIframeResizer exists
-        if (empty($generalConfig->previewIframeResizerOptions)) {
+        if ($generalConfig->previewIframeResizerOptions === []) {
             return null;
         }
 
@@ -754,7 +754,7 @@ JS;
                     fn(int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
                     array_combine($section->getSiteIds(), $section->getSiteIds()),
                 ));
-                if (empty($entryTypesBySite)) {
+                if ($entryTypesBySite === []) {
                     continue;
                 }
 

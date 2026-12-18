@@ -388,7 +388,7 @@ class ImageTransforms extends Component
      */
     public function eagerLoadTransforms(array $assets, array $transforms): void
     {
-        if (empty($assets) || empty($transforms)) {
+        if ($assets === [] || $transforms === []) {
             return;
         }
 
@@ -404,7 +404,8 @@ class ImageTransforms extends Component
                 [$sizeValue, $sizeUnit] = AssetsHelper::parseSrcsetSize($transform);
             } catch (InvalidArgumentException) {
                 // All good.
-                $sizeValue = $sizeUnit = null;
+                $sizeValue = null;
+                $sizeUnit = null;
             }
 
             if (isset($sizeValue, $sizeUnit)) {

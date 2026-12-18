@@ -316,7 +316,7 @@ class MigrateController extends BaseMigrateController
             }
         }
 
-        if (empty($migrationsByTrack)) {
+        if ($migrationsByTrack === []) {
             $this->stdout('No new migrations found. Your system is up to date.' . PHP_EOL, Console::FG_GREEN);
             return ExitCode::OK;
         }
@@ -519,7 +519,7 @@ class MigrateController extends BaseMigrateController
         $history = $this->getMigrator()->getMigrationHistory((int)$limit);
 
         // Convert values to unix timestamps
-        return array_map('strtotime', $history);
+        return array_map(strtotime(...), $history);
     }
 
     /**

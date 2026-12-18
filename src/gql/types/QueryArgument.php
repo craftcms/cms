@@ -53,7 +53,7 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
     {
         // If it's neither int or string, attempt to make it a string.
         if (!is_int($value) && !is_string($value) && !is_bool($value)) {
-            $value = (string)$value;
+            return (string)$value;
         }
 
         return $value;

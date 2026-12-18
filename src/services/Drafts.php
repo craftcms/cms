@@ -169,16 +169,20 @@ class Drafts extends Component
                     /** @var ElementInterface $draft */
                     $draft = $event->sender;
 
-                    // Duplicate nested element ownership
+                    // Duplicate nested element ownership. Trashed nested elements keep their placements,
+                    // so restoring them can't add them to the draft
                     Craft::$app->getDb()->createCommand(sprintf(
                         <<<SQL
 INSERT INTO %s ([[elementId]], [[ownerId]], [[sortOrder]])
 SELECT [[o.elementId]], :draftId, [[o.sortOrder]]
 FROM %s AS [[o]]
+INNER JOIN %s AS [[e]] ON [[e.id]] = [[o.elementId]]
 WHERE [[o.ownerId]] = :canonicalId
+AND [[e.dateDeleted]] IS NULL
 SQL,
                         Table::ELEMENTS_OWNERS,
                         Table::ELEMENTS_OWNERS,
+                        Table::ELEMENTS,
                     ), [
                         ':draftId' => $draft->id,
                         ':canonicalId' => $canonical->id,
@@ -358,7 +362,7 @@ SQL,
         // if we were on another site when the applyDraft was triggered,
         // ensure we return the canonical element for the site we were on
         if ($newCanonical->siteId !== $originalDraft->siteId) {
-            $newCanonical = $originalDraft->getCanonical();
+            return $originalDraft->getCanonical();
         }
 
         return $newCanonical;

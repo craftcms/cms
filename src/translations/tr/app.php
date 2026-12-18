@@ -1475,7 +1475,7 @@ return [
     'Relation ({ex})' => 'İlişki ({ex})',
     'Relations don’t store the selected site, so this should only be enabled if some {type} aren’t propagated to all sites.' => 'İlişkiler seçilen siteyi saklamaz, bu nedenle sadece bazı {type} öğeleri tüm sitelere yayılmadıysa etkinleştirilmelidir.',
     'Release all jobs' => 'Tüm işleri iptal et',
-    'Release job' => 'İşi iptal et',
+    'Release job' => 'İşi serbest bırak',
     'Release' => 'İptal et',
     'Reload' => 'Tekrar yükle',
     'Remove files uploaded by other users' => 'Diğer kullanıcılar tarafından yüklenen dosyaları sil',

@@ -391,7 +391,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function containsAll(string $haystack, array $needles, bool $caseSensitive = true): bool
     {
-        if (empty($needles)) {
+        if ($needles === []) {
             return false;
         }
 
@@ -512,7 +512,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         if (str_starts_with($str, 'crypt:')) {
-            $str = Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
+            return Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
         }
 
         return $str;
@@ -1037,11 +1037,7 @@ class StringHelper extends \yii\helpers\StringHelper
             return false;
         }
 
-        if ($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded)) {
-            return false;
-        }
-
-        return true;
+        return !($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded));
     }
 
     /**
@@ -2001,7 +1997,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -2139,7 +2135,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 

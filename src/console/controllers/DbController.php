@@ -561,7 +561,7 @@ MD);
             }
         }
 
-        if (empty($possiblePrefixes)) {
+        if ($possiblePrefixes === []) {
             $this->stdout("No current table prefix appears to be in use.\n", Console::FG_RED);
             return false;
         }

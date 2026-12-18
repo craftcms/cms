@@ -148,14 +148,13 @@ class PluginStoreController extends Controller
      */
     private function getCraftIdAccessToken(): ?string
     {
-        $craftIdAccessToken = null;
         $pluginStoreService = Craft::$app->getPluginStore();
         $craftIdToken = $pluginStoreService->getToken();
 
         if ($craftIdToken && $craftIdToken->accessToken !== null) {
-            $craftIdAccessToken = $craftIdToken->accessToken;
+            return $craftIdToken->accessToken;
         }
 
-        return $craftIdAccessToken;
+        return null;
     }
 }

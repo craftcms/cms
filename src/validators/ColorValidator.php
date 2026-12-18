@@ -44,7 +44,7 @@ class ColorValidator extends RegularExpressionValidator
 
         // #aabbccff => #aabbcc
         if (strlen($color) === 9 && str_ends_with($color, 'ff')) {
-            $color = substr($color, 0, 7);
+            return substr($color, 0, 7);
         }
 
         return $color;
@@ -78,7 +78,8 @@ class ColorValidator extends RegularExpressionValidator
      */
     public function validateAttribute($model, $attribute): void
     {
-        $original = $value = $model->$attribute;
+        $original = $model->$attribute;
+        $value = $original;
 
         if (is_string($value)) {
             $value = self::normalizeColor($value);

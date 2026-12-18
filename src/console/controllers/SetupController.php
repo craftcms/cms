@@ -242,7 +242,7 @@ EOD;
         $this->driver = $this->prompt('Which database driver are you using? (mysql or pgsql)', [
             'required' => true,
             'default' => $this->driver ?? $envDriver ?: 'mysql',
-            'validator' => fn(string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL]),
+            'validator' => fn(string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL], true),
         ]);
         $this->_useEnvDefaults = !$envDriver || $envDriver === $this->driver;
 
@@ -398,7 +398,7 @@ EOD;
             } elseif ($this->schema === null) {
                 // Make sure that the DB is actually configured to use the provided schema by default
                 $searchPath = $db->createCommand('SHOW search_path')->queryScalar();
-                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $searchPath))) ?: ['public'];
+                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $searchPath))) ?: ['public'];
 
                 // Get the available schemas (h/t https://dba.stackexchange.com/a/40051/205387)
                 try {

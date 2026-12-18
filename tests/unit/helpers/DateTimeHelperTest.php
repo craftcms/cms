@@ -53,13 +53,13 @@ class DateTimeHelperTest extends TestCase
         $now = (new DateTime('now'))->modify('-1 minute');
         $timestamp = $now->getTimestamp();
         DateTimeHelper::pause($now);
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::pause();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertNotEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertNotSame($timestamp, DateTimeHelper::currentTimeStamp());
     }
 
     /**

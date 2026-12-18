@@ -37,6 +37,7 @@ use craft\services\ElementSources;
 use craft\services\Gql as GqlService;
 use craft\web\UploadedFile;
 use GraphQL\Type\Definition\Type;
+use Throwable;
 
 /**
  * Assets represents an Assets field.
@@ -524,11 +525,37 @@ class Assets extends BaseRelationField
                 // Were there any uploaded files?
                 $uploadedFiles = $this->_getUploadedFiles($element);
 
-                if (!empty($uploadedFiles)) {
+                if ($uploadedFiles !== []) {
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    /** @var Asset[] $assets */
+                    $assets = [];
                     $assetIds = [];
+
+                    // The files are saved before the element is validated, so remove them if it isn’t saved. A draft
+                    // that can’t be applied is saved anyway, with its uploads, so they’re kept for drafts.
+                    if (!$rootElement->getIsDraft()) {
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                try {
+                                    if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                        Craft::$app->getElements()->deleteElement($asset, true);
+                                    } elseif ($asset->folderId) {
+                                        // Its file was stored, but its save was rolled back
+                                        $asset->getVolume()->deleteFile($asset->getPath());
+                                    }
+                                } catch (Throwable $e) {
+                                    Craft::$app->getErrorHandler()->logException($e);
+                                }
+                            }
+
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+                    }
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
@@ -555,6 +582,9 @@ class Assets extends BaseRelationField
                         $asset->avoidFilenameConflicts = true;
                         $asset->setScenario(Asset::SCENARIO_CREATE);
 
+                        // Track it before saving it, in case something throws once it’s saved
+                        $assets[] = $asset;
+
                         if (Craft::$app->getElements()->saveElement($asset)) {
                             $assetIds[] = $asset->id;
                         } else {
@@ -562,7 +592,7 @@ class Assets extends BaseRelationField
                         }
                     }
 
-                    if (!empty($assetIds)) {
+                    if ($assetIds !== []) {
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);
@@ -733,7 +763,7 @@ class Assets extends BaseRelationField
         }
 
         // Now enforce the showUnpermittedVolumes setting
-        if (!$this->showUnpermittedVolumes && !empty($sources)) {
+        if (!$this->showUnpermittedVolumes && $sources !== []) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
             return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {

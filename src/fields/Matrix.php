@@ -400,7 +400,7 @@ class Matrix extends Field implements
     {
         $rules = parent::defineRules();
         $rules[] = [['entryTypes'], ArrayValidator::class, 'min' => 1, 'skipOnEmpty' => false];
-        $rules[] = [['siteSettings'], fn() => $this->validateSiteSettings()];
+        $rules[] = [['siteSettings'], $this->validateSiteSettings(...)];
         $rules[] = [['minEntries', 'maxEntries'], 'integer', 'min' => 0];
         $rules[] = [['viewMode'], 'in', 'range' => [
             self::VIEW_MODE_CARDS,
@@ -491,7 +491,7 @@ class Matrix extends Field implements
             $entryTypes = $event->entryTypes;
         }
 
-        if (empty($entryTypes)) {
+        if ($entryTypes === []) {
             throw new InvalidConfigException('At least one entry type is required.');
         }
 
@@ -622,12 +622,7 @@ class Matrix extends Field implements
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
-
-        if (!$owner || !Craft::$app->getElements()->canSave($element->getOwner(), $user)) {
-            return false;
-        }
-
-        return true;
+        return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
     /**
@@ -907,7 +902,7 @@ class Matrix extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -982,15 +977,12 @@ JS, [
 
     private function cardViewActionMenuItems(): array
     {
-        $items = [];
-
-        // Copy
-        $items[] = $this->copyAction(
-            Entry::pluralLowerDisplayName(),
-            ' > .nested-element-cards > .elements > li > .element',
-        );
-
-        return $items;
+        return [
+            $this->copyAction(
+                Entry::pluralLowerDisplayName(),
+                ' > .nested-element-cards > .elements > li > .element',
+            ),
+        ];
     }
 
     private function copyAction(string $type, string $entrySelector): array
@@ -1266,7 +1258,7 @@ JS,
             }
         }
 
-        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID])) {
+        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID], true)) {
             return $this->entryManager()->getCardsHtml($owner, $config);
         }
 
@@ -1314,7 +1306,7 @@ JS,
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateEntries($element),
+                $this->validateEntries(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
@@ -1350,7 +1342,11 @@ JS,
 
             foreach ($entries as $entry) {
                 /** @var Entry $entry */
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (!$entry->enabled) {
                     $entry->setScenario(Element::SCENARIO_ESSENTIALS);
@@ -1368,7 +1364,7 @@ JS,
                 }
             }
 
-            if (!empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setCachedResult($entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1479,7 +1475,7 @@ JS,
         $outgoingEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
         $persistentEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (!empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
             return false;
         }
@@ -1591,7 +1587,7 @@ JS,
                     }
                 }
 
-                if (!empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     Queue::push(new ResaveElements([
                         'description' => Translation::prep('app', 'Resaving {name} entries', [
                             'name' => $this->name,

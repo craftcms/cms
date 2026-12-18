@@ -135,7 +135,7 @@ class App
             $value = static::normalizeValue($env);
             if (is_string($value)) {
                 // parse nested variables
-                $value = self::parseNestedEnv($value);
+                return self::parseNestedEnv($value);
             }
             return $value;
         }
@@ -247,14 +247,14 @@ class App
 
             // the value could itself reference an alias (e.g. `@root/storage/rebrand`)
             if (str_starts_with($result, '@')) {
-                $result = Craft::getAlias($result, false) ?: $result;
+                return Craft::getAlias($result, false) ?: $result;
             }
 
             return $result;
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m): string {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -277,7 +277,7 @@ class App
         $value = str_replace('__EMPTY__', '', $value);
 
         if (str_starts_with($value, '@')) {
-            $value = Craft::getAlias($value, false) ?: $value;
+            return Craft::getAlias($value, false) ?: $value;
         }
 
         return $value;
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function($match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();
@@ -745,13 +745,7 @@ class App
 
         // ini_set can return false or an empty string depending on your php version / FastCGI.
         // If ini_set has been disabled in php.ini, the value will be null because of our muted error handler
-        return (
-            /** @phpstan-ignore-next-line */
-            $result !== null &&
-            $result !== false &&
-            $result !== '' &&
-            $result !== $newValue
-        );
+        return !in_array($result, [null, false, '', $newValue], true);
     }
 
     /**
@@ -825,9 +819,8 @@ class App
             if ($returnType instanceof ReflectionNamedType && $returnType->getName() === 'void') {
                 $callable();
                 return null;
-            } else {
-                return $callable();
             }
+            return $callable();
         } finally {
             error_reporting($old);
         }
@@ -1499,8 +1492,8 @@ class App
                     'licenseEdition' => $licenseEditionName,
                     'currentEdition' => $currentEditionName,
                 ]);
-                $currentEditionIdx = array_search($currentEdition, $editions);
-                $licenseEditionIdx = array_search($licenseInfo['edition'], $editions);
+                $currentEditionIdx = array_search($currentEdition, $editions, true);
+                $licenseEditionIdx = array_search($licenseInfo['edition'], $editions, true);
                 if ($currentEditionIdx !== false && $licenseEditionIdx !== false && $currentEditionIdx > $licenseEditionIdx) {
                     $issues[] = [
                         $isMultiEdition ? sprintf('%s %s', $name, $currentEditionName) : $name,

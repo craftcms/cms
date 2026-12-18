@@ -896,7 +896,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $authorIdOperator = 'not exists';
                         array_shift($authorIdCheck);
-                        if (empty($authorIdCheck)) {
+                        if ($authorIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -932,7 +932,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $groupIdOperator = 'not exists';
                         array_shift($groupIdCheck);
-                        if (empty($groupIdCheck)) {
+                        if ($groupIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -950,8 +950,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         }
 
-        $this->_applyAuthParam($this->editable, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts');
-        $this->_applyAuthParam($this->savable, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts');
+        $this->_applyAuthParam($this->editable, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts', true);
+        $this->_applyAuthParam($this->savable, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts', false);
         $this->_applyRefParam();
 
         return true;
@@ -973,7 +973,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     protected function statusCondition(string $status): mixed
     {
         if (
-            in_array($status, [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED]) &&
+            in_array($status, [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED], true) &&
             Craft::$app->getConfig()->getGeneral()->staticStatuses
         ) {
             return [
@@ -1026,6 +1026,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
+     * Limits the query to the entries the current user is or isn’t authorized for, following `canView()` and `canSave()`.
+     *
+     * Drafts are authorized by who created them, not by the entry’s authors. When `$draftsRequirePermission` is
+     * `false`, they don’t need the section’s `$permissionPrefix` permission either, as with saving drafts.
+     *
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(
@@ -1033,6 +1038,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         string $permissionPrefix,
         string $peerPermissionPrefix,
         string $peerDraftPermissionPrefix,
+        bool $draftsRequirePermission,
     ): void {
         if ($value === null) {
             return;
@@ -1054,40 +1060,51 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $fullyAuthorizedSectionIds = [];
 
         foreach ($sections as $section) {
-            if (!$user->can("$permissionPrefix:$section->uid")) {
+            $includeEntries = $user->can("$permissionPrefix:$section->uid");
+            $includePeerEntries = $includeEntries && ($section->type === Section::TYPE_SINGLE || $user->can("$peerPermissionPrefix:$section->uid"));
+            $includeDrafts = $this->drafts !== false && ($includeEntries || !$draftsRequirePermission);
+            $includePeerDrafts = $includeDrafts && $user->can("$peerDraftPermissionPrefix:$section->uid");
+
+            if ($includePeerEntries && ($this->drafts === false || $includePeerDrafts)) {
+                $fullyAuthorizedSectionIds[] = $section->id;
                 continue;
             }
 
-            $excludePeerEntries = $section->type !== Section::TYPE_SINGLE && !$user->can("$peerPermissionPrefix:$section->uid");
-            $excludePeerDrafts = $this->drafts !== false && !$user->can("$peerDraftPermissionPrefix:$section->uid");
+            if (!$includeEntries && !$includeDrafts) {
+                continue;
+            }
 
-            if ($excludePeerEntries || $excludePeerDrafts) {
-                $sectionCondition = [
-                    'and',
-                    ['entries.sectionId' => $section->id],
-                ];
-                if ($excludePeerEntries) {
-                    $sectionCondition[] = [
+            $rowConditions = ['or'];
+            if ($includeEntries) {
+                $entryCondition = ['and', ['elements.draftId' => null]];
+                if (!$includePeerEntries) {
+                    $entryCondition[] = [
                         'exists', (new Query())
                             ->from(['entries_authors' => Table::ENTRIES_AUTHORS])
                             ->where('[[entries_authors.entryId]] = [[entries.id]]')
                             ->andWhere(['entries_authors.authorId' => $user->id]),
                     ];
                 }
-                if ($excludePeerDrafts) {
-                    $sectionCondition[] = [
-                        'or',
-                        ['elements.draftId' => null],
-                        ['drafts.creatorId' => $user->id],
-                    ];
-                }
-                $sectionConditions[] = $sectionCondition;
-            } else {
-                $fullyAuthorizedSectionIds[] = $section->id;
+                $rowConditions[] = $entryCondition;
             }
+            if ($includeDrafts) {
+                $draftCondition = ['and', ['not', ['elements.draftId' => null]]];
+                if (!$includePeerDrafts) {
+                    // creatorId is null once the creator is deleted, which would make the condition null rather than false
+                    $draftCondition[] = ['not', ['drafts.creatorId' => null]];
+                    $draftCondition[] = ['drafts.creatorId' => $user->id];
+                }
+                $rowConditions[] = $draftCondition;
+            }
+
+            $sectionConditions[] = [
+                'and',
+                ['entries.sectionId' => $section->id],
+                $rowConditions,
+            ];
         }
 
-        if (!empty($fullyAuthorizedSectionIds)) {
+        if ($fullyAuthorizedSectionIds !== []) {
             if (count($fullyAuthorizedSectionIds) === count($sections)) {
                 // They have access to everything
                 if (!$value) {
@@ -1099,7 +1116,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $sectionConditions[] = ['entries.sectionId' => $fullyAuthorizedSectionIds];
         }
 
-        if (empty($sectionConditions)) {
+        if ($sectionConditions === []) {
             // They don't have access to anything
             if ($value) {
                 throw new QueryAbortedException();
@@ -1198,8 +1215,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         foreach ($refs as $ref) {
             $parts = array_filter(explode('/', $ref));
 
-            if (!empty($parts)) {
-                if (count($parts) == 1) {
+            if ($parts !== []) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [

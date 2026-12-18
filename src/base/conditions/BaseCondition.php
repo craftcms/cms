@@ -157,11 +157,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return false;
         }
 
-        if ($this->forProjectConfig && !$rule::supportsProjectConfig()) {
-            return false;
-        }
-
-        return true;
+        return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
     /**
@@ -387,7 +383,7 @@ JS, [$view->namespaceInputId($this->id)]);
                     'class' => array_filter([
                         'add',
                         'icon',
-                        empty($selectableRules) ? 'disabled' : null,
+                        $selectableRules === [] ? 'disabled' : null,
                     ]),
                     'aria' => [
                         'label' => $this->addRuleLabel,

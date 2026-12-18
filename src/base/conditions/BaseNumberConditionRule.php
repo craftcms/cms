@@ -164,11 +164,7 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
                 return false;
             }
 
-            if (!empty($this->maxValue) && $value > $this->maxValue) {
-                return false;
-            }
-
-            return true;
+            return empty($this->maxValue) || $value <= $this->maxValue;
         }
 
         return parent::matchValue($value);

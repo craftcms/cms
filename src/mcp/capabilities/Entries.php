@@ -112,7 +112,7 @@ readonly class Entries
             return $this->moved($entry->id, $owner, $targetField);
         }
 
-        if (!in_array($entry->getTypeId(), array_map(fn($type) => $type->id, $targetField->getEntryTypes()), true)) {
+        if (!in_array($entry->getTypeId(), array_map(fn($type): ?int => $type->id, $targetField->getEntryTypes()), true)) {
             throw new ToolCallException(sprintf('The %s field doesn’t accept %s entries.', $toField, $entry->getType()->handle));
         }
 
@@ -224,7 +224,7 @@ readonly class Entries
             'id' => $id,
             'ownerId' => $owner->id,
             'field' => $field->handle,
-            'entries' => array_map(fn(Entry $entry): array => $this->elementSerializer->summarize($entry), $entries),
+            'entries' => array_map($this->elementSerializer->summarize(...), $entries),
         ];
     }
 }

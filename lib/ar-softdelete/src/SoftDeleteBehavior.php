@@ -449,7 +449,7 @@ class SoftDeleteBehavior extends Behavior
      * @return bool whether the specified operation is transactional in the current owner scenario.
      * @since 1.0.2
      */
-    private function isTransactional($operation)
+    private function isTransactional(int $operation)
     {
         if (!$this->owner->hasMethod('isTransactional')) {
             return false;

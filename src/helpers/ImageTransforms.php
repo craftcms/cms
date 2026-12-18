@@ -119,7 +119,7 @@ class ImageTransforms
      */
     public static function extendTransform(ImageTransform $transform, array $parameters): ImageTransform
     {
-        if (!empty($parameters)) {
+        if ($parameters !== []) {
             // Don't change the same transform
             $transform = clone $transform;
 

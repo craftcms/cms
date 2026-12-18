@@ -207,7 +207,8 @@ class EntryTypesController extends Controller
             if ($saveAsNew) {
                 $originalEntryType = $entryType;
                 $entryType = clone $entryType;
-                $entryType->id = $entryType->uid = null;
+                $entryType->id = null;
+                $entryType->uid = null;
             }
         } else {
             $entryType = new EntryType();
@@ -374,7 +375,7 @@ class EntryTypesController extends Controller
         $settingsNamespace = $this->request->getRequiredBodyParam('settingsNamespace');
         $settings = array_filter(ArrayHelper::getValue($postedSettings, $settingsNamespace, []));
 
-        if (!empty($settings)) {
+        if ($settings !== []) {
             $settings = Component::cleanseConfig($settings);
             Craft::configure($entryType, $settings);
             $entryType->validateHandleUniqueness = false;

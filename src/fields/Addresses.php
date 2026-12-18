@@ -299,11 +299,7 @@ class Addresses extends Field implements
         }
 
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
-        if (!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner)) {
-            return false;
-        }
-
-        return true;
+        return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
     /**
@@ -680,7 +676,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -791,7 +787,7 @@ JS, [
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateAddresses($element),
+                $this->validateAddresses(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
@@ -837,7 +833,7 @@ JS, [
                 }
             }
 
-            if (!empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setCachedResult($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);

@@ -60,11 +60,12 @@ class BulkOpEvent extends ElementQueryEvent
                 $db = Craft::$app->getElements()->bulkOpDb;
 
                 // see if any events were fired for the same bulk op key from previous requests
-                $storedTriggers = (new Query())
+                // (from the primary, as a replica may not have rows stored moments ago by another worker yet)
+                $storedTriggers = $db->useMaster(fn() => (new Query())
                     ->select(['senderClass', 'eventName'])
                     ->from(Table::BULKOPEVENTS)
                     ->where(['key' => $event->key])
-                    ->all($db);
+                    ->all($db));
                 if (!empty($storedTriggers)) {
                     Db::delete(Table::BULKOPEVENTS, ['key' => $event->key], db: $db);
                     foreach ($storedTriggers as $trigger) {
@@ -84,23 +85,7 @@ class BulkOpEvent extends ElementQueryEvent
             }, append: false);
 
             Craft::$app->on(Application::EVENT_AFTER_REQUEST, function(): void {
-                // keep track of any event triggers that haven’t been handled yet
-                if (!empty(self::$triggers)) {
-                    $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
-                    $db = Craft::$app->getElements()->bulkOpDb;
-                    foreach (self::$triggers as $key => $triggers) {
-                        foreach ($triggers as $class => $eventNames) {
-                            foreach (array_keys($eventNames) as $eventName) {
-                                Db::upsert(Table::BULKOPEVENTS, [
-                                    'key' => $key,
-                                    'senderClass' => $class,
-                                    'eventName' => $eventName,
-                                    'timestamp' => $timestamp,
-                                ], db: $db);
-                            }
-                        }
-                    }
-                }
+                self::storeTriggers();
             }, append: false);
         }
 
@@ -108,9 +93,44 @@ class BulkOpEvent extends ElementQueryEvent
 
         static::on($class, $name, function() use ($class, $name): void {
             foreach (Craft::$app->getElements()->getBulkOpKeys() as $key) {
-                self::$triggers[$key][$class][$name] = true;
+                // `false` means it’s already stored
+                self::$triggers[$key][$class][$name] ??= true;
             }
         }, append: false);
+    }
+
+    /**
+     * Stores the deferred event triggers that haven’t been handled yet, so the request that ends their bulk operation
+     * can handle them.
+     *
+     * @internal
+     */
+    public static function storeTriggers(): void
+    {
+        if (empty(self::$triggers)) {
+            return;
+        }
+
+        $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
+        $db = Craft::$app->getElements()->bulkOpDb;
+        foreach (self::$triggers as $key => $triggers) {
+            foreach ($triggers as $class => $eventNames) {
+                foreach ($eventNames as $eventName => $unstored) {
+                    // Skip triggers stored earlier, so they aren’t recreated after another request handles them
+                    if (!$unstored) {
+                        continue;
+                    }
+                    Db::upsert(Table::BULKOPEVENTS, [
+                        'key' => $key,
+                        'senderClass' => $class,
+                        'eventName' => $eventName,
+                        'timestamp' => $timestamp,
+                    ], db: $db);
+                    // Keep it in memory, in case this request ends the bulk operation
+                    self::$triggers[$key][$class][$eventName] = false;
+                }
+            }
+        }
     }
 
     /**

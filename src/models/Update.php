@@ -105,7 +105,7 @@ class Update extends Model
      */
     public function getHasReleases(): bool
     {
-        return !empty($this->releases);
+        return $this->releases !== [];
     }
 
     /**

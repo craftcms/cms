@@ -135,6 +135,6 @@ class MockElementQuery extends ElementQuery
      */
     public function one($db = null): mixed
     {
-        return !empty($this->returnValues) ? reset($this->returnValues) : null;
+        return $this->returnValues !== [] ? reset($this->returnValues) : null;
     }
 }

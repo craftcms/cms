@@ -271,8 +271,8 @@ class ImageHelperTest extends TestCase
         }
 
         $iprp = self::_isoBmffBox('ipco', $ipco);
-        if (!empty($primaryPropertyIndices)) {
-            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map('chr', $primaryPropertyIndices)));
+        if ($primaryPropertyIndices !== []) {
+            $iprp .= self::_isoBmffFullBox('ipma', pack('NnC', 1, 1, count($primaryPropertyIndices)) . implode('', array_map(chr(...), $primaryPropertyIndices)));
         }
 
         return self::_isoBmffBox('ftyp', 'avif' . pack('N', 0) . 'avif') .

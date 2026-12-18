@@ -118,7 +118,7 @@ class Updates extends Component
         // Instantiate the Updates model first so we don't chance caching bad data
         $updates = new UpdatesModel($updateData);
         // Cache for 5 minutes or 24 hours depending on whether we actually have results
-        $cacheDuration = empty($updateData) ? 300 : 86400;
+        $cacheDuration = $updateData === [] ? 300 : 86400;
         Craft::$app->getCache()->set($this->cacheKey, $updateData, $cacheDuration);
         return $this->_updates = $updates;
     }

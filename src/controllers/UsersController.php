@@ -485,7 +485,7 @@ class UsersController extends Controller
         $url = $user->can('accessCp') ? UrlHelper::cpUrl() : UrlHelper::siteUrl();
         $url = UrlHelper::urlWithToken($url, $token);
 
-        return $this->asJson(compact('url'));
+        return $this->asJson(['url' => $url]);
     }
 
     /**
@@ -1365,11 +1365,11 @@ class UsersController extends Controller
         $timeZoneAbbr = $timeZone ? DateTimeHelper::timeZoneAbbreviation(App::parseEnv($timeZone)) : 'UTC';
 
         $response->action('users/save-preferences');
-        $response->contentTemplate('users/_preferences', compact(
-            'userLanguage',
-            'userLocale',
-            'timeZoneAbbr',
-        ));
+        $response->contentTemplate('users/_preferences', [
+            'userLanguage' => $userLanguage,
+            'userLocale' => $userLocale,
+            'timeZoneAbbr' => $timeZoneAbbr,
+        ]);
 
         return $response;
     }
@@ -1440,7 +1440,7 @@ class UsersController extends Controller
         $this->getView()->registerAssetBundle(AuthMethodSetupAsset::class);
 
         $response->action('users/save-password');
-        $response->contentTemplate('users/_password', compact('user'));
+        $response->contentTemplate('users/_password', ['user' => $user]);
 
         return $response;
     }
@@ -1625,10 +1625,10 @@ JS, ['users/token-modal']);
         if ($error = $this->tokenNameError($name)) {
             $errors['name'][] = $error;
         }
-        if (!$scopes) {
+        if ($scopes === []) {
             $errors['scopes'][] = Craft::t('app', 'Choose at least one scope.');
         }
-        if ($errors) {
+        if ($errors !== []) {
             return $this->asFailure(Craft::t('app', 'Couldn’t create the token.'), ['errors' => $errors]);
         }
 
@@ -2779,7 +2779,7 @@ JS, ['users/token-modal']);
             ]);
         }
 
-        return $this->renderTemplate('login.twig', compact('authFormData'), View::TEMPLATE_MODE_CP);
+        return $this->renderTemplate('login.twig', ['authFormData' => $authFormData], View::TEMPLATE_MODE_CP);
     }
 
     /**
@@ -3306,7 +3306,8 @@ JS, ['users/token-modal']);
             $model->fullName = $fullName;
 
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $model->firstName = $model->lastName = null;
+            $model->firstName = null;
+            $model->lastName = null;
         } else {
             // Still check for firstName/lastName in case a front-end form is still posting them
             $firstName = $this->request->getBodyParam('firstName');

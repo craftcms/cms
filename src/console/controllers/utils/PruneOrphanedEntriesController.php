@@ -57,7 +57,7 @@ class PruneOrphanedEntriesController extends Controller
                 ->andWhere(['not exists', $esSubQuery])
                 ->all();
 
-            if (empty($entries)) {
+            if ($entries === []) {
                 $this->stdout("none found\n", Console::FG_GREEN);
                 continue;
             }

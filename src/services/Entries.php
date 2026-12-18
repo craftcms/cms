@@ -30,6 +30,7 @@ use craft\helpers\AdminTable;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\helpers\Markdown;
@@ -255,7 +256,7 @@ class Entries extends Component
             $results = $this->_createSectionQuery()->all();
             $siteSettingsBySection = [];
 
-            if (!empty($results) && Craft::$app->getRequest()->getIsCpRequest()) {
+            if ($results !== [] && Craft::$app->getRequest()->getIsCpRequest()) {
                 // Eager load the site settings
                 $sectionIds = array_map(fn(array $result) => $result['id'], $results);
                 $siteSettingsBySection = ArrayHelper::index(
@@ -971,7 +972,7 @@ class Entries extends Component
         ));
 
         // There should always be at least one entry type by the time this is called
-        if (empty($entryTypeIds)) {
+        if ($entryTypeIds === []) {
             throw new Exception('No entry types exist for section ' . $section->id);
         }
 
@@ -1163,7 +1164,6 @@ class Entries extends Component
 [[elements.dateDeleted]] IS NULL
 SQL;
 
-
             if ($db->getIsMysql()) {
                 $db->createCommand(<<<SQL
 UPDATE $elementsTable [[elements]]
@@ -1328,7 +1328,7 @@ SQL)->execute();
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (!empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->andWhere(['or', ...$searchParams]);
             }
         }
@@ -1391,7 +1391,7 @@ SQL)->execute();
         }
 
         return array_values(array_filter(
-            array_map(fn($entryType): ?EntryType => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
+            array_map($this->getEntryType(...), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -2104,7 +2104,7 @@ SQL)->execute();
             }
         }
 
-        if (!empty($missingEntries)) {
+        if ($missingEntries !== []) {
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),
@@ -2120,13 +2120,13 @@ SQL)->execute();
                     $this->_singleEntries[$siteId][$handle] = false;
                 }
             }
-            if (!empty($fetchSectionIds)) {
+            if ($fetchSectionIds !== []) {
                 $fetchedEntries = Entry::find()
                     ->sectionId($fetchSectionIds)
                     ->siteId($siteId)
                     ->all();
                 /** @var array<string,Entry> $fetchedEntries */
-                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry) => $entry->getSection()->handle);
+                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry): ?string => $entry->getSection()->handle);
                 foreach ($fetchSectionHandles as $handle) {
                     if (isset($fetchedEntries[$handle])) {
                         $this->_singleEntries[$siteId][$handle] = $fetchedEntries[$handle];
@@ -2170,7 +2170,7 @@ SQL)->execute();
             throw new Exception('Attempting to move a nested element.');
         }
 
-        $sectionEntryTypeIds = array_map(fn($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn($entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         if (!in_array($entry->typeId, $sectionEntryTypeIds, true)) {
             throw new Exception('Entry type is not supported by the target section.');
@@ -2180,6 +2180,7 @@ SQL)->execute();
         $entry->getFieldValues();
 
         $oldSection = $entry->getSection();
+        $oldSiteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
         // move to new section
         $entry->sectionId = $section->id;
@@ -2201,7 +2202,7 @@ SQL)->execute();
         }
 
         if ($entry->hasErrors()) {
-            throw new InvalidElementException($entry, 'Element ' . $entry->id . ' could not be moved because it doesn\'t validate.');
+            throw new InvalidElementException($entry, 'Element ' . $entry->id . " could not be moved because it doesn't validate.");
         }
 
         // prevents revision from being created
@@ -2212,6 +2213,7 @@ SQL)->execute();
             $entry,
             $section,
             $oldSection,
+            $oldSiteIds,
             $elementsService,
         ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
@@ -2261,7 +2263,7 @@ SQL)->execute();
                                     ->status(null)
                                     ->ids();
 
-                                if (!empty($childIds)) {
+                                if ($childIds !== []) {
                                     $childIdsBySite[$siteId] = $childIds;
                                 }
                             }
@@ -2325,17 +2327,56 @@ SQL)->execute();
                     }
                 }
 
+                // Add the entry to the new section’s sites it isn’t in yet, as propagation would
                 $entry->newSiteIds = [];
-                $entry->afterPropagate(false);
+                $existingSiteIds = array_map(intval(...), (new Query())
+                    ->select('siteId')
+                    ->from(Table::ELEMENTS_SITES)
+                    ->where(['elementId' => $entry->id])
+                    ->column());
+                $siteIds = array_column(ElementHelper::supportedSitesForElement($entry), 'siteId');
 
-                // now assign drafts & revisions to the new section too
-                $ids = array_merge($draftsQuery->ids(), $revisionsQuery->ids());
-                if (!empty($ids)) {
+                $newSiteElements = [];
+                foreach (array_diff($siteIds, $existingSiteIds) as $siteId) {
+                    $newSiteElements[] = $elementsService->propagateElement($entry, $siteId, false);
+                }
+
+                // Propagated copies don’t store generated field values, so save them on their own
+                if ($entry->getFieldLayout()?->getGeneratedFields()) {
+                    foreach ($newSiteElements as $siteElement) {
+                        $siteElement->propagating = false;
+                        $siteElement->propagatingFrom = null;
+                        $siteElement->resaving = true;
+                        $elementsService->saveElement($siteElement, false, false, false);
+                    }
+                }
+
+                $entry->afterPropagate(false);
+                $entry->newSiteIds = [];
+
+                // now assign drafts & revisions to the new section too, including archived and trashed ones
+                $ids = (new Query())
+                    ->select('id')
+                    ->from(Table::ELEMENTS)
+                    ->where(['canonicalId' => $entry->id])
+                    ->column();
+                $resaveDerivatives = false;
+
+                if ($ids !== []) {
                     Db::update(Table::ENTRIES, [
                         'sectionId' => $section->id,
                     ], [
                         'id' => $ids,
                     ]);
+
+                    // Resave them if the sites changed, so they drop or gain the same sites
+                    $resaveDerivatives = (
+                        array_diff($oldSiteIds, $siteIds) ||
+                        array_diff($siteIds, $oldSiteIds) ||
+                        array_diff($oldSection->getSiteIds(), $section->getSiteIds()) ||
+                        array_diff($section->getSiteIds(), $oldSection->getSiteIds()) ||
+                        $oldSection->propagationMethod !== $section->propagationMethod
+                    );
                 }
 
                 $transaction->commit();
@@ -2346,6 +2387,28 @@ SQL)->execute();
             } catch (Throwable $e) {
                 $transaction->rollBack();
                 throw $e;
+            }
+
+            if ($resaveDerivatives) {
+                // Archived elements need their own job, since queries can’t match archived and unarchived elements at once
+                foreach ([false, true] as $archived) {
+                    Queue::push(new ResaveElements([
+                        'elementType' => Entry::class,
+                        'updateSearchIndex' => true,
+                        'criteria' => [
+                            'id' => $ids,
+                            'siteId' => $section->getSiteIds(),
+                            'preferSites' => [$entry->siteId],
+                            'unique' => true,
+                            'status' => null,
+                            'archived' => $archived,
+                            'trashed' => null,
+                            'drafts' => null,
+                            'provisionalDrafts' => null,
+                            'revisions' => null,
+                        ],
+                    ]));
+                }
             }
         });
 

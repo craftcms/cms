@@ -351,7 +351,7 @@ class FieldLayout extends Model
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (!empty($generatedFields)) {
+        if ($generatedFields !== []) {
             $validator = new HandleValidator([
                 'reservedWords' => [
                     ...Field::RESERVED_HANDLES,
@@ -454,7 +454,7 @@ class FieldLayout extends Model
             }
         }
 
-        if (!empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -561,7 +561,7 @@ class FieldLayout extends Model
     {
         $validOptions = ['start', 'end'];
 
-        if (!in_array($alignment, $validOptions)) {
+        if (!in_array($alignment, $validOptions, true)) {
             $alignment = null;
         }
 
@@ -700,12 +700,7 @@ class FieldLayout extends Model
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
-
-        if (!$element) {
-            return false;
-        }
-
-        return true;
+        return (bool)$element;
     }
 
     /**
@@ -765,7 +760,7 @@ class FieldLayout extends Model
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }
@@ -1575,6 +1570,7 @@ class FieldLayout extends Model
      */
     public function reset(): void
     {
-        $this->_customFields = $this->_indexedCustomFields = null;
+        $this->_customFields = null;
+        $this->_indexedCustomFields = null;
     }
 }
