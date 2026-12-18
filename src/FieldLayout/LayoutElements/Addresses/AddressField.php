@@ -24,6 +24,15 @@ use function CraftCms\Cms\t;
  */
 class AddressField extends BaseField
 {
+    /**
+     * People’s addresses are personal data.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        return true;
+    }
+
     public function attribute(): string
     {
         return 'address';

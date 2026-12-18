@@ -172,6 +172,7 @@
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:sanitize` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added the “On export” field setting, which chooses how exports sanitize a sensitive field’s values. Text fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and region. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Field layouts can now mark each field as sensitive data, overriding the field’s setting. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
 - Table field columns are now configured with cell settings forms rather than JSON option inputs.
 - Table fields now have a “Link” column type, with the same settings as Link fields. Link cells return `CraftCms\Cms\Field\Data\LinkData` objects, and Table fields now track the elements they link to. ([#16009](https://github.com/craftcms/cms/discussions/16009), [#19998](https://github.com/craftcms/cms/pull/19998))
@@ -692,6 +693,7 @@
 #### Console commands
 - Added `CraftCms\Cms\Database\Sanitize\Sanitizers`, `CraftCms\Cms\Database\Sanitize\SanitizeContext`, and `CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, `storesText()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `isSensitive()`, and `sensitiveByDefault()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Console\TerminalCommands`, which returns Craft, Artisan, and Composer commands as they should be run for the current environment, such as `ddev artisan craft:update:info` in DDEV. ([#20492](https://github.com/craftcms/cms/pull/20492), [#20677](https://github.com/craftcms/cms/pull/20677))
 - Added `php craft twig:cache` - Precompile Twig views
 - Added `php craft twig:clear` - Clear precompiled Twig views
