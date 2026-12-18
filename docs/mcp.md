@@ -138,7 +138,7 @@ Import the SDK’s attributes and exceptions from `Mcp\Server\…`, as this exam
 
 0.10 also splits the SDK’s exceptions into server and client classes. The aliased `Mcp\Exception\Exception`, `RuntimeException`, `LogicException`, and `InvalidArgumentException` now only match server errors, so catch `Mcp\Schema\Exception\ExceptionInterface` to handle any SDK error. `Mcp\JsonRpc\MessageFactory` has no alias, because `Mcp\Schema\MessageFactory` changed its API.
 
-Tool arguments keep their JSON types in 0.10. Parameters typed `array` still receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, now receive JSON objects as `stdClass` instead of arrays.
+Tool arguments keep their JSON types in 0.10. Parameters typed `array` still receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, now receive JSON objects as `stdClass` instead of arrays. Raw arguments keep nested JSON objects as `stdClass` too, both in `CallToolRequest::$arguments`, read through a `RequestContext` parameter, and in the arguments passed to a custom `ToolHandlerInterface::execute()`. Read nested values from parameters typed `array`, or convert them before indexing them as arrays.
 
 Name tools in lowercase snake_case, prefixed with your plugin handle, such as `my_plugin_site_name` or `my_plugin_orders_list`. Use only lowercase letters, digits, and underscores, and keep names to 64 characters or fewer. The MCP spec also allows dots and hyphens, but not every client accepts them. VS Code and Cursor warn about dots, and claude.ai and the Claude and OpenAI APIs reject them. Craft's own tools follow the same convention, such as `elements_list` and `info_get`.
 
