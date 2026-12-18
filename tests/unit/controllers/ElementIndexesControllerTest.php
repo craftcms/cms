@@ -123,12 +123,12 @@ class ElementIndexesControllerTest extends TestCase
             Craft::$app->set('elementSources', new ElementSources());
 
             // A plugin adds a layout to All entries, and a column it makes a default
-            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function(RegisterElementFieldLayoutsEvent $event) use ($pluginLayout) {
+            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function(RegisterElementFieldLayoutsEvent $event) use ($pluginLayout): void {
                 if ($event->source === '*') {
                     $event->fieldLayouts[] = $pluginLayout;
                 }
             });
-            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event) {
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event): void {
                 $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
             });
             Craft::$app->getProjectConfig()->set($sourceConfigPath, [

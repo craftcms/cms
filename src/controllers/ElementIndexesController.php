@@ -697,7 +697,7 @@ class ElementIndexesController extends BaseElementsController
             return null;
         }
 
-        $sectionIds = array_map('intval', (array)($this->source['criteria']['sectionId'] ?? []));
+        $sectionIds = array_map(intval(...), (array)($this->source['criteria']['sectionId'] ?? []));
         $listedLayoutIds = [];
         $unlistedLayoutIds = [];
 
