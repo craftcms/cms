@@ -78,6 +78,16 @@ export type FeedbackData = {
   // display?: 'inline' | 'toast';
 };
 
+/** What a control passes along with a state when its action moves on. */
+export type ActionStateData = FeedbackData & {
+  /**
+   * The response body of an `http` action that succeeded, such as the updated
+   * record an endpoint returns with its message. It's in the `detail` of the
+   * `craft-state-change` event for the success state.
+   */
+  data?: Record<string, unknown>;
+};
+
 export type ActionFeedback = {
   loading?: FeedbackData;
   success?: FeedbackData;
@@ -127,6 +137,12 @@ export interface RunActionOptions {
    * inspect modifier keys (e.g. ctrl-click opening a new window).
    */
   sourceEvent?: Event;
+  /**
+   * Called when an `http` action sends its request, after any confirmation,
+   * deletion blockers and session elevation, so the control that ran it can
+   * show it's busy for as long as the request takes.
+   */
+  onRequest?: () => void;
 }
 
 /**
@@ -176,10 +192,15 @@ function eventDetail(
   return result;
 }
 
+/**
+ * Runs an action. An `http` action resolves with its response body, so the
+ * page can update what it acted on; other actions, and an `http` action that
+ * was canceled before it sent anything, resolve with `undefined`.
+ */
 export async function runAction(
   action: BaseAction,
   options: RunActionOptions = {}
-): Promise<void> {
+): Promise<Record<string, unknown> | undefined> {
   switch (action.type) {
     case 'clipboard':
       await navigator.clipboard.writeText(action.value);
@@ -206,6 +227,8 @@ export async function runAction(
       if (action.requireElevatedSession && !(await elevateSession())) {
         return;
       }
+
+      options.onRequest?.();
 
       const response = await fetch(action.url, {
         method: action.method || 'POST',
@@ -237,7 +260,7 @@ export async function runAction(
         navigateTo(data.redirect);
       }
 
-      break;
+      return data;
     }
 
     case 'event':

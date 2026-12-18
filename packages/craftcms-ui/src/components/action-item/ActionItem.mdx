@@ -87,6 +87,8 @@ Confirmation belongs to the action descriptor, not the item.
 `feedback` supplies the messages shown in place of the label, and `feedback-duration` controls how long they stay.
 
 Each transition emits `craft-state-change`, whose `detail` carries the new `state`, the action's `actionType`, and any feedback data — useful when a menu needs to react to an item's progress.
+An `http` action is `loading` only while its request is in flight, not while its confirmation waits for an answer.
+When it succeeds, `detail.data` holds the response body, so the page can update what the action changed without reloading.
 
 ## Theming
 

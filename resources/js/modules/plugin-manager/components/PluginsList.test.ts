@@ -8,7 +8,7 @@ import {
   type MockInstance,
 } from 'vite-plus/test';
 import {router} from '@inertiajs/vue3';
-import {index, install} from '@actions/PluginsController';
+import {install} from '@actions/PluginsController';
 import RemoveController from '@actions/PluginStore/RemoveController';
 import {useAnnouncer} from '@/common/composables/useAnnouncer';
 import {createPlugin} from '../fixtures/plugins';
@@ -156,26 +156,55 @@ it('keeps accumulated failures through idle and timeouts until another action st
   expect(messages()).toEqual(['New failure']);
 });
 
-it('refreshes only pluginInfo on HTTP success but not clipboard success', async () => {
+it('swaps the row’s menu for a spinner during a request, then updates the row from the response', async () => {
   await mount();
-  const clipboardItem = [
-    ...container.querySelectorAll('craft-action-item'),
-  ].find(
-    (item) =>
-      typeof item.action === 'object' && item.action?.type === 'clipboard'
-  )!;
-  clipboardItem.dispatchEvent(
-    new CustomEvent('craft-state-change', {
-      bubbles: true,
-      detail: {state: 'success', actionType: 'clipboard'},
-    })
+  const item = installItem();
+  const menu = item.closest('craft-action-menu')!;
+  const cell = item.closest('.row-action-menu')!;
+  let resolveRequest!: (response: Response) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveRequest = resolve;
+        })
+    )
+  );
+
+  item.shadowRoot!.querySelector('button')!.click();
+  await settle();
+
+  expect(cell.querySelector('craft-spinner')).not.toBeNull();
+  expect(getComputedStyle(menu).visibility).toBe('hidden');
+  expect(container.querySelectorAll('craft-spinner')).toHaveLength(1);
+
+  resolveRequest(
+    new Response(
+      JSON.stringify({
+        plugin: createPlugin({
+          handle: 'alpha',
+          name: 'alpha',
+          packageName: 'craftcms/alpha',
+          isInstalled: true,
+          isEnabled: true,
+        }),
+      })
+    )
+  );
+  await vi.waitFor(() =>
+    expect(container.querySelector('craft-spinner')).toBeNull()
   );
   await settle();
+
+  expect(getComputedStyle(menu).visibility).not.toBe('hidden');
+  const labels = [...menu.querySelectorAll('craft-action-item')].map((item) =>
+    item.textContent?.trim()
+  );
+  expect(labels).toContain('Uninstall');
+  expect(labels).not.toContain('Install');
+  expect(installItem('beta')).toBeDefined();
   expect(visit).not.toHaveBeenCalled();
-  await state('alpha', 'success');
-  expect(visit).toHaveBeenCalledExactlyOnceWith(index(), {
-    only: ['pluginInfo'],
-  });
 });
 
 it('uses a fallback when an error has no message', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import type {PluginInfo} from '@/modules/plugin-manager/types/plugins';
-  import ActionMenu from '@/common/components/ActionMenu.vue';
+  import RowActionMenu from '@/modules/admin-table/components/RowActionMenu.vue';
   import {computed} from 'vue';
   import {useEventListener} from '@vueuse/core';
   import type {ActionItem} from '@/common/types';
@@ -135,7 +135,7 @@
 </script>
 
 <template>
-  <ActionMenu :actions="actions" />
+  <RowActionMenu :actions="actions" />
 </template>
 
 <style scoped lang="scss"></style>

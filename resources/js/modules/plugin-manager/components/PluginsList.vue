@@ -8,8 +8,7 @@
   import PluginDetails from '@/modules/plugin-manager/components/PluginDetails.vue';
   import PluginStatus from '@/modules/plugin-manager/components/PluginStatus.vue';
   import PluginActionMenu from '@/modules/plugin-manager/components/PluginActionMenu.vue';
-  import {router} from '@inertiajs/vue3';
-  import {index} from '@actions/PluginsController';
+  import {useRowActionUpdates} from '@/modules/admin-table/useRowActionUpdates';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
 
   const props = defineProps<{
@@ -21,14 +20,18 @@
   const errors = shallowReactive<string[]>([]);
   const errorSummary = t('An error occurred.');
 
-  const plugins = computed(() => {
-    return Object.entries(props.pluginInfo).map(([handle, value]) => {
-      return {
+  const {rows: plugins, handleStateChange: updateRow} = useRowActionUpdates(
+    computed(() =>
+      Object.entries(props.pluginInfo).map(([handle, value]) => ({
         ...value,
         handle,
-      };
-    });
-  });
+      }))
+    ),
+    {
+      key: (plugin) => plugin.handle,
+      fromResponse: (data) => data.plugin as PluginInfo | undefined,
+    }
+  );
 
   const columnHelper = createCraftColumnHelper<PluginInfo>();
   const table = useCraftTable({
@@ -76,10 +79,6 @@
     },
   });
 
-  /**
-   * Maybe a little heavy-handed, this will reload the inertia pluginInfo whenever
-   * an http action is successful
-   */
   function handleStateChange(event: CustomEvent) {
     if (event.detail?.state === 'loading') {
       errors.length = 0;
@@ -90,14 +89,7 @@
       announce(errorSummary);
     }
 
-    if (
-      event.detail?.state === 'success' &&
-      event.detail?.actionType === 'http'
-    ) {
-      router.visit(index(), {
-        only: ['pluginInfo'],
-      });
-    }
+    updateRow(event);
   }
 </script>
 
