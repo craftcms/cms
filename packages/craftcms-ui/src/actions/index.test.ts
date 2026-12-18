@@ -84,7 +84,7 @@ describe('http actions that require an elevated session', () => {
   });
 
   it('report sending the request and resolve with its response', async () => {
-    const body = {experiment: {handle: 'x'}, message: 'Saved.'};
+    const body = {widget: {handle: 'x'}, message: 'Saved.'};
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(new Response(JSON.stringify(body)))
