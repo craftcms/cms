@@ -48,11 +48,11 @@
     "illuminate/support": "^10.49|^11.0",
     "league/oauth2-server": "^9.0",
     "league/uri": "^7.0",
-    "mcp/sdk": "~0.9.0",
+    "mcp/sdk": "~0.10.0",
     "mikehaertl/php-shellcommand": "^1.6.3",
     "moneyphp/money": "^4.0",
     "monolog/monolog": "^3.0",
-    "phpdocumentor/reflection-docblock": "^5.3",
+    "phpdocumentor/reflection-docblock": "^5.3|^6.0",
     "phpoffice/phpspreadsheet": "^5.3",
     "pixelandtonic/graphql-php": "~14.11.10.4",
     "pixelandtonic/imagine": "~1.5.2.1",
@@ -120,7 +120,10 @@
     "psr-4": {
       "craft\\": "src/",
       "yii2tech\\ar\\softdelete\\": "lib/ar-softdelete/src/"
-    }
+    },
+    "files": [
+      "src/mcp/legacy-sdk-aliases.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {

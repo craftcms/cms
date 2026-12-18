@@ -126,6 +126,11 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/mcp/EntryAdapterTest.php',
         ],
 
+        // the keys are mcp/sdk 0.9 class names, which only exist as the aliases this file registers
+        \Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class => [
+            __DIR__ . '/src/mcp/legacy-sdk-aliases.php',
+        ],
+
         // the parent method has no return type
         \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class => [
             __DIR__ . '/src/controllers/GraphqlController.php',

@@ -16,7 +16,7 @@ use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
 use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Default `elements_*` behavior for an element type.

@@ -21,7 +21,7 @@ use craft\fields\BaseRelationField;
 use craft\fields\conditions\FieldConditionRuleInterface;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\models\FieldLayout;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use ReflectionMethod;
 use Throwable;
 

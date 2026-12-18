@@ -15,11 +15,11 @@ use craft\mcp\ElementQueryFactory;
 use craft\mcp\ElementResourceLinks;
 use craft\mcp\McpActor;
 use craft\mcp\serializers\ElementSerializer;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**

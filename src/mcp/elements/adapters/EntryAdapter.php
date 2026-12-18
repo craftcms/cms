@@ -13,7 +13,7 @@ use craft\mcp\Authorization;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use yii\base\InvalidConfigException;
 
 /**

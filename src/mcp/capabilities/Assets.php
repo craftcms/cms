@@ -27,16 +27,16 @@ use craft\models\VolumeFolder;
 use craft\services\Assets as AssetService;
 use craft\services\Elements;
 use craft\services\Fields;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Formatter\ToolResultFormatter;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Formatter\ToolResultFormatter;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Asset-specific MCP capabilities: creating assets from files, replacing files, uploads, downloads, viewing images,
@@ -553,7 +553,7 @@ readonly class Assets
 
     private function assertAttributes(array $attributes): void
     {
-        $errors = (new \Mcp\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
+        $errors = (new \Mcp\Server\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
 
         if ($errors !== []) {
             throw new ToolCallException('Invalid asset attributes.');

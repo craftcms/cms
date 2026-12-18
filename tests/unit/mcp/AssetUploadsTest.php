@@ -6,7 +6,7 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\mcp\AssetUploads;
 use CraftCms\UrlValidator\UrlValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use yii\console\Application;
