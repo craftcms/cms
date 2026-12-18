@@ -30,7 +30,7 @@ it('prevents caching control panel responses on Craft’s routes', function () {
         return 'page';
     });
 
-    expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
 it('lets the browser cache control panel responses that only it may store', function (string $cacheControl, string $expected) {
@@ -41,9 +41,9 @@ it('lets the browser cache control panel responses that only it may store', func
     expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe($expected);
 })->with([
     'private' => ['private, max-age=3600', 'max-age=3600, private'],
-    'public' => ['public, max-age=3600', 'must-revalidate, no-cache, no-store, private'],
-    'private for a named field' => ['private="Set-Cookie", max-age=3600', 'must-revalidate, no-cache, no-store, private'],
-    'private without a lifetime' => ['private', 'must-revalidate, no-cache, no-store, private'],
+    'public' => ['public, max-age=3600', 'no-store, private'],
+    'private for a named field' => ['private="Set-Cookie", max-age=3600', 'no-store, private'],
+    'private without a lifetime' => ['private', 'no-store, private'],
 ]);
 
 it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri) {
@@ -66,7 +66,7 @@ it('prevents shared caching of actions that set a session cookie', function () {
     Route::middleware(['web', 'craft'])->get($uri, fn () => response('page')->setPublic()->setMaxAge(3600));
 
     $this->get($uri)->assertOk()->assertCookie(config('session.cookie'))
-        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+        ->assertHeader('Cache-Control', 'no-store, private');
 });
 
 it('checks action cookies after Laravel attaches queued cookies', function () {
@@ -78,7 +78,7 @@ it('checks action cookies after Laravel attaches queued cookies', function () {
     });
 
     $this->get($uri)->assertOk()->assertCookie('visitor', '123')->assertCookieMissing(config('session.cookie'))
-        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+        ->assertHeader('Cache-Control', 'no-store, private');
 });
 
 it('prevents caching responses that contain the CSRF token', function (string $template) {
@@ -86,7 +86,7 @@ it('prevents caching responses that contain the CSRF token', function (string $t
 
     Route::middleware(['web', 'craft', 'craft.web'])->get('csrf-page', fn () => app(TemplateManager::class)->renderString($template));
 
-    expect($this->get('/csrf-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($this->get('/csrf-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 })->with([
     'csrfInput() before expires' => '{{ csrfInput() }}{% expires in 1 hour %}',
     'csrf_token() before expires' => '<meta name="csrf-token" content="{{ csrf_token() }}">{% expires in 1 hour %}',
@@ -102,7 +102,7 @@ it('prevents caching responses that have already expired, whatever cache headers
         return 'page';
     });
 
-    expect($this->get('/expired-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($this->get('/expired-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
 it('requires a lifetime for action downloads that Symfony makes public by default', function (bool $explicit) {
@@ -113,7 +113,7 @@ it('requires a lifetime for action downloads that Symfony makes public by defaul
         return $explicit ? $response->setMaxAge(300) : $response;
     });
 
-    $this->get($uri)->assertOk()->assertHeader('Cache-Control', $explicit ? 'max-age=300, public' : 'must-revalidate, no-cache, no-store, private');
+    $this->get($uri)->assertOk()->assertHeader('Cache-Control', $explicit ? 'max-age=300, public' : 'no-store, private');
 })->with([false, true]);
 
 it('keeps cache headers for responses without the CSRF token', function () {
@@ -147,7 +147,7 @@ it('prevents caching token, site token and saved session responses on every rout
         'saved session' => $this->get('/host-page'),
     };
 
-    expect($response->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+    expect($response->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private')
         ->and($response->headers->get('CDN-Cache-Control'))->toBe('public, max-age=600')
         ->and(app(ResponseCacheability::class)->isCacheable($response->baseResponse))->toBeFalse();
 })->with(['token', 'site token', 'saved session']);
@@ -157,7 +157,7 @@ it('prevents caching control panel responses on Craft’s routes without SetHead
         ->withoutMiddleware(SetHeaders::class)
         ->get(Cms::config()->routing->cpTrigger.'/test-page', fn () => response('page')->setPublic()->setMaxAge(3600));
 
-    expect($this->get('/'.Cms::config()->routing->cpTrigger.'/test-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($this->get('/'.Cms::config()->routing->cpTrigger.'/test-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
 it('treats routes that use the craft group through another group as Craft’s', function () {
@@ -170,7 +170,7 @@ it('treats routes that use the craft group through another group as Craft’s', 
     });
 
     expect($this->get('/test-page')->assertOk()->headers->get('Cache-Control'))
-        ->toBe('must-revalidate, no-cache, no-store, private');
+        ->toBe('no-store, private');
 });
 
 it('leaves the cache headers of routes outside Craft’s middleware alone', function (string $template, string $query) {
@@ -279,6 +279,6 @@ it('sends no-cache headers instead of capping responses that no cache may store'
 
     $response = $this->get('/page');
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+    expect($response->headers->get('Cache-Control'))->toBe('no-store, private')
         ->and($response->headers->getCacheControlDirective('max-age'))->toBeNull();
 });
