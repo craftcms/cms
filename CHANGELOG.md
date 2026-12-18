@@ -46,6 +46,7 @@
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722), [#21871](https://github.com/craftcms/cms/pull/21871))
 - Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
+- Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797))
 
 ## 5.12.6 - 2026-12-10
 
