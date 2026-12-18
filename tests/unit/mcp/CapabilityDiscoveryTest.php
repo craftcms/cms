@@ -214,7 +214,7 @@ class CapabilityDiscoveryTest extends TestCase
     }
 
     /**
-     * `catch` blocks and `instanceof` checks don't trigger autoloading, so they must work in a fresh process where
+     * `catch` blocks, `instanceof` checks, and type declarations don't trigger autoloading, so they must work in a fresh process where
      * nothing has used the mcp/sdk 0.9 names yet.
      */
     public function testMcpSdk09NamesWorkInCatchAndInstanceofOnFirstUse(): void
@@ -232,11 +232,16 @@ class CapabilityDiscoveryTest extends TestCase
                 echo 'caught,';
             }
             $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
-            echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn() => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof' : 'missed';
+            echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn() => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof,' : 'missed,';
+            echo new Mcp\Server\Capability\Discovery\DiscoveryState() instanceof Mcp\Capability\Discovery\DiscoveryState ? 'state,' : 'missed,';
+            echo (new ReflectionClass(Mcp\Server\Event\ToolListChangedEvent::class))->newInstanceWithoutConstructor() instanceof Mcp\Event\ToolListChangedEvent ? 'event,' : 'missed,';
+            $takesServer = fn(Mcp\Server $server): string => 'server,';
+            echo $takesServer((new ReflectionClass(Mcp\Server\Server::class))->newInstanceWithoutConstructor());
+            echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
             PHP;
 
         $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
-        self::assertSame('caught,caught,instanceof', $output);
+        self::assertSame('caught,caught,instanceof,state,event,server,case', $output);
     }
 
     private function toolNames(DiscoveryState $state): array

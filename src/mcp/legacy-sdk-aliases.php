@@ -9,9 +9,10 @@
  * Keeps the class names that mcp/sdk 0.9 used working with mcp/sdk 0.10, which
  * moved them under the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces.
  *
- * Exception and capability reference aliases are registered right away, as code may only name them in `catch`
- * blocks or `instanceof` checks, which don't trigger autoloading. The rest are registered the first time their old
- * name is used.
+ * Aliases that plugins may name only in `catch` blocks, `instanceof` checks, or type declarations, which don't
+ * trigger autoloading, are registered right away: exceptions, events, capability references, `DiscoveryState`,
+ * `Server`, and `Client`. The rest are registered the first time their old name is used, matched
+ * case-insensitively, as PHP class names are.
  *
  * @since 5.13.0
  * @deprecated in 5.13.0. Import the mcp/sdk 0.10 class names instead.
@@ -106,15 +107,27 @@
         'Mcp\\Server\\Stateless\\RequestMeta' => \Mcp\Schema\RequestMeta::class,
     ];
 
+    $eager = ['Mcp\\Server', 'Mcp\\Client', 'Mcp\\Capability\\Discovery\\DiscoveryState'];
+    $lazy = [];
+
     foreach ($aliases as $alias => $class) {
-        if (str_starts_with($alias, 'Mcp\\Exception\\') || str_starts_with($alias, 'Mcp\\Capability\\Registry\\')) {
+        if (
+            in_array($alias, $eager, true) ||
+            str_starts_with($alias, 'Mcp\\Exception\\') ||
+            str_starts_with($alias, 'Mcp\\Event\\') ||
+            str_starts_with($alias, 'Mcp\\Capability\\Registry\\')
+        ) {
             class_alias($class, $alias);
+        } else {
+            $lazy[strtolower($alias)] = $class;
         }
     }
 
-    spl_autoload_register(static function(string $alias) use ($aliases): void {
-        if (isset($aliases[$alias])) {
-            class_alias($aliases[$alias], $alias);
+    spl_autoload_register(static function(string $alias) use ($lazy): void {
+        $class = $lazy[strtolower($alias)] ?? null;
+
+        if ($class !== null) {
+            class_alias($class, $alias);
         }
     });
 })();
