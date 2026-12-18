@@ -13,10 +13,10 @@ use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Queues headers for the response to the current request, for code that runs before the response exists,
+ * Holds headers for the response to the current request, for code that runs before the response exists,
  * such as templates.
  *
- * {@see SetHeaders} applies everything queued, in order, so when two calls set the same header, the
+ * {@see SetHeaders} applies them in the order they were set, so when two calls set the same header, the
  * last one wins. Directives set with {@see cacheControl()} combine with earlier ones instead.
  *
  * @since 6.0.0
@@ -70,7 +70,7 @@ class ResponseHeaders
     }
 
     /** @var list<Closure(Response): mixed> */
-    private array $queue = [];
+    private array $pending = [];
 
     /** @var list<Closure(Response): mixed> */
     private array $defaults = [];
@@ -100,13 +100,13 @@ class ResponseHeaders
             if ($default) {
                 $this->defaults[] = $callback;
             } else {
-                $this->queue[] = $callback;
+                $this->pending[] = $callback;
             }
         });
     }
 
     /**
-     * Prevents browsers and shared caches from storing the response, replacing any cache headers queued before it.
+     * Prevents browsers and shared caches from storing the response, replacing any cache headers set before it.
      *
      * @deprecated in 6.0.0. Use `cacheControl()->preventCaching()` instead.
      */
@@ -119,7 +119,7 @@ class ResponseHeaders
 
     /**
      * Lets browsers and shared caches store the response for the given number of seconds, replacing any cache
-     * headers queued before it. A duration of 0 or less works like {@see noCache()}.
+     * headers set before it. A duration of 0 or less works like {@see noCache()}.
      *
      * @deprecated in 6.0.0. Use `cacheControl()->setPublic()->setMaxAge()` instead.
      */
@@ -131,18 +131,18 @@ class ResponseHeaders
     }
 
     /**
-     * Replaces the cache headers queued so far, so the response can be cached for the given number of seconds, or
+     * Replaces the cache headers set so far, so the response can be cached for the given number of seconds, or
      * isn’t cached when the duration is 0 or less.
      */
     private function replaceCache(int $duration): void
     {
         if ($duration <= 0) {
-            $this->queue[] = fn (Response $response) => $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
+            $this->pending[] = fn (Response $response) => $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
 
             return;
         }
 
-        $this->queue[] = function (Response $response) use ($duration): void {
+        $this->pending[] = function (Response $response) use ($duration): void {
             $response->headers->remove('Cache-Control');
             $response->headers->remove('Pragma');
             $response->headers->remove('Expires');
@@ -159,7 +159,7 @@ class ResponseHeaders
      */
     public function set(string $key, string|array|null $values, bool $replace = true): void
     {
-        $this->queue[] = fn (Response $response) => $response->headers->set($key, $values, $replace);
+        $this->pending[] = fn (Response $response) => $response->headers->set($key, $values, $replace);
     }
 
     /**
@@ -173,17 +173,17 @@ class ResponseHeaders
     }
 
     /**
-     * Queues a callback that changes the response in other ways, such as its status code or cookies.
+     * Adds a callback that changes the response in other ways, such as its status code or cookies.
      *
      * @param  Closure(Response): mixed  $callback
      */
     public function modify(Closure $callback): void
     {
-        $this->queue[] = $callback;
+        $this->pending[] = $callback;
     }
 
     /**
-     * Applies everything queued to the response, in the order it was queued, and then the default cache directives
+     * Applies the pending headers and callbacks to the response, in the order they were set, and then the default cache directives
      * if `Response::isSuccessful()` is `true`, nothing else set the response’s `Cache-Control` or `Expires` header,
      * and the request has no `Authorization` header.
      *
@@ -194,7 +194,7 @@ class ResponseHeaders
      */
     public function applyTo(Response $response, Request $request): void
     {
-        foreach ($this->queue as $callback) {
+        foreach ($this->pending as $callback) {
             $callback($response);
         }
 
@@ -214,13 +214,13 @@ class ResponseHeaders
     }
 
     /**
-     * Forgets everything queued so far, such as when an exception replaces the response it was queued for.
+     * Forgets everything set so far, such as when an exception replaces the response it was set for.
      *
      * @internal
      */
     public function reset(): void
     {
-        $this->queue = [];
+        $this->pending = [];
         $this->defaults = [];
     }
 }
