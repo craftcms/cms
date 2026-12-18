@@ -181,7 +181,9 @@ export function useNestedElementsQuery(options: {
     format: ElementIndexExportFormat = 'csv',
     type?: string,
     selectedIds: ReadonlyArray<string | number> = [],
-    limit?: number
+    limit?: number,
+    columns?: ReadonlyArray<string>,
+    includeSensitiveData = false
   ): Promise<void> {
     const currentManager = options.props().manager;
     if (!currentManager || !type) {
@@ -215,7 +217,9 @@ export function useNestedElementsQuery(options: {
         format,
         type,
         selectedIds,
-        limit
+        limit,
+        columns,
+        includeSensitiveData
       );
     } catch (cause) {
       options.error.value = nestedElementsErrorMessage(

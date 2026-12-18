@@ -1394,4 +1394,16 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     {
         $to->setFieldValue($this->handle, $from->getFieldValue($this->handle));
     }
+
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): mixed
+    {
+        return $this->serializeValue($value, $element);
+    }
+
+    #[Override]
+    public function exportColumnSettings(): array
+    {
+        return [];
+    }
 }

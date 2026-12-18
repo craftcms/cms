@@ -1,0 +1,345 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Export\EntryExportSource;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Export\Data\ExportPlan;
+use CraftCms\Cms\Export\Data\ExportStep;
+use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportRunStatus;
+use CraftCms\Cms\Export\Enums\ExportRunTrigger;
+use CraftCms\Cms\Export\Export as ExportService;
+use CraftCms\Cms\Export\ExportPlans;
+use CraftCms\Cms\Export\ExportRuns;
+use CraftCms\Cms\Export\Jobs\FinishExport;
+use CraftCms\Cms\Export\Jobs\StartExport;
+use CraftCms\Cms\Export\Models\ExportRun;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
+use CraftCms\Cms\GarbageCollection\Actions\RemoveStaleExportData;
+use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
+use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Export;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Export\UserExportSource;
+use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
+use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Storage::fake(Cms::config()->getExportDisk());
+    actingAs($this->admin = User::findOne());
+
+    $entryType = EntryType::factory()->create();
+    $this->section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
+    Sections::refreshSections();
+
+    $this->entry = fn (string $title) => EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($entryType)
+        ->createElement(['title' => $title, 'slug' => strtolower($title)]);
+
+    $this->newsPlan = fn (int $batchSize = 100) => new ExportPlan(['editable' => true])
+        ->name('News')
+        ->handle('news')
+        ->source(new ExportStep(
+            new EntryExportSource(['section' => 'news', 'orderBy' => 'title asc']),
+            ExportColumnMode::Chosen,
+            [['key' => 'title', 'label' => 'Headline']],
+            batchSize: $batchSize,
+        ));
+});
+
+it('stores a plan’s source as its only step, in an import step’s shape, and exports the same after loading it', function () {
+    ($this->entry)('Beta');
+    ($this->entry)('Alpha');
+    expect(app(ExportPlans::class)->savePlan(($this->newsPlan)()))->toBeTrue();
+
+    $steps = Json::decode(DB::table(Table::EXPORT_PLANS)->where('handle', 'news')->value('steps'));
+
+    expect($steps)->toHaveCount(1)
+        ->and(array_keys($steps[0]))->toBe(['uid', 'type', 'transformer', 'batchSize', 'enabled', 'settings'])
+        ->and($steps[0]['type'])->toBe(EntryExportSource::class)
+        ->and($steps[0]['settings'])->toMatchArray([
+            'section' => $this->section->uid,
+            'columnMode' => 'chosen',
+            'columns' => [['key' => 'title', 'label' => 'Headline']],
+        ]);
+
+    $stream = fopen('php://memory', 'w+b');
+    Export::writePlan(app(ExportPlans::class)->getPlanByHandle('news'), $stream);
+    rewind($stream);
+
+    expect(stream_get_contents($stream))->toBe("Headline\nAlpha\nBeta\n");
+});
+
+it('lists registered plans after the stored ones, and doesn’t let them be edited', function () {
+    expect(app(ExportPlans::class)->savePlan(($this->newsPlan)()))->toBeTrue();
+    app(ExportPlans::class)->register('codeNews', fn () => ($this->newsPlan)()->name('Code News')->handle('codeNews'));
+
+    $plans = app(ExportPlans::class)->getAllPlans();
+
+    expect($plans->keys()->all())->toBe(['news', 'codeNews'])
+        ->and($plans->get('codeNews')->isEditable())->toBeFalse()
+        ->and(app(ExportPlans::class)->savePlan($plans->get('codeNews')))->toBeFalse()
+        ->and(DB::table(Table::EXPORT_PLANS)->pluck('handle')->all())->toBe(['news']);
+});
+
+it('writes a queued run’s file across several jobs, and tells its user where to download it', function () {
+    foreach (['Echo', 'Alpha', 'Delta', 'Charlie', 'Bravo'] as $title) {
+        ($this->entry)($title);
+    }
+    $plan = ($this->newsPlan)(batchSize: 2);
+    expect(app(ExportPlans::class)->savePlan($plan))->toBeTrue();
+
+    $run = Export::dispatchExport($plan, ExportRunTrigger::ControlPanel, $this->admin->id)->refresh();
+    $disk = ExportRuns::disk();
+
+    expect($run->status)->toBe(ExportRunStatus::Successful)
+        ->and($run->exported)->toBe(5)
+        ->and($disk->get($run->path))->toBe("Headline\nAlpha\nBravo\nCharlie\nDelta\nEcho\n")
+        ->and($disk->allFiles(FinishExport::runPath($run->uid)))->toBe([$run->path]);
+
+    $notification = Json::decode(DB::table('notifications')->where('notifiable_id', $this->admin->id)->sole()->data);
+
+    expect($notification['kind'])->toBe('export-finished')
+        ->and($notification['buttons'][0])->toMatchArray([
+            'label' => 'Download entries.csv',
+            'url' => route('craft.cp.export.runs.download', ['runId' => $run->uid]),
+        ]);
+});
+
+it('lets a run’s file be downloaded by its user, and by those who can run plans when it’s a plan’s run', function (?string $planHandle, array $permissions, bool $ownRun, int $status) {
+    $user = UserModel::factory()->withPermissions($permissions)->createElement();
+    $run = ExportRun::create([
+        'uid' => 'run',
+        'planHandle' => $planHandle,
+        'name' => 'News',
+        'status' => ExportRunStatus::Successful,
+        'userId' => $ownRun ? $user->id : $this->admin->id,
+        'format' => 'csv',
+        'filename' => 'news.csv',
+        'path' => 'exports/run/news.csv',
+    ]);
+    ExportRuns::disk()->put($run->path, "Headline\nAlpha\n");
+
+    actingAs($user);
+    $response = get(ExportRuns::downloadUrl($run))->assertStatus($status);
+
+    if ($status === 200) {
+        expect($response->streamedContent())->toBe("Headline\nAlpha\n");
+    }
+})->with([
+    'own index export' => [null, ['accessCp'], true, 200],
+    'plan run, can run plans' => ['news', ['accessCp', 'viewExportPlans', 'triggerExportPlans'], false, 200],
+    'plan run, can only view plans' => ['news', ['accessCp', 'viewExportPlans'], false, 403],
+    'someone else’s index export, can run plans' => [null, ['accessCp', 'viewExportPlans', 'triggerExportPlans'], false, 403],
+]);
+
+it('queues an element index export of more elements than it downloads straight away', function () {
+    Queue::fake();
+    EntryModel::factory()->count(ExportService::DIRECT_EXPORT_LIMIT + 1)->create();
+
+    postJson(action(ExportElementIndexController::class), [
+        'context' => 'index',
+        'source' => '*',
+        'elementType' => Entry::class,
+        'type' => 'all',
+        'format' => 'csv',
+        'criteria' => ['status' => null],
+    ])->assertOk()->assertJsonPath('message', fn (string $message) => str_contains($message, 'exported in the background'));
+
+    $run = ExportRun::query()->sole();
+
+    expect($run->trigger)->toBe(ExportRunTrigger::ElementIndex)
+        ->and($run->userId)->toBe($this->admin->id)
+        ->and($run->planHandle)->toBeNull();
+    Queue::assertPushed(StartExport::class);
+});
+
+it('saves an element index’s source, sort and visible columns as an editable plan', function () {
+    ($this->entry)('Beta');
+    ($this->entry)('Alpha');
+
+    postJson(action([ExportPlansController::class, 'fromIndex']), [
+        'context' => 'index',
+        'source' => "section:{$this->section->uid}",
+        'elementType' => Entry::class,
+        'criteria' => ['status' => null],
+        'sort' => [['field' => 'title', 'direction' => 'desc']],
+        'columns' => ['slug', 'title'],
+    ])->assertOk();
+
+    $plan = app(ExportPlans::class)->getEditablePlans()->sole();
+    $stream = fopen('php://memory', 'w+b');
+    Export::writePlan($plan, $stream);
+    rewind($stream);
+
+    expect($plan->isEditable())->toBeTrue()
+        ->and(explode("\n", stream_get_contents($stream)))->toBe(['Slug,Title', 'beta,Beta', 'alpha,Alpha', '']);
+});
+
+it('runs a plan from the command line, to a file or as a queued run', function () {
+    ($this->entry)('Alpha');
+    expect(app(ExportPlans::class)->savePlan(($this->newsPlan)()))->toBeTrue();
+    $path = sys_get_temp_dir().'/'.uniqid('export-').'.csv';
+
+    artisan('craft:export:run', ['plan' => 'news', '--output' => $path])->assertSuccessful();
+    expect(file_get_contents($path))->toBe("Headline\nAlpha\n");
+    File::delete($path);
+
+    artisan('craft:export:run', ['plan' => 'news', '--queue' => true])->assertSuccessful();
+    $run = ExportRun::query()->sole();
+    expect($run->trigger)->toBe(ExportRunTrigger::Console)
+        ->and($run->status)->toBe(ExportRunStatus::Successful)
+        ->and(ExportRuns::disk()->get($run->path))->toBe("Headline\nAlpha\n");
+});
+
+it('deletes runs’ files after 7 days, and the runs of element index exports along with them', function () {
+    $disk = ExportRuns::disk();
+    $make = function (string $uid, ?string $planHandle, int $daysOld) use ($disk) {
+        $path = FinishExport::runPath($uid).'/export.csv';
+        $disk->put($path, 'x');
+        touch($disk->path($path), now()->subDays($daysOld)->getTimestamp());
+        $run = new ExportRun([
+            'uid' => $uid,
+            'planHandle' => $planHandle,
+            'name' => 'Export',
+            'status' => ExportRunStatus::Successful,
+            'format' => 'csv',
+            'filename' => 'export.csv',
+            'path' => $path,
+        ]);
+        $run->dateCreated = now()->subDays($daysOld);
+        $run->save();
+
+        return $path;
+    };
+    $stalePlanRun = $make('stale-plan', 'news', 8);
+    $staleIndexRun = $make('stale-index', null, 8);
+    $freshRun = $make('fresh', null, 6);
+
+    app(RemoveStaleExportData::class)();
+
+    $disk->assertMissing($stalePlanRun);
+    $disk->assertMissing($staleIndexRun);
+    $disk->assertExists($freshRun);
+    expect(ExportRun::query()->orderBy('uid')->pluck('path', 'uid')->all())->toBe([
+        'fresh' => $freshRun,
+        'stale-plan' => null,
+    ]);
+});
+
+it('opens the new export plan screen', function () {
+    get(route('craft.cp.export.create'))->assertOk();
+});
+
+it('exports sensitive data a plan leaves unmasked only when someone who can export sensitive data runs it', function (array $permissions, string $file) {
+    $user = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'triggerExportPlans', ...$permissions])->createElement();
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    $plan = new ExportPlan(['editable' => true])
+        ->name('People')
+        ->handle('people')
+        ->source(new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]), columns: [
+            ['key' => 'username'],
+            ['key' => 'email', 'mask' => 'none'],
+        ]);
+    expect(app(ExportPlans::class)->savePlan($plan))->toBeTrue();
+
+    $run = Export::dispatchExport(app(ExportPlans::class)->getPlanByHandle('people'), ExportRunTrigger::ControlPanel, $user->id)->refresh();
+
+    expect(ExportRuns::disk()->get($run->path))->toBe($file);
+})->with([
+    'can export sensitive data' => [['exportSensitiveData'], "Username,Email\njo,jo@example.com\n"],
+    'can’t' => [[], "Username,Email\njo,\n"],
+]);
+
+it('includes sensitive data in an element index export only when someone who can export it asks', function (array $permissions, bool $include, string $file) {
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
+
+    $response = postJson(action(ExportElementIndexController::class), [
+        'context' => 'index',
+        'source' => '*',
+        'elementType' => User::class,
+        'type' => 'visible',
+        'format' => 'csv',
+        'columns' => ['username', 'email'],
+        'criteria' => ['status' => null, 'search' => 'jo@example.com'],
+        'includeSensitiveData' => $include,
+    ])->assertOk();
+
+    expect($response->streamedContent())->toBe($file);
+})->with([
+    'asked, and can' => [['exportSensitiveData'], true, "Username,Email\njo,jo@example.com\n"],
+    'asked, but can’t' => [[], true, "Username,Email\njo,\n"],
+    'can, but didn’t ask' => [['exportSensitiveData'], false, "Username,Email\njo,\n"],
+]);
+
+it('stores a mask only when it differs from the field’s “On export” choice and the field type offers it', function () {
+    $notes = FieldModel::factory()->create(['handle' => 'notes', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
+    $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $notes->uid]),
+        new CustomField(config: ['fieldUid' => $count->uid]),
+    ]))->create();
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
+    Fields::refreshFields();
+    Sections::refreshSections();
+
+    postJson(action([ExportPlansController::class, 'store']), [
+        'name' => 'Orders',
+        'handle' => 'orders',
+        'type' => EntryExportSource::class,
+        'settings' => ['section' => 'orders'],
+        'columnMode' => 'chosen',
+        'columns' => [
+            'notes' => ['include' => true, 'mask' => 'redact'],
+            'count' => ['include' => true, 'mask' => 'hash'],
+        ],
+        'format' => 'csv',
+    ])->assertOk();
+
+    expect(app(ExportPlans::class)->getPlanByHandle('orders')->step->columns)->toBe([['key' => 'notes'], ['key' => 'count']]);
+});
+
+it('lets only those who can export sensitive data save a plan that leaves it unmasked', function (array $permissions, array $columns) {
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());
+
+    postJson(action([ExportPlansController::class, 'store']), [
+        'name' => 'People',
+        'handle' => 'people',
+        'type' => UserExportSource::class,
+        'columnMode' => 'chosen',
+        'columns' => [
+            'username' => ['include' => true, 'mask' => 'hash'],
+            'email' => ['include' => true, 'mask' => 'none'],
+            'fullName' => ['include' => true, 'mask' => 'remove'],
+        ],
+        'format' => 'csv',
+    ])->assertOk();
+
+    expect(app(ExportPlans::class)->getPlanByHandle('people')->step->columns)->toBe($columns);
+})->with([
+    'can export sensitive data' => [['exportSensitiveData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
+    'can’t' => [[], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email'], ['key' => 'fullName']]],
+]);

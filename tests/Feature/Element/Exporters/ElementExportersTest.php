@@ -8,6 +8,8 @@ use CraftCms\Cms\Element\Events\ElementExportersResolving;
 use CraftCms\Cms\Element\Exporters\Expanded;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Export\Formats\ExportFormats;
+use CraftCms\Cms\Export\Formats\Yaml;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
 
@@ -94,4 +96,39 @@ it('honors register exporters listeners when building available exporters', func
 
     expect(array_map(fn (ElementExporterInterface $exporter) => $exporter::class, $exporters))
         ->toContain($customExporter::class);
+});
+
+it('serializes each index export type with the formats it can be written as', function () {
+    $ods = new class extends Yaml
+    {
+        public static function displayName(): string
+        {
+            return 'ODS';
+        }
+
+        public static function extension(): string
+        {
+            return 'ods';
+        }
+    };
+    app(ExportFormats::class)->register($ods::class);
+    $ownFile = new class extends Raw
+    {
+        public static function isFormattable(): bool
+        {
+            return false;
+        }
+    };
+
+    $serialized = collect($this->elementExporters->serializeIndexExporters([new Expanded, $ownFile]))
+        ->mapWithKeys(fn (array $exporter): array => [$exporter['type'] => array_column($exporter['formats'], 'name', 'extension')]);
+
+    $builtIn = ['csv' => 'CSV', 'xlsx' => 'XLSX', 'json' => 'JSON', 'xml' => 'XML', 'yaml' => 'YAML'];
+
+    expect($serialized->all())->toBe([
+        ElementExporters::VISIBLE_COLUMNS => [...$builtIn, 'craft.json' => 'Craft (for Import)', 'ods' => 'ODS'],
+        ElementExporters::ALL_COLUMNS => [...$builtIn, 'craft.json' => 'Craft (for Import)', 'ods' => 'ODS'],
+        Expanded::class => $builtIn,
+        $ownFile::class => [],
+    ]);
 });

@@ -13,7 +13,10 @@ import {
   type IndexQueryParams,
 } from './useElementIndexVisits';
 import type {ElementIndexModel, ExportElementIndex} from '../types/model';
-import {exportElementIndex} from '../export-element-index';
+import {
+  exportElementIndex,
+  saveElementIndexExportPlan,
+} from '../export-element-index';
 import {saveInlineElements} from '../save-inline-elements';
 
 interface UseElementIndexPageOptions {
@@ -81,6 +84,12 @@ export function useElementIndexPage(
       ...args
     );
 
+  const saveExportPlan = (columns: ReadonlyArray<string>) =>
+    saveElementIndexExportPlan(
+      {...elementIndexQueryParams(elementIndex), sort: elementIndex.sort},
+      columns
+    );
+
   const index = useElementIndex({
     elementIndex,
     visitor,
@@ -90,6 +99,7 @@ export function useElementIndexPage(
     structure: true,
     inlineEditing: {load: loadEditable, save: saveInline},
     exportElements,
+    saveExportPlan,
     refresh,
   });
   index.model.view.structure = useElementStructureMoves(index.model);

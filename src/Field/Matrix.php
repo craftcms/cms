@@ -28,6 +28,8 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\EntryTypes;
+use CraftCms\Cms\Export\ExportColumn;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Conditions\EmptyFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
@@ -1283,6 +1285,27 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         }
 
         return $serialized;
+    }
+
+    /**
+     * Exports the nested entries as a list in the flat shape Import reads: each with its entry type's handle, its
+     * title, slug and enabled state, and its custom field values under `fields`.
+     *
+     * @return list<array{type:string,title:string|null,slug:string|null,enabled:bool,fields:array<string,mixed>}>
+     */
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
+    {
+        $mask = ExportColumn::sensitiveDataMask($settings);
+
+        /** @var EntryQuery<Entry>|ElementCollection<int,Entry> $value */
+        return array_map(fn (Entry $entry): array => ElementExportSource::maskAttributes($entry, [
+            'type' => $entry->getType()->handle,
+            'title' => $entry->title,
+            'slug' => $entry->slug,
+            'enabled' => $entry->enabled,
+            'fields' => ElementExportSource::fieldValues($entry, $mask, ExportColumn::isCraftFormat($settings)),
+        ], $mask), array_values($value->all()));
     }
 
     /** @return array<int|string,array{title:string|null,slug:string|null,type:string,enabled:bool,enabledForSite:bool|null,collapsed:bool,fields:array<string,mixed>}> */

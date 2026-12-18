@@ -12,20 +12,39 @@ use CraftCms\Cms\Element\ElementIndexSourceSettings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Export\Data\ExportPlan;
+use CraftCms\Cms\Export\Data\ExportStep;
+use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Export\Enums\ExportRunTrigger;
+use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Formats\Xlsx;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
+use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Typecast;
+use InvalidArgumentException;
+use OverflowException;
 use Symfony\Component\HttpFoundation\Response;
+
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
  */
 class ExportElementIndexController
 {
+    use RespondsWithFlash;
+
     public function __construct(
         private readonly ElementExporters $elementExporters,
         private readonly ElementIndexes $elementIndexes,
+        private readonly ElementSources $elementSources,
+        private readonly ExportSourceTypes $exportSourceTypes,
+        private readonly Export $export,
     ) {}
 
     public function __invoke(ElementIndexRequest $request): Response
@@ -38,6 +57,9 @@ class ExportElementIndexController
             ],
             'type' => ['sometimes', 'string'],
             'format' => ['sometimes', 'string'],
+            'columns' => ['sometimes', 'array'],
+            'columns.*' => ['string'],
+            'includeSensitiveData' => ['sometimes', 'boolean'],
         ]);
 
         /** @var class-string<ElementInterface> $elementType */
@@ -82,12 +104,11 @@ class ExportElementIndexController
         $exporters = $request->isMobileBrowser()
             ? []
             : $this->elementExporters->availableExporters($elementType, $sourceKey);
-        $exporter = $this->elementExporters->resolveExporter(
-            $exporters,
-            $request->input('type', Raw::class),
-        );
+        $type = $request->input('type', Raw::class);
+        $usesPipeline = $exporters !== [] && in_array($type, [ElementExporters::VISIBLE_COLUMNS, ElementExporters::ALL_COLUMNS], true);
+        $exporter = $usesPipeline ? null : $this->elementExporters->resolveExporter($exporters, $type);
 
-        abort_if($exporter === null, 400, 'Element exporter is not supported by the element type');
+        abort_if(! $usesPipeline && $exporter === null, 400, 'Element exporter is not supported by the element type');
 
         if ($embedded && ! $nested) {
             $query = EmbeddedIndexViewModel::listedQuery($request);
@@ -131,10 +152,65 @@ class ExportElementIndexController
             Typecast::configure($query, ElementHelper::cleanseQueryCriteria($baseCriteria));
         }
 
-        return $this->elementExporters->export(
-            exporter: $exporter,
-            query: $query,
-            format: $request->input('format', 'csv'),
-        );
+        // nested indexes list their own field layouts; other indexes those of their source
+        $fieldLayouts = match (true) {
+            $nested => $nestedSource->fieldLayouts ?: null,
+            $embedded => null,
+            default => $this->elementSources->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
+        };
+
+        try {
+            if ($exporter !== null) {
+                return $this->elementExporters->export(
+                    exporter: $exporter,
+                    query: $query,
+                    format: $request->input('format', 'csv'),
+                    includeSensitiveData: $request->boolean('includeSensitiveData'),
+                    fieldLayouts: $fieldLayouts,
+                );
+            }
+
+            $source = ElementExportSource::forQuery(
+                $query,
+                $this->exportSourceTypes->forElementType($elementType) ?? ElementExportSource::class,
+                $fieldLayouts,
+            );
+
+            $format = (string) $request->input('format', 'csv');
+            $columns = $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null;
+            $count = (int) $source->count();
+            // sensitive data is removed unless someone who can export it asks for it
+            $includeSensitiveData = $request->boolean('includeSensitiveData') && (bool) $request->craftUser()?->can('exportSensitiveData');
+            $masks = $includeSensitiveData
+                ? array_fill_keys(array_map(fn ($column): string => $column->key, $source->columns($columns)), ExportMask::None->value)
+                : [];
+
+            if ($count <= Export::DIRECT_EXPORT_LIMIT) {
+                return $this->export->response(source: $source, format: $format, columns: $columns, masks: $masks);
+            }
+
+            // too many to export within the request, so it's queued, and the user is told when it's ready
+            if (is_a($this->export->format($format), Xlsx::class, true) && $count > Xlsx::ROW_LIMIT) {
+                throw new OverflowException(Xlsx::rowLimitMessage());
+            }
+
+            $plan = new ExportPlan()
+                ->name(t('{type} export', ['type' => $elementType::pluralDisplayName()]))
+                ->format($format)
+                ->source(new ExportStep(
+                    $source,
+                    $columns !== null || $masks !== [] ? ExportColumnMode::Chosen : ExportColumnMode::All,
+                    $masks !== []
+                        ? array_map(fn (string $key, string $mask): array => ['key' => $key, 'mask' => $mask], array_keys($masks), $masks)
+                        : array_map(fn (string $key): array => ['key' => $key], $columns ?? []),
+                ));
+            $this->export->dispatchExport($plan, ExportRunTrigger::ElementIndex, $request->craftUser()?->id);
+
+            return $this->asSuccess(t('There are too many {type} to download straight away, so they’re being exported in the background. You’ll get a notification when the file is ready to download.', [
+                'type' => $elementType::pluralLowerDisplayName(),
+            ]));
+        } catch (InvalidArgumentException|OverflowException $e) {
+            abort(400, $e->getMessage());
+        }
     }
 }

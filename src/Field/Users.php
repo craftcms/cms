@@ -112,4 +112,10 @@ class Users extends BaseRelationField
     {
         return User::createCondition();
     }
+
+    #[Override]
+    protected function exportAsAttributes(): array
+    {
+        return [...parent::exportAsAttributes(), 'username' => t('Username'), 'email' => t('Email'), 'fullName' => t('Full Name')];
+    }
 }

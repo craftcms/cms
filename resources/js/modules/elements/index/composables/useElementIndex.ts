@@ -67,6 +67,7 @@ interface UseElementIndexOptions {
     save(body: URLSearchParams): Promise<InlineEditingSaveResult | false>;
   };
   exportElements?: ExportElementIndex;
+  saveExportPlan?: (columns: ReadonlyArray<string>) => void;
   rowReorder?: {
     enabled: MaybeRefOrGetter<boolean>;
     move(from: number, to: number): void | Promise<void>;
@@ -637,6 +638,7 @@ export function useElementIndex(options: UseElementIndexOptions) {
         }
       : {}),
     ...(options.exportElements ? {exportElements: options.exportElements} : {}),
+    ...(options.saveExportPlan ? {saveExportPlan: options.saveExportPlan} : {}),
     ...(options.rowReorder
       ? {
           rowReorder: {

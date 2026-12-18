@@ -73,6 +73,10 @@ readonly class Table
 
     public const string ENTRYTYPES = 'entrytypes';
 
+    public const string EXPORT_PLANS = 'export_plans';
+
+    public const string EXPORT_RUNS = 'export_runs';
+
     public const string FIELDLAYOUTS = 'fieldlayouts';
 
     public const string FIELDREFERENCES = 'fieldreferences';
