@@ -14,6 +14,18 @@
   pointer-events: none;
 }
 
+/* Drawn in the top layer by a list outside Vue, in viewport coordinates,
+   without a popover's look. */
+.cp-drop-line:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+
 .cp-drop-line::before,
 .cp-drop-line::after {
   content: '';

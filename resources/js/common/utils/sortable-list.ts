@@ -9,6 +9,7 @@ import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reor
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
 import {announce} from '@/common/announcer';
 import {closestSlot} from '@/common/utils/closest-slot';
+import {DropLine} from '@/common/utils/drop-line';
 import {setDragPreview} from '@/common/utils/drag-preview';
 
 export interface SortableListOptions {
@@ -89,9 +90,9 @@ interface Placement {
 
 /**
  * Drag reordering for a list rendered outside Vue, such as a server-rendered
- * one, with pragmatic drag-and-drop and the same look as `DragList`'s shadow
- * mode: the dragged items leave their slots, and a placeholder the size of
- * the grabbed one (`cp-drag-shadow`) takes the slot they would land in.
+ * one, with pragmatic drag-and-drop and the same look as `DragList`: the
+ * dragged items stay in place, faded, and a line (`DropLine`) shows where
+ * they would land.
  *
  * Call {@link refresh} whenever items are added or removed. An item's
  * `craft-reorder-button` can start a keyboard move with
@@ -102,7 +103,7 @@ export class SortableList {
   readonly #instance = Symbol('sortable-list');
   #itemCleanups: Array<() => void> = [];
   readonly #monitorCleanup: () => void;
-  #shadow: HTMLElement | null = null;
+  readonly #line = new DropLine();
   #draggees: HTMLElement[] = [];
   #session: ReorderSession | null = null;
 
@@ -113,8 +114,8 @@ export class SortableList {
       onDragStart: ({source}) => this.#lift(source.data.item as HTMLElement),
       // `onDrag` too, since the slot follows the pointer within a target.
       onDropTargetChange: ({location}) =>
-        this.#placeShadow(this.#placementFor(location)),
-      onDrag: ({location}) => this.#placeShadow(this.#placementFor(location)),
+        this.#showLine(this.#placementFor(location)),
+      onDrag: ({location}) => this.#showLine(this.#placementFor(location)),
       onDrop: ({location}) => {
         // Read from where it was let go. A cancelled drag (Escape, say) ends
         // over no target.
@@ -149,7 +150,7 @@ export class SortableList {
   /**
    * Moves `item` from the keyboard, from its reorder button's Move action
    * (`craft-reorder-start`). The item stays in place, faded, so its button
-   * keeps focus, and the shadow shows where it would land.
+   * keeps focus, and the line shows where it would land.
    */
   startKeyboardMove(item: HTMLElement, button: CraftReorderButton): void {
     this.#session?.cancel();
@@ -178,11 +179,11 @@ export class SortableList {
         : undefined,
       announce: (message) => announce(message),
       onPreview: (gap) =>
-        this.#placeShadow(gap === null ? null : this.#gapPlacement(gap), item),
+        this.#showLine(gap === null ? null : this.#gapPlacement(gap)),
       onCommit: (gap) => this.#move([item], this.#gapPlacement(gap)),
       onEnd: () => {
         item.classList.remove('cp-drag-source');
-        this.#removeShadow();
+        this.#line.hide();
         this.#session = null;
       },
     });
@@ -233,21 +234,18 @@ export class SortableList {
     );
   }
 
-  /**
-   * Takes the dragged items out of the list, once the browser has its
-   * picture of the grabbed one, and puts the shadow in its slot.
-   */
+  /** Fades the dragged items, which stay where they are while they're dragged. */
   #lift(item: HTMLElement): void {
     this.#draggees = this.#options.getDraggees?.(item) ?? [item];
-    this.#placeShadow({target: item, before: true}, item);
     this.#draggees.forEach((draggee) =>
-      draggee.classList.add('cp-drag-lifted')
+      draggee.classList.add('cp-drag-source')
     );
   }
 
   /**
    * Where the dragged items would land: beside the item closest to the
-   * pointer, while the drag is over the list. Never after an end item.
+   * pointer, while the drag is over the list. Never after an end item, and
+   * nowhere over a dragged item itself.
    */
   #placementFor(location: DragLocationHistory): Placement | null {
     if (!location.current.dropTargets[0]?.data.item) {
@@ -267,6 +265,10 @@ export class SortableList {
 
     const target = items[slot.index]!;
 
+    if (this.#draggees.includes(target)) {
+      return null;
+    }
+
     return {
       target,
       before: !slot.after || !!this.#options.lists?.isEnd(target),
@@ -283,47 +285,52 @@ export class SortableList {
   }
 
   /**
-   * Puts the shadow at `placement`, sized like `item` (the grabbed one).
-   * Without a placement it stays where it is.
+   * Draws the line at `placement`, unless the dragged items would land where
+   * they are. Before an end item, it's after the item before that, in the
+   * same list, or the list itself when it's empty.
    */
-  #placeShadow(placement: Placement | null, item?: HTMLElement): void {
-    if (!placement) {
-      if (this.#session) {
-        this.#removeShadow();
+  #showLine(placement: Placement | null): void {
+    const draggees = this.#session ? [] : this.#draggees;
+
+    if (!placement || this.#isUnmoved(placement, draggees)) {
+      this.#line.hide();
+      return;
+    }
+
+    const {target, before} = placement;
+    const axis = this.#options.orientation ?? 'vertical';
+
+    if (this.#options.lists?.isEnd(target)) {
+      const items = this.#options.getItems();
+      const previous = items[items.indexOf(target) - 1];
+
+      if (previous && !this.#options.lists.isEnd(previous)) {
+        this.#line.show(previous, false, axis);
+      } else {
+        this.#line.showInto(target.parentElement ?? target);
       }
       return;
     }
 
-    if (!this.#shadow && item) {
-      const rect = item.getBoundingClientRect();
-      this.#shadow = document.createElement(item.localName);
-      this.#shadow.className = 'cp-drag-shadow';
-      this.#shadow.setAttribute('aria-hidden', 'true');
-      this.#shadow.style.inlineSize = `${rect.width}px`;
-      this.#shadow.style.blockSize = `${rect.height}px`;
-    }
-
-    if (!this.#shadow) {
-      return;
-    }
-
-    const sibling = placement.before
-      ? placement.target.previousElementSibling
-      : placement.target.nextElementSibling;
-    if (sibling === this.#shadow) {
-      return;
-    }
-
-    if (placement.before) {
-      placement.target.before(this.#shadow);
-    } else {
-      placement.target.after(this.#shadow);
-    }
+    this.#line.show(target, before, axis);
   }
 
-  #removeShadow(): void {
-    this.#shadow?.remove();
-    this.#shadow = null;
+  /**
+   * Whether moving the dragged items to `placement` leaves the order as it
+   * is. A keyboard move's item is checked by its session, which offers no
+   * such gap.
+   */
+  #isUnmoved(placement: Placement, draggees: HTMLElement[]): boolean {
+    if (!draggees.length) {
+      return false;
+    }
+
+    const items = this.#options.getItems();
+    const rest = items.filter((item) => !draggees.includes(item));
+    const at = rest.indexOf(placement.target) + (placement.before ? 0 : 1);
+    const moved = [...rest.slice(0, at), ...draggees, ...rest.slice(at)];
+
+    return moved.every((item, index) => item === items[index]);
   }
 
   /** Moves `items` to `placement`, and reports it if the order changed. */
@@ -349,9 +356,9 @@ export class SortableList {
 
   #reset(): void {
     this.#draggees.forEach((draggee) =>
-      draggee.classList.remove('cp-drag-lifted')
+      draggee.classList.remove('cp-drag-source')
     );
     this.#draggees = [];
-    this.#removeShadow();
+    this.#line.hide();
   }
 }
