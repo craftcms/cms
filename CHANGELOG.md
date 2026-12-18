@@ -247,6 +247,7 @@
 - Fixed a bug where entries’ and assets’ breadcrumbs could be missing their section or volume menu. ([#21860](https://github.com/craftcms/cms/pull/21860))
 - Fixed a bug where the deprecated `sourceId` and `sourceUid` GraphQL entry fields returned `null` with errors. ([#21846](https://github.com/craftcms/cms/pull/21846))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21846](https://github.com/craftcms/cms/pull/21846))
+- Fixed a bug where entry type override settings’ slideout titles included the entry type’s description. ([#21861](https://github.com/craftcms/cms/pull/21861))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
