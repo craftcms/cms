@@ -260,7 +260,7 @@ class AssetsTest extends TestCase
             // A request that dies partway through, such as at PHP's max execution time
             'interrupted' => [fn(): never => throw new RuntimeException('Interrupted'), RuntimeException::class],
             // A listener that prevents an asset from being deleted
-            'vetoed' => [fn(ModelEvent $e) => $e->isValid = false, AssetOperationException::class],
+            'vetoed' => [fn(ModelEvent $e): false => $e->isValid = false, AssetOperationException::class],
         ];
     }
 
