@@ -80,6 +80,11 @@ class ElementQueryConditionBuilder extends Component
      */
     private WeakMap $_fragmentTypeNamesByPlan;
 
+    /**
+     * @var array<string, array<string, mixed>> The criteria of `_count` fields, indexed by context and handle
+     */
+    private array $_countedFieldCriteriaByHandle = [];
+
     public function __construct($config = [])
     {
         $this->_resolveInfo = Arr::pull($config, 'resolveInfo');
@@ -626,6 +631,16 @@ class ElementQueryConditionBuilder extends Component
             }
         }
 
+        return $this->_countedFieldCriteriaByHandle["$context:$handle"] ??= $this->_resolveCountedFieldCriteria($handle, $context);
+    }
+
+    /**
+     * Resolves the criteria for a `_count` field outside a fragment whose layout has the field.
+     *
+     * @return array<string, mixed>
+     */
+    private function _resolveCountedFieldCriteria(string $handle, string $context): array
+    {
         if (str_contains($handle, ':')) {
             [$providerHandle, $fieldHandle] = explode(':', $handle, 2);
         } else {
