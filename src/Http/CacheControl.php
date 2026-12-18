@@ -34,6 +34,15 @@ readonly class CacheControl
         return $this->queue(fn (Response $response): Response => $response->setPublic());
     }
 
+    /**
+     * Keeps browsers and shared caches from storing the response, replacing the directives queued before it with
+     * `no-store, private`. {@see ResponseHeaders::preventCaching()}
+     */
+    public function preventCaching(): static
+    {
+        return $this->queue(fn (Response $response): Response => ResponseHeaders::preventCaching($response));
+    }
+
     /** @see Response::setPrivate() */
     public function setPrivate(): static
     {
