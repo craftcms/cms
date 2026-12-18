@@ -217,7 +217,7 @@ class OauthController extends Controller
             $general = Craft::$app->getConfig()->getGeneral();
             // Resources without `accessCp` use the front-end login, except on control panel requests in headless mode,
             // where the site may not serve a Craft login
-            if (!in_array('accessCp', $definition->permissions, true) && !($general->headlessMode && $this->request->getIsCpRequest())) {
+            if (!in_array('accessCp', $definition->permissions, true) && (!$general->headlessMode || !$this->request->getIsCpRequest())) {
                 $loginPath = $general->getLoginPath() ?: $general->actionTrigger . '/users/login';
                 $userSession->loginUrl = UrlHelper::isFullUrl($loginPath) ? $loginPath : $this->siteHostUrl(UrlHelper::siteUrl($loginPath));
 
