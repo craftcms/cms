@@ -69,6 +69,21 @@ class Command extends \yii\queue\cli\Command
     /**
      * @inheritdoc
      */
+    protected function handleMessage($id, $message, $ttr, $attempt)
+    {
+        // The child opens its own connection. Keep the parent's if it holds a transaction
+        // or the --isolated command mutex, which can be tied to the database session.
+        $db = $this->queue->db;
+        if (!$this->isolated && $db->getTransaction() === null) {
+            $db->close();
+        }
+
+        return parent::handleMessage($id, $message, $ttr, $attempt);
+    }
+
+    /**
+     * @inheritdoc
+     */
     public function actions(): array
     {
         return [
