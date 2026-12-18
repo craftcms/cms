@@ -47,6 +47,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Volumes as VolumesFacade;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
@@ -432,7 +433,7 @@ it('only offers Redact and Hash for maskable fields', function () {
 it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value, string $redacted, string $hashed, ?int $hashLength, string $hashSuffix) {
     $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
     $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
-    $appKey = app('encrypter')->getKey();
+    $appKey = app(Encrypter::class)->getKey();
     $hash = substr(hash_hmac('sha256', $hashed, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')), 0, $hashLength).$hashSuffix;
 
     expect($passes($value))->toBeTrue()
