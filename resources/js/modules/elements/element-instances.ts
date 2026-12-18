@@ -36,7 +36,7 @@ export const REFRESH_EVENT = 'craft:refresh-element-instances';
 const PAGE_OWNED_PARTS = [
   ':scope > [slot="prefix"]',
   ':scope > [slot="suffix"]',
-  ':scope > .card-titlebar > .card-actions-container',
+  ':scope > [slot="header"] > .card-actions-container',
   ':scope > input',
 ];
 

@@ -233,6 +233,12 @@ describe('elementCardHtml', function () {
         'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
     ]);
 
+    it('puts the card’s title bar in its header', function () {
+        $html = $this->elementHtml->elementCardHtml(Entry::factory()->createElement(), ['showActionMenu' => true]);
+
+        expect($html)->toContainTag('div', ['slot' => 'header']);
+    });
+
     it('renders hidden input in field context', function () {
         $user = User::findOne(1);
         expect($user)->toBeInstanceOf(User::class);
