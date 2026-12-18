@@ -35,6 +35,7 @@ use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -653,16 +654,9 @@ readonly class ElementDeletions
                     return false;
                 }
 
-                // Build every site's URI from the parent the element is restored under
-                $parentId = $element::hasUris() ? $element->getParentId() : null;
-
                 foreach ($siteElements as $siteElement) {
                     if ($siteElement === $element) {
                         continue;
-                    }
-
-                    if ($parentId !== null) {
-                        $siteElement->setParentId($parentId);
                     }
 
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -670,17 +664,6 @@ readonly class ElementDeletions
                     if (! $siteElement->validate()) {
                         Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: ".print_r($siteElement->errors()->all(), true), [__METHOD__]);
                         throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
-                    }
-                }
-
-                // Validation gave each site a unique slug and URI based on its current URI format, which another
-                // element may have claimed while this one was in the trash
-                if ($element::hasUris()) {
-                    foreach ([$element, ...$siteElements] as $siteElement) {
-                        DB::table(Table::ELEMENTS_SITES)
-                            ->where('elementId', $element->id)
-                            ->where('siteId', $siteElement->siteId)
-                            ->update(['slug' => $siteElement->slug, 'uri' => $siteElement->uri]);
                     }
                 }
 
@@ -713,6 +696,20 @@ readonly class ElementDeletions
             }
 
             foreach ($this->freshElements($restoredElements) as $element) {
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. Elements are only back in their structures now, so their URIs can use their parents.
+                if ($element::hasUris()) {
+                    try {
+                        $this->elements->setElementUri($element);
+                        DB::table(Table::ELEMENTS_SITES)
+                            ->where('elementId', $element->id)
+                            ->where('siteId', $element->siteId)
+                            ->update(['slug' => $element->slug, 'uri' => $element->uri]);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI
+                    }
+                }
+
                 $this->search->indexElementAttributes($element);
             }
 

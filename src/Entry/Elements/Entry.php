@@ -3211,34 +3211,6 @@ JS;
     }
 
     #[Override]
-    public function beforeRestore(): bool
-    {
-        if (! parent::beforeRestore()) {
-            return false;
-        }
-
-        // An entry trashed on its own leaves its structure, so give it back the parent `afterRestore()` will place
-        // it under, before restoring validates its URI
-        $section = $this->getSection();
-
-        if (
-            $section?->type === SectionType::Structure &&
-            ! StructureElementModel::query()
-                ->where('structureId', $section->structureId)
-                ->where('elementId', $this->id)
-                ->exists()
-        ) {
-            $parentId = DB::table(Table::ENTRIES)->where('id', $this->id)->value('parentId');
-
-            if ($parentId) {
-                $this->setParentId((int) $parentId);
-            }
-        }
-
-        return true;
-    }
-
-    #[Override]
     public function afterRestore(): void
     {
         $this->deletedWithEntryType = false;
