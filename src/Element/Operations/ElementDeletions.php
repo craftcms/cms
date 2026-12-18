@@ -653,9 +653,16 @@ readonly class ElementDeletions
                     return false;
                 }
 
+                // Build every site's URI from the parent the element is restored under
+                $parentId = $element::hasUris() ? $element->getParentId() : null;
+
                 foreach ($siteElements as $siteElement) {
                     if ($siteElement === $element) {
                         continue;
+                    }
+
+                    if ($parentId !== null) {
+                        $siteElement->setParentId($parentId);
                     }
 
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);

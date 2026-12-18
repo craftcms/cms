@@ -401,6 +401,27 @@ it('stores the unique URIs an element gets in each site when it’s restored', f
         ->and(elementUri($replacement->id, $otherSiteId))->toBe('b/page');
 });
 
+it('builds a restored structure entry’s URIs from the parent it’s restored under', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $primarySiteId => "{parent.uri ?? 'pages'}/{slug}",
+        $otherSiteId => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $siteIds = [$primarySiteId, $otherSiteId];
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', $siteIds);
+    $child = saveEntryWithSlug($section, $entryType, 'child', $siteIds, $parent->id);
+    // A root entry takes the URI the child would have at the root
+    saveEntryWithSlug($section, $entryType, 'child', $siteIds);
+    app(Elements::class)->deleteElement($child);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($child->id)->trashed()->one()))->toBeTrue()
+        ->and(elementUri($child->id, $primarySiteId))->toBe('pages/parent/child')
+        ->and(elementUri($child->id, $otherSiteId))->toBe('pages/parent/child');
+});
+
 it('restores drafts and revisions, reindexes supported sites, and invalidates caches for each element', function () {
     Event::fake([ElementRestoring::class, ElementRestored::class]);
 
