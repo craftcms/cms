@@ -59,7 +59,7 @@ class ScrubCommand extends Command
         $this->components->success('Database scrubbed.');
         $this->components->bulletList([
             'Rebuild the search index with craft:resave:all --update-search-index.',
-            'Sign in by setting a user’s password with craft:users:set-password, or create an admin with craft:users:create --admin.',
+            'Sign in by setting a user’s password with craft:users:set-password, or create an admin with craft:users:create --admin=1.',
             'Clear caches stored outside the database with craft:clear-caches:all.',
         ]);
 

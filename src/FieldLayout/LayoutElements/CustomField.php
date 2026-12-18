@@ -667,6 +667,8 @@ class CustomField extends BaseField
     {
         return [
             ...Arr::except(parent::fields(), 'oldFieldUid'),
+            // Kept even when it matches the field's setting, which can change later
+            ...($this->sensitive !== null ? ['sensitive' => 'sensitive'] : []),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),

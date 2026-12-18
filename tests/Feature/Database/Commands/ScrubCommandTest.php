@@ -8,11 +8,13 @@ use CraftCms\Cms\Database\Scrub\Scrub;
 use CraftCms\Cms\Database\Scrub\Scrubbers;
 use CraftCms\Cms\Database\Scrub\ScrubContext;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -191,9 +193,15 @@ it('replaces names and street addresses but keeps the region', function () {
         ->and($row->locality)->toBe('London');
 });
 
-it('scrubs values stored under layout elements recorded in changedfields', function () {
+it('scrubs values stored under layout elements recorded in changedfields', function (string $handle, bool $markedInLayout) {
+    if ($markedInLayout) {
+        FieldLayout::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => Fields::getFieldByHandle($handle)->uid, 'sensitive' => true]),
+        ])->create();
+    }
+
     $removedUid = (string) Str::uuid();
-    $phoneId = DB::table(Table::FIELDS)->where('handle', 'phone')->value('id');
+    $fieldId = DB::table(Table::FIELDS)->where('handle', $handle)->value('id');
     $siteId = DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('siteId');
     $content = Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('content'));
     DB::table(Table::ELEMENTS_SITES)
@@ -202,7 +210,7 @@ it('scrubs values stored under layout elements recorded in changedfields', funct
     DB::table(Table::CHANGEDFIELDS)->insert([
         'elementId' => $this->profile->id,
         'siteId' => $siteId,
-        'fieldId' => $phoneId,
+        'fieldId' => $fieldId,
         'layoutElementUid' => $removedUid,
         'dateUpdated' => now(),
         'propagated' => false,
@@ -214,6 +222,29 @@ it('scrubs values stored under layout elements recorded in changedfields', funct
 
     expect($content)->not->toHaveKey($removedUid)
         ->and($content)->toContain('Writes about birds');
+})->with([
+    'a sensitive field' => ['phone', false],
+    'a field marked sensitive in another layout' => ['bio', true],
+]);
+
+it('removes values under a layout element UID that any field layout marks', function () {
+    $phone = $this->profile->getFieldLayout()->getFieldByHandle('phone');
+
+    // Merging entry types copies layout elements, UIDs included, into the surviving layout
+    FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['uid' => $phone->layoutElement->uid, 'fieldUid' => $phone->uid, 'sensitive' => false]),
+    ])->create();
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    expect(scrubbedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull();
+});
+
+it('keeps a field layout’s sensitive mark that matches the field’s setting', function () {
+    $phone = Fields::getFieldByHandle('phone');
+
+    expect(new CustomField(config: ['fieldUid' => $phone->uid, 'sensitive' => true])->toArray()['sensitive'] ?? null)->toBeTrue()
+        ->and(new CustomField(config: ['fieldUid' => $phone->uid])->toArray())->not->toHaveKey('sensitive');
 });
 
 it('removes the links of sensitive relation fields', function () {
@@ -308,8 +339,8 @@ it('ignores field condition rules when deciding where a field is unmarked', func
     ])->create();
     $config = Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $invoiceLayout->id)->value('config'));
     $config['cardCondition'] = [
-        'class' => 'CraftCms\\Cms\\Element\\Conditions\\ElementCondition',
-        'conditionRules' => [['class' => 'CraftCms\\Cms\\Field\\Conditions\\RelationalFieldConditionRule', 'uid' => (string) Str::uuid(), 'fieldUid' => $customer->uid]],
+        'class' => ElementCondition::class,
+        'conditionRules' => [['class' => RelationalFieldConditionRule::class, 'uid' => (string) Str::uuid(), 'fieldUid' => $customer->uid]],
     ];
     DB::table(Table::FIELDLAYOUTS)->where('id', $invoiceLayout->id)->update(['config' => Json::encode($config)]);
     Fields::refreshFields();
@@ -452,10 +483,12 @@ it('changes nothing when the confirmation is declined', function () {
 
 it('lists and runs registered scrubbers', function () {
     app(Scrubbers::class)->register(TestNotesScrubber::class);
+    app(Scrubbers::class)->register(TestMoreNotesScrubber::class);
 
     artisan('craft:db:scrub', ['--force' => true])
         ->expectsOutputToContain('Test notes')
         ->expectsOutputToContain('Forget the test notes')
+        ->expectsOutputToContain('Forget the other test notes')
         ->assertSuccessful();
 
     expect(TestNotesScrubber::$scrubbed)->toBeTrue();
@@ -478,5 +511,13 @@ class TestNotesScrubber implements ScrubberInterface
     public function scrub(ScrubContext $context): void
     {
         self::$scrubbed = true;
+    }
+}
+
+class TestMoreNotesScrubber extends TestNotesScrubber
+{
+    public function operations(ScrubContext $context): array
+    {
+        return ['Forget the other test notes'];
     }
 }
