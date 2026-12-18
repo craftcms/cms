@@ -18,9 +18,11 @@ use craft\elements\conditions\ElementCondition;
 use craft\elements\User;
 use craft\errors\AssetDisallowedExtensionException;
 use craft\errors\AssetException;
+use craft\errors\AssetOperationException;
 use craft\errors\DeprecationException;
 use craft\errors\ElementNotFoundException;
 use craft\errors\FsException;
+use craft\errors\FsObjectExistsException;
 use craft\errors\UploadFailedException;
 use craft\errors\VolumeException;
 use craft\events\SaveAssetImageEvent;
@@ -672,7 +674,12 @@ class AssetsController extends Controller
         $this->requireVolumePermissionByFolder('deleteAssets', $folder);
         $this->requireVolumePermissionByFolder('createFolders', $folder);
 
-        $newName = Craft::$app->getAssets()->renameFolderById($folderId, $newName);
+        try {
+            $newName = Craft::$app->getAssets()->renameFolderById($folderId, $newName);
+        } catch (AssetOperationException|FsObjectExistsException $exception) {
+            return $this->asFailure($exception->getMessage());
+        }
+
         return $this->asSuccess(data: ['newName' => $newName]);
     }
 

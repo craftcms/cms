@@ -20,6 +20,7 @@ use craft\base\Model;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\elements\Category;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
@@ -33,6 +34,8 @@ use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
+use craft\models\CategoryGroup;
+use craft\models\CategoryGroup_SiteSettings;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -491,6 +494,19 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testDeleteConfirmationForProvisionalDraft(): void
+    {
+        $admin = User::findOne(1);
+        Craft::$app->getUser()->setIdentity($admin);
+        $draft = Craft::$app->getDrafts()->createDraft($this->_createOwnerEntry(), $admin->id, provisional: true);
+
+        // Deleting the entry from its edit page while it has unsaved changes deletes the entry, not a draft
+        self::assertContains('Delete entry', array_column($draft->getActionMenuItems(), 'label'));
+        $js = implode("\n", array_merge(...array_values(Craft::$app->getView()->js)));
+        self::assertStringContainsString('"Are you sure you want to delete this entry?"', $js);
+        self::assertStringNotContainsString('delete this draft', $js);
+    }
+
     #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
     public function testUpdatesOtherSiteCopyOfArchivedOrTrashedEntry(Closure $leaveEntry, Closure $updateOtherSite): void
     {
@@ -817,6 +833,264 @@ class ElementsTest extends TestCase
                 ->scalar());
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreStoresTheUniqueUrisEachSiteGets(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore URI Test',
+            'handle' => 'restoreUriTest',
+            'type' => Section::TYPE_CHANNEL,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings(['siteId' => $primarySiteId, 'hasUrls' => true, 'uriFormat' => 'a/{slug}']),
+            new Section_SiteSettings(['siteId' => $otherSiteId, 'hasUrls' => true, 'uriFormat' => 'b/{slug}']),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $saveEntry = function() use ($section): Entry {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = 'Page';
+                $entry->slug = 'page';
+                self::assertTrue($this->elements->saveElement($entry));
+                return $entry;
+            };
+
+            $trashed = $saveEntry();
+            self::assertTrue($this->elements->deleteElement($trashed));
+            $replacement = $saveEntry();
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($trashed->id)->trashed()->one()));
+
+            $uris = fn(int $elementId): array => (new Query())
+                ->select(['uri', 'siteId'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $elementId])
+                ->orderBy(['siteId' => SORT_ASC])
+                ->indexBy('siteId')
+                ->column();
+
+            $slug = 'page' . Craft::$app->getConfig()->getGeneral()->slugWordSeparator . '2';
+            self::assertSame([$primarySiteId => "a/$slug", $otherSiteId => "b/$slug"], $uris($trashed->id));
+            self::assertSame([$primarySiteId => 'a/page', $otherSiteId => 'b/page'], $uris($replacement->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreBuildsUrisFromTheParentAStructureEntryIsRestoredUnder(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore Parent URI Test',
+            'handle' => 'restoreParentUriTest',
+            'type' => Section::TYPE_STRUCTURE,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+        ]), [$primarySiteId, $otherSiteId]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $saveEntry = function(string $slug, ?int $parentId = null) use ($section): Entry {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                return $entry;
+            };
+
+            $parent = $saveEntry('parent');
+            $child = $saveEntry('child', $parent->id);
+            // A root entry takes the URI the child would have at the root
+            $saveEntry('child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(CraftQueue::class, $queue);
+            $queue->run();
+
+            $uris = (new Query())
+                ->select(['uri', 'siteId'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $child->id])
+                ->orderBy(['siteId' => SORT_ASC])
+                ->indexBy('siteId')
+                ->column();
+            self::assertSame([$primarySiteId => 'pages/parent/child', $otherSiteId => 'pages/parent/child'], $uris);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreKeepsSlugsOfStructureEntriesRestoredWithTheirNodes(): void
+    {
+        $section = $this->_createStructureSection('restoreNodesUriTest');
+
+        try {
+            $about = $this->_saveStructureEntry($section, 'about');
+            $nested = $this->_saveStructureEntry($section, 'contact', $about->id);
+            $root = $this->_saveStructureEntry($section, 'contact');
+            // Entries deleted along with their section keep their structure nodes
+            Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new \DateTime())], [
+                'id' => [$about->id, $nested->id, $root->id],
+            ]);
+
+            self::assertTrue($this->elements->restoreElements(
+                Entry::find()->id([$nested->id, $root->id, $about->id])->fixedOrder()->trashed()->all(),
+            ));
+            self::assertSame('pages/about/contact', $this->_primaryUri($nested->id));
+            self::assertSame('pages/contact', $this->_primaryUri($root->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreUpdatesDescendantsRestoredBeforeTheirParent(): void
+    {
+        $section = $this->_createStructureSection('restoreDescendantsUriTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            // Entries deleted along with their section keep their structure nodes
+            Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new \DateTime())], [
+                'id' => [$parent->id, $child->id],
+            ]);
+            Db::update(Table::SECTIONS_SITES, ['uriFormat' => "{parent.uri ?? 'docs'}/{slug}"], ['sectionId' => $section->id]);
+            Craft::$app->getEntries()->reset();
+
+            self::assertTrue($this->elements->restoreElements(
+                Entry::find()->id([$child->id, $parent->id])->fixedOrder()->trashed()->all(),
+            ));
+            self::assertSame('docs/parent', $this->_primaryUri($parent->id));
+            self::assertSame('docs/parent/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreKeepsElementTrashedWhenItCantGetUniqueUriWhereItsPlaced(): void
+    {
+        $section = $this->_createStructureSection('restoreUniqueUriTest');
+        Db::update(Table::SECTIONS_SITES, ['uriFormat' => "{parent.uri ?? 'pages'}/{title|lower}"], ['sectionId' => $section->id]);
+        Craft::$app->getEntries()->reset();
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            self::assertTrue($this->elements->deleteElement($child));
+            // A sibling takes the child’s URI under the parent, though the child’s URI would be free at the root
+            $sibling = $this->_saveStructureEntry($section, 'child', $parent->id);
+
+            self::assertFalse($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertTrue(Entry::find()->id($child->id)->trashed()->exists());
+            self::assertSame('pages/parent/child', $this->_primaryUri($sibling->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreIndexesTheSlugAStructureEntryKeeps(): void
+    {
+        $section = $this->_createStructureSection('restoreSlugIndexTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            // A root entry takes the URI the child would have at the root
+            $this->_saveStructureEntry($section, 'child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/parent/child', $this->_primaryUri($child->id));
+            self::assertSame(' child ', (new Query())
+                ->select(['keywords'])
+                ->from(Table::SEARCHINDEX)
+                ->where(['elementId' => $child->id, 'attribute' => 'slug', 'siteId' => Craft::$app->getSites()->getPrimarySite()->id])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreBuildsUriFromWhereEntryIsPlacedWhenItsParentIsDisabled(): void
+    {
+        $section = $this->_createStructureSection('restoreDisabledParentUriTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            self::assertTrue($this->elements->deleteElement($child));
+            // A sibling takes the child’s URI under the parent, which is then disabled
+            $this->_saveStructureEntry($section, 'child', $parent->id);
+            Db::update(Table::ELEMENTS, ['enabled' => false], ['id' => $parent->id]);
+
+            // The child is restored at the root, where its URI is free
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreBuildsNestedCategoryUriFromItsParent(): void
+    {
+        $group = new CategoryGroup([
+            'name' => 'Restore URI Categories',
+            'handle' => 'restoreUriCategories',
+        ]);
+        $group->setSiteSettings(array_map(fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+        ]), Craft::$app->getSites()->getAllSiteIds()));
+        self::assertTrue(Craft::$app->getCategories()->saveGroup($group));
+
+        try {
+            $saveCategory = function(string $slug, ?int $parentId = null) use ($group): Category {
+                $category = new Category();
+                $category->groupId = $group->id;
+                $category->title = $slug;
+                $category->slug = $slug;
+                $category->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($category));
+                return $category;
+            };
+
+            $parent = $saveCategory('parent');
+            $child = $saveCategory('child', $parent->id);
+            // A root category takes the URI the child would have at the root
+            $saveCategory('child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Category::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/parent/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getCategories()->deleteGroup($group);
         }
     }
 
@@ -1300,6 +1574,48 @@ class ElementsTest extends TestCase
             Craft::$app->getEntries()->deleteSection($pagesSection);
             Craft::$app->getEntries()->deleteSection($newsSection);
         }
+    }
+
+    private function _createStructureSection(string $handle): Section
+    {
+        $section = new Section([
+            'name' => $handle,
+            'handle' => $handle,
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => true,
+                'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        return $section;
+    }
+
+    private function _saveStructureEntry(Section $section, string $slug, ?int $parentId = null): Entry
+    {
+        $entry = new Entry();
+        $entry->sectionId = $section->id;
+        $entry->typeId = $this->ownerEntryType->id;
+        $entry->title = $slug;
+        $entry->slug = $slug;
+        $entry->setParentId($parentId);
+        self::assertTrue($this->elements->saveElement($entry));
+
+        return $entry;
+    }
+
+    private function _primaryUri(int $elementId): ?string
+    {
+        return (new Query())
+            ->select(['uri'])
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $elementId, 'siteId' => Craft::$app->getSites()->getPrimarySite()->id])
+            ->scalar() ?: null;
     }
 
     private function _createTwoSiteSection(string $handle, PropagationMethod $propagationMethod, bool $enableVersioning = false): Section

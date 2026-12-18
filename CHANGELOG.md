@@ -18,6 +18,7 @@
 - Fixed a bug where applying a draft could replace a blank title in another enabled site with a placeholder, rather than reporting the error. ([#21810](https://github.com/craftcms/cms/pull/21810))
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
+- Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
 - Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))
 - Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when it had already been fetched. ([#21804](https://github.com/craftcms/cms/pull/21804))
 - Fixed a bug where files uploaded with an element were saved as assets even if the element failed validation. ([#21805](https://github.com/craftcms/cms/pull/21805))
@@ -30,6 +31,18 @@
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803))
+- Fixed a bug where saving a GraphQL token or the public GraphQL schema with an invalid expiry date removed the token’s expiry date. ([#21831](https://github.com/craftcms/cms/pull/21831))
+- Fixed an error that occurred when resubmitting a new GraphQL token after it failed validation. ([#21831](https://github.com/craftcms/cms/pull/21831))
+- Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21842](https://github.com/craftcms/cms/pull/21842))
+- Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21854](https://github.com/craftcms/cms/pull/21854))
+- Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21854](https://github.com/craftcms/cms/pull/21854))
+- Fixed a bug where the `savable` and `editable` entry query params and the Savable and Viewable entry condition rules excluded users’ own drafts unless they could also save or view the canonical entry. ([#21857](https://github.com/craftcms/cms/pull/21857))
+- Fixed a bug where entries’ titles were required when the Title field was on a tab that wasn’t shown to the user. ([#21858](https://github.com/craftcms/cms/pull/21858))
+- Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21862](https://github.com/craftcms/cms/pull/21862))
+- Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21845](https://github.com/craftcms/cms/pull/21845))
+- Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21865](https://github.com/craftcms/cms/pull/21865))
+- Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21867](https://github.com/craftcms/cms/pull/21867))
+- Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
 
 ## 5.12.6 - 2026-12-10
 
