@@ -10,6 +10,9 @@ use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\Icons;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Controllers\Assets\TransformController;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransformer;
@@ -19,6 +22,10 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\Cms\View\TemplateCaches;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
@@ -74,6 +81,39 @@ describe('generate', function () {
         actingAs(User::findOne());
         ResponseHeaders::setCache(3600);
         get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    });
+
+    it('prevents caching the broken image when a transform fails', function () {
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => test()->volume->id,
+            'folderId' => test()->folder->id,
+            'filename' => 'missing-source.jpg',
+            'kind' => 'image',
+            'width' => 1200,
+            'height' => 800,
+        ]);
+
+        // Without a source file, generating the transform fails.
+        Queue::fake();
+        $result = app(AssetTransformers::class)->transform($asset, ['width' => 100]);
+        // CI installs cms-assets without its icons.
+        $icon = Icons::resolveIconPath('image-slash');
+        $createdIcon = ! File::exists($icon);
+        if ($createdIcon) {
+            File::ensureDirectoryExists(dirname($icon));
+            File::put($icon, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+        }
+
+        try {
+            get($result->url)
+                ->assertServerError()
+                ->assertHeader('Content-Type', 'image/svg+xml')
+                ->assertHeader('Cache-Control', 'no-store, private');
+        } finally {
+            if ($createdIcon) {
+                File::delete($icon);
+            }
+        }
     });
 
     it('checks the session CSRF token on transform POSTs', function () {
@@ -213,7 +253,7 @@ describe('generate', function () {
         postJson(action([TransformController::class, 'generate']), [
             'assetId' => $asset->id,
             'handle' => 'controllerCard',
-        ])->assertOk()->assertJson(['url' => '/plugin/card.jpg']);
+        ])->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJson(['url' => '/plugin/card.jpg']);
 
         expect($driver->request?->transformer->name)->toBe('controller-test');
     });
