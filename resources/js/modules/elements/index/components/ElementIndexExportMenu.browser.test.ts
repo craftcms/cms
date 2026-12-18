@@ -32,7 +32,7 @@ const exporters: ElementIndexExporter[] = [
     name: 'Visible columns',
     formattable: true,
     formats: allFormats,
-    canIncludePersonalData: true,
+    canIncludeSensitiveData: true,
   },
   {type: 'all', name: 'All columns', formattable: true, formats: allFormats},
   {
@@ -214,7 +214,7 @@ it('offers saving the index as an export plan only to those who can', async () =
   expect(onExport).not.toHaveBeenCalled();
 });
 
-it('offers to include personal data only where the user can, and forgets it once closed', async () => {
+it('offers to include sensitive data only where the user can, and forgets it once closed', async () => {
   const {container, popover, onExport} = mount();
   await open(popover);
   button(container, 'All columns').click();
@@ -229,7 +229,7 @@ it('offers to include personal data only where the user can, and forgets it once
     'input[type="checkbox"]'
   )!;
   expect(checkbox.labels?.[0]?.textContent?.trim()).toBe(
-    'Include personal data'
+    'Include sensitive data'
   );
   await userEvent.click(checkbox);
   button(container, 'CSV').click();
@@ -245,14 +245,14 @@ it('offers to include personal data only where the user can, and forgets it once
   ).toBe(false);
 });
 
-it('opens a step with the personal data checkbox for an exporter that writes its own file, when the user can include personal data', async () => {
+it('opens a step with the sensitive data checkbox for an exporter that writes its own file, when the user can include sensitive data', async () => {
   const {container, popover, onExport} = mount([
     {
       type: 'Archive',
       name: 'Archive',
       formattable: false,
       formats: [],
-      canIncludePersonalData: true,
+      canIncludeSensitiveData: true,
     },
   ]);
   await open(popover);

@@ -59,7 +59,7 @@ class ExportElementIndexController
             'format' => ['sometimes', 'string'],
             'columns' => ['sometimes', 'array'],
             'columns.*' => ['string'],
-            'includePersonalData' => ['sometimes', 'boolean'],
+            'includeSensitiveData' => ['sometimes', 'boolean'],
         ]);
 
         /** @var class-string<ElementInterface> $elementType */
@@ -165,7 +165,7 @@ class ExportElementIndexController
                     exporter: $exporter,
                     query: $query,
                     format: $request->input('format', 'csv'),
-                    includePersonalData: $request->boolean('includePersonalData'),
+                    includeSensitiveData: $request->boolean('includeSensitiveData'),
                     fieldLayouts: $fieldLayouts,
                 );
             }
@@ -179,9 +179,9 @@ class ExportElementIndexController
             $format = (string) $request->input('format', 'csv');
             $columns = $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null;
             $count = (int) $source->count();
-            // personal data is removed unless someone who can export it asks for it
-            $includePersonalData = $request->boolean('includePersonalData') && (bool) $request->craftUser()?->can('exportPersonalData');
-            $masks = $includePersonalData
+            // sensitive data is removed unless someone who can export it asks for it
+            $includeSensitiveData = $request->boolean('includeSensitiveData') && (bool) $request->craftUser()?->can('exportSensitiveData');
+            $masks = $includeSensitiveData
                 ? array_fill_keys(array_map(fn ($column): string => $column->key, $source->columns($columns)), ExportMask::None->value)
                 : [];
 

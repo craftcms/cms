@@ -23,16 +23,16 @@
       format: ElementIndexExportFormat,
       type: string,
       limit: number | undefined,
-      includePersonalData: boolean,
+      includeSensitiveData: boolean,
     ];
     'save-plan': [];
   }>();
 
   const limit = shallowRef<number | undefined>();
   const limitId = useId();
-  const personalDataId = useId();
-  /** Whether to include personal data, which exports otherwise remove. */
-  const includePersonalData = shallowRef(false);
+  const sensitiveDataId = useId();
+  /** Whether to include sensitive data, which exports otherwise remove. */
+  const includeSensitiveData = shallowRef(false);
   const headingId = useId();
   const popover = useTemplateRef<HTMLElement & {hide(): Promise<void>}>(
     'popover'
@@ -58,10 +58,10 @@
   /**
    * Shows a type's formats, with focus on their heading, which names the type.
    * An exporter that writes its own file has no formats, so it exports
-   * straight away, unless the user can choose to include personal data.
+   * straight away, unless the user can choose to include sensitive data.
    */
   async function choose(exporter: ElementIndexExporter): Promise<void> {
-    if (!exporter.formats?.length && !exporter.canIncludePersonalData) {
+    if (!exporter.formats?.length && !exporter.canIncludeSensitiveData) {
       exportAs(exporter, 'csv');
 
       return;
@@ -91,7 +91,7 @@
       format,
       exporter.type,
       limit.value,
-      Boolean(exporter.canIncludePersonalData && includePersonalData.value)
+      Boolean(exporter.canIncludeSensitiveData && includeSensitiveData.value)
     );
     void popover.value?.hide();
   }
@@ -116,7 +116,7 @@
     ref="popover"
     @craft-hide="
       chosen = null;
-      includePersonalData = false;
+      includeSensitiveData = false;
     "
   >
     <craft-button
@@ -150,18 +150,18 @@
           {{ chosen.name }}
         </h2>
         <label
-          v-if="chosen.canIncludePersonalData"
-          :for="personalDataId"
+          v-if="chosen.canIncludeSensitiveData"
+          :for="sensitiveDataId"
           class="export-menu__option"
         >
           <input
-            :id="personalDataId"
-            v-model="includePersonalData"
+            :id="sensitiveDataId"
+            v-model="includeSensitiveData"
             type="checkbox"
             :disabled="disabled"
             @keydown.enter.stop.prevent
           />
-          {{ t('Include personal data') }}
+          {{ t('Include sensitive data') }}
         </label>
         <ul
           v-if="chosen.formats?.length"
@@ -226,7 +226,7 @@
                   <craft-icon
                     v-if="
                       exporter.formats?.length ||
-                      exporter.canIncludePersonalData
+                      exporter.canIncludeSensitiveData
                     "
                     slot="suffix"
                     :name="forwardIcon"

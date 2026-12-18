@@ -46,7 +46,7 @@ class ExportPlanEditViewModel extends ViewModel
         private readonly ExportPlan $plan,
         private readonly UiResolver $uiResolver,
         private readonly bool $readOnly = false,
-        private readonly bool $canExportPersonalData = false,
+        private readonly bool $canExportSensitiveData = false,
     ) {}
 
     public function ui(): UiPayload
@@ -83,7 +83,7 @@ class ExportPlanEditViewModel extends ViewModel
 
             if ($step->columnMode === ExportColumnMode::Chosen) {
                 $nodes[] = Field::make(t('Chosen Columns'), $this->columnsTable($step))
-                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name. Personal data is removed unless you choose another way to mask it. In a column of nested elements, such as a Matrix field, the mask applies to each nested element’s personal data.'));
+                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name. Sensitive data is removed unless you choose another way to mask it. In a column of nested elements, such as a Matrix field, the mask applies to each nested element’s sensitive data.'));
             }
 
             $nodes[] = Field::make(t('Transformer'), Text::make('transformer')->placeholder('App\\Export\\MyTransformer')->monospace())
@@ -150,7 +150,7 @@ class ExportPlanEditViewModel extends ViewModel
             'type' => $step?->source::class,
             'settings' => $step?->source->settings() ?? [],
             'columnMode' => $step?->columnMode->value ?? ExportColumnMode::All->value,
-            'columns' => $step !== null ? self::columnRows($step, $this->canExportPersonalData) : [],
+            'columns' => $step !== null ? self::columnRows($step, $this->canExportSensitiveData) : [],
             'transformer' => $step?->transformer instanceof BaseExportTransformer
                 ? $step->transformer::class
                 : $step?->transformer,
@@ -165,7 +165,7 @@ class ExportPlanEditViewModel extends ViewModel
      * the rest.
      *
      * Each row holds the column's name, whether it's included, its header label, its `exportAs` setting and how it's
-     * masked. Personal columns start on Remove.
+     * masked. Sensitive columns start on Remove.
      *
      * @return array<string, array{column: string, include: bool, label: string, exportAs: string|null, mask: string}>
      */
@@ -190,8 +190,8 @@ class ExportPlanEditViewModel extends ViewModel
             $exportAs = self::exportAsSetting($column);
             $rows[$key] = [
                 'column' => match (true) {
-                    $column->masksNested => t('{label} (contains personal data)', ['label' => $column->label]),
-                    $column->personal => t('{label} (personal data)', ['label' => $column->label]),
+                    $column->masksNested => t('{label} (contains sensitive data)', ['label' => $column->label]),
+                    $column->sensitive => t('{label} (sensitive data)', ['label' => $column->label]),
                     default => $column->label,
                 },
                 'include' => isset($chosen[$key]),
@@ -269,15 +269,15 @@ class ExportPlanEditViewModel extends ViewModel
     }
 
     /**
-     * Returns the masks a column can be given, the default first. Only people who can export personal data can leave
-     * a personal column unmasked.
+     * Returns the masks a column can be given, the default first. Only people who can export sensitive data can leave
+     * a sensitive column unmasked.
      *
      * @return list<array{label: string, value: string}>
      */
     private function maskOptions(ExportColumn $column): array
     {
-        $masks = $column->personal
-            ? [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash, ...($this->canExportPersonalData ? [ExportMask::None] : [])]
+        $masks = $column->sensitive
+            ? [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash, ...($this->canExportSensitiveData ? [ExportMask::None] : [])]
             : [ExportMask::None, ExportMask::Redact, ExportMask::Hash, ExportMask::Remove];
 
         return array_map(fn (ExportMask $mask): array => ['label' => $mask->label(), 'value' => $mask->value], $masks);

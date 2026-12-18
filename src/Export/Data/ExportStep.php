@@ -28,14 +28,14 @@ class ExportStep
     public const int DEFAULT_BATCH_SIZE = 100;
 
     /**
-     * Whether personal data can be exported unmasked. A run started by someone without the `exportPersonalData`
+     * Whether sensitive data can be exported unmasked. A run started by someone without the `exportSensitiveData`
      * permission turns it off, so the columns the plan exports unmasked are removed. It isn't stored.
      */
     public bool $allowUnmasked = true;
 
     /**
      * `$columns` lists the chosen columns, in order, for `ExportColumnMode::Chosen`. Each can set a header label,
-     * column settings, such as `exportAs`, and a mask (an `ExportMask` value). Columns marked as personal data are
+     * column settings, such as `exportAs`, and a mask (an `ExportMask` value). Columns marked as sensitive data are
      * removed unless their mask says otherwise, and in the other column modes.
      *
      * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>  $columns

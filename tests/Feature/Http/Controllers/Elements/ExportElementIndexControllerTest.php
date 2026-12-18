@@ -366,8 +366,8 @@ it('exports the addresses an Addresses field index lists, with a column for each
         'source' => '*',
         'type' => 'all',
         'format' => 'json',
-        // address fields hold personal data
-        'includePersonalData' => true,
+        // address fields hold sensitive data
+        'includeSensitiveData' => true,
     ])->assertOk();
 
     $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -380,7 +380,7 @@ it('exports the addresses an Addresses field index lists, with a column for each
         ]);
 });
 
-it('removes personal data from the legacy exporters’ rows, and from rows a plugin exporter writes itself, unless someone who can export it asks', function (string $type, array $permissions, bool $include, bool $expectEmail) {
+it('removes sensitive data from the legacy exporters’ rows, and from rows a plugin exporter writes itself, unless someone who can export it asks', function (string $type, array $permissions, bool $include, bool $expectEmail) {
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
     $selfWriting = new class extends ElementExporter
@@ -392,7 +392,7 @@ it('removes personal data from the legacy exporters’ rows, and from rows a plu
 
         public function export(ElementQueryInterface $query): mixed
         {
-            return json_encode(array_map($this->removePersonalData(...), $query->asArray()->all()));
+            return json_encode(array_map($this->removeSensitiveData(...), $query->asArray()->all()));
         }
     };
     Event::listen(function (ElementExportersResolving $event) use ($selfWriting) {
@@ -406,7 +406,7 @@ it('removes personal data from the legacy exporters’ rows, and from rows a plu
         'type' => $type === 'self-writing' ? $selfWriting::class : $type,
         'format' => 'json',
         'criteria' => ['status' => null, 'search' => 'jo@example.com'],
-        'includePersonalData' => $include,
+        'includeSensitiveData' => $include,
     ])->assertOk();
     $content = $type === 'self-writing' ? $response->getContent() : $response->streamedContent();
     $rows = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
@@ -419,13 +419,13 @@ it('removes personal data from the legacy exporters’ rows, and from rows a plu
 })->with([
     'raw' => [Raw::class, [], false, false],
     'raw, asked but can’t' => [Raw::class, [], true, false],
-    'raw, asked and can' => [Raw::class, ['exportPersonalData'], true, true],
+    'raw, asked and can' => [Raw::class, ['exportSensitiveData'], true, true],
     'expanded' => [Expanded::class, [], false, false],
-    'expanded, asked and can' => [Expanded::class, ['exportPersonalData'], true, true],
+    'expanded, asked and can' => [Expanded::class, ['exportSensitiveData'], true, true],
     'plugin exporter writing its own file' => ['self-writing', [], false, false],
 ]);
 
-it('removes a custom field its layout marks as personal from the raw exporter’s content', function () {
+it('removes a custom field its layout marks as sensitive from the raw exporter’s content', function () {
     $entry = EntryModel::factory()
         ->withField('notes', PlainText::class, value: 'Ring the bell twice')
         ->createElementWithFields(['title' => 'Order'])

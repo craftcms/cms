@@ -116,7 +116,7 @@ it('exports unpublished drafts only when they are included', function () {
         ]);
 });
 
-it('exports only the user columns the source declares and the user field layout adds, removing personal data unless it’s unmasked', function () {
+it('exports only the user columns the source declares and the user field layout adds, removing sensitive data unless it’s unmasked', function () {
     $all = [
         'id', 'uid', 'status', 'enabled', 'dateCreated', 'dateUpdated',
         'username', 'email', 'firstName', 'lastName', 'groups', 'admin', 'lastLoginDate', 'addresses',
@@ -136,7 +136,7 @@ it('exports only the user columns the source declares and the user field layout 
         ->and($notAllowed['email'])->toBeNull();
 });
 
-it('empties a custom field that its field layout marks as personal data', function () {
+it('empties a custom field that its field layout marks as sensitive data', function () {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
     Sections::refreshSections();
@@ -247,7 +247,7 @@ it('exports the entries of a section to a file from the command line', function 
     File::delete($path);
 });
 
-it('masks the personal fields of each nested entry, keeping the Matrix column and the rest of each entry', function () {
+it('masks the sensitive fields of each nested entry, keeping the Matrix column and the rest of each entry', function () {
     $phone = FieldModel::factory()->create(['handle' => 'phone', 'type' => PlainText::class]);
     $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
     $nestedType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([

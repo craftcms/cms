@@ -33,7 +33,7 @@ export type ExportElementIndex = (
   selectedIds: ReadonlyArray<string | number>,
   limit?: number,
   columns?: ReadonlyArray<string>,
-  includePersonalData?: boolean
+  includeSensitiveData?: boolean
 ) => void | Promise<void>;
 
 /**

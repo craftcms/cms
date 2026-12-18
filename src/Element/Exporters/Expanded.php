@@ -49,14 +49,14 @@ class Expanded extends ElementExporter
         }
 
         $data = [];
-        // fields whose nested elements hold personal data are masked within each element, rather than removed
-        $nestedPersonalDataMask = $this->personalDataKeys !== [] ? ExportMask::Remove : null;
-        $nestedPersonalDataKeys = array_flip($this->nestedPersonalDataKeys);
-        $this->personalDataKeys = array_values(array_diff($this->personalDataKeys, $this->nestedPersonalDataKeys));
+        // fields whose nested elements hold sensitive data are masked within each element, rather than removed
+        $nestedSensitiveDataMask = $this->sensitiveDataKeys !== [] ? ExportMask::Remove : null;
+        $nestedSensitiveDataKeys = array_flip($this->nestedSensitiveDataKeys);
+        $this->sensitiveDataKeys = array_values(array_diff($this->sensitiveDataKeys, $this->nestedSensitiveDataKeys));
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data, $nestedPersonalDataMask, $nestedPersonalDataKeys): void {
+        $query->each(function (ElementInterface $element) use (&$data, $nestedSensitiveDataMask, $nestedSensitiveDataKeys): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {
@@ -79,8 +79,8 @@ class Expanded extends ElementExporter
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {
                     $value = $element->getFieldValue($field->handle);
-                    $elementArr[$field->handle] = $nestedPersonalDataMask !== null && isset($nestedPersonalDataKeys[$field->handle])
-                        ? $field->serializeValueForExport($value, $element, [ExportColumn::PERSONAL_DATA_MASK => $nestedPersonalDataMask])
+                    $elementArr[$field->handle] = $nestedSensitiveDataMask !== null && isset($nestedSensitiveDataKeys[$field->handle])
+                        ? $field->serializeValueForExport($value, $element, [ExportColumn::SENSITIVE_DATA_MASK => $nestedSensitiveDataMask])
                         : $field->serializeValue($value, $element);
                 }
             }

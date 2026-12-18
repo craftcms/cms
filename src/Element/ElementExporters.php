@@ -130,14 +130,14 @@ class ElementExporters
             fn (array $format): bool => in_array($format['extension'], self::FORMATTABLE_FORMATS, true),
         ));
 
-        // every export removes personal data, unless someone who can export it asks for it
-        $canIncludePersonalData = (bool) currentUser()?->can('exportPersonalData');
+        // every export removes sensitive data, unless someone who can export it asks for it
+        $canIncludeSensitiveData = (bool) currentUser()?->can('exportSensitiveData');
 
         return [
-            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats, 'canIncludePersonalData' => $canIncludePersonalData],
-            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats, 'canIncludePersonalData' => $canIncludePersonalData],
+            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats, 'canIncludeSensitiveData' => $canIncludeSensitiveData],
+            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats, 'canIncludeSensitiveData' => $canIncludeSensitiveData],
             ...array_map(
-                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : [], 'canIncludePersonalData' => $canIncludePersonalData],
+                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : [], 'canIncludeSensitiveData' => $canIncludeSensitiveData],
                 $this->serializeExporters($exporters),
             ),
         ];
@@ -163,40 +163,40 @@ class ElementExporters
     }
 
     /**
-     * Exports an exporter's rows. Personal data is removed from them unless `$includePersonalData` is set and the
-     * user can export personal data: formattable exporters' rows by Craft, and rows an exporter writes to its own
-     * file by the exporter, through `ElementExporter::removePersonalData()`.
+     * Exports an exporter's rows. Sensitive data is removed from them unless `$includeSensitiveData` is set and the
+     * user can export sensitive data: formattable exporters' rows by Craft, and rows an exporter writes to its own
+     * file by the exporter, through `ElementExporter::removeSensitiveData()`.
      *
-     * @param  list<FieldLayout>|null  $fieldLayouts  The field layouts that decide which fields hold personal data, or
+     * @param  list<FieldLayout>|null  $fieldLayouts  The field layouts that decide which fields hold sensitive data, or
      *                                                null for all of the element type's.
      */
     public function export(
         ElementExporterInterface $exporter,
         ElementQueryInterface $query,
         string $format = 'csv',
-        bool $includePersonalData = false,
+        bool $includeSensitiveData = false,
         ?array $fieldLayouts = null,
     ): Response {
         $filename = $exporter->getFilename();
-        // personal data is removed unless the user asked for it and can export it
-        $source = $includePersonalData && currentUser()?->can('exportPersonalData')
+        // sensitive data is removed unless the user asked for it and can export it
+        $source = $includeSensitiveData && currentUser()?->can('exportSensitiveData')
             ? null
             : ElementExportSource::forQuery(
                 clone $query,
                 $this->exportSourceTypes->forElementType($query->elementType) ?? ElementExportSource::class,
                 $fieldLayouts,
             );
-        $personalDataKeys = $source?->personalDataKeys() ?? [];
+        $sensitiveDataKeys = $source?->sensitiveDataKeys() ?? [];
 
         if ($exporter instanceof ElementExporter) {
-            $exporter->setPersonalDataKeys($personalDataKeys, $source?->nestedPersonalDataKeys() ?? []);
+            $exporter->setSensitiveDataKeys($sensitiveDataKeys, $source?->nestedSensitiveDataKeys() ?? []);
         }
 
         $export = $exporter->export($query);
         // an exporter can change the keys it removes as it exports, such as Expanded, which masks nested elements
-        $removePersonalData = $exporter instanceof ElementExporter
-            ? $exporter->removePersonalData(...)
-            : fn (array $row): array => self::removePersonalData($row, $personalDataKeys);
+        $removeSensitiveData = $exporter instanceof ElementExporter
+            ? $exporter->removeSensitiveData(...)
+            : fn (array $row): array => self::removeSensitiveData($row, $sensitiveDataKeys);
 
         if ($exporter::isFormattable()) {
             $format = $this->normalizeFormat($format);
@@ -210,7 +210,7 @@ class ElementExporters
             }
 
             // exporters' rows can have different keys, so the header row needs them all first
-            $rows = array_map($removePersonalData, $this->normalizeRows($export));
+            $rows = array_map($removeSensitiveData, $this->normalizeRows($export));
             $headers = [];
 
             foreach ($rows as $row) {
@@ -237,14 +237,14 @@ class ElementExporters
     }
 
     /**
-     * Empties the values of a row held under personal data keys, keeping the keys, including custom field values
+     * Empties the values of a row held under sensitive data keys, keeping the keys, including custom field values
      * that raw rows hold in `content`, keyed by field layout element UID.
      *
      * @param  array<array-key, mixed>  $row
-     * @param  list<string>  $keys  Keys from `ElementExportSource::personalDataKeys()`.
+     * @param  list<string>  $keys  Keys from `ElementExportSource::sensitiveDataKeys()`.
      * @return array<array-key, mixed>
      */
-    public static function removePersonalData(array $row, array $keys): array
+    public static function removeSensitiveData(array $row, array $keys): array
     {
         if ($keys === []) {
             return $row;

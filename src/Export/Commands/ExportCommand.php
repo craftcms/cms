@@ -60,7 +60,7 @@ abstract class ExportCommand extends Command
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'The aliased or @root-relative path of the file to write. Standard output if omitted.')
             ->addOption('columns', null, InputOption::VALUE_REQUIRED, 'A comma-separated list of the columns to export, in order. All columns if omitted.')
             ->addOption('column-settings', null, InputOption::VALUE_REQUIRED, 'A JSON object of column settings keyed by column, such as {"authors":{"exportAs":"email"}}.')
-            ->addOption('masks', null, InputOption::VALUE_REQUIRED, 'A JSON object of masks keyed by column: remove, redact, hash or none. Columns that contain personal data are removed unless this says otherwise.')
+            ->addOption('masks', null, InputOption::VALUE_REQUIRED, 'A JSON object of masks keyed by column: remove, redact, hash or none. Columns that contain sensitive data are removed unless this says otherwise.')
             ->addOption('format-settings', null, InputOption::VALUE_REQUIRED, 'A JSON object of settings for the format, such as {"delimiter":"tab"} for CSV.')
             ->addOption('transformer', null, InputOption::VALUE_REQUIRED, 'The fully qualified class name of a transformer to reshape each row with.')
             ->addOption('offset', null, InputOption::VALUE_REQUIRED, 'The number of items to skip.')

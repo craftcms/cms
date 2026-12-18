@@ -43,14 +43,14 @@ class ExportColumn
     public private(set) array $aliases = [];
 
     /**
-     * @var bool Whether the column holds personal data, so exports remove or mask it unless told otherwise.
+     * @var bool Whether the column holds sensitive data, so exports remove or mask it unless told otherwise.
      */
-    public private(set) bool $personal = false;
+    public private(set) bool $sensitive = false;
 
     /**
      * @var bool Whether the column's value holds nested elements, such as a Matrix field's entries, whose own field
-     *           layouts mark their personal data. The column's mask then applies to those parts of each nested
-     *           element, which its value callback gets as the `personalDataMask` setting, rather than to the whole
+     *           layouts mark their sensitive data. The column's mask then applies to those parts of each nested
+     *           element, which its value callback gets as the `sensitiveDataMask` setting, rather than to the whole
      *           value.
      */
     public private(set) bool $masksNested = false;
@@ -73,9 +73,9 @@ class ExportColumn
     public private(set) ?FieldInterface $field = null;
 
     /**
-     * The column setting a value callback gets the mask for its nested personal data in.
+     * The column setting a value callback gets the mask for its nested sensitive data in.
      */
-    public const string PERSONAL_DATA_MASK = 'personalDataMask';
+    public const string SENSITIVE_DATA_MASK = 'sensitiveDataMask';
 
     /**
      * The column setting that's true when the value is written in the Craft format, which Import reads. Related
@@ -124,38 +124,38 @@ class ExportColumn
     }
 
     /**
-     * Marks the column as holding personal data, for attributes no field layout marks, such as a user's last login IP.
+     * Marks the column as holding sensitive data, for attributes no field layout marks, such as a user's last login IP.
      *
      * ```php
-     * ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->personal();
+     * ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->sensitive();
      * ```
      */
-    public function personal(bool $personal = true): self
+    public function sensitive(bool $sensitive = true): self
     {
-        $this->personal = $personal;
+        $this->sensitive = $sensitive;
 
         return $this;
     }
 
     /**
-     * Marks the column as holding nested elements that can hold personal data, which its value callback masks with
-     * the mask from `ExportColumn::personalDataMask($settings)`.
+     * Marks the column as holding nested elements that can hold sensitive data, which its value callback masks with
+     * the mask from `ExportColumn::sensitiveDataMask($settings)`.
      */
     public function masksNested(bool $masksNested = true): self
     {
         $this->masksNested = $masksNested;
 
-        return $this->personal($masksNested || $this->personal);
+        return $this->sensitive($masksNested || $this->sensitive);
     }
 
     /**
-     * Returns the mask a value callback should apply to nested personal data, or null to leave it as it is.
+     * Returns the mask a value callback should apply to nested sensitive data, or null to leave it as it is.
      *
      * @param  array<string, mixed>  $settings
      */
-    public static function personalDataMask(array $settings): ?ExportMask
+    public static function sensitiveDataMask(array $settings): ?ExportMask
     {
-        $mask = $settings[self::PERSONAL_DATA_MASK] ?? null;
+        $mask = $settings[self::SENSITIVE_DATA_MASK] ?? null;
         $mask = $mask instanceof ExportMask ? $mask : ExportMask::tryFrom((string) $mask);
 
         return $mask === ExportMask::None ? null : $mask;

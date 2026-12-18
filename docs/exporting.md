@@ -1,19 +1,19 @@
 # Exporting
 
-## Exporting personal data
+## Exporting sensitive data
 
-Exports leave out personal data unless someone chooses otherwise. This section covers how a column becomes personal, how an export masks it, and the one gap masking can't close: a transformer that reads items directly.
+Exports leave out sensitive data unless someone chooses otherwise. This section covers how a column becomes sensitive, how an export masks it, and the one gap masking can't close: a transformer that reads items directly.
 
-### Marking personal data
+### Marking sensitive data
 
-Mark a field as personal data in the field layout where it's used, from the field's action menu in the field layout designer (**Mark as personal data**). The mark belongs to that use of the field, so a Notes field can be personal in an Orders layout and not in a Products layout. The user Email and Full Name fields and the address fields start marked, and other fields start unmarked. A layout stores the setting only when it differs from that default.
+Mark a field as sensitive data in the field layout where it's used, from the field's action menu in the field layout designer (**Mark as personal data**). The mark belongs to that use of the field, so a Notes field can be sensitive in an Orders layout and not in a Products layout. The user Email and Full Name fields and the address fields start marked, and other fields start unmarked. A layout stores the setting only when it differs from that default.
 
-A Matrix, Content Block or Addresses column holds nested elements, and their own layouts mark their personal data. The column stays in the export, and its mask applies to the marked fields of each nested element: with Remove, an entry's marked fields are emptied in its `fields`, and with Hash they're hashed. A field type with nested elements does the same in `serializeValueForExport()`, by passing `ExportColumn::personalDataMask($settings)` to `ElementExportSource::fieldValues()` and `maskAttributes()`, and the export source marks its column with `masksNested()`.
+A Matrix, Content Block or Addresses column holds nested elements, and their own layouts mark their sensitive data. The column stays in the export, and its mask applies to the marked fields of each nested element: with Remove, an entry's marked fields are emptied in its `fields`, and with Hash they're hashed. A field type with nested elements does the same in `serializeValueForExport()`, by passing `ExportColumn::sensitiveDataMask($settings)` to `ElementExportSource::fieldValues()` and `maskAttributes()`, and the export source marks its column with `masksNested()`.
 
 An export source marks attributes that no field layout edits:
 
 ```php
-ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->personal();
+ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->sensitive();
 ```
 
 ### Masking
@@ -22,7 +22,7 @@ Each column has one `ExportMask`:
 
 | Mask | What the export writes |
 | --- | --- |
-| `remove` | Empties each value, and keeps the column. The default for personal columns. |
+| `remove` | Empties each value, and keeps the column. The default for sensitive columns. |
 | `redact` | `[redacted]` for each value that isn't empty. |
 | `hash` | An HMAC-SHA256 of each value, keyed with a key derived from the app key. The same value hashes the same in every export until the app key changes, so masked rows can still be joined. |
 | `none` | The value as it is. The default for other columns. |
@@ -40,24 +40,24 @@ new ExportPlan()
     ]);
 ```
 
-Plans that export all columns, or an element index source's columns, remove the data in every personal column.
+Plans that export all columns, or an element index source's columns, remove the data in every sensitive column.
 
-Only users with the `exportPersonalData` permission can save a plan that leaves a personal column unmasked, or tick **Include personal data** in an element index's export menu. When someone without the permission runs a plan that leaves a personal column unmasked, the run removes that column's data. Command-line runs have no user, so they follow the plan as saved, and the `craft:export:*` commands take masks with `--masks='{"email":"none"}'`.
+Only users with the `exportSensitiveData` permission can save a plan that leaves a sensitive column unmasked, or tick **Include sensitive data** in an element index's export menu. When someone without the permission runs a plan that leaves a sensitive column unmasked, the run removes that column's data. Command-line runs have no user, so they follow the plan as saved, and the `craft:export:*` commands take masks with `--masks='{"email":"none"}'`.
 
 ### Element exporters
 
-The Raw and Expanded exporters in element index menus, and exporters plugins add, also leave out personal data unless someone with `exportPersonalData` ticks **Include personal data**. They can't redact or hash, as their rows have no fixed columns, so they remove the data and keep the keys. Expanded removes only the marked fields of nested elements. Other exporters build a nested field's value in their own shape, which Craft can't read, so Craft empties the whole value when any of its nested elements hold personal data.
+The Raw and Expanded exporters in element index menus, and exporters plugins add, also leave out sensitive data unless someone with `exportSensitiveData` ticks **Include sensitive data**. They can't redact or hash, as their rows have no fixed columns, so they remove the data and keep the keys. Expanded removes only the marked fields of nested elements. Other exporters build a nested field's value in their own shape, which Craft can't read, so Craft empties the whole value when any of its nested elements hold sensitive data.
 
-Craft removes personal data from the rows of formattable exporters, whose `export()` returns rows. It empties the values under personal columns' keys, such as `email`, and personal custom fields' values in raw rows' `content`. An exporter that writes its own file (`isFormattable()` returns `false`) has to remove it itself, for each row it writes:
+Craft removes sensitive data from the rows of formattable exporters, whose `export()` returns rows. It empties the values under sensitive columns' keys, such as `email`, and sensitive custom fields' values in raw rows' `content`. An exporter that writes its own file (`isFormattable()` returns `false`) has to remove it itself, for each row it writes:
 
 ```php
 public function export(ElementQueryInterface $query): mixed
 {
-    return Json::encode(array_map($this->removePersonalData(...), $query->asArray()->all()));
+    return Json::encode(array_map($this->removeSensitiveData(...), $query->asArray()->all()));
 }
 ```
 
-`removePersonalData()` comes with `CraftCms\Cms\Element\Exporters\ElementExporter`. An exporter that implements `ElementExporterInterface` without extending it can call `ElementExporters::removePersonalData($row, $keys)` with the keys from `ElementExportSource::personalDataKeys()`.
+`removeSensitiveData()` comes with `CraftCms\Cms\Element\Exporters\ElementExporter`. An exporter that implements `ElementExporterInterface` without extending it can call `ElementExporters::removeSensitiveData($row, $keys)` with the keys from `ElementExportSource::sensitiveDataKeys()`.
 
 ### Transformers can read what masking hides
 
@@ -71,7 +71,7 @@ public function transform(array $row, mixed $item, ExportSource $source): array
 }
 ```
 
-Transformers are developer code, so Craft doesn't block this. A transformer that reads personal data from `$item` should mask it, or leave it out.
+Transformers are developer code, so Craft doesn't block this. A transformer that reads sensitive data from `$item` should mask it, or leave it out.
 
 ## Moving content between environments
 
@@ -102,4 +102,4 @@ Import can match by UID too, and creates an element when nothing matches, as it 
 
 An Assets field refers to each file by its UID and filename, with its folder path and public URL. Import downloads the file from that URL. A volume without public URLs gives no URL, so the export writes the filename only and warns about it: on the run in the Export area, and in the `craft:export:*` commands' output.
 
-Personal data is masked in the Craft format as in any other.
+Sensitive data is masked in the Craft format as in any other.

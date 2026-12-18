@@ -13,8 +13,8 @@
 - Added the Export section of the control panel, for creating export plans and running them in the background.
 - Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
 - Element index Export menus can now save the index as an export plan.
-- Fields can now be marked as personal data in field layouts. Element index exports leave out personal data unless the user includes it, and export plans can remove, redact, or hash each column.
-- Added the “View export plans”, “Save export plans”, “Delete export plans”, “Run export plans”, and “Export personal data” user permissions.
+- Fields can now be marked as sensitive data in field layouts. Element index exports leave out sensitive data unless the user includes it, and export plans can remove, redact, or hash each column.
+- Added the “View export plans”, “Save export plans”, “Delete export plans”, “Run export plans”, and “Export sensitive data” user permissions.
 - Added the `exportDisk` config setting.
 - Exports can now be written in the Craft format, which Import reads, to move content between environments.
 - Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, `craft:export:system-messages`, and `craft:export:run` commands.
@@ -46,7 +46,7 @@
 - Added `CraftCms\Cms\Export\Formats\Craft`, `CraftCms\Cms\Export\ExportWarnings`, `CraftCms\Cms\Export\ExportColumn::importAs()`, `CraftCms\Cms\Export\ExportColumn::field()`, `CraftCms\Cms\Export\Sources\ElementExportSource::references()`, and `CraftCms\Cms\Export\Sources\ElementExportSource::scope()`.
 - Added `CraftCms\Cms\Element\ElementExporters::serializeIndexExporters()`.
 - Added `CraftCms\Cms\Export\ExportPlans`, `CraftCms\Cms\Export\ExportRuns`, `CraftCms\Cms\Export\Data\ExportPlan`, `CraftCms\Cms\Export\Data\ExportStep`, and the events in `CraftCms\Cms\Export\Events`.
-- Added `CraftCms\Cms\Export\Enums\ExportMask`, `CraftCms\Cms\Export\ExportColumn::personal()`, `CraftCms\Cms\Element\ElementExporters::removePersonalData()`, and `CraftCms\Cms\Element\Exporters\ElementExporter::removePersonalData()`.
+- Added `CraftCms\Cms\Export\Enums\ExportMask`, `CraftCms\Cms\Export\ExportColumn::sensitive()`, `CraftCms\Cms\Element\ElementExporters::removeSensitiveData()`, and `CraftCms\Cms\Element\Exporters\ElementExporter::removeSensitiveData()`.
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))
