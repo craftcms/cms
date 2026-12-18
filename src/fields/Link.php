@@ -43,6 +43,7 @@ use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\Template;
+use craft\models\Site;
 use craft\validators\ArrayValidator;
 use craft\validators\StringValidator;
 use GraphQL\Type\Definition\InputObjectType;
@@ -907,8 +908,8 @@ JS;
      */
     private function canQueryLinkedElementWithGql(LinkData $value): bool
     {
-        $query = $value->getElementQuery();
-        if (!$query) {
+        $element = $value->getElement();
+        if (!$element) {
             return true;
         }
 
@@ -916,6 +917,22 @@ JS;
         $conditions = $linkType instanceof BaseElementLinkType ? $linkType->getGqlConditions() : null;
         if ($conditions === null) {
             return false;
+        }
+
+        $allowedSiteIds = array_map(fn(Site $site): int => $site->id, Gql::getAllowedSites());
+        if (!in_array($element->siteId, $allowedSiteIds)) {
+            return false;
+        }
+
+        // Check the linked element itself, with the default status and without drafts or revisions, unless the
+        // schema can query them
+        $query = $element::find()
+            ->id($element->id)
+            ->siteId($element->siteId)
+            ->drafts(Gql::canQueryDrafts() ? null : false)
+            ->revisions(Gql::canQueryRevisions() ? null : false);
+        if (Gql::canQueryInactiveElements()) {
+            $query->status(null);
         }
 
         Craft::configure($query, $conditions);

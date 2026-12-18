@@ -19,7 +19,9 @@ use craft\models\FieldLayoutTab;
 use craft\models\GqlSchema;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
+use craft\models\Site;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 
 /**
@@ -32,15 +34,33 @@ class LinkFieldScopeTest extends TestCase
     private array $fields = [];
     private Section $articles;
     private Section $secret;
+    private Site $primarySite;
+    private Site $otherSite;
+    private Entry $article;
+    private Entry $secretEntry;
+    private bool $lazyGqlTypes;
+
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
 
     protected function _before(): void
     {
         parent::_before();
 
         Craft::$app->getGql()->flushCaches();
-        Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->enableGraphqlCaching = false;
+        $this->lazyGqlTypes = $generalConfig->lazyGqlTypes;
+        $generalConfig->lazyGqlTypes = true;
 
-        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $this->primarySite = Craft::$app->getSites()->getPrimarySite();
+        $this->otherSite = Craft::$app->getSites()->getSiteByHandle('testSite1');
 
         foreach (['linkScopeTestFull' => true, 'linkScopeTestString' => false] as $handle => $fullGraphqlData) {
             $field = new Link([
@@ -72,17 +92,11 @@ class LinkFieldScopeTest extends TestCase
             throw new RuntimeException('Could not save entry type.');
         }
 
-        $this->articles = $this->_makeSection('linkScopeTestArticles', $siteId);
-        $this->secret = $this->_makeSection('linkScopeTestSecret', $siteId);
+        $this->articles = $this->_makeSection('linkScopeTestArticles');
+        $this->secret = $this->_makeSection('linkScopeTestSecret');
 
-        $secretEntry = $this->_makeEntry($this->secret, 'Secret', $siteId);
-        $article = $this->_makeEntry($this->articles, 'Article', $siteId, false);
-        foreach (array_keys($this->fields) as $handle) {
-            $article->setFieldValue($handle, ['type' => 'entry', 'value' => $secretEntry->id]);
-        }
-        if (!Craft::$app->getElements()->saveElement($article)) {
-            throw new RuntimeException('Could not save the article.');
-        }
+        $this->secretEntry = $this->_makeEntry($this->secret, 'Secret');
+        $this->article = $this->_makeEntry($this->articles, 'Article');
     }
 
     protected function _after(): void
@@ -93,42 +107,98 @@ class LinkFieldScopeTest extends TestCase
         foreach ($this->fields as $field) {
             Craft::$app->getFields()->deleteField($field);
         }
+        Craft::$app->getConfig()->getGeneral()->lazyGqlTypes = $this->lazyGqlTypes;
+        Craft::$app->getGql()->flushCaches();
 
         parent::_after();
     }
 
     public function testLinksToQueryableEntriesResolve(): void
     {
-        $article = $this->_queryArticle([
-            "sections.{$this->articles->uid}:read",
-            "sections.{$this->secret->uid}:read",
-        ]);
+        $this->_linkArticleTo($this->secretEntry->id);
+        $article = $this->_queryArticle(["sections.{$this->secret->uid}:read"]);
 
         self::assertSame('Secret', $article['linkScopeTestFull']['elementTitle']);
         self::assertSame('Secret', $article['linkScopeTestFull']['element']['title']);
-        self::assertStringEndsWith('linkScopeTestSecret/Secret', $article['linkScopeTestString']);
+        self::assertSame($this->secretEntry->getUrl(), $article['linkScopeTestString']);
     }
 
-    public function testLinksToEntriesOutsideTheSchemaAreLeftOut(): void
+    public function testLinksToEntriesInSectionsOutsideTheSchemaAreLeftOut(): void
     {
-        $article = $this->_queryArticle([
-            "sections.{$this->articles->uid}:read",
-        ]);
+        $this->_linkArticleTo($this->secretEntry->id);
+        $this->_assertLeftOut($this->_queryArticle([]));
+    }
 
+    public function testLinksToDisabledEntriesNeedTheInactiveScope(): void
+    {
+        $this->secretEntry->enabled = false;
+        Craft::$app->getElements()->saveElement($this->secretEntry);
+        $this->_linkArticleTo($this->secretEntry->id);
+
+        $this->_assertLeftOut($this->_queryArticle(["sections.{$this->secret->uid}:read"]));
+        self::assertSame('Secret', $this->_queryArticle([
+            "sections.{$this->secret->uid}:read",
+            'elements.inactive:read',
+        ])['linkScopeTestFull']['elementTitle']);
+    }
+
+    public function testLinksToDraftsNeedTheDraftsScope(): void
+    {
+        $draft = Craft::$app->getDrafts()->createDraft($this->secretEntry, Craft::$app->getUser()->getId() ?? 1);
+        $this->_linkArticleTo($draft->id);
+
+        $this->_assertLeftOut($this->_queryArticle(["sections.{$this->secret->uid}:read"]));
+        self::assertSame('Secret', $this->_queryArticle([
+            "sections.{$this->secret->uid}:read",
+            'elements.drafts:read',
+        ])['linkScopeTestFull']['elementTitle']);
+    }
+
+    public function testLinksToSitesOutsideTheSchemaAreLeftOut(): void
+    {
+        $this->_linkArticleTo(sprintf('{entry:%s@%s:url}', $this->secretEntry->id, $this->otherSite->id));
+
+        $this->_assertLeftOut($this->_queryArticle(["sections.{$this->secret->uid}:read"]));
+        self::assertSame('Secret', $this->_queryArticle([
+            "sections.{$this->secret->uid}:read",
+            "sites.{$this->otherSite->uid}:read",
+        ])['linkScopeTestFull']['elementTitle']);
+    }
+
+    /**
+     * @param array<string, mixed> $article
+     */
+    private function _assertLeftOut(array $article): void
+    {
         self::assertNull($article['linkScopeTestFull']);
         self::assertNull($article['linkScopeTestString']);
     }
 
+    private function _linkArticleTo(int|string $value): void
+    {
+        foreach (array_keys($this->fields) as $handle) {
+            $this->article->setFieldValue($handle, ['type' => 'entry', 'value' => $value]);
+        }
+        if (!Craft::$app->getElements()->saveElement($this->article)) {
+            throw new RuntimeException('Could not save the article.');
+        }
+    }
+
     /**
-     * @param string[] $scope
+     * @param string[] $scope The scope beyond reading the articles section in the primary site
      */
     private function _queryArticle(array $scope): array
     {
         $schema = new GqlSchema([
             'name' => 'Link Scope Test Schema',
-            'scope' => $scope,
+            'scope' => [
+                "sections.{$this->articles->uid}:read",
+                "sites.{$this->primarySite->uid}:read",
+                ...$scope,
+            ],
         ]);
 
+        Craft::$app->getGql()->flushCaches();
         Craft::$app->getGql()->setActiveSchema($schema);
 
         $response = Craft::$app->getGql()->executeQuery($schema, <<<GQL
@@ -148,7 +218,7 @@ GQL);
         return $response['data']['entries'][0];
     }
 
-    private function _makeSection(string $handle, int $siteId): Section
+    private function _makeSection(string $handle): Section
     {
         $section = new Section();
         $section->name = $handle;
@@ -157,14 +227,12 @@ GQL);
         $section->enableVersioning = false;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$this->entryType]);
-        $section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => $siteId,
-                'enabledByDefault' => true,
-                'hasUrls' => true,
-                'uriFormat' => "$handle/{slug}",
-            ]),
-        ]);
+        $section->setSiteSettings(array_map(fn(Site $site): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $site->id,
+            'enabledByDefault' => true,
+            'hasUrls' => true,
+            'uriFormat' => "$handle/{slug}",
+        ]), [$this->primarySite, $this->otherSite]));
 
         if (!Craft::$app->getEntries()->saveSection($section)) {
             throw new RuntimeException("Could not save section \"$handle\".");
@@ -173,15 +241,15 @@ GQL);
         return $section;
     }
 
-    private function _makeEntry(Section $section, string $title, int $siteId, bool $save = true): Entry
+    private function _makeEntry(Section $section, string $title): Entry
     {
         $entry = new Entry();
         $entry->sectionId = $section->id;
         $entry->typeId = $this->entryType->id;
         $entry->title = $title;
-        $entry->siteId = $siteId;
+        $entry->siteId = $this->primarySite->id;
 
-        if ($save && !Craft::$app->getElements()->saveElement($entry)) {
+        if (!Craft::$app->getElements()->saveElement($entry)) {
             throw new RuntimeException("Could not save entry \"$title\".");
         }
 
