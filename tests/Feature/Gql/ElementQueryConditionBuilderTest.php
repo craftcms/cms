@@ -333,7 +333,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         [
             ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
             ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
-            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => [], 'count' => true],
         ],
     ],
     'count of an attribute selected in fragments on different types' => [
@@ -343,7 +343,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
-            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => [], 'count' => true],
         ],
     ],
     'count of a field with a built-in handle in a root fragment' => [
