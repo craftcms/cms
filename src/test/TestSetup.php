@@ -118,6 +118,10 @@ class TestSetup
     {
         $app = self::createTestCraftObjectConfig();
         $app['isInstalled'] = false;
+        if (is_array($app['components']['errorHandler'] ?? null)) {
+            // Yii's test-mode default would let uncaught errors during warm-up exit with status 0.
+            $app['components']['errorHandler']['silentExitOnException'] ??= false;
+        }
 
         return Craft::createObject($app);
     }
