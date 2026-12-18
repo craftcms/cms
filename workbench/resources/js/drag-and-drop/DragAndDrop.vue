@@ -4,6 +4,7 @@
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
   import type {UiPayload} from '@/modules/ui/types';
   import CustomSourcesDemo from './CustomSourcesDemo.vue';
+  import StressDemo from './StressDemo.vue';
   import WidgetsDemo from './WidgetsDemo.vue';
 
   type Example = {
@@ -15,7 +16,7 @@
     reorderButton: boolean;
     payload?: UiPayload;
     html?: string;
-    demo?: 'custom-sources' | 'widgets';
+    demo?: 'custom-sources' | 'widgets' | 'stress';
     /** For an example that only works on its real page. */
     url?: string;
   };
@@ -27,6 +28,7 @@
   const demos = {
     'custom-sources': CustomSourcesDemo,
     widgets: WidgetsDemo,
+    stress: StressDemo,
   };
 </script>
 

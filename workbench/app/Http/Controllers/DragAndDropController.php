@@ -85,6 +85,8 @@ class DragAndDropController
                             'pragmatic-drag-and-drop (DragList)', true, demo: 'custom-sources'),
                         $this->example('Dashboard widgets', 'The dashboard’s widget settings popover.',
                             'pragmatic-drag-and-drop (DragList)', true, demo: 'widgets'),
+                        $this->example('Long lists', 'Hundreds or thousands of items, to check that drags stay smooth.',
+                            'pragmatic-drag-and-drop (DragList, SortableList)', true, demo: 'stress'),
                         $this->example('Routes', 'The routes settings page.',
                             'pragmatic-drag-and-drop (DragList)', true,
                             url: cp_url('settings/routes')),
