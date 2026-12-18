@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
@@ -30,6 +31,7 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Playwright\Playwright;
 use Pest\Browser\Playwright\Servers\PlaywrightNpmServer;
@@ -448,4 +450,46 @@ function stopCacheCollection(): array
     $dependencyCollector->stop($dependencies);
 
     return [$dependencies->getTagDependency(), $dependencies->getDuration()];
+}
+
+/**
+ * Asserts that an experiment’s migrations install, uninstall without a trace, and install again to the same schema.
+ *
+ * The experiment must start uninstalled, and ends uninstalled.
+ */
+function assertExperimentRoundTrips(string $handle): void
+{
+    $experiments = app(Experiments::class);
+
+    expect($experiments->isInstalled($handle))->toBeFalse("The “{$handle}” experiment must start uninstalled.");
+
+    $before = databaseSchema();
+    $experiments->install($handle);
+    $installed = databaseSchema();
+    $experiments->uninstall($handle);
+
+    expect(databaseSchema())->toBe($before, "Uninstalling the “{$handle}” experiment didn’t restore the schema.");
+
+    $experiments->install($handle);
+
+    expect(databaseSchema())->toBe($installed, "Installing the “{$handle}” experiment again changed the schema differently.");
+
+    $experiments->uninstall($handle);
+}
+
+/**
+ * @return array<string, array{columns: array<mixed>, indexes: array<mixed>, foreignKeys: array<mixed>}> Each table’s structure, by table name
+ */
+function databaseSchema(): array
+{
+    $tables = Schema::getTableListing(schemaQualified: false);
+    sort($tables);
+
+    return collect($tables)
+        ->mapWithKeys(fn (string $table): array => [$table => [
+            'columns' => Schema::getColumns($table),
+            'indexes' => Schema::getIndexes($table),
+            'foreignKeys' => Schema::getForeignKeys($table),
+        ]])
+        ->all();
 }

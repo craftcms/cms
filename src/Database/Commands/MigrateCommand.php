@@ -11,6 +11,7 @@ use CraftCms\Cms\Database\Commands\Concerns\BackupTrait;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -225,6 +226,7 @@ class MigrateCommand extends Command implements Isolatable
                 $track === 'craft' => 'Craft',
                 $track === 'content' => 'content',
                 str_starts_with($track, 'plugin') => $plugins[substr($track, 7)]->name,
+                str_starts_with($track, 'experiment:') => '“'.(app(Experiments::class)->get(substr($track, 11))->name ?? $track).'” experiment',
                 default => $track,
             };
 
@@ -311,6 +313,24 @@ class MigrateCommand extends Command implements Isolatable
             $pluginMigrations = $plugin->getMigrator()->getPendingMigrations();
             if (! empty($pluginMigrations) || $this->plugins->isPluginUpdatePending($plugin)) {
                 $migrationsByTrack["plugin:$plugin->handle"] = $pluginMigrations;
+            }
+        }
+
+        $experiments = app(Experiments::class);
+
+        foreach ($experiments->installed() as $experiment) {
+            if ($this->option('track') && $this->option('track') !== $experiment->track()) {
+                continue;
+            }
+
+            if (! $migrator = $experiments->migrator($experiment)) {
+                continue;
+            }
+
+            $this->migrators[$experiment->track()] = $migrator;
+
+            if (! empty($migrations = $migrator->getPendingMigrations())) {
+                $migrationsByTrack[$experiment->track()] = $migrations;
             }
         }
 

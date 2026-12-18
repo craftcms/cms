@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Update;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Exceptions\MigrateException;
 use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Plugins;
@@ -130,6 +131,10 @@ class Updates
             return true;
         }
 
+        if (app(Experiments::class)->withPendingMigrations() !== []) {
+            return true;
+        }
+
         if ($includeContent && ! empty($this->migrator->track('content')->getPendingMigrations())) {
             return true;
         }
@@ -159,6 +164,10 @@ class Updates
             if ($this->plugins->isPluginUpdatePending($plugin)) {
                 $handles[] = $plugin->handle;
             }
+        }
+
+        foreach (app(Experiments::class)->withPendingMigrations() as $experiment) {
+            $handles[] = $experiment->track();
         }
 
         if ($includeContent && ! empty($this->migrator->track('content')->getPendingMigrations())) {
@@ -222,6 +231,13 @@ class Updates
                     array_splice($handles, $contentIndex === false ? count($handles) : $contentIndex, 0, $pluginHandles);
                 } elseif ($handle === 'content') {
                     $this->migrator->track('content')->run();
+                } elseif (str_starts_with($handle, 'experiment:')) {
+                    $experiments = app(Experiments::class);
+
+                    if ($experiment = $experiments->get(substr($handle, 11))) {
+                        $name = $experiment->name;
+                        $experiments->runMigrations($experiment);
+                    }
                 } else {
                     if (! $plugin = $this->plugins->getPlugin($handle)) {
                         continue;
