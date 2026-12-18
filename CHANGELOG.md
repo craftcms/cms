@@ -242,7 +242,7 @@
 - Fixed an error that occurred when approving an OAuth authorization request. ([#21832](https://github.com/craftcms/cms/issues/21832), [#21852](https://github.com/craftcms/cms/pull/21852))
 - Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21853](https://github.com/craftcms/cms/pull/21853))
 - Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21853](https://github.com/craftcms/cms/pull/21853))
-- Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method.
+- Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
