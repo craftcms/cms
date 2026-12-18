@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,8 +26,6 @@ use UnitTester;
 use yii\base\Event;
 
 /**
- * CraftCodeceptionModuleTest
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
@@ -79,9 +78,6 @@ class CraftCodeceptionModuleTest extends TestCase
         self::assertSame('custom/error', $process->getOutput());
     }
 
-    /**
-     *
-     */
     public function testEventHandler(): void
     {
         $component = new EventTriggeringComponent();
@@ -105,9 +101,6 @@ class CraftCodeceptionModuleTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEventHandlerWithStdClass(): void
     {
         $component = new EventTriggeringComponent();

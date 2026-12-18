@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,9 +47,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return 'QueryArgument';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize($value)
     {
         // If it's neither int or string, attempt to make it a string.
@@ -59,9 +57,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseValue($value)
     {
         if (!is_int($value) && !is_string($value) && !is_bool($value)) {
@@ -71,9 +66,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode instanceof StringValueNode) {

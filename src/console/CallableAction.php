@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use yii\base\Action;
 use yii\console\Exception;
 
 /**
- * Class CallableAction
- *
  * @since 3.2.0
  */
 class CallableAction extends Action

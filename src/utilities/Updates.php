@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,41 +20,26 @@ use craft\web\assets\updates\UpdatesAsset;
  */
 class Updates extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Updates');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'updates';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'certificate';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return Craft::$app->getUpdates()->getTotalAvailableUpdates();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

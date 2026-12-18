@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use Exception;
 use GraphQL\Error\Error;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -69,7 +68,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Return stored resolution data.
-     *
      */
     public function getResolutionData(string $key): mixed
     {
@@ -78,7 +76,6 @@ abstract class MutationResolver extends Component
 
     /**
      * Normalize a value according to stored normalizers.
-     *
      */
     protected function normalizeValue(string $argument, mixed $value): mixed
     {

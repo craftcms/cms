@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -67,9 +68,6 @@ class Drafts extends Component
      */
     public string|array|Connection $db = 'db';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -169,16 +167,20 @@ class Drafts extends Component
                     /** @var ElementInterface $draft */
                     $draft = $event->sender;
 
-                    // Duplicate nested element ownership
+                    // Duplicate nested element ownership. Trashed nested elements keep their placements,
+                    // so restoring them can't add them to the draft
                     Craft::$app->getDb()->createCommand(sprintf(
                         <<<SQL
 INSERT INTO %s ([[elementId]], [[ownerId]], [[sortOrder]])
 SELECT [[o.elementId]], :draftId, [[o.sortOrder]]
 FROM %s AS [[o]]
+INNER JOIN %s AS [[e]] ON [[e.id]] = [[o.elementId]]
 WHERE [[o.ownerId]] = :canonicalId
+AND [[e.dateDeleted]] IS NULL
 SQL,
                         Table::ELEMENTS_OWNERS,
                         Table::ELEMENTS_OWNERS,
+                        Table::ELEMENTS,
                     ), [
                         ':draftId' => $draft->id,
                         ':canonicalId' => $canonical->id,

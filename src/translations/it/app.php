@@ -1475,7 +1475,7 @@ return [
     'Relation ({ex})' => 'Relazione ({ex})',
     'Relations don’t store the selected site, so this should only be enabled if some {type} aren’t propagated to all sites.' => 'Le relazioni non memorizzano il sito selezionato, quindi questa opzione dovrebbe essere abilitata solo se alcuni elementi ({type}) non sono propagati a tutti i siti.',
     'Release all jobs' => 'Rilascia tutte le attività',
-    'Release job' => 'Annulla attività',
+    'Release job' => 'Rilascia attività',
     'Release' => 'Annulla',
     'Reload' => 'Ricarica',
     'Remove files uploaded by other users' => 'Rimuovi file caricati da altri utenti',

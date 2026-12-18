@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use Twig\TokenParser\AbstractTokenParser;
 use Twig\TokenStream;
 
 /**
- * Class RegisterResourceTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -59,9 +58,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RegisterResourceNode
     {
         $lineno = $token->getLine();
@@ -137,9 +133,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return new RegisterResourceNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return $this->tag;

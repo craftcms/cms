@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use Twig\Node\Expression\Binary\OrBinary;
 use Twig\Node\Node;
 
 /**
- * Class SwitchNode
  * Based on the rejected Twig pull request: https://github.com/fabpot/Twig/pull/185
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -22,9 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class SwitchNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

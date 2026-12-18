@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,16 +20,11 @@ use craft\gql\interfaces\elements\ContentBlock as ContentBlockInterface;
 use craft\gql\types\elements\ContentBlock as ContentBlockType;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
 class ContentBlock extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         if ($context instanceof ContentBlockField) {
@@ -47,9 +43,6 @@ class ContentBlock extends Generator implements GeneratorInterface, SingleGenera
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         /** @var ContentBlockField $context */

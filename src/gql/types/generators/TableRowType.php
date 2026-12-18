@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use craft\gql\GqlEntityRegistry;
 use craft\gql\types\TableRow;
 
 /**
- * Class TableRowType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class TableRowType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -40,9 +36,6 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
         return $context->handle . '_TableRow';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName($context);

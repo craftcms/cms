@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,17 +26,11 @@ use craft\helpers\Db;
  */
 class Expanded extends ElementExporter
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Expanded');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function export(ElementQueryInterface $query): mixed
     {
         // Eager-load as much as we can

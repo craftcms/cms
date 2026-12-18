@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,16 +22,11 @@ use craft\gql\types\LinkData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class LinkDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */
 class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -44,9 +40,6 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
         return 'LinkData';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         // @TODO at next breaking change name space the types per field as they can have different settings

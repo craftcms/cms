@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,6 @@ class RepairController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -89,7 +87,6 @@ class RepairController extends Controller
 
     /**
      * Repairs the structure for elements that match the given element query.
-     *
      */
     protected function repairStructure(int $structureId, ElementQuery $query): int
     {
@@ -295,7 +292,6 @@ class RepairController extends Controller
 
     /**
      * Repairs a single item within the project config, recursively.
-     *
      */
     private function _repairProjectConfigItem(ProjectConfig $projectConfigService, string $path, mixed $value): mixed
     {

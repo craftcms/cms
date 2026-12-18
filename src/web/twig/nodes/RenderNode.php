@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use Twig\Extension\CoreExtension;
 use Twig\Node\IncludeNode;
 
 /**
- * Class RenderNode
- *
  * Extends [[IncludeNode]] so Twig treats it like an `{% include %}` tag, e.g. by keeping the
  * `loop` variable available when it’s used within `{% for %}` loops.
  *
@@ -25,9 +24,6 @@ use Twig\Node\IncludeNode;
 #[YieldReady]
 class RenderNode extends IncludeNode
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler
@@ -53,9 +49,6 @@ class RenderNode extends IncludeNode
             ->raw(");\n");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStringCoercedChildNames(): array
     {
         // the objects get rendered via render(), not string-coerced

@@ -1475,7 +1475,7 @@ return [
     'Relation ({ex})' => 'יחס ({ex})',
     'Relations don’t store the selected site, so this should only be enabled if some {type} aren’t propagated to all sites.' => 'קשרים אינם מאחסנים את האתר שנבחר, כך שזה יופעל רק אם {type} מסוימים אינם מופצים לכל האתרים.',
     'Release all jobs' => 'שחרר את כל העבודות',
-    'Release job' => 'שחרר עבודה',
+    'Release job' => 'שחרר משימה',
     'Release' => 'שחרר',
     'Reload' => 'טעינה מחדש',
     'Remove files uploaded by other users' => 'הסר קבצים שהועלו על ידי משתמשים אחרים',

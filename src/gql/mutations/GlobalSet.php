@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,16 +18,11 @@ use craft\helpers\Gql;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class GlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class GlobalSet extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateGlobalSets()) {
@@ -49,7 +45,6 @@ class GlobalSet extends Mutation
 
     /**
      * Create the per-global-set save mutation.
-     *
      */
     public static function createSaveMutation(GlobalSetElement $globalSet): array
     {

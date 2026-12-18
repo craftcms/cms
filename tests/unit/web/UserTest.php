@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class UserTest extends TestCase
 
     public WebUser $user;
 
-    /**
-     *
-     */
     public function testSendUsernameCookie(): void
     {
         DateTimeHelper::pause();
@@ -56,9 +54,6 @@ class UserTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSendUsernameCookieDeletes(): void
     {
         // Ensure something is set
@@ -74,9 +69,6 @@ class UserTest extends TestCase
         self::assertSame(1, $cookie->expire);
     }
 
-    /**
-     *
-     */
     public function testGetRemainingSessionTime(): void
     {
         // No identity. Remaining should be null.
@@ -221,9 +213,6 @@ class UserTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

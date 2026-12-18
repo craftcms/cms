@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use yii\caching\TagDependency;
  */
 class ElementQueryTagDependency extends TagDependency
 {
-    /**
-     * Constructor
-     */
     public function __construct(public ?ElementQuery $elementQuery, array $config = [])
     {
         parent::__construct($config);
@@ -31,9 +29,6 @@ class ElementQueryTagDependency extends TagDependency
         return ['tags', 'data', 'reusable'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function generateDependencyData($cache)
     {
         if ($this->elementQuery) {

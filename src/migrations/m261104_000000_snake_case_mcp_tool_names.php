@@ -15,9 +15,6 @@ class m261104_000000_snake_case_mcp_tool_names extends Migration
         'craft-query' => 'craft_query',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -31,9 +28,6 @@ class m261104_000000_snake_case_mcp_tool_names extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m261104_000000_snake_case_mcp_tool_names cannot be reverted.\n";
