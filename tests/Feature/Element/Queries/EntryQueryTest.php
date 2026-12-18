@@ -1,5 +1,6 @@
 <?php
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -7,6 +8,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
@@ -65,13 +67,17 @@ test('editable/savable match the user’s own drafts of a peer’s entry', funct
     $ownDraft = app(Drafts::class)->createDraft($canonical, $user->id);
     $peerDraft = app(Drafts::class)->createDraft($canonical, $peer->id);
 
+    // Deleting a draft’s creator sets its creatorId to null
+    $orphanDraft = app(Drafts::class)->createDraft($canonical, $peer->id);
+    DB::table(Table::DRAFTS)->where('id', $orphanDraft->draftId)->update(['creatorId' => null]);
+
     actingAs($user);
 
     expect(Gate::check($ability, $ownDraft))->toBeTrue()
         ->and(Gate::check($ability, $peerDraft))->toBeFalse()
         ->and(Gate::check($ability, $canonical))->toBeFalse()
         ->and(entryQuery()->drafts(null)->$method()->ids())->toBe([$ownDraft->id])
-        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id]);
+        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id, $orphanDraft->id]);
 })->with([
     ['editable', 'view', ['viewEntries']],
     ['savable', 'save', ['viewEntries', 'createEntries']],

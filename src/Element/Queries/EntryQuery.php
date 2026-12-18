@@ -347,7 +347,9 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                                     $query->whereNotNull('elements.draftId');
 
                                     if (! $includePeerDrafts) {
-                                        $query->where('drafts.creatorId', $userId);
+                                        // creatorId is null once the creator is deleted, which would make the condition null rather than false
+                                        $query->whereNotNull('drafts.creatorId')
+                                            ->where('drafts.creatorId', $userId);
                                     }
                                 });
                             }
