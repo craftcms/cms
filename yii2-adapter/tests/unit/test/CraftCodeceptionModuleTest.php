@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -63,9 +64,6 @@ class CraftCodeceptionModuleTest extends TestCase
         self::assertSame(1, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
     }
 
-    /**
-     *
-     */
     public function testEventHandler(): void
     {
         $component = new EventTriggeringComponent();
@@ -89,9 +87,6 @@ class CraftCodeceptionModuleTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEventHandlerWithStdClass(): void
     {
         $component = new EventTriggeringComponent();

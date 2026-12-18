@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use function CraftCms\Cms\t;
  */
 class SingleSectionUriValidator extends UriFormatValidator
 {
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         if (!$model instanceof SectionSiteSettings || $attribute !== 'uriFormat') {

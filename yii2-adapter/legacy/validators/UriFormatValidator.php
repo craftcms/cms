@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,9 +32,6 @@ class UriFormatValidator extends Validator
      */
     public bool $disallowTriggers = true;
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         $uriFormat = $model->$attribute;
@@ -46,9 +44,6 @@ class UriFormatValidator extends Validator
         parent::validateAttribute($model, $attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value)
     {
         if ($this->requireSlug && !ElementHelper::doesUriFormatHaveSlugTag($value)) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,9 +58,6 @@ class PrepareQueryTest extends TestCase
     private UserGroup $_userGroup;
 
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $schema = $this->make(GqlSchema::class, [
@@ -91,9 +89,6 @@ class PrepareQueryTest extends TestCase
         $this->_setupUsers();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         app(Gql::class)->setActiveSchema(null);

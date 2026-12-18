@@ -119,9 +119,6 @@ class ElementsTest extends TestCase
         self::assertTrue($this->elements->canSaveCanonical($entry, $user));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -152,9 +149,6 @@ class ElementsTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

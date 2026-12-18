@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ namespace craft\base;
  */
 abstract class Utility extends \CraftCms\Cms\Utility\Utility implements UtilityInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         $classNameParts = explode('\\', static::class);

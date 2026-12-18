@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class ExampleModel extends Model
 
     public bool $boolParam;
 
-    /**
-     * @inheritdoc
-     */
     public function datetimeAttributes(): array
     {
         $attr = parent::datetimeAttributes();

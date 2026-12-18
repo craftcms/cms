@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use function CraftCms\Cms\t;
  */
 class ElementUriValidator extends UriValidator
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -34,7 +32,6 @@ class ElementUriValidator extends UriValidator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if $attribute is not 'uri'
      */
     public function validateAttribute($model, $attribute): void

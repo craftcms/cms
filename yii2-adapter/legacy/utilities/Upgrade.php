@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,9 +25,6 @@ use function CraftCms\Cms\template;
  */
 class Upgrade extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return t('Craft {version} Upgrade', [
@@ -34,25 +32,16 @@ class Upgrade extends Utility
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'upgrade';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'square-arrow-up';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\UpgradeAsset::class);

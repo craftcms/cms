@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use craft\helpers\Console;
  */
 class RestoreController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'db';
 
     /**

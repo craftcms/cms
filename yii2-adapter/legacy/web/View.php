@@ -732,7 +732,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::js()} instead.
      */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
@@ -1233,7 +1232,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::clearJsImportBuffer()} instead.
      */
     public function clearJsImportBuffer(): array|false
@@ -1249,7 +1247,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::jsFile()} instead.
      */
     public function registerJsFile($url, $options = [], $key = null): void
@@ -1280,7 +1277,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::metaTag()} instead.
      */
     public function registerMetaTag($options, $key = null): void
@@ -1289,7 +1285,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::linkTag()} instead.
      */
     public function registerLinkTag($options, $key = null): void
@@ -1298,7 +1293,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::css()} instead.
      */
     public function registerCss($css, $options = [], $key = null): void
@@ -1307,7 +1301,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::cssFile()} instead.
      */
     public function registerCssFile($url, $options = [], $key = null): void
@@ -2161,9 +2154,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function registerAssetFiles($name): void
     {
         // Don't re-register bundles

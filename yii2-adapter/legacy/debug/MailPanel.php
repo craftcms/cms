@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -71,17 +72,11 @@ class MailPanel extends \yii\debug\panels\MailPanel
         return $attr;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function save(): array
     {
         return $this->_messages;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getMessagesFileName(): array
     {
         $names = [];
