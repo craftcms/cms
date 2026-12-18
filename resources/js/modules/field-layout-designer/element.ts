@@ -29,6 +29,7 @@ export class Element extends Base {
   isField = false;
   attribute: any = null;
   requirable = false;
+  sensitive = false;
   thumbable = false;
   hasCustomWidth = false;
   hasSettings = false;
@@ -84,6 +85,7 @@ export class Element extends Base {
 
     if (this.isField) {
       this.requirable = hasAttr(this.$container, 'data-requirable');
+      this.sensitive = hasAttr(this.$container, 'data-sensitive');
       this.thumbable = hasAttr(this.$container, 'data-thumbable');
       this.attribute = this.$container.dataset.attribute;
       this.defaultHandle = this.$container.dataset.defaultHandle;
@@ -181,6 +183,33 @@ export class Element extends Base {
             },
           });
         }
+      }
+
+      // craft:db:sanitize removes the values of fields marked sensitive, and
+      // exports mask them. The mark applies to this layout only.
+      if (this.isField) {
+        if (items.length) {
+          items.push({type: 'hr'});
+        }
+        items.push(
+          this.sensitive
+            ? {
+                label: t('Unmark as sensitive data'),
+                icon: 'user',
+                iconColor: 'gray',
+                onClick: () => {
+                  void this.setSensitive(false);
+                },
+              }
+            : {
+                label: t('Mark as sensitive data'),
+                icon: 'user-shield',
+                iconColor: 'violet',
+                onClick: () => {
+                  void this.setSensitive(true);
+                },
+              }
+        );
       }
 
       const prev = this.$container.previousElementSibling;
@@ -331,6 +360,13 @@ export class Element extends Base {
     });
   }
 
+  async setSensitive(sensitive: boolean): Promise<void> {
+    await this.applyConfig((config: any) => {
+      config.sensitive = sensitive;
+      return config;
+    });
+  }
+
   moveUp(): void {
     const $prev = this.$container.previousElementSibling;
     if ($prev && $prev.matches('.fld-element')) {
@@ -357,6 +393,9 @@ export class Element extends Base {
     }
 
     let data;
+    // The element is rebuilt, so focus within it moves to its new actions
+    // button rather than falling to the page.
+    const hadFocus = this.$container.contains(document.activeElement);
 
     try {
       const response = await actionClient.post(
@@ -380,6 +419,14 @@ export class Element extends Base {
     this.$container.replaceWith($newContainer);
     this.$container = $newContainer;
     this.initUi();
+
+    if (hadFocus) {
+      void this.$actionBtn?.updateComplete.then(() => {
+        this.$actionBtn
+          .querySelector(':scope > craft-button[slot="invoker"]')
+          ?.focus();
+      });
+    }
 
     if (this.tab.designer.settings!.withCardViewDesigner) {
       const cvd = this.tab.designer.cvd;

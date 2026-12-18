@@ -242,6 +242,59 @@ it('removes the links of sensitive relation fields', function () {
         ->and($links($related))->toBe([$this->profile->id]);
 });
 
+it('follows a field layout’s sensitive-data mark over the field’s setting', function () {
+    $phone = Fields::getFieldByHandle('phone');
+    $bio = Fields::getFieldByHandle('bio');
+    $staffLayout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $phone->uid, 'sensitive' => false]),
+        new CustomField(config: ['fieldUid' => $bio->uid, 'sensitive' => true]),
+    ])->create();
+    $staff = EntryModel::factory()
+        ->forEntryType(EntryType::factory()->withFieldLayout($staffLayout)->create())
+        ->withFieldLayout($staffLayout)
+        ->createElement();
+    $staff->setFieldValues(['phone' => '555-0111', 'bio' => 'Lives on Elm Street']);
+    Elements::saveElement($staff);
+
+    artisan('craft:db:sanitize', ['--force' => true])
+        ->expectsOutputToContain('Remove the values of the bio field')
+        ->assertSuccessful();
+
+    expect(sanitizedEntry($staff->id)->getFieldValue('phone'))->toBe('555-0111')
+        ->and(sanitizedEntry($staff->id)->getFieldValue('bio'))->toBeNull()
+        ->and(sanitizedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull()
+        ->and(sanitizedEntry($this->profile->id)->getFieldValue('bio'))->toBe('Writes about birds');
+});
+
+it('keeps the links of relation fields only where a field layout unmarks them', function () {
+    $customer = Field::factory()->create(['handle' => 'customer', 'type' => Entries::class, 'sensitive' => true]);
+    $orderLayout = FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $customer->uid])])->create();
+    $invoiceLayout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $customer->uid, 'sensitive' => false]),
+    ])->create();
+    Fields::refreshFields();
+
+    $entries = array_map(function (FieldLayout $layout): Entry {
+        $entry = EntryModel::factory()
+            ->forEntryType(EntryType::factory()->withFieldLayout($layout)->create())
+            ->withFieldLayout($layout)
+            ->createElement();
+        $entry->setFieldValue('customer', [$this->contact->id]);
+        Elements::saveElement($entry);
+
+        return $entry;
+    }, [$orderLayout, $invoiceLayout]);
+
+    $links = fn (Entry $entry) => DB::table(Table::RELATIONS)->where('sourceId', $entry->id)->pluck('targetId')->all();
+    expect($links($entries[0]))->toBe([$this->contact->id])
+        ->and($links($entries[1]))->toBe([$this->contact->id]);
+
+    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+
+    expect($links($entries[0]))->toBe([])
+        ->and($links($entries[1]))->toBe([$this->contact->id]);
+});
+
 it('sanitizes only the connection it’s given', function () {
     config(['database.connections.sanitizecopy' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
     $copy = DB::connection('sanitizecopy');

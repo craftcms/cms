@@ -40,6 +40,15 @@ class FullNameField extends TextField
         ]));
     }
 
+    /**
+     * People’s names are personal data.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        return true;
+    }
+
     #[Override]
     public function fields(): array
     {

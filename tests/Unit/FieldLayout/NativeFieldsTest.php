@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\FullNameField;
+use CraftCms\Cms\FieldLayout\LayoutElements\TitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Users\EmailField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Site\Sites;
 
@@ -44,3 +47,15 @@ it('rejects duplicate provider handles', function () {
     expect(fn () => $registry->register('plugin', fn (FieldLayout $layout, array $fields) => $fields))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('stores whether a field holds sensitive data only when a layout changes its default', function (string $class, bool $default) {
+    expect(new $class()->isSensitive())->toBe($default)
+        ->and(new $class()->toArray())->not->toHaveKey('sensitive')
+        ->and(new $class(['sensitive' => $default])->toArray())->not->toHaveKey('sensitive')
+        ->and(new $class(['sensitive' => ! $default])->toArray()['sensitive'])->toBe(! $default)
+        ->and(new $class(['sensitive' => ! $default])->isSensitive())->toBe(! $default);
+})->with([
+    'title' => [TitleField::class, false],
+    'user email' => [EmailField::class, true],
+    'full name' => [FullNameField::class, true],
+]);
