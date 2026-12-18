@@ -411,6 +411,66 @@ it('sets a link’s enabled advanced attributes and keeps the ones an update lea
         ->and($link->title)->toBe('New title');
 });
 
+it('keeps the advanced attributes an update leaves out of links in Matrix entries, and lists only the enabled ones', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['advancedFields' => ['target', 'title'], 'fullGraphqlData' => true],
+    ]);
+    $blockType = EntryType::factory()->withField($field)->create(['handle' => 'cta', 'hasTitleField' => false]);
+    $blocks = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($blocks)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $owner = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Owner'], ['blocks' => [
+        'entries' => [['cta' => ['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank', 'title' => 'Example site']]]],
+    ]])['element'];
+    [$block] = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->all();
+    $schema = $elements->fieldSchema('entries', id: $owner['id'])['schema']['properties']['blocks'];
+
+    expect(array_keys($schema['properties']['entries']['items']['properties']['cta']['properties']['link']['properties']))
+        ->toBe(['type', 'value', 'label', 'target', 'title']);
+
+    $elements->update('entries', id: $owner['id'], fields: ['blocks' => [
+        'entries' => [['cta' => ['id' => $block->id, 'link' => ['type' => 'url', 'value' => 'https://example.com/new']]]],
+    ]]);
+    $link = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->target)->toBe('_blank')
+        ->and($link->title)->toBe('Example site');
+});
+
+it('only changes the URL of links in the “URL only” GraphQL mode', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['showLabelField' => true, 'advancedFields' => ['target'], 'fullGraphqlData' => false],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($field)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Linked'], ['link' => 'https://example.com'])['element']['id'];
+    $entry = Entry::find()->id($id)->one();
+    $entry->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']);
+    app(Elements::class)->saveElement($entry);
+
+    $elements->update('entries', id: $id, fields: ['link' => 'https://example.com/new']);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->getLabel())->toBe('Example')
+        ->and($link->target)->toBe('_blank');
+});
+
 it('only shows and accepts the custom fields the user can see', function (): void {
     $secret = Field::factory()->create(['handle' => 'secret', 'type' => PlainText::class]);
     $teaser = Field::factory()->create(['handle' => 'teaser', 'type' => PlainText::class]);
