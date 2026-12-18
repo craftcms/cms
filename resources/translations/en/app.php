@@ -948,7 +948,7 @@ return [
     'Transfer or delete later' => 'Transfer or delete later',
     'Translatable' => 'Translatable',
     'Transparent' => 'Transparent',
-    'Turn this on for fields that hold personal or confidential data. `craft:db:scrub` removes their values. Templates show the values as before.' => 'Turn this on for fields that hold personal or confidential data. `craft:db:scrub` removes their values. Templates show the values as before.',
+    'Turn this on for fields that hold personal or confidential data.' => 'Turn this on for fields that hold personal or confidential data.',
     'Type <kbd>$</kbd> to choose an environment variable, <kbd>@</kbd> to choose an alias, or <kbd>{</kbd> to choose an object template variable.' => 'Type <kbd>$</kbd> to choose an environment variable, <kbd>@</kbd> to choose an alias, or <kbd>{</kbd> to choose an object template variable.',
     'Type <kbd>$</kbd> to choose an environment variable, or <kbd>@</kbd> to choose an alias.' => 'Type <kbd>$</kbd> to choose an environment variable, or <kbd>@</kbd> to choose an alias.',
     'Type <kbd>$</kbd> to choose an environment variable, or enter a Twig template that outputs an ID.' => 'Type <kbd>$</kbd> to choose an environment variable, or enter a Twig template that outputs an ID.',
