@@ -38,7 +38,7 @@ class FieldContentScrubber implements ScrubberInterface
             return [];
         }
 
-        return array_map(fn (string $handle) => "Remove the values of the $handle field", array_values($handles));
+        return array_map(fn (string $handle): string => "Remove the values of the $handle field", array_values($handles));
     }
 
     #[Override]
@@ -82,7 +82,7 @@ class FieldContentScrubber implements ScrubberInterface
             ->where('scrub', true)
             ->orderBy('handle')
             ->get(['id', 'uid', 'handle'])
-            ->map(fn (object $row) => ['id' => (int) $row->id, 'uid' => (string) $row->uid, 'handle' => (string) $row->handle])
+            ->map(fn (object $row): array => ['id' => (int) $row->id, 'uid' => (string) $row->uid, 'handle' => (string) $row->handle])
             ->all();
     }
 
