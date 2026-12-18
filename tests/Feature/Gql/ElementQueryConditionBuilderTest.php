@@ -168,6 +168,7 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
     EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -245,6 +246,13 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     $overriddenField->handle = 'drafts';
     $renamedField = clone $relatedField;
     $renamedField->handle = 'relatedItems';
+    $secretField = new class(['id' => 105, 'handle' => 'drafts', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [9]];
+        }
+    };
 
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'custom' => ['drafts' => $draftsField],
@@ -252,6 +260,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         'rename' => ['relatedItems' => $renamedField],
         'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
         'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
+        'secret' => ['drafts' => $secretField],
         'plain' => [],
         'generated' => [],
     ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
@@ -323,6 +332,10 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
         ],
+    ],
+    'count of a field with a built-in handle in a root fragment' => [
+        '{ entry { ... on secret_Entry { _count(field: "drafts") } } }',
+        [['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
     ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
@@ -523,4 +536,70 @@ it('keeps the and and not operators of a Users field’s group argument', functi
     'users in another group' => ['group: "group3"', []],
     'users in a nonexistent group' => ['group: "nonexistent"', []],
     'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
+]);
+
+it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria) {
+    $images = new class(['handle' => 'images', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['volumeId' => [5]];
+        }
+    };
+    $secrets = new class(['handle' => 'secrets', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): ?array
+        {
+            return null;
+        }
+    };
+    $sections = new class(['handle' => 'mixed', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [5]];
+        }
+    };
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$images, $secrets]));
+
+    // Layouts that give fields handles other than their global ones
+    $layout = function (string $providerHandle, array $fields): FieldLayout {
+        $fieldLayout = Mockery::mock(FieldLayout::class);
+        $fieldLayout->provider = new EntryType(['handle' => $providerHandle]);
+        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $fields[$handle] ?? null);
+
+        return $fieldLayout;
+    };
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect([
+        $layout('article', ['photos' => $images, 'mixed' => $images]),
+        $layout('page', ['mixed' => $sections]),
+    ]));
+
+    $document = Parser::parse("query { entries { $selections } }");
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(new ObjectType(['name' => 'EntryInterface', 'fields' => []]))]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entries'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan) => $plan->count));
+
+    expect($countPlans)->toHaveCount(1)
+        ->and($countPlans[0]->criteria)->toBe($expectedCriteria);
+})->with([
+    'count only' => ['_count(field: "images")', ['volumeId' => [5]]],
+    'count of a selected field' => ['_count(field: "images") images { id }', ['volumeId' => [5]]],
+    'count of a field the schema doesn’t allow' => ['_count(field: "secrets")', ['id' => ['and', 1, 2]]],
+    'count of a field by its layout handle' => ['_count(field: "photos")', ['volumeId' => [5]]],
+    'count of a field by its provider-prefixed handle' => ['_count(field: "article:photos")', ['volumeId' => [5]]],
+    'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
 ]);
