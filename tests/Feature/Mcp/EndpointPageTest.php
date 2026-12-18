@@ -26,7 +26,7 @@ it('tells people who open the admin endpoint when OAuth signing keys are missing
     $this->get(route('craft.mcp.server'), ['Accept' => 'text/html'])
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasKeys', true));
 
-    config()->set('passport.private_key', null);
+    config()->set('passport.private_key');
     $previousKeyPath = Passport::$keyPath;
     Passport::loadKeysFrom(sys_get_temp_dir().'/craft-missing-passport-keys');
 
