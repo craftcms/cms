@@ -295,6 +295,28 @@ it('keeps the links of relation fields only where a field layout unmarks them', 
         ->and($links($entries[1]))->toBe([$this->contact->id]);
 });
 
+it('names the handles a field layout gives a sensitive field', function () {
+    $phone = Fields::getFieldByHandle('phone');
+    $layout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $phone->uid, 'handle' => 'homePhone']),
+        new CustomField(config: ['fieldUid' => $phone->uid, 'handle' => 'workPhone', 'sensitive' => false]),
+    ])->create();
+    $household = EntryModel::factory()
+        ->forEntryType(EntryType::factory()->withFieldLayout($layout)->create())
+        ->withFieldLayout($layout)
+        ->createElement();
+    $household->setFieldValues(['homePhone' => '555-0001', 'workPhone' => '555-0002']);
+    Elements::saveElement($household);
+
+    artisan('craft:db:sanitize', ['--force' => true])
+        ->expectsOutputToContain('Remove the values of the phone field (as homePhone)')
+        ->doesntExpectOutputToContain('workPhone')
+        ->assertSuccessful();
+
+    expect(sanitizedEntry($household->id)->getFieldValue('homePhone'))->toBeNull()
+        ->and(sanitizedEntry($household->id)->getFieldValue('workPhone'))->toBe('555-0002');
+});
+
 it('sanitizes only the connection it’s given', function () {
     config(['database.connections.sanitizecopy' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
     $copy = DB::connection('sanitizecopy');
