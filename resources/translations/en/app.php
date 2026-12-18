@@ -667,6 +667,7 @@ return [
     'Reordered' => 'Reordered',
     'Replace file failed.' => 'Replace file failed.',
     'Replace the value with <code>[redacted]</code>.' => 'Replace the value with <code>[redacted]</code>.',
+    'Replace the value with <code>redacted@example.invalid</code>.' => 'Replace the value with <code>redacted@example.invalid</code>.',
     'Replace the value with a hash created using <code>APP_KEY</code>.' => 'Replace the value with a hash created using <code>APP_KEY</code>.',
     'Report a bug on GitHub' => 'Report a bug on GitHub',
     'Request a feature on GitHub' => 'Request a feature on GitHub',
