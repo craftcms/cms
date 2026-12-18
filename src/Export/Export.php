@@ -5,17 +5,25 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export;
 
 use Closure;
+use CraftCms\Cms\Export\Data\ExportPlan;
+use CraftCms\Cms\Export\Enums\ExportRunTrigger;
+use CraftCms\Cms\Export\Events\ExportDispatched;
+use CraftCms\Cms\Export\Events\ExportDispatching;
 use CraftCms\Cms\Export\Formats\ExportFormatInterface;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Formats\Xlsx;
+use CraftCms\Cms\Export\Jobs\StartExport;
+use CraftCms\Cms\Export\Models\ExportRun;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
+use CraftCms\Cms\Support\Str;
 use Generator;
 use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
 use OverflowException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Exports a source's items: reads them, builds a row of the chosen columns for each, lets a transformer reshape it,
@@ -30,6 +38,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 #[Singleton]
 class Export
 {
+    /**
+     * The most elements an element index exports within the request. Larger exports are queued.
+     */
+    public const int DIRECT_EXPORT_LIMIT = 1000;
+
     public function __construct(
         private readonly ExportFormats $formats,
     ) {}
@@ -57,24 +70,82 @@ class Export
     ): void {
         $formatClass = $this->format($format);
         $exportColumns = $source->columns($columns);
-        $headers = [];
-
-        foreach ($exportColumns as $column) {
-            $headers[$column->key] = $labels[$column->key] ?? $column->label;
-        }
-
-        $rows = $this->rows($source, $exportColumns, $columnSettings, $transformer);
-
-        if ($transformer !== null) {
-            // the transformer decides the row's keys, so the headers follow its first row
-            $first = $rows->current();
-            $headers = $first === null ? $headers : array_combine(
-                array_map(strval(...), array_keys($first)),
-                array_map(fn (string|int $key): string => $headers[$key] ?? (string) $key, array_keys($first)),
-            );
-        }
+        $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer);
+        // a transformer decides the rows' keys, so the headers follow its first row
+        $headers = $this->headers($exportColumns, $labels, $transformer !== null ? $rows->current() : null);
 
         $formatClass::write($rows, $headers, $stream, ['rootTag' => $source->rootTag(), ...$formatSettings]);
+    }
+
+    /**
+     * Writes an export plan's file to a stream, in this process.
+     *
+     * @param  resource  $stream
+     */
+    public function writePlan(ExportPlan $plan, $stream): void
+    {
+        $step = $plan->step ?? throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
+
+        $this->write(
+            $step->source,
+            $plan->format,
+            $stream,
+            $step->columnKeys(),
+            $step->labels(),
+            $step->columnSettings(),
+            $plan->formatSettings,
+            $step->transformerInstance(),
+        );
+    }
+
+    /**
+     * Queues a run of an export plan, which writes its file to the export disk and tells the user who started it
+     * when it's ready to download. Returns the run, or null if an `ExportDispatching` listener canceled it.
+     *
+     * @param  int|null  $userId  The user who started the run, who's told when it finishes.
+     * @param  string|null  $connection  The queue connection to run it on, such as `sync` to run it in this process.
+     */
+    public function dispatchExport(
+        ExportPlan $plan,
+        ?ExportRunTrigger $trigger = null,
+        ?int $userId = null,
+        ?string $connection = null,
+    ): ?ExportRun {
+        if ($plan->step === null) {
+            throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
+        }
+
+        $runId = (string) Str::uuid();
+        $runs = app(ExportRuns::class);
+
+        // before the run is queued, as a synchronous queue runs it all within the dispatch
+        $runs->start($plan, $runId, $userId, $trigger);
+
+        event($event = new ExportDispatching($plan, $runId));
+
+        if (! $event->isValid) {
+            $runs->discard($runId);
+
+            return null;
+        }
+
+        $job = new StartExport($event->exportPlan, $runId);
+
+        if ($connection !== null) {
+            $job->onConnection($connection);
+        }
+
+        try {
+            dispatch($job);
+        } catch (Throwable $e) {
+            $runs->discard($runId);
+
+            throw $e;
+        }
+
+        event(new ExportDispatched($event->exportPlan, $runId));
+
+        return $runs->find($runId);
     }
 
     /**
@@ -157,21 +228,66 @@ class Export
     }
 
     /**
+     * Returns the header labels for the columns, keyed by column key: the labels given, or else the columns' own.
+     * Rows a transformer reshaped have the keys of its first row, so the headers follow them.
+     *
+     * @param  list<ExportColumn>  $columns
+     * @param  array<string, string>  $labels  Labels to use instead of the columns', keyed by column key.
+     * @param  array<array-key, mixed>|null  $firstRow  A transformer's first row, if rows are transformed.
+     * @return array<string, string>
+     */
+    public function headers(array $columns, array $labels = [], ?array $firstRow = null): array
+    {
+        $headers = [];
+
+        foreach ($columns as $column) {
+            $headers[$column->key] = $labels[$column->key] ?? $column->label;
+        }
+
+        if ($firstRow === null) {
+            return $headers;
+        }
+
+        return array_combine(
+            array_map(strval(...), array_keys($firstRow)),
+            array_map(fn (string|int $key): string => $headers[$key] ?? (string) $key, array_keys($firstRow)),
+        );
+    }
+
+    /**
+     * Returns the eager-loading paths the columns and the transformer read.
+     *
+     * @param  list<ExportColumn>  $columns
+     * @return list<string|array<string, mixed>>
+     */
+    public function with(array $columns, ?BaseExportTransformer $transformer = null): array
+    {
+        $with = $transformer?->with() ?? [];
+
+        foreach ($columns as $column) {
+            array_push($with, ...$column->with);
+        }
+
+        return $with;
+    }
+
+    /**
+     * Builds a row of the columns for each item, reshaped by the transformer if there is one.
+     *
+     * @param  iterable<mixed>  $items  Items the source read.
      * @param  list<ExportColumn>  $columns
      * @param  array<string, array<string, mixed>>  $columnSettings
      * @return Generator<int, array<string, mixed>>
      */
-    private function rows(ExportSource $source, array $columns, array $columnSettings, ?BaseExportTransformer $transformer): Generator
+    public function rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null): Generator
     {
         $settings = [];
-        $with = $transformer?->with() ?? [];
 
         foreach ($columns as $column) {
             $settings[$column->key] = $column->resolveSettings($columnSettings[$column->key] ?? []);
-            array_push($with, ...$column->with);
         }
 
-        foreach ($source->items($with) as $item) {
+        foreach ($items as $item) {
             $row = [];
 
             foreach ($columns as $column) {

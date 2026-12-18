@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export\Sources;
 
 use CraftCms\Cms\Export\ExportColumn;
+use CraftCms\Cms\Ui\Controls\Number;
+use CraftCms\Cms\Ui\Nodes\Field;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Override;
+
+use function CraftCms\Cms\t;
 
 /**
  * Exports the rows of an Eloquent model.
@@ -93,6 +97,41 @@ abstract class ModelExportSource extends ExportSource
     public function items(array $with = []): iterable
     {
         return $this->query()->lazy(self::BATCH_SIZE);
+    }
+
+    #[Override]
+    public function settingsUi(): array
+    {
+        return [
+            Field::make(t('Offset'), Number::make('offset')->min(0)->size(5)),
+            Field::make(t('Limit'), Number::make('limit')->min(1)->size(5)),
+        ];
+    }
+
+    #[Override]
+    public function ids(): array
+    {
+        return $this->query()->pluck((new (static::targetClass()))->getKeyName())->all();
+    }
+
+    #[Override]
+    public function itemsForIds(array $ids, array $with = []): iterable
+    {
+        return self::modelsInOrder(static::targetClass(), $ids);
+    }
+
+    /**
+     * Returns the models with the given primary keys, in the order given.
+     *
+     * @param  class-string<Model>  $modelClass
+     * @param  list<int|string>  $ids
+     * @return list<Model>
+     */
+    public static function modelsInOrder(string $modelClass, array $ids): array
+    {
+        $models = (new $modelClass)->newQuery()->whereKey($ids)->get()->keyBy(fn (Model $model): string => (string) $model->getKey());
+
+        return array_values(array_filter(array_map(fn (int|string $id): ?Model => $models[(string) $id] ?? null, $ids)));
     }
 
     #[Override]

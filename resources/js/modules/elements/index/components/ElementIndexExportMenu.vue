@@ -14,12 +14,15 @@
       exporters: Exporter[];
       maxLimit?: number;
       disabled?: boolean;
+      /** Whether to offer saving the index as an export plan. */
+      canSavePlan?: boolean;
     }>(),
-    {maxLimit: undefined, disabled: false}
+    {maxLimit: undefined, disabled: false, canSavePlan: false}
   );
 
   const emit = defineEmits<{
     export: [format: ElementIndexExportFormat, type: string, limit?: number];
+    'save-plan': [];
   }>();
 
   const formats: ElementIndexExportFormat[] = [
@@ -52,45 +55,57 @@
       .disabled="disabled"
       >{{ t('Export') }}</craft-button
     >
-    <fieldset slot="content-body" class="flex flex-col gap-sm">
-      <legend class="sr-only">{{ t('Export Format') }}</legend>
-      <label :for="limitId" class="flex items-center gap-md">
-        {{ t('Limit') }}
-        <input
-          :id="limitId"
-          v-model.number="limit"
-          type="number"
-          min="1"
-          :max="maxLimit"
-          :disabled="disabled"
-          class="text small"
-          @keydown.enter.stop.prevent
-        />
-      </label>
-      <template
-        v-for="(choice, index) in choices"
-        :key="`${choice.exporter.type}:${choice.format}`"
-      >
-        <!-- Separates the column choices from the exporters below them. -->
-        <hr
-          v-if="
-            index > 0 &&
-            pipelineTypes.has(choices[index - 1]!.exporter.type) &&
-            !pipelineTypes.has(choice.exporter.type)
-          "
-          class="m-0"
-        />
+    <div slot="content-body" class="flex flex-col gap-sm">
+      <fieldset class="flex flex-col gap-sm">
+        <legend class="sr-only">{{ t('Export Format') }}</legend>
+        <label :for="limitId" class="flex items-center gap-md">
+          {{ t('Limit') }}
+          <input
+            :id="limitId"
+            v-model.number="limit"
+            type="number"
+            min="1"
+            :max="maxLimit"
+            :disabled="disabled"
+            class="text small"
+            @keydown.enter.stop.prevent
+          />
+        </label>
+        <template
+          v-for="(choice, index) in choices"
+          :key="`${choice.exporter.type}:${choice.format}`"
+        >
+          <!-- Separates the column choices from the exporters below them. -->
+          <hr
+            v-if="
+              index > 0 &&
+              pipelineTypes.has(choices[index - 1]!.exporter.type) &&
+              !pipelineTypes.has(choice.exporter.type)
+            "
+            class="m-0"
+          />
+          <craft-button
+            type="button"
+            :variant="ButtonVariant.Plain"
+            .disabled="disabled"
+            @click="emit('export', choice.format, choice.exporter.type, limit)"
+            >{{ choice.exporter.name }}
+            <template v-if="choice.exporter.formattable">
+              ({{ choice.format.toUpperCase() }})
+            </template></craft-button
+          >
+        </template>
+      </fieldset>
+      <template v-if="canSavePlan">
+        <hr class="m-0" />
         <craft-button
           type="button"
           :variant="ButtonVariant.Plain"
           .disabled="disabled"
-          @click="emit('export', choice.format, choice.exporter.type, limit)"
-          >{{ choice.exporter.name }}
-          <template v-if="choice.exporter.formattable">
-            ({{ choice.format.toUpperCase() }})
-          </template></craft-button
+          @click="emit('save-plan')"
+          >{{ t('Save as export plan') }}</craft-button
         >
       </template>
-    </fieldset>
+    </div>
   </craft-popover>
 </template>

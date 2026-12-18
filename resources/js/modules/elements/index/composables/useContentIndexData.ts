@@ -166,6 +166,8 @@ export function useContentIndexData<
     data: computed<Source['data']>(() => props().data),
     actions: computed(() => props().actions),
     exporters: computed(() => props().exporters),
+    // only an index page's payload says
+    canSaveExportPlan: computed(() => props().canSaveExportPlan ?? false),
     pagination: computed(() => props().pagination),
     cardThumbs: computed(() => props().cardThumbs),
 

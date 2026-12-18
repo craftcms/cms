@@ -6,8 +6,10 @@ namespace CraftCms\Cms\Export\Sources;
 
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Ui\Contracts\Node;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Something that can be exported: it declares its settings and columns, and reads the items to export.
@@ -42,6 +44,74 @@ abstract class ExportSource
      * Returns the source's name, such as “Entries”.
      */
     abstract public static function displayName(): string;
+
+    /**
+     * Returns the source's settings, keyed by the names `settingNames()` returns, as they're stored in an export plan.
+     *
+     * @return array<string, mixed>
+     */
+    public function settings(): array
+    {
+        $settings = [];
+
+        foreach (static::settingNames() as $setting) {
+            $settings[$setting] = property_exists($this, $setting) ? $this->{$setting} : null;
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Returns the fields for the source's settings, shown on an export plan's edit screen.
+     *
+     * @return list<Node>
+     */
+    public function settingsUi(): array
+    {
+        return [];
+    }
+
+    /**
+     * Returns the IDs of the items to export, in order, so a queued run can export them in batches by ID, or null if
+     * the source's items have no IDs. A queued run then exports a source without IDs in one job.
+     *
+     * @return list<int|string>|null
+     */
+    public function ids(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Returns the items with the given IDs, in the order given, whatever their status, so a queued run exports the
+     * same items however they change while it runs.
+     *
+     * @param  list<int|string>  $ids  IDs from `ids()`.
+     * @param  list<string|array<string, mixed>>  $with  The eager-loading paths the chosen columns and transformer read.
+     * @return iterable<mixed>
+     */
+    public function itemsForIds(array $ids, array $with = []): iterable
+    {
+        throw new LogicException(static::class.' has no IDs to read items by.');
+    }
+
+    /**
+     * Queued runs carry their source to each job by its settings.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        return $this->settings();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $this->__construct($data);
+    }
 
     /**
      * Returns the names of the settings the source can be configured with, each applied through the setter of the

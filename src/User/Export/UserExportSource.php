@@ -11,6 +11,8 @@ use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Users;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use InvalidArgumentException;
@@ -67,6 +69,25 @@ class UserExportSource extends ElementExportSource
             : (UserGroups::resolveGroup($group) ?? throw new InvalidArgumentException("No user group found for “{$group}”."))->uid;
 
         return $this;
+    }
+
+    #[Override]
+    protected function scopeSettingsUi(): array
+    {
+        $groups = UserGroups::getAllGroups();
+
+        if ($groups->isEmpty()) {
+            return [];
+        }
+
+        return [
+            Field::make(t('User Group'), Choice::make('group')
+                ->options($groups
+                    ->map(fn ($group): array => ['label' => t($group->name, category: 'site'), 'value' => $group->uid])
+                    ->values()
+                    ->all())
+                ->placeholder(t('All users'))),
+        ];
     }
 
     #[Override]

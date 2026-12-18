@@ -85,6 +85,8 @@ export interface ElementIndexView {
   cancelPageLoad(this: void): void;
   filterContext: ComputedRef<ElementIndexContext | null>;
   exportElements?: ExportElementIndex;
+  /** Saves the index's source, filters, sort and these visible columns as an export plan. */
+  saveExportPlan?: (columns: ReadonlyArray<string>) => void;
   submit(this: void): void;
   reorder(this: void, options: CheckboxOption[]): void;
   structureView: {

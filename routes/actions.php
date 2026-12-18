@@ -68,6 +68,7 @@ use CraftCms\Cms\Http\Controllers\Entries\CreateEntryController;
 use CraftCms\Cms\Http\Controllers\Entries\MoveEntryToSectionController;
 use CraftCms\Cms\Http\Controllers\Entries\ReassignEntriesModalController;
 use CraftCms\Cms\Http\Controllers\Entries\StoreEntryController;
+use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
 use CraftCms\Cms\Http\Controllers\FieldsController;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController as GqlApiController;
 use CraftCms\Cms\Http\Controllers\IconController;
@@ -396,6 +397,16 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('fields/apply-layout-element-settings', [FieldsController::class, 'applyLayoutElementSettings']);
             Route::post('fields/render-card-preview', [FieldsController::class, 'renderCardPreview']);
         });
+
+        // Export
+        Route::middleware('can:saveExportPlans')->group(function (): void {
+            Route::post('export/save', [ExportPlansController::class, 'store']);
+            Route::post('export/duplicate', [ExportPlansController::class, 'duplicate']);
+            Route::post('export/render-ui', [ExportPlansController::class, 'renderUi']);
+            Route::post('export/plan-from-index', [ExportPlansController::class, 'fromIndex']);
+        });
+        Route::middleware('can:deleteExportPlans')->delete('export/delete', [ExportPlansController::class, 'destroy']);
+        Route::middleware('can:triggerExportPlans')->post('export/run', [ExportPlansController::class, 'run']);
 
         // Import
         Route::middleware('can:viewImportPlans')->group(function (): void {

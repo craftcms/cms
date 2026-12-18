@@ -10,6 +10,7 @@ use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\ExportSourceTypes;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Laravel\SerializableClosure\SerializableClosure;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -108,6 +109,55 @@ class QueryExportSource extends ExportSource
     public function items(array $with = []): iterable
     {
         return $this->elementSource()?->items($with) ?? $this->rows();
+    }
+
+    /**
+     * Returns the IDs of an element query's elements or an Eloquent builder's models; other results have none.
+     */
+    #[Override]
+    public function ids(): ?array
+    {
+        $result = $this->result();
+
+        return match (true) {
+            $this->elementSource() !== null => $this->elementSource()->ids(),
+            $result instanceof EloquentBuilder => (clone $result)->pluck($result->getModel()->getQualifiedKeyName())->all(),
+            default => null,
+        };
+    }
+
+    #[Override]
+    public function itemsForIds(array $ids, array $with = []): iterable
+    {
+        $result = $this->result();
+
+        return match (true) {
+            $this->elementSource() !== null => $this->elementSource()->itemsForIds($ids, $with),
+            $result instanceof EloquentBuilder => ModelExportSource::modelsInOrder($result->getModel()::class, $ids),
+            default => parent::itemsForIds($ids, $with),
+        };
+    }
+
+    /**
+     * Queued runs carry the closure to each job, so it must be one Laravel can serialize, such as one that's defined
+     * in a file and uses no objects that can't be serialized.
+     *
+     * @return array<string, mixed>
+     */
+    #[Override]
+    public function __serialize(): array
+    {
+        return [
+            'query' => new SerializableClosure($this->query),
+            'columns' => $this->columns,
+            'name' => $this->name,
+        ];
+    }
+
+    #[Override]
+    public function __unserialize(array $data): void
+    {
+        $this->__construct($data['query']->getClosure(), $data['columns'], $data['name']);
     }
 
     #[Override]

@@ -10,6 +10,7 @@ use CraftCms\Cms\Import\Data\FieldMappingSetting;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
 use JsonSerializable;
+use Laravel\SerializableClosure\SerializableClosure;
 use Stringable;
 use UnitEnum;
 
@@ -83,6 +84,29 @@ class ExportColumn
         $this->aliases = array_values($aliases);
 
         return $this;
+    }
+
+    /**
+     * A query source's columns go with queued runs to each job, so the value callback is serialized with Laravel's
+     * serializable closures.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        return [...get_object_vars($this), 'value' => new SerializableClosure($this->value)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $data['value'] = $data['value']->getClosure();
+
+        foreach ($data as $property => $value) {
+            $this->{$property} = $value;
+        }
     }
 
     /**

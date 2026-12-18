@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Import;
 
+use CraftCms\Cms\Export\Commands\RunExportPlanCommand;
 use CraftCms\Cms\Import\Commands\RunImportPlanCommand;
 use CraftCms\Cms\Import\Commands\UnlockImportPlanCommand;
 use CraftCms\Cms\Import\Events\ImportFinished;
@@ -26,7 +27,7 @@ class ImportServiceProvider extends ServiceProvider
     }
 
     /**
-     * Registers the run/unlock import plan and system messages import commands; the other import commands are registered by their domains.
+     * Registers the run/unlock import plan, run export plan and system messages import commands; the other import commands are registered by their domains.
      * Forgets steps' preview results once they're out of date.
      */
     public function boot(): void
@@ -35,6 +36,7 @@ class ImportServiceProvider extends ServiceProvider
             RunImportPlanCommand::class,
             UnlockImportPlanCommand::class,
             ExportSystemMessagesCommand::class,
+            RunExportPlanCommand::class,
             ImportSystemMessagesCommand::class,
         ]);
 

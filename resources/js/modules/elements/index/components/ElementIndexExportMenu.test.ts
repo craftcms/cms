@@ -22,17 +22,21 @@ function mount(
   exporters: Exporter[] = [
     {type: 'Expanded', name: 'Expanded', formattable: true},
     {type: 'Raw', name: 'Raw', formattable: false},
-  ]
+  ],
+  canSavePlan = false
 ) {
   const container = document.createElement('div');
   document.body.append(container);
   const onExport = vi.fn();
+  const onSavePlan = vi.fn();
   const app = createApp({
     render: () =>
       h(ElementIndexExportMenu, {
         exporters,
         maxLimit: 40,
+        canSavePlan,
         onExport,
+        onSavePlan,
       }),
   });
   app.config.compilerOptions.isCustomElement = (tag) => tag.includes('-');
@@ -42,7 +46,7 @@ function mount(
     container.remove();
   };
 
-  return {container, onExport};
+  return {container, onExport, onSavePlan};
 }
 
 it('labels the limit and offers each supported exporter format', () => {
@@ -104,4 +108,20 @@ it('separates the column choices from the exporters below them', () => {
     'Raw',
   ]);
   expect(items.filter((item) => item === '---')).toHaveLength(1);
+});
+
+it('offers saving the index as an export plan only to those who can', () => {
+  const savePlanButton = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>('craft-button')].find(
+      (button) => button.textContent?.trim() === 'Save as export plan'
+    );
+
+  expect(savePlanButton(mount().container)).toBeUndefined();
+  teardown?.();
+
+  const {container, onSavePlan, onExport} = mount(undefined, true);
+  savePlanButton(container)!.click();
+
+  expect(onSavePlan).toHaveBeenCalledOnce();
+  expect(onExport).not.toHaveBeenCalled();
 });

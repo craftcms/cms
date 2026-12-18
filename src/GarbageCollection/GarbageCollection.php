@@ -39,6 +39,7 @@ use CraftCms\Cms\GarbageCollection\Actions\PurgePendingUsers;
 use CraftCms\Cms\GarbageCollection\Actions\PurgeUnsavedDrafts;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveEmptyTempFolders;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveExpiredUploads;
+use CraftCms\Cms\GarbageCollection\Actions\RemoveStaleExportData;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveStaleImportData;
 use CraftCms\Cms\GarbageCollection\Jobs\RunGarbageCollection;
 use CraftCms\Cms\Queue\Models\JobProgress;
@@ -115,6 +116,7 @@ class GarbageCollection
             [HardDelete::class, [
                 'tables' => [
                     Table::ENTRYTYPES,
+                    Table::EXPORT_PLANS,
                     Table::FIELDS,
                     Table::IMPORT_PLANS,
                     Table::SECTIONS,
@@ -154,6 +156,7 @@ class GarbageCollection
             RemoveEmptyTempFolders::class,
             RemoveExpiredUploads::class,
             RemoveStaleImportData::class,
+            RemoveStaleExportData::class,
         ]);
 
         Artisan::call('model:prune', [
