@@ -27,14 +27,19 @@ it('tells people who open the admin endpoint when OAuth signing keys are missing
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasKeys', true));
 
     config()->set('passport.private_key', null);
+    $previousKeyPath = Passport::$keyPath;
     Passport::loadKeysFrom(sys_get_temp_dir().'/craft-missing-passport-keys');
 
-    $this->get(route('craft.mcp.server'), ['Accept' => 'text/html'])
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('auth/McpEndpoint')
-            ->where('hasKeys', false)
-            ->where('keysCommand', app(TerminalCommands::class)->artisan('passport:keys')));
+    try {
+        $this->get(route('craft.mcp.server'), ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('auth/McpEndpoint')
+                ->where('hasKeys', false)
+                ->where('keysCommand', app(TerminalCommands::class)->artisan('passport:keys')));
+    } finally {
+        Passport::$keyPath = $previousKeyPath;
+    }
 });
 
 it('shows connection instructions for the public endpoint only while it is enabled', function (): void {
