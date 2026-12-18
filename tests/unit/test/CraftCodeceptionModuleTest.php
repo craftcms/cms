@@ -20,6 +20,7 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use stdClass;
+use Symfony\Component\Process\PhpProcess;
 use Throwable;
 use UnitTester;
 use yii\base\Event;
@@ -32,6 +33,50 @@ use yii\base\Event;
 class CraftCodeceptionModuleTest extends TestCase
 {
     protected UnitTester $tester;
+
+    public function testUncaughtErrorDuringWarmUpExitsWithFailure(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            yii\base\Event::on(craft\web\Application::class, craft\web\Application::EVENT_INIT, static function() {
+                throw new Error('Deliberate error during Craft warm-up');
+            });
+            craft\test\TestSetup::warmCraft();
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertStringContainsString('Deliberate error during Craft warm-up', $process->getOutput() . $process->getErrorOutput());
+        self::assertSame(1, $process->getExitCode());
+    }
+
+    public function testWarmUpPreservesErrorHandlerFactory(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            // Yii requires a class definition when it registers the error handler itself.
+            define('YII_ENABLE_ERROR_HANDLER', false);
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            $config = craft\test\TestSetup::createTestCraftObjectConfig();
+            $config['components']['config']->configDir = 'tests/_data/error-handler-factory';
+            $app = craft\test\TestSetup::warmCraft();
+            echo $app->getErrorHandler()->errorAction;
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+        self::assertSame('custom/error', $process->getOutput());
+    }
 
     public function testEventHandler(): void
     {
