@@ -31,6 +31,12 @@ use function CraftCms\Cms\t;
 class Email extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface
 {
     #[Override]
+    public static function isSensitiveByDefault(): bool
+    {
+        return true;
+    }
+
+    #[Override]
     public static function displayName(): string
     {
         return t('Email');

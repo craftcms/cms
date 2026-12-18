@@ -70,6 +70,8 @@ readonly class Fields
 
     /**
      * @param  string  $type  A field class from component_types_list with kind: field.
+     * @param  bool|null  $sensitive  Whether the field holds personal or confidential data, which `craft:db:sanitize` removes. Defaults to the field type's default, which is on for Email and Addresses fields.
+     * @param  string|null  $exportMask  How exports sanitize a sensitive field's values: `remove` (default), `redact`, `hash`, or a value the field type adds, such as `keepRegion` for Addresses.
      * @param  array<string, mixed>  $settings  Settings matching component_types_get for the field type.
      * @return array{field: array<string, mixed>}
      */
@@ -80,7 +82,8 @@ readonly class Fields
         string $handle,
         ?string $instructions = null,
         bool $searchable = true,
-        bool $sanitizable = false,
+        ?bool $sensitive = null,
+        ?string $exportMask = null,
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -100,7 +103,8 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
-            'sanitizable' => $sanitizable,
+            ...($sensitive === null ? [] : ['sensitive' => $sensitive]),
+            ...($exportMask === null ? [] : ['exportMask' => $exportMask]),
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
             'settings' => $settings,
@@ -119,7 +123,8 @@ readonly class Fields
      * @param  string|null  $handle  New field handle.
      * @param  string|null  $instructions  Field instructions.
      * @param  bool  $searchable  Whether the field contributes search keywords.
-     * @param  bool  $sanitizable  Whether `craft:db:sanitize` removes the field's values.
+     * @param  bool  $sensitive  Whether the field holds personal or confidential data, which `craft:db:sanitize` removes.
+     * @param  string  $exportMask  How exports sanitize a sensitive field's values: `remove`, `redact`, `hash`, or a value the field type adds, such as `keepRegion` for Addresses.
      * @param  TranslationMethod  $translationMethod  Field translation method.
      * @param  string|null  $translationKeyFormat  Custom translation key format.
      * @param  array<string, mixed>  $settings  Type-specific field settings to update.
@@ -136,7 +141,8 @@ readonly class Fields
         ?string $handle = null,
         ?string $instructions = null,
         bool $searchable = true,
-        bool $sanitizable = false,
+        bool $sensitive = false,
+        string $exportMask = 'remove',
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -156,7 +162,8 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
-            'sanitizable' => $sanitizable,
+            'sensitive' => $sensitive,
+            'exportMask' => $exportMask,
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
         ], $request->arguments);

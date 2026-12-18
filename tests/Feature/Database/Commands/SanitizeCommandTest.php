@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 use function Pest\Laravel\artisan;
 
 beforeEach(function () {
-    $phone = Field::factory()->create(['handle' => 'phone', 'type' => PlainText::class, 'sanitizable' => true]);
+    $phone = Field::factory()->create(['handle' => 'phone', 'type' => PlainText::class, 'sensitive' => true]);
     $bio = Field::factory()->create(['handle' => 'bio', 'type' => PlainText::class]);
 
     $profileLayout = FieldLayout::factory()->withContentTab([

@@ -665,7 +665,8 @@ class Install extends Migration
             $table->text('tip')->nullable();
             $table->text('warning')->nullable();
             $table->boolean('searchable')->default(true);
-            $table->boolean('sanitizable')->default(false);
+            $table->boolean('sensitive')->default(false);
+            $table->string('exportMask', 32)->default('remove');
             $table->string('translationMethod')->default(TranslationMethod::None->value);
             $table->text('translationKeyFormat')->nullable();
             $table->string('type');

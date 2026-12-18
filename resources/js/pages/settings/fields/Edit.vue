@@ -13,6 +13,8 @@
     submit: UrlMethodPair;
     refreshUrl: string | null;
     supportedTranslationMethods: Record<string, string[]>;
+    /** Field types whose new fields contain sensitive data by default. */
+    sensitiveFieldTypes?: string[];
     formActions?: FormAction[];
     /** The field's ID and usages, from `CpScreenResponse::metaSidebarHtml()`. */
     details?: string | null;
@@ -43,6 +45,15 @@
       uiPage.value?.setValue(
         ['translationMethod'],
         supported[0] ?? 'none',
+        change.kind
+      );
+    }
+
+    // A new field takes its type's default, so choosing Email turns this on.
+    if (!values.fieldId) {
+      uiPage.value?.setValue(
+        ['sensitive'],
+        (props.sensitiveFieldTypes ?? []).includes(String(values.type)),
         change.kind
       );
     }
