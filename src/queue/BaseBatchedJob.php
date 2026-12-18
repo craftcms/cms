@@ -172,6 +172,10 @@ abstract class BaseBatchedJob extends BaseJob
             // and end the bulk operation before this request ends
             BulkOpEvent::storeTriggers();
             QueueHelper::push($nextJob, $this->priority, 0, $this->ttr, $queue);
+            // The next batch resumes the bulk operation, so later jobs on this worker shouldn’t be tracked under it
+            if ($this instanceof BaseBatchedElementJob) {
+                Craft::$app->getElements()->suspendBulkOp($this->bulkOpKey);
+            }
         } else {
             $this->after();
         }

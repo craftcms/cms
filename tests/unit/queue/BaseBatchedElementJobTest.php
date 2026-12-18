@@ -34,12 +34,17 @@ class BaseBatchedElementJobTest extends TestCase
         BulkOpEvent::defer(Entry::class, BaseBatchedElementJobTestJob::EVENT_NAME, function() use (&$calls): void {
             $calls++;
         });
+        $unrelatedCalls = 0;
+        BulkOpEvent::defer(Entry::class, 'testUnrelatedEvent', function() use (&$unrelatedCalls): void {
+            $unrelatedCalls++;
+        });
 
         $db = Craft::$app->getElements()->bulkOpDb;
         $queue = new SyncQueue();
         $job = new BaseBatchedElementJobTestJob(['batchSize' => 1, 'triggerEvent' => [1]]);
         $storedEvents = null;
         $nextJob = null;
+        $ended = false;
         $handler = function(PushEvent $event) use ($job, $db, &$storedEvents, &$nextJob): void {
             $event->handled = true;
             $nextJob = $event->job;
@@ -61,18 +66,25 @@ class BaseBatchedElementJobTest extends TestCase
             // Hide the stored rows, as a lagging replica would, or as another worker that handled them would
             Db::delete(Table::BULKOPEVENTS, ['key' => $job->bulkOpKey], db: $db);
 
-            // Storing triggers again, such as when the request ends, mustn't recreate the rows
+            // The bulk operation no longer applies to this worker's later jobs
+            self::assertNotContains($job->bulkOpKey, Craft::$app->getElements()->getBulkOpKeys());
+            Event::trigger(Entry::class, 'testUnrelatedEvent');
+
+            // Storing triggers again, such as when the request ends, mustn't recreate the rows or store the
+            // unrelated event under the bulk operation
             BulkOpEvent::storeTriggers();
             self::assertSame(0, (int)(new Query())->from(Table::BULKOPEVENTS)->where(['key' => $job->bulkOpKey])->count('*', $db));
 
             $nextJob->execute($queue);
+            $ended = true;
 
             self::assertSame(1, $calls);
+            self::assertSame(0, $unrelatedCalls);
         } finally {
             $queue->off(YiiQueue::EVENT_BEFORE_PUSH, $handler);
             // End the bulk operation if the test failed before it did, as its rows are on a connection the test
             // doesn't roll back
-            if (in_array($job->bulkOpKey, Craft::$app->getElements()->getBulkOpKeys(), true)) {
+            if (!$ended) {
                 Craft::$app->getElements()->endBulkOp($job->bulkOpKey);
             }
         }
