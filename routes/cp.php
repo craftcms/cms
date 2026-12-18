@@ -50,6 +50,7 @@ use CraftCms\Cms\Http\Controllers\Settings\CpNavigationController;
 use CraftCms\Cms\Http\Controllers\Settings\DashboardSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EmailSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
+use CraftCms\Cms\Http\Controllers\Settings\ExperimentsSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\GeneralSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\ImageTransformsController;
 use CraftCms\Cms\Http\Controllers\Settings\RoutesController;
@@ -355,6 +356,15 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         Route::post('settings/ai/render-ui', [AiSettingsController::class, 'renderUi'])
             ->middleware(RequireAdminChanges::class)
             ->name('settings.ai.render-ui');
+
+        Route::get('settings/experiments', [ExperimentsSettingsController::class, 'index'])
+            ->name('settings.experiments.index');
+        Route::post('settings/experiments/{handle}/install', [ExperimentsSettingsController::class, 'install'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.experiments.install');
+        Route::post('settings/experiments/{handle}/uninstall', [ExperimentsSettingsController::class, 'uninstall'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.experiments.uninstall');
 
         Route::get('settings/mcp', [McpSettingsController::class, 'index'])
             ->name('settings.mcp.index');

@@ -42,7 +42,6 @@ beforeEach(function () {
         };
         PHP);
 
-    app()->forgetInstance(Experiments::class);
     $this->experiments = app(Experiments::class);
     $this->experiments->register(new Experiment(
         handle: 'testFeature',
@@ -54,7 +53,6 @@ beforeEach(function () {
 afterEach(function () {
     Schema::dropIfExists($this->table);
     File::deleteDirectory($this->migrationsPath);
-    app()->forgetInstance(Experiments::class);
 });
 
 it('runs an experiment’s migrations on its own track when it’s installed', function () {
