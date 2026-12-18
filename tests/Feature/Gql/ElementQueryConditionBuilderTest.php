@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Assets;
@@ -570,9 +571,10 @@ it('limits counts to the elements the schema allows the counted field to return'
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$images, $secrets]));
 
     // Layouts that give fields handles other than their global ones
-    $layout = function (string $providerHandle, array $fields): FieldLayout {
+    $layout = function (string $providerHandle, array $fields, string $type = Entry::class): FieldLayout {
         $fieldLayout = Mockery::mock(FieldLayout::class);
         $fieldLayout->provider = new EntryType(['handle' => $providerHandle]);
+        $fieldLayout->type = $type;
         $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $fields[$handle] ?? null);
 
         return $fieldLayout;
@@ -580,6 +582,9 @@ it('limits counts to the elements the schema allows the counted field to return'
     Fields::shouldReceive('getAllLayouts')->andReturn(collect([
         $layout('article', ['photos' => $images, 'mixed' => $images]),
         $layout('page', ['mixed' => $sections]),
+        // Only users resolve `photo` before custom fields
+        $layout('photos', ['photo' => $images]),
+        $layout('users', ['photo' => $sections], User::class),
     ]));
 
     $document = Parser::parse("query { entries { $selections } }");
@@ -609,6 +614,8 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a field by its layout handle' => ['_count(field: "photos")', ['volumeId' => [5]]],
     'count of a field by its provider-prefixed handle' => ['_count(field: "article:photos")', ['volumeId' => [5]]],
     'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
+    'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]]],
+    'count of a provider-prefixed handle that resolves to no field' => ['_count(field: "unknown:photos")', ['id' => ['and', 1, 2]]],
 ]);
 
 it('counts elements outside the fragment that selects the counted field', function () {
