@@ -382,7 +382,7 @@ class Assets extends Component
 
         // Keep the folders and their files if any assets weren't deleted
         if ($vetoed) {
-            throw new AssetOperationException('Some assets in the folder couldn’t be deleted.');
+            throw new AssetOperationException(Craft::t('app', 'Some assets in the folder couldn’t be deleted.'));
         }
 
         // Delete the directories on the filesystem
