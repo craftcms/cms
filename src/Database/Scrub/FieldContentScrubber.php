@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Sanitize;
+namespace CraftCms\Cms\Database\Scrub;
 
-use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
+use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
@@ -24,7 +24,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class FieldContentSanitizer implements SanitizerInterface
+class FieldContentScrubber implements ScrubberInterface
 {
     #[Override]
     public static function displayName(): string
@@ -33,7 +33,7 @@ class FieldContentSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function operations(SanitizeContext $context): array
+    public function operations(ScrubContext $context): array
     {
         $fields = $this->fieldRows($context);
         $operations = [];
@@ -52,7 +52,7 @@ class FieldContentSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function sanitize(SanitizeContext $context): void
+    public function scrub(ScrubContext $context): void
     {
         $fields = $this->fieldRows($context);
         $uids = $this->layoutElementUids($context, $fields);
@@ -90,7 +90,7 @@ class FieldContentSanitizer implements SanitizerInterface
      *
      * @return array<string, array{id: int, uid: string, handle: string, sensitive: bool}>
      */
-    private function fieldRows(SanitizeContext $context): array
+    private function fieldRows(ScrubContext $context): array
     {
         if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'sensitive')) {
             return [];
@@ -117,7 +117,7 @@ class FieldContentSanitizer implements SanitizerInterface
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
      * @return array<string, array{fieldUid: string, handle: string|null}>
      */
-    private function layoutElementUids(SanitizeContext $context, array $fields): array
+    private function layoutElementUids(ScrubContext $context, array $fields): array
     {
         if ($fields === []) {
             return [];
@@ -163,7 +163,7 @@ class FieldContentSanitizer implements SanitizerInterface
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
      * @return array<string, int[]>
      */
-    private function unmarkedLayoutIds(SanitizeContext $context, array $fields): array
+    private function unmarkedLayoutIds(ScrubContext $context, array $fields): array
     {
         $layoutIds = [];
 
@@ -214,7 +214,7 @@ class FieldContentSanitizer implements SanitizerInterface
         }
     }
 
-    private function contentWithoutKey(SanitizeContext $context, string $key): ExpressionContract
+    private function contentWithoutKey(ScrubContext $context, string $key): ExpressionContract
     {
         $connection = $context->connection;
         $grammar = $connection->getQueryGrammar();

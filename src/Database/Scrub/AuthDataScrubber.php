@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Sanitize;
+namespace CraftCms\Cms\Database\Scrub;
 
-use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
+use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use Illuminate\Database\Query\Builder;
@@ -15,7 +15,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class AuthDataSanitizer implements SanitizerInterface
+class AuthDataScrubber implements ScrubberInterface
 {
     private const array TABLES = [
         Table::SESSIONS,
@@ -38,7 +38,7 @@ class AuthDataSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function operations(SanitizeContext $context): array
+    public function operations(ScrubContext $context): array
     {
         $operations = [];
 
@@ -58,7 +58,7 @@ class AuthDataSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function sanitize(SanitizeContext $context): void
+    public function scrub(ScrubContext $context): void
     {
         $context->emptyTables(...self::TABLES);
         // The public token isn’t a secret, and Craft finds it by its access token.

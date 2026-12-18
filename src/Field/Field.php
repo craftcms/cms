@@ -119,12 +119,12 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /**
      * @var bool Whether the field holds personal or confidential data.
      *
-     * `craft:db:sanitize` removes the values of sensitive fields. The flag doesn’t change how values are output.
+     * `craft:db:scrub` removes the values of sensitive fields. The flag doesn’t change how values are output.
      */
     public bool $sensitive = false;
 
     /**
-     * @var string How exports sanitize the field’s values when it’s sensitive. One of the values from
+     * @var string What exports write in place of the field’s values when it’s sensitive. One of the values from
      *             {@see Field::exportMasks()}. It doesn’t change how values are output anywhere else.
      */
     public string $exportMask = self::EXPORT_MASK_REMOVE;
@@ -344,7 +344,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     }
 
     /**
-     * Returns the ways exports can sanitize this field type’s values when it contains sensitive data.
+     * Returns what exports can write in place of this field type’s values when it contains sensitive data.
      *
      * Field types that implement {@see MaskableFieldInterface} can also be redacted and hashed. Field types can add
      * their own, such as one that keeps part of the value.

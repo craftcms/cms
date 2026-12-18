@@ -185,7 +185,7 @@ export class Element extends Base {
         }
       }
 
-      // craft:db:sanitize removes the values of fields marked sensitive, and
+      // craft:db:scrub removes the values of fields marked sensitive, and
       // exports mask them. The mark applies to this layout only.
       if (this.isField) {
         if (items.length) {
