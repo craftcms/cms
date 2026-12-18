@@ -200,7 +200,6 @@
     :draggees="draggees"
     :helper-opacity="helperOpacity"
     :orientation="singleColumn ? 'vertical' : 'grid'"
-    indicator="shadow"
     :enabled="sortable && !interactionsDisabled"
     :item-class="
       (id, index) => [itemClass?.(id, index), {sel: selection.isSelected(id)}]

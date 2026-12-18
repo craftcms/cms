@@ -197,7 +197,6 @@
     :item-key="(branch) => branch.element.id"
     :item-class="() => 'element-chips__item'"
     :orientation="inline ? 'horizontal' : 'vertical'"
-    indicator="shadow"
     :enabled="sortable"
     :draggees="dragSelection ? selectedBranches : undefined"
     @reorder="onReorder"

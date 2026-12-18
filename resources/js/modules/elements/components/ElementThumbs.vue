@@ -255,7 +255,6 @@
       :items="data"
       :item-key="(element) => element.id"
       orientation="grid"
-      indicator="shadow"
       :enabled="sortable && !interactionsDisabled"
       :draggees="dragSelection ? selectedThumbs : undefined"
       :item-class="
