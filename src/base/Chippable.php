@@ -19,7 +19,6 @@ interface Chippable extends Identifiable
 {
     /**
      * Returns a component by its ID.
-     *
      */
     public static function get(string|int $id): ?static;
 

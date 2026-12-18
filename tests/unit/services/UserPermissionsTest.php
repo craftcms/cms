@@ -68,9 +68,6 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     *
-     */
     public function testGetAllPermissions(): void
     {
         $permissions = [];

@@ -537,7 +537,6 @@ SQL;
 
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
-     *
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {

@@ -1881,7 +1881,6 @@ XML;
 
     /**
      * Returns whether the user has shunned a given message.
-     *
      */
     public function hasShunned(string $message): bool
     {
@@ -2677,7 +2676,6 @@ JS, [
     /**
      * Validates a cookie's stored user agent against the current request's user agent string,
      * if the 'requireMatchingUserAgentForSession' config setting is enabled.
-     *
      */
     private function _validateUserAgent(string $userAgent): bool
     {

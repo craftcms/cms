@@ -458,7 +458,6 @@ class DashboardController extends Controller
 
     /**
      * Returns whether the current user is allowed to use an existing widget.
-     *
      */
     private function _canUseWidget(WidgetInterface $widget): bool
     {
@@ -471,7 +470,6 @@ class DashboardController extends Controller
 
     /**
      * Returns the info about a widget required to display its body and settings in the Dashboard.
-     *
      */
     private function _getWidgetInfo(WidgetInterface $widget): array|false
     {
@@ -512,7 +510,6 @@ class DashboardController extends Controller
 
     /**
      * Returns a widget type’s SVG icon.
-     *
      */
     private function _getWidgetIconSvg(WidgetInterface $widget): string
     {
@@ -523,7 +520,6 @@ class DashboardController extends Controller
 
     /**
      * Attempts to save a widget and responds with JSON.
-     *
      */
     private function _saveAndReturnWidget(WidgetInterface $widget): Response
     {
@@ -547,7 +543,6 @@ class DashboardController extends Controller
 
     /**
      * Returns whether we should zip the custom support attachment.
-     *
      */
     private function _shouldZipAttachment(UploadedFile $file): bool
     {

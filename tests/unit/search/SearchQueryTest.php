@@ -63,9 +63,6 @@ class SearchQueryTest extends TestCase
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));
     }
 
-    /**
-     *
-     */
     public function testSearchQueryGrouping(): void
     {
         $search = new SearchQuery('i live OR die');
@@ -84,9 +81,6 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[1]);
     }
 
-    /**
-     *
-     */
     public function testOnlyOr(): void
     {
         $search = new SearchQuery('OR');
@@ -169,9 +163,6 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public static function searchQueryDataProviders(): array
     {
         // The $searchQueryTerm->term property will not contain the "" double quotes and will have ['phrase'] set to true

@@ -382,7 +382,6 @@ class Assets
 
     /**
      * Returns the label of a given file kind.
-     *
      */
     public static function getFileKindLabel(string $kind): string
     {
@@ -937,7 +936,6 @@ class Assets
 
     /**
      * Returns whether the given filesystem is used to store temporary asset uploads.
-     *
      */
     public static function isTempUploadFs(FsInterface $fs): bool
     {

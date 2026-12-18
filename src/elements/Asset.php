@@ -998,7 +998,6 @@ class Asset extends Element
 
     /**
      * Transforms an VolumeFolderModel into a source info array.
-     *
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
     {
@@ -3947,7 +3946,6 @@ JS;
 
     /**
      * Returns a normalized temp path or false, if realpath fails.
-     *
      */
     private function _normalizeTempPath(string|false $path): string|false
     {
@@ -3976,7 +3974,6 @@ JS;
     /**
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
-     *
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
     {
@@ -4072,7 +4069,6 @@ JS;
 
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
-     *
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string
     {

@@ -646,7 +646,6 @@ EOD;
 
     /**
      * Sets an environment variable value in the project’s `.env` file.
-     *
      */
     private function _setEnvVar(string $name, mixed $value): bool
     {
@@ -681,7 +680,6 @@ EOD;
 
     /**
      * Returns an environment variable value, if we are using them for defaults.
-     *
      */
     private function _envDefault(string $name): ?string
     {

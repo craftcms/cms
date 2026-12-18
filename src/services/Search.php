@@ -1157,7 +1157,6 @@ SQL;
 
     /**
      * Whether or not to do a full text search or not.
-     *
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {

@@ -159,7 +159,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its handle.
-     *
      */
     public function getTransformByHandle(string $handle): ?ImageTransform
     {
@@ -168,7 +167,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its ID.
-     *
      */
     public function getTransformById(int $id): ?ImageTransform
     {
@@ -177,7 +175,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its UID.
-     *
      */
     public function getTransformByUid(string $uid): ?ImageTransform
     {
@@ -583,7 +580,6 @@ class ImageTransforms extends Component
 
     /**
      * Gets a transform's record by uid.
-     *
      */
     private function _getTransformRecord(string $uid): ImageTransformRecord
     {

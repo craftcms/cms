@@ -1682,7 +1682,6 @@ trait ApplicationTrait
 
     /**
      * Enables or disables Maintenance Mode
-     *
      */
     private function _setMaintenanceMode(bool $value): bool
     {

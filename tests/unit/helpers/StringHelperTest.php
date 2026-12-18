@@ -31,9 +31,6 @@ use const ENT_QUOTES;
  */
 class StringHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testAsciiCharMap(): void
     {
         $expected = [
@@ -80,9 +77,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testAppendRandomString(): void
     {
         $testArray = [
@@ -99,9 +93,6 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testAppendUniqueIdentifier(): void
     {
         $uniqueIds = [];
@@ -208,9 +199,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testCount(): void
     {
         $actual = StringHelper::count('Fòô');
@@ -281,9 +269,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testExtractText(): void
     {
         $testArray = [
@@ -467,9 +452,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testIsHtml(): void
     {
         $testArray = [
@@ -553,9 +535,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, StringHelper::firstLine($string));
     }
 
-    /**
-     *
-     */
     public function testLineWrapAfterWord(): void
     {
         $testArray = [
@@ -804,9 +783,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testStartsWith(): void
     {
         self::assertTrue(StringHelper::startsWith('thisisastring a', 't'));
@@ -830,9 +806,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testStripCssMediaQueries(): void
     {
         $testArray = [
@@ -849,9 +822,6 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testStripEmptyHtmlTags(): void
     {
         $testArray = [
@@ -894,9 +864,6 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testSubstringCount(): void
     {
         self::assertSame(2, StringHelper::countSubstrings('hello', 'l'));
@@ -1078,17 +1045,11 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testUtf8Definition(): void
     {
         self::assertSame('UTF-8', StringHelper::UTF8);
     }
 
-    /**
-     *
-     */
     public function testUUID(): void
     {
         $uuid = StringHelper::UUID();
@@ -3358,9 +3319,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public static function beforeFirstDataProvider(): array
     {
         return [

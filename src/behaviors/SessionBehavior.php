@@ -297,7 +297,6 @@ JS
 
     /**
      * Returns whether the user is authorized to perform an action.
-     *
      */
     public function checkAuthorization(string $action): bool
     {

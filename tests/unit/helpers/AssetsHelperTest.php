@@ -72,18 +72,12 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
     }
 
-    /**
-     *
-     */
     public function testPrepareAssetNameAsciiRemove(): void
     {
         Craft::$app->getConfig()->getGeneral()->convertFilenamesToAscii = true;
         self::assertSame('tesSSt.text', Assets::prepareAssetName('tes§t.text'));
     }
 
-    /**
-     *
-     */
     public function testConfigSeparator(): void
     {
         Craft::$app->getConfig()->getGeneral()->filenameWordSeparator = '||';
@@ -120,9 +114,6 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::parseFileLocation($location));
     }
 
-    /**
-     *
-     */
     public function testParseFileLocationException(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -136,9 +127,6 @@ class AssetsHelperTest extends TestCase
         });
     }
 
-    /**
-     *
-     */
     public function testMaxUploadSize(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

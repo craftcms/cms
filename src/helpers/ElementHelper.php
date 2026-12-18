@@ -262,7 +262,6 @@ class ElementHelper
 
     /**
      * Renders and normalizes a given element URI Format.
-     *
      */
     private static function _renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
@@ -294,7 +293,6 @@ class ElementHelper
 
     /**
      * Tests a given element URI for uniqueness.
-     *
      */
     private static function _isUniqueUri(string $testUri, ElementInterface $element): bool
     {
@@ -347,7 +345,6 @@ class ElementHelper
 
     /**
      * Returns whether a given URL format has a proper {slug} tag.
-     *
      */
     public static function doesUriFormatHaveSlugTag(string $uriFormat): bool
     {
@@ -457,7 +454,6 @@ class ElementHelper
 
     /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
-     *
      */
     public static function isElementEditable(ElementInterface $element): bool
     {
@@ -480,7 +476,6 @@ class ElementHelper
 
     /**
      * Returns the editable site IDs for a given element, taking user permissions into account.
-     *
      */
     public static function editableSiteIdsForElement(ElementInterface $element): array
     {

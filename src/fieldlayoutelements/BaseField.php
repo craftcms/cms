@@ -123,7 +123,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the field’s value.
-     *
      */
     protected function value(?ElementInterface $element = null): mixed
     {
@@ -875,7 +874,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns whether field supports copying its value across sites.
-     *
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {

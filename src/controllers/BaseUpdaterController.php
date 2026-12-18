@@ -402,7 +402,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
      */
     protected function sendFinished(array $state = []): Response
     {

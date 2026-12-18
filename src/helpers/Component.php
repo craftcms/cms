@@ -142,7 +142,6 @@ class Component
 
     /**
      * Extracts settings from a given component config, and returns a new config array with the settings merged in.
-     *
      */
     public static function mergeSettings(array $config): array
     {
@@ -179,7 +178,6 @@ class Component
 
     /**
      * Return all DateTime attributes for given model.
-     *
      */
     public static function datetimeAttributes(Model|ElementInterface $model): array
     {

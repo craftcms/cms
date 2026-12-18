@@ -369,7 +369,6 @@ class GraphqlController extends Controller
 
     /**
      * Returns the public token, if it exists and is valid.
-     *
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
     {

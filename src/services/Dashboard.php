@@ -378,7 +378,6 @@ class Dashboard extends Component
 
     /**
      * Changes the colspan of a widget.
-     *
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
     {
@@ -427,7 +426,6 @@ class Dashboard extends Component
 
     /**
      * Gets a widget's record.
-     *
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
     {

@@ -40,9 +40,6 @@ class ArrayValidatorTest extends TestCase
         self::assertIsString($validator->$variableName);
     }
 
-    /**
-     *
-     */
     public function testCountArrayInputValue(): void
     {
         $newValidator = new ArrayValidator(['count' => [2, 5]]);

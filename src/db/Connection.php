@@ -377,7 +377,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether a table exists.
-     *
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -478,7 +477,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a FK, index, or PK name.
-     *
      */
     private function _objectName(string $prefix): string
     {

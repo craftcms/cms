@@ -50,7 +50,6 @@ class MoneyHelper
 
     /**
      * Convert money object to standard decimal string.
-     *
      */
     public static function toDecimal(mixed $value): string|false
     {
@@ -63,7 +62,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized currency string.
-     *
      */
     public static function toString(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -83,7 +81,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized decimal string.
-     *
      */
     public static function toNumber(mixed $value, ?string $formatLocale = null): string|false
     {

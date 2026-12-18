@@ -238,7 +238,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets a callable that will be called before other properties are added to the screen.
-     *
      */
     public function prepareScreen(?callable $value): Response
     {
@@ -248,7 +247,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets the control panel edit URL for this screen.
-     *
      */
     public function editUrl(?string $value): Response
     {
@@ -260,7 +258,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets the document title.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function docTitle(?string $value): Response
     {
@@ -272,7 +269,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets the page title.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function title(?string $value): Response
     {
@@ -284,7 +280,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets the selected subnav item’s key in the global sidebar.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function selectedSubnavItem(?string $value): Response
     {
@@ -305,7 +300,6 @@ class CpScreenResponseBehavior extends Behavior
      * - `current` – Whether the breadcrumb represents the current page
      *
      * This will only be used by full-page screens.
-     *
      */
     public function crumbs(callable|array|null $value): Response
     {
@@ -317,7 +311,6 @@ class CpScreenResponseBehavior extends Behavior
      * Adds a breadcrumb.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function addCrumb(string $label, string $url): Response
     {
@@ -366,7 +359,6 @@ class CpScreenResponseBehavior extends Behavior
      *
      * If the tabs are meant to toggle in-page content, the array keys should be set to the `id` attributes of the
      * container elements they represent.
-     *
      */
     public function tabs(array $value): Response
     {
@@ -394,7 +386,6 @@ class CpScreenResponseBehavior extends Behavior
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function mainAttributes(array $value): Response
     {
@@ -406,7 +397,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets custom attributes that should be added to the `<form>` tag.
      *
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
-     *
      */
     public function formAttributes(array $value): Response
     {
@@ -416,7 +406,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets the form action.
-     *
      */
     public function action(?string $value): Response
     {
@@ -441,7 +430,6 @@ class CpScreenResponseBehavior extends Behavior
      * - `retainScroll` _(optional)_ – Whether the browser should retain its scroll position on the next page.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function altActions(callable|array|null $value): Response
     {
@@ -469,7 +457,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets the URL the form should redirect to after posting.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function redirectUrl(?string $value): Response
     {
@@ -482,7 +469,6 @@ class CpScreenResponseBehavior extends Behavior
      * <kbd>Ctrl</kbd><kbd>Command</kbd> + <kbd>S</kbd> keyboard shortcut.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function saveShortcutRedirectUrl(?string $value): Response
     {
@@ -543,7 +529,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets the submit button label.
-     *
      */
     public function submitButtonLabel(?string $value): Response
     {
@@ -568,7 +553,6 @@ class CpScreenResponseBehavior extends Behavior
      * Sets a template that should be used to render the additional buttons’ HTML.
      *
      * This will only be used by full-page screens.
-     *
      */
     public function additionalButtonsTemplate(string $template, array $variables = []): Response
     {
@@ -590,7 +574,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the content HTML.
-     *
      */
     public function contentTemplate(string $template, array $variables = []): Response
     {
@@ -612,7 +595,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the right-hand meta sidebar HTML.
-     *
      */
     public function metaSidebarTemplate(string $template, array $variables = []): Response
     {
@@ -657,7 +639,6 @@ class CpScreenResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the content notice HTML.
-     *
      */
     public function noticeTemplate(string $template, array $variables = []): Response
     {

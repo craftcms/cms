@@ -373,7 +373,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Outputs a value from a Money object.
-     *
      */
     public function moneyFilter(?Money $money, ?string $formatLocale = null): ?string
     {
@@ -516,7 +515,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
      * Converting an object to an array, or iterating over a non-traversable object, would expose all of its
      * properties without any sandbox checks, including protected and private ones. So in a sandboxed environment,
      * traversable objects are converted with their own iterator, and other objects are treated as a single item.
-     *
      */
     private function sandboxItems(bool $isSandboxed, mixed $value): mixed
     {
@@ -839,7 +837,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Returns an array without certain values.
-     *
      */
     public function withoutFilter(bool $isSandboxed, mixed $arr, mixed $exclude, bool $strict = false): array
     {
@@ -895,7 +892,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Parses a string for reference tags.
-     *
      */
     public function parseRefsFilter(mixed $str, ?int $siteId = null): string
     {
@@ -1039,7 +1035,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Replaces Twig's |replace filter, adding support for passing in separate
      * search and replace arrays.
-     *
      */
     public function replaceFilter(mixed $str, mixed $search, mixed $replace = null, ?bool $regex = null): mixed
     {
@@ -1404,7 +1399,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Returns the index of an item in a string or array, or -1 if it cannot be found.
-     *
      */
     public function indexOfFilter(mixed $haystack, mixed $needle, ?int $default = -1): ?int
     {
@@ -1654,7 +1648,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Returns a clone of the given variable.
-     *
      */
     public function cloneFunction(mixed $var): mixed
     {
@@ -1884,7 +1877,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Shuffles an array.
-     *
      */
     public function shuffleFunction(iterable $arr): array
     {

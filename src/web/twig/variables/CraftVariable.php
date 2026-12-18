@@ -146,7 +146,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [address query](https://craftcms.com/docs/5.x/reference/element-types/addresses.html#querying-addresses).
-     *
      */
     public function addresses(array $criteria = []): AddressQuery
     {
@@ -157,7 +156,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [asset query](https://craftcms.com/docs/5.x/reference/element-types/assets.html#querying-assets).
-     *
      */
     public function assets(array $criteria = []): AssetQuery
     {
@@ -168,7 +166,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [category query](https://craftcms.com/docs/5.x/reference/element-types/categories.html#querying-categories).
-     *
      */
     public function categories(array $criteria = []): CategoryQuery
     {
@@ -179,7 +176,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [entry query](https://craftcms.com/docs/5.x/reference/element-types/entries.html#querying-entries).
-     *
      */
     public function entries(array $criteria = []): EntryQuery
     {
@@ -212,7 +208,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [tag query](https://craftcms.com/docs/5.x/reference/element-types/tags.html#querying-tags).
-     *
      */
     public function tags(array $criteria = []): TagQuery
     {
@@ -223,7 +218,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [user query](https://craftcms.com/docs/5.x/reference/element-types/users.html#querying-users).
-     *
      */
     public function users(array $criteria = []): UserQuery
     {

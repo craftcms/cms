@@ -30,9 +30,6 @@ class ColorValidatorTest extends TestCase
 
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testPattern(): void
     {
         self::assertSame('/^(?:#[0-9a-f]{6}|transparent)$/', $this->colorValidator->pattern);

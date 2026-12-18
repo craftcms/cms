@@ -132,7 +132,6 @@ class Auth extends Component
 
     /**
      * Get user and duration data from session
-     *
      */
     public function getUser(?int &$sessionDuration = null): ?User
     {
@@ -362,7 +361,6 @@ class Auth extends Component
 
     /**
      * Returns whether any authentication methods are active for the given user.
-     *
      */
     public function hasActiveMethod(?User $user = null): bool
     {
@@ -409,7 +407,6 @@ class Auth extends Component
 
     /**
      * Returns whether 2FA is required for a user.
-     *
      */
     public function is2faRequired(User $user): bool
     {
@@ -441,7 +438,6 @@ class Auth extends Component
 
     /**
      * Returns whether the given user has passkeys.
-     *
      */
     public function hasPasskeys(User $user): bool
     {
@@ -482,7 +478,6 @@ class Auth extends Component
 
     /**
      * Generates new passkey credential creation options for the given user.
-     *
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
     {
@@ -512,7 +507,6 @@ class Auth extends Component
 
     /**
      * Verifies a passkey creation response and stores the passkey.
-     *
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
     {
@@ -662,7 +656,6 @@ class Auth extends Component
 
     /**
      * Returns User Entity for given User element
-     *
      */
     private function passkeyUserEntity(User $user): PublicKeyCredentialUserEntity
     {

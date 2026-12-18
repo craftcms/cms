@@ -48,9 +48,6 @@ class UserQueryTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testFindAll(): void
     {
         // Our admin user + Our active user + Our locked user are defaults
@@ -59,9 +56,6 @@ class UserQueryTest extends TestCase
         self::assertCount(5, $all);
     }
 
-    /**
-     *
-     */
     public function testCount(): void
     {
         $count = User::find()->count();
@@ -83,9 +77,6 @@ class UserQueryTest extends TestCase
         $this->userQueryFindTest(['admin' => true], ['username' => 'craftcms']);
     }
 
-    /**
-     *
-     */
     public function testMultipleStatuses(): void
     {
         $results = User::find()
@@ -95,9 +86,6 @@ class UserQueryTest extends TestCase
         self::assertSame('2', (string)$results);
     }
 
-    /**
-     *
-     */
     public function testFindInvalidParamCombination(): void
     {
         self::assertNull(
@@ -108,9 +96,6 @@ class UserQueryTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSearchByGroup(): void
     {
         self::assertNull(User::find()->groupId('1000')->one());

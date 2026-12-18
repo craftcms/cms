@@ -4722,7 +4722,6 @@ class Elements extends Component
     /**
      * Executes the given callback function within an element save scope, which lasts until the outermost
      * element save completes.
-     *
      */
     private function _ensureSaveScope(callable $callback): mixed
     {
@@ -4803,7 +4802,6 @@ class Elements extends Component
      *
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
      * states, so it follows this element’s; `trashed(null)` matches either.
-     *
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
     {

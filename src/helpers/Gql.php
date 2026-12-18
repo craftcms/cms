@@ -177,7 +177,6 @@ class Gql
     /**
      * Returns whether the current user meets a field layout component’s user condition, like
      * [[FieldLayoutComponent::showInForm()]] checks.
-     *
      */
     private static function _meetsUserCondition(FieldLayoutComponent $component): bool
     {
@@ -301,7 +300,6 @@ class Gql
 
     /**
      * Returns the tab that contains a layout element, if it can be conditional.
-     *
      */
     private static function _layoutElementTab(FieldLayoutElement $layoutElement): ?FieldLayoutTab
     {
@@ -325,7 +323,6 @@ class Gql
 
     /**
      * Returns whether a custom field’s visibility can vary by element.
-     *
      */
     private static function _visibilityVariesByElement(FieldInterface $field): bool
     {
@@ -350,7 +347,6 @@ class Gql
 
     /**
      * Returns whether a custom field is visible for an element.
-     *
      */
     private static function _isFieldVisibleForElement(ElementInterface $element, string $handle): bool
     {
@@ -549,7 +545,6 @@ class Gql
 
     /**
      * Wrap a GQL object type in a NonNull type.
-     *
      */
     public static function wrapInNonNull(mixed $type): mixed
     {
@@ -603,7 +598,6 @@ class Gql
 
     /**
      * Apply directives (if any) to a resolved value according to source and resolve info.
-     *
      */
     public static function applyDirectives(mixed $source, ResolveInfo $resolveInfo, mixed $value): mixed
     {
@@ -719,7 +713,6 @@ class Gql
 
     /**
      * Looking at the resolve information and the source queried, return the field name or it's alias, if used.
-     *
      */
     public static function getFieldNameWithAlias(ResolveInfo $resolveInfo, mixed $source, ?array $context): string
     {

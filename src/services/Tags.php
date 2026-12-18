@@ -143,7 +143,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its ID.
-     *
      */
     public function getTagGroupById(int $groupId): ?TagGroup
     {
@@ -152,7 +151,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its UID.
-     *
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
     {
@@ -162,7 +160,6 @@ class Tags extends Component
 
     /**
      * Gets a group by its handle.
-     *
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
     {
@@ -442,7 +439,6 @@ SQL)->execute();
 
     /**
      * Returns a tag by its ID.
-     *
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
     {

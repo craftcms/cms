@@ -1971,7 +1971,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns element source data.
-     *
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2126,7 +2125,6 @@ class ProjectConfig extends Component
 
     /**
      * Return plugin data config array
-     *
      */
     private function _getPluginData(array $currentPluginData): array
     {

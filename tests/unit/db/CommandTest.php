@@ -37,9 +37,6 @@ class CommandTest extends TestCase
         'token' => 'test',
     ];
 
-    /**
-     *
-     */
     public function testEnsureCommand(): void
     {
         self::assertInstanceOf(Command::class, Craft::$app->getDb()->createCommand());
@@ -95,7 +92,6 @@ class CommandTest extends TestCase
 
     /**
      * Gets a session row
-     *
      */
     public function getSession(array $condition): array
     {

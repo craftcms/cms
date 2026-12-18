@@ -32,7 +32,6 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
 
     /**
      * Handle a single argument value
-     *
      */
     abstract protected function handleArgument(mixed $argumentValue): mixed;
 

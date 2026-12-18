@@ -35,7 +35,6 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
 
     /**
      * Return true if a path has been modified over the lifetime of this project config set.
-     *
      */
     public function getHasPathBeenModified(string $path): bool
     {

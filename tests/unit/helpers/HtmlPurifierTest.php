@@ -29,9 +29,6 @@ class HtmlPurifierTest extends TestCase
         self::assertSame($expected, HtmlPurifier::cleanUtf8($string));
     }
 
-    /**
-     *
-     */
     public function testConfigure(): void
     {
         $config = HTMLPurifier_Config::createDefault();

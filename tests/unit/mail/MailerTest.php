@@ -64,9 +64,6 @@ class MailerTest extends TestCase
         self::assertSame($variables, $res->variables);
     }
 
-    /**
-     *
-     */
     public function testSendMail(): void
     {
         $this->_sendMail();
@@ -84,9 +81,6 @@ class MailerTest extends TestCase
         $this->_testSendMailLanguage(false, 'en-US');
     }
 
-    /**
-     *
-     */
     public function testDefaultFrom(): void
     {
         $this->mailer->from = 'info@craftcms.com';
@@ -99,9 +93,6 @@ class MailerTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEmailVariables(): void
     {
         $this->_sendMail();
@@ -137,9 +128,6 @@ class MailerTest extends TestCase
         self::assertStringContainsString('info@craftcms.com || Craft CMS', (string) $lastMessage->toString());
     }
 
-    /**
-     *
-     */
     public function testSendMessageCustomTemplate(): void
     {
         Craft::$app->edition = CmsEdition::Pro;
@@ -151,9 +139,6 @@ class MailerTest extends TestCase
         self::assertStringContainsString('Hello iam This is a name', (string) $lastMessage->toString());
     }
 
-    /**
-     *
-     */
     public function testToEmailAddress(): void
     {
         Craft::$app->getConfig()->getGeneral()->testToEmailAddress = ['giel@yellowflash.net', 'info@craftcms.com'];
@@ -167,9 +152,6 @@ class MailerTest extends TestCase
         ], $lastMessage->to);
     }
 
-    /**
-     *
-     */
     public function testToEmailAddressWithCustomName(): void
     {
         Craft::$app->getConfig()->getGeneral()->testToEmailAddress = ['giel@yellowflash.net' => 'Giel', 'info@craftcms.com' => 'Craft CMS'];

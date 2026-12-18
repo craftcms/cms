@@ -28,9 +28,6 @@ class HandleValidatorTest extends TestCase
 
     protected static array $reservedWords = ['bird', 'is', 'the', 'word'];
 
-    /**
-     *
-     */
     public function testStaticConstantsArentAllowed(): void
     {
         foreach (self::$reservedWords as $reservedWord) {

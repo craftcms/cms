@@ -399,7 +399,6 @@ class Local extends Fs implements LocalFsInterface
 
     /**
      * Create the recursive iterator for traversing file system.
-     *
      */
     protected function getRecursiveIterator(string $targetDir): RecursiveIteratorIterator
     {

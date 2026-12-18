@@ -196,7 +196,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user group has a given permission.
-     *
      */
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
@@ -252,7 +251,6 @@ class UserPermissions extends Component
 
     /**
      * Returns all of a given user’s permissions.
-     *
      */
     public function getPermissionsByUserId(int $userId): array
     {
@@ -326,7 +324,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user has a given permission.
-     *
      */
     public function doesUserHavePermission(int $userId, string $checkPermission): bool
     {
@@ -950,7 +947,6 @@ class UserPermissions extends Component
 
     /**
      * Returns a permission record based on its name. If a record doesn't exist, it will be created.
-     *
      */
     private function _getPermissionRecordByName(string $permissionName): UserPermissionRecord
     {

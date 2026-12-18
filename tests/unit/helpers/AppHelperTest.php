@@ -30,9 +30,6 @@ use yii\base\InvalidArgumentException;
  */
 class AppHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testEnv(): void
     {
         $_SERVER['TEST_SERVER_ENV'] = 'server';
@@ -89,9 +86,6 @@ class AppHelperTest extends TestCase
         putenv($overrideName);
     }
 
-    /**
-     *
-     */
     public function testParseEnv(): void
     {
         $variables = [
@@ -159,9 +153,6 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::normalizeBooleanValue($value));
     }
 
-    /**
-     *
-     */
     public function testCliOption(): void
     {
         $argv = $_SERVER['argv'] ?? null;
@@ -197,9 +188,6 @@ class AppHelperTest extends TestCase
         App::cliOption('no-dash');
     }
 
-    /**
-     *
-     */
     public function testEditions(): void
     {
         self::assertEquals([
@@ -261,9 +249,6 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::normalizeVersion($version));
     }
 
-    /**
-     *
-     */
     public function testPhpConfigValueAsBool(): void
     {
         $displayErrorsValue = ini_get('display_errors');
@@ -280,9 +265,6 @@ class AppHelperTest extends TestCase
         self::assertFalse(App::phpConfigValueAsBool('This is not a config value'));
     }
 
-    /**
-     *
-     */
     public function testNormalizePhpPaths(): void
     {
         self::assertSame([getcwd()], App::normalizePhpPaths('.'));
@@ -335,9 +317,6 @@ class AppHelperTest extends TestCase
         ini_set('max_execution_time', $oldMaxExecution);
     }
 
-    /**
-     *
-     */
     public function testSilence(): void
     {
         self::assertSame('foo', App::silence(fn(): string => 'foo'));

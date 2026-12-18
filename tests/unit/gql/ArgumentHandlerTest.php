@@ -311,7 +311,6 @@ class ArgumentHandlerTest extends TestCase
 
     /**
      * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
-     *
      */
     #[DataProvider('unsafeRelationOrderByProvider')]
     public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void

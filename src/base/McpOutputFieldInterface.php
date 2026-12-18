@@ -26,7 +26,6 @@ interface McpOutputFieldInterface extends FieldInterface
      * Elements, element queries, and element collections anywhere in the returned value,
      * including within arrays, are expanded or summarized as nested elements, subject to
      * the user’s permissions and the nested element limit.
-     *
      */
     public function getMcpValue(mixed $value, ElementInterface $element, McpOutputContext $context): mixed;
 }

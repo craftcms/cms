@@ -87,13 +87,11 @@ interface PluginInterface
 
     /**
      * Installs the plugin.
-     *
      */
     public function install(): void;
 
     /**
      * Uninstalls the plugin.
-     *
      */
     public function uninstall(): void;
 

@@ -212,7 +212,6 @@ class Lightswitch extends Field implements
 
     /**
      * Render html for both static and interactive lightswitch field
-     *
      */
     private function _inputHtmlInternal(mixed $value, bool $static): string
     {

@@ -187,7 +187,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its ID.
-     *
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -220,7 +219,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its UID.
-     *
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -229,7 +227,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its handle.
-     *
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {

@@ -664,7 +664,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its ID.
-     *
      */
     public function getSiteById(int $siteId, ?bool $withDisabled = null): ?Site
     {
@@ -673,7 +672,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its handle.
-     *
      */
     public function getSiteByHandle(string $siteHandle, ?bool $withDisabled = null): ?Site
     {

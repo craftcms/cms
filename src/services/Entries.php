@@ -2013,7 +2013,6 @@ SQL)->execute();
 
     /**
      * Returns the sql expression to be used in the 'where' param for the query.
-     *
      */
     private function _getSearchParams(string $term): array
     {

@@ -37,9 +37,6 @@ class CpHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testElementChipHtml(): void
     {
         /** @var User $user */
@@ -84,9 +81,6 @@ class CpHelperTest extends TestCase
         $user->trashed = false;
     }
 
-    /**
-     *
-     */
     public function testElementHtml(): void
     {
         /** @var User $user */
@@ -126,9 +120,6 @@ class CpHelperTest extends TestCase
         $user->trashed = false;
     }
 
-    /**
-     *
-     */
     public function testFieldHtml(): void
     {
         self::assertStringContainsString('<div class="input ltr"><input></div>', Cp::fieldHtml('<input>'));

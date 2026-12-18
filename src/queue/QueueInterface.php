@@ -74,7 +74,6 @@ interface QueueInterface extends ReleasableQueueInterface
      * - `progressLabel` – the progress label (lazy-translated with [[\craft\i18n\Translation::translate()]])
      * - `description` – the job description (lazy-translated with [[\craft\i18n\Translation::translate()]])
      * - `error` – the error message (if the job failed)
-     *
      */
     public function getJobInfo(?int $limit = null): array;
 

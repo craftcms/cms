@@ -70,9 +70,6 @@ class TypecastHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testDateTimeProperties(): void
     {
         $now = DateTimeHelper::now();
@@ -89,9 +86,6 @@ class TypecastHelperTest extends TestCase
         self::assertNull($config['expiryDate']);
     }
 
-    /**
-     *
-     */
     public function testEnumProperties(): void
     {
         $config = [

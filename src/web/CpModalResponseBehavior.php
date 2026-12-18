@@ -67,7 +67,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a callable that will be called before other properties are added to the modal.
-     *
      */
     public function prepareModal(?callable $value): Response
     {
@@ -79,7 +78,6 @@ class CpModalResponseBehavior extends Behavior
      * Sets custom attributes that should be added to the `<form>` tag.
      *
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
-     *
      */
     public function formAttributes(array $value): Response
     {
@@ -89,7 +87,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the form action.
-     *
      */
     public function action(?string $value): Response
     {
@@ -99,7 +96,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the submit button label.
-     *
      */
     public function submitButtonLabel(?string $value): Response
     {
@@ -109,7 +105,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the content HTML.
-     *
      */
     public function contentHtml(callable|string|null $value): Response
     {
@@ -119,7 +114,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the content HTML.
-     *
      */
     public function contentTemplate(string $template, array $variables = []): Response
     {
@@ -130,7 +124,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets the errors summary HTML.
-     *
      */
     public function errorSummary(callable|string|null $value): Response
     {
@@ -140,7 +133,6 @@ class CpModalResponseBehavior extends Behavior
 
     /**
      * Sets a template that should be used to render the errors summary HTML.
-     *
      */
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {

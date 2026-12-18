@@ -197,7 +197,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetById(1) %}
      * ```
-     *
      */
     public function getSetById(int $globalSetId, ?int $siteId = null): ?GlobalSet
     {
@@ -228,7 +227,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetByHandle('footerInfo') %}
      * ```
-     *
      */
     public function getSetByHandle(string $globalSetHandle, ?int $siteId = null, bool $withTrashed = false): ?GlobalSet
     {

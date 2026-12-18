@@ -893,7 +893,6 @@ class Gql extends Component
 
     /**
      * Returns a hash of a user’s current permissions.
-     *
      */
     private function _userPermissionsHash(User $user): string
     {
@@ -1524,7 +1523,6 @@ class Gql extends Component
 
     /**
      * Prepare field definitions for a given GraphQL type by giving plugins a chance to modify them.
-     *
      */
     public function prepareFieldDefinitions(array $fields, string $typeName): array
     {
@@ -1539,7 +1537,6 @@ class Gql extends Component
 
     /**
      * Generate a cache key for the GraphQL operation. Returns null if caching is disabled or unable to generate one.
-     *
      */
     private function _getCacheKey(
         GqlSchema $schema,
@@ -2213,7 +2210,6 @@ class Gql extends Component
 
     /**
      * Gets a schema's record by uid.
-     *
      */
     private function _getSchemaRecord(string $uid): GqlSchemaRecord
     {

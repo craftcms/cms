@@ -371,7 +371,6 @@ class Images extends Component
 
     /**
      * Rotate image according to it's EXIF data.
-     *
      */
     public function rotateImageByExifData(string $filePath): bool
     {
@@ -420,7 +419,6 @@ class Images extends Component
 
     /**
      * Get EXIF metadata for a file by it's path.
-     *
      */
     public function getExifData(string $filePath): ?array
     {
@@ -435,7 +433,6 @@ class Images extends Component
 
     /**
      * Strip orientation from EXIF data for an image at a path.
-     *
      */
     public function stripOrientationFromExifData(string $filePath): bool
     {

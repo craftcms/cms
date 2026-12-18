@@ -34,9 +34,6 @@ class AssetElementTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testTransformWithOverrideParameters(): void
     {
 

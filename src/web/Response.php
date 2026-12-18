@@ -375,7 +375,6 @@ class Response extends \yii\web\Response
      *
      * Need to check the OB status first, or else some PHP versions will throw an E_NOTICE
      * since we have a custom error handler (http://pear.php.net/bugs/bug.php?id=9670).
-     *
      */
     private function _clearOutputBuffer(): void
     {
