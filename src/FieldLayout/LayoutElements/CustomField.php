@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\MissingField;
@@ -638,6 +639,21 @@ class CustomField extends BaseField
         $this->_elementEditCondition = $elementEditCondition;
     }
 
+    /**
+     * Follows the field’s “This field contains sensitive data” setting.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        try {
+            $field = $this->getField();
+        } catch (FieldNotFoundException) {
+            return false;
+        }
+
+        return $field instanceof FieldType && $field->sensitive;
+    }
+
     #[Override]
     public function fields(): array
     {
@@ -651,7 +667,7 @@ class CustomField extends BaseField
     }
 
     /**
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, sensitive: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
      */
     #[Override]
     protected function selectorAttributes(): array

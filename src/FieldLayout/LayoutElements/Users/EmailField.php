@@ -51,6 +51,15 @@ class EmailField extends TextField
         ]));
     }
 
+    /**
+     * People’s email addresses are personal data.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        return true;
+    }
+
     #[Override]
     public function fields(): array
     {
