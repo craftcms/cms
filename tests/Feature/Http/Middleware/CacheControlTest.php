@@ -6,6 +6,7 @@ use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\RouteToken\RouteTokens;
@@ -59,6 +60,15 @@ it('keeps the cache headers of site and action responses on Craft’s routes', f
 })->with([
     'site' => '/test-page',
     'action' => '/{actionTrigger}/test/page',
+]);
+
+it('prevents caching responses on routes that use PreventResponseCachingByDefault unless they set their own cache headers', function (Closure $respond, string $expected) {
+    Route::middleware(['web', 'craft', PreventResponseCachingByDefault::class])->withLazySession()->get('default-page', $respond);
+
+    $this->get('/default-page')->assertOk()->assertHeader('Cache-Control', $expected);
+})->with([
+    'none set' => [fn () => 'page', 'no-store, private'],
+    'own headers' => [fn () => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
 ]);
 
 it('prevents shared caching of actions that set a session cookie', function () {
