@@ -2985,12 +2985,16 @@ class Elements extends Component
                         ->all();
 
                     foreach ($siteElements as $siteElement) {
-                        $oldSlug = $siteElement->slug;
+                        $oldUri = $siteElement->uri;
                         try {
                             $this->setElementUri($siteElement);
                         } catch (OperationAbortedException) {
-                            // Keep the site’s current URI
-                            continue;
+                            // Restoring validation only allows this for disabled elements, which keep their current URI
+                            if ($siteElement->enabled && $siteElement->getEnabledForSite()) {
+                                Craft::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $siteElement->siteId.", __METHOD__);
+                                $transaction->rollBack();
+                                return false;
+                            }
                         }
 
                         Db::update(Table::ELEMENTS_SITES, [
@@ -3001,8 +3005,16 @@ class Elements extends Component
                             'siteId' => $siteElement->siteId,
                         ], updateTimestamp: false);
 
-                        if ($siteElement->slug !== $oldSlug) {
-                            Craft::$app->getSearch()->indexElementAttributes($siteElement);
+                        // Validation may have indexed another slug
+                        Craft::$app->getSearch()->indexElementAttributes($siteElement);
+
+                        // Descendants restored before the element still have URIs based on its old one
+                        if ($siteElement->uri !== $oldUri) {
+                            try {
+                                $this->updateDescendantSlugsAndUris($siteElement, false);
+                            } catch (OperationAbortedException) {
+                                // Keep the descendants’ current URIs
+                            }
                         }
                     }
                 }

@@ -956,6 +956,74 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testRestoreUpdatesDescendantsRestoredBeforeTheirParent(): void
+    {
+        $section = $this->_createStructureSection('restoreDescendantsUriTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            // Entries deleted along with their section keep their structure nodes
+            Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new \DateTime())], [
+                'id' => [$parent->id, $child->id],
+            ]);
+            Db::update(Table::SECTIONS_SITES, ['uriFormat' => "{parent.uri ?? 'docs'}/{slug}"], ['sectionId' => $section->id]);
+            Craft::$app->getEntries()->reset();
+
+            self::assertTrue($this->elements->restoreElements(
+                Entry::find()->id([$child->id, $parent->id])->fixedOrder()->trashed()->all(),
+            ));
+            self::assertSame('docs/parent', $this->_primaryUri($parent->id));
+            self::assertSame('docs/parent/child', $this->_primaryUri($child->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreKeepsElementTrashedWhenItCantGetUniqueUriWhereItsPlaced(): void
+    {
+        $section = $this->_createStructureSection('restoreUniqueUriTest');
+        Db::update(Table::SECTIONS_SITES, ['uriFormat' => "{parent.uri ?? 'pages'}/{title|lower}"], ['sectionId' => $section->id]);
+        Craft::$app->getEntries()->reset();
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            self::assertTrue($this->elements->deleteElement($child));
+            // A sibling takes the child’s URI under the parent, though the child’s URI would be free at the root
+            $sibling = $this->_saveStructureEntry($section, 'child', $parent->id);
+
+            self::assertFalse($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertTrue(Entry::find()->id($child->id)->trashed()->exists());
+            self::assertSame('pages/parent/child', $this->_primaryUri($sibling->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreIndexesTheSlugAStructureEntryKeeps(): void
+    {
+        $section = $this->_createStructureSection('restoreSlugIndexTest');
+
+        try {
+            $parent = $this->_saveStructureEntry($section, 'parent');
+            $child = $this->_saveStructureEntry($section, 'child', $parent->id);
+            // A root entry takes the URI the child would have at the root
+            $this->_saveStructureEntry($section, 'child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            self::assertSame('pages/parent/child', $this->_primaryUri($child->id));
+            self::assertSame(' child ', (new Query())
+                ->select(['keywords'])
+                ->from(Table::SEARCHINDEX)
+                ->where(['elementId' => $child->id, 'attribute' => 'slug', 'siteId' => Craft::$app->getSites()->getPrimarySite()->id])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testRestoreBuildsUriFromWhereEntryIsPlacedWhenItsParentIsDisabled(): void
     {
         $section = $this->_createStructureSection('restoreDisabledParentUriTest');
