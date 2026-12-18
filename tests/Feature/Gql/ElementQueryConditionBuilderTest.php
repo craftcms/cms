@@ -6,6 +6,7 @@ use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -546,7 +547,7 @@ it('keeps the and and not operators of a Users field’s group argument', functi
     'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
 ]);
 
-it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria) {
+it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria, ?array $expectedUserCriteria = null) {
     $images = new class(['handle' => 'images', 'context' => 'global']) extends Assets
     {
         public function getEagerLoadingGqlConditions(): array
@@ -605,8 +606,16 @@ it('limits counts to the elements the schema allows the counted field to return'
     $builder->setArgumentManager(new ArgumentManager);
     $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan) => $plan->count));
 
-    expect($countPlans)->toHaveCount(1)
-        ->and($countPlans[0]->criteria)->toBe($expectedCriteria);
+    // The criteria of the count plans that apply to an element of the given type
+    $criteriaFor = fn (Element $element): array => array_values(array_map(
+        fn (EagerLoadPlan $plan): array => $plan->criteria,
+        array_filter($countPlans, fn (EagerLoadPlan $plan): bool => $plan->when === null || ($plan->when)($element)),
+    ));
+
+    expect($criteriaFor(new Entry))->toBe([$expectedCriteria]);
+    if ($expectedUserCriteria !== null) {
+        expect($criteriaFor(new User))->toBe([$expectedUserCriteria]);
+    }
 })->with([
     'count only' => ['_count(field: "images")', ['volumeId' => [5]]],
     'count of a selected field' => ['_count(field: "images") images { id }', ['volumeId' => [5]]],
@@ -614,7 +623,7 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a field by its layout handle' => ['_count(field: "photos")', ['volumeId' => [5]]],
     'count of a field by its provider-prefixed handle' => ['_count(field: "article:photos")', ['volumeId' => [5]]],
     'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
-    'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]]],
+    'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]], []],
     'count of a provider-prefixed handle that resolves to no field' => ['_count(field: "unknown:photos")', ['id' => ['and', 1, 2]]],
 ]);
 
