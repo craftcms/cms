@@ -117,6 +117,7 @@
 - Added the `craft-before-tab-show` event to `<craft-tabs>`. ([#21851](https://github.com/craftcms/cms/pull/21851))
 - `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))

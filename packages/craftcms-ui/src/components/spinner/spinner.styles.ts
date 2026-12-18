@@ -10,6 +10,11 @@ export default css`
     justify-content: center;
   }
 
+  .wrapper:focus-visible {
+    outline: var(--c-focus-outline-width) solid var(--c-color-focus-outline);
+    outline-offset: var(--c-focus-outline-offset);
+  }
+
   .hidden {
     display: none;
   }
@@ -45,5 +50,11 @@ export default css`
     border-inline-end-color: currentcolor;
     border-block-end-color: currentcolor;
     opacity: 0.8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner:before {
+      animation: none;
+    }
   }
 `;
