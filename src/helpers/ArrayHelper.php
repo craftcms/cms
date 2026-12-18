@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,15 +12,12 @@ use Craft;
 use Illuminate\Support\Collection;
 
 /**
- * Class ArrayHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class ArrayHelper extends \yii\helpers\ArrayHelper
 {
     /**
-     * @inheritdoc
      * @param object|array|string|null $object
      * @param array $properties
      * @param bool $recursive
@@ -401,7 +399,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
 
     /**
      * Returns a copy of an array without items matching the given value.
-     *
      */
     public static function withoutValue(array $array, mixed $value): array
     {
@@ -474,7 +471,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     }
 
     /**
-     * @inheritdoc
      * @param array $array the array where to look the value from
      * @param mixed $value the value to remove from the array
      * @param bool $strict whether a strict type comparison should be used when checking array element values against $value

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use yii\validators\Validator;
  */
 class UsernameValidator extends Validator
 {
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         // Don't allow whitespace in the username

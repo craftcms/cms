@@ -26,41 +26,26 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
      */
     public string $elementType = Entry::class;
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Related To');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementType(): string
     {
         return $this->elementType;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function allowMultiple(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementSelectConfig(): array
     {
         return array_merge(parent::elementSelectConfig(), [
@@ -68,9 +53,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $elementIds = $this->getElementIds();
@@ -79,9 +61,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $id = 'element-type';
@@ -119,9 +98,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -129,9 +105,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -139,9 +112,6 @@ class RelatedToConditionRule extends BaseElementSelectConditionRule implements E
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         $elementIds = $this->getElementIds();

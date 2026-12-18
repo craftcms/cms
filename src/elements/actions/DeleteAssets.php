@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,7 +19,6 @@ use Craft;
 class DeleteAssets extends Delete
 {
     /**
-     * @inheritdoc
      * @since 3.5.15
      */
     public function getTriggerHtml(): ?string

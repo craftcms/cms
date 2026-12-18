@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,16 +18,11 @@ use craft\helpers\Gql;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [
@@ -36,9 +32,6 @@ class Entry extends Element
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var EntryElement|DraftBehavior $source */
@@ -85,9 +78,6 @@ class Entry extends Element
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function elementResolverClass(): ?string
     {
         return EntryResolver::class;

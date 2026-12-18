@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use craft\base\ElementInterface;
 class MoveUp extends ElementAction
 {
     /**
-     * Constructor
-     *
      * @param ElementInterface $owner The owner element
      * @param string $attribute The attribute name that nested elements are accessible by, from the owner element.
      */
@@ -33,17 +32,11 @@ class MoveUp extends ElementAction
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move forward'); //up
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(

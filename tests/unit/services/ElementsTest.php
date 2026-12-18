@@ -189,9 +189,6 @@ class ElementsTest extends TestCase
         self::assertSame('With URL 1', $result);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -222,9 +219,6 @@ class ElementsTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -289,9 +283,6 @@ class ElementsTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);

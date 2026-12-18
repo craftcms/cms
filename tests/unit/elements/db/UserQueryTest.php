@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class UserQueryTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testFindAll(): void
     {
         // Our admin user + Our active user + Our locked user are defaults
@@ -58,9 +56,6 @@ class UserQueryTest extends TestCase
         self::assertCount(5, $all);
     }
 
-    /**
-     *
-     */
     public function testCount(): void
     {
         $count = User::find()->count();
@@ -82,9 +77,6 @@ class UserQueryTest extends TestCase
         $this->userQueryFindTest(['admin' => true], ['username' => 'craftcms']);
     }
 
-    /**
-     *
-     */
     public function testMultipleStatuses(): void
     {
         $results = User::find()
@@ -94,9 +86,6 @@ class UserQueryTest extends TestCase
         self::assertSame('2', (string)$results);
     }
 
-    /**
-     *
-     */
     public function testFindInvalidParamCombination(): void
     {
         self::assertNull(
@@ -107,9 +96,6 @@ class UserQueryTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testSearchByGroup(): void
     {
         self::assertNull(User::find()->groupId('1000')->one());
@@ -187,7 +173,6 @@ class UserQueryTest extends TestCase
 
     /**
      * @internal We are not going to fixture this one as we need to count very specifically the amount of users
-     * @inheritdoc
      */
     protected function _before(): void
     {
@@ -244,9 +229,6 @@ class UserQueryTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

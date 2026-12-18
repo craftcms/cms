@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -166,9 +167,6 @@ class UsersController extends Controller
      */
     public const EVENT_INVALID_USER_TOKEN = 'invalidUserToken';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'get-remaining-session-time' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'session-info' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -185,9 +183,6 @@ class UsersController extends Controller
         'verify-email' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -207,9 +202,6 @@ class UsersController extends Controller
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Don't enable CSRF validation for login requests if the user is already logged-in.
@@ -1053,7 +1045,6 @@ class UsersController extends Controller
     /**
      * Manually activates a user account. Only admins have access.
      *
-     * @return Response
      */
     public function actionActivateUser(): ?Response
     {
@@ -2785,7 +2776,6 @@ JS, ['users/token-modal']);
     /**
      * Redirects the user after a successful login attempt, or if they visited the Login page while they were already
      * logged in.
-     *
      */
     private function _handleSuccessfulLogin(User $user): Response
     {
@@ -2814,7 +2804,6 @@ JS, ['users/token-modal']);
 
     /**
      * Renders the Set Password template for a given user.
-     *
      */
     private function _renderSetPasswordTemplate(array $variables): Response
     {
@@ -2965,7 +2954,6 @@ JS, ['users/token-modal']);
 
     /**
      * Returns a user model for a public registration response, populated solely from the submitted values.
-     *
      */
     private function _publicRegistrationResponseModel(?string $email, string $fieldsLocation): User
     {
@@ -3248,7 +3236,6 @@ JS, ['users/token-modal']);
 
     /**
      * Renders the user photo template.
-     *
      */
     private function _renderPhotoTemplate(User $user): Response
     {

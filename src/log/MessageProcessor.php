@@ -7,8 +7,6 @@ use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
 /**
- * Class MessageProcessor
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
@@ -16,9 +14,6 @@ class MessageProcessor implements ProcessorInterface
 {
     public const DEFAULT_CATEGORY = 'application';
 
-    /**
-     * @inheritdoc
-     */
     public function __invoke(LogRecord $record): LogRecord
     {
         $record = Collection::make($record);

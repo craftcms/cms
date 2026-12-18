@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -121,9 +122,6 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -139,9 +137,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -149,9 +144,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -161,17 +153,11 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::textFieldHtml([

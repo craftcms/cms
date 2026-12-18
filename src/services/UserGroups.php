@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -116,7 +117,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its ID.
-     *
      */
     public function getGroupById(int $groupId): ?UserGroup
     {
@@ -129,7 +129,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its UID.
-     *
      */
     public function getGroupByUid(string $uid): ?UserGroup
     {
@@ -142,7 +141,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its handle.
-     *
      */
     public function getGroupByHandle(string $groupHandle): ?UserGroup
     {

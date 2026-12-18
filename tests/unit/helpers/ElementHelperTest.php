@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -53,9 +54,6 @@ class ElementHelperTest extends TestCase
         self::assertSame($expected, ElementHelper::normalizeSlug($slug));
     }
 
-    /**
-     *
-     */
     public function testLowerRemoveFromCreateSlug(): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
@@ -177,9 +175,6 @@ class ElementHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testMaxSlugIncrementDoesntThrow(): void
     {
         $oldValue = Craft::$app->getConfig()->getGeneral()->maxSlugIncrement;
@@ -194,9 +189,6 @@ class ElementHelperTest extends TestCase
         Craft::$app->getConfig()->getGeneral()->maxSlugIncrement = $oldValue;
     }
 
-    /**
-     *
-     */
     public function testMaxLength(): void
     {
         try {
@@ -213,9 +205,6 @@ class ElementHelperTest extends TestCase
         self::assertTrue($result);
     }
 
-    /**
-     *
-     */
     public function testSetNextOnPrevElement(): void
     {
         $editable = [

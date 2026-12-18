@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m240619_091352_add_auth_2fa_timestamp extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->db->columnExists(Table::AUTHENTICATOR, 'timestamp')) {
@@ -25,9 +22,6 @@ class m240619_091352_add_auth_2fa_timestamp extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m240619_091352_add_auth_2fa_timestamp cannot be reverted.\n";

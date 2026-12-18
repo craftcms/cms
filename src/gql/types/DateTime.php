@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -53,9 +54,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         return 'DateTime';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize($value)
     {
         // The value not being a datetime would indicate an already formatted date.
@@ -66,9 +64,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseValue($value)
     {
         if (is_string($value)) {
@@ -82,9 +77,6 @@ class DateTime extends ScalarType implements SingularTypeInterface
         throw new GqlException('DateTime must be a string.');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode instanceof StringValueNode) {

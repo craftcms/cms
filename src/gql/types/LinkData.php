@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,16 +13,11 @@ use craft\gql\base\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class LinkData
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */
 class LinkData extends ObjectType
 {
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var FieldLinkData $source */

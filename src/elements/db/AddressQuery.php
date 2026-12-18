@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -863,9 +864,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -973,9 +971,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         return [

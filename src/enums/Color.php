@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,7 +58,6 @@ enum Color: string
 
     /**
      * Returns the color’s CSS `var()` property for a given shade (50, 100, 200, ... 900).
-     *
      */
     public function cssVar(int $shade): string
     {

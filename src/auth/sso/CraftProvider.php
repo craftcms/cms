@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ use yii\web\Response;
  */
 class CraftProvider extends BaseProvider
 {
-    /**
-     * @inheritDoc
-     */
     public function getSiteLoginHtml(): string
     {
         return Craft::$app->getView()->renderPageTemplate(
@@ -45,17 +43,11 @@ class CraftProvider extends BaseProvider
         );
     }
 
-    /**
-     * @inheritDoc
-     */
     public function handleRequest(Request $request, Response $response): Response
     {
         throw new Exception("Request handling is not implemented");
     }
 
-    /**
-     * @inheritDoc
-     */
     public function handleResponse(Request $request, Response $response): bool
     {
         throw new Exception("Response handling is not implemented");

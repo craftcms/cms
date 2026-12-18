@@ -12,9 +12,6 @@ use craft\records\FieldLayout as FieldLayoutRecord;
  */
 class m251230_192239_update_field_layouts extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         /** @var FieldLayoutRecord[] $dbLayouts */
@@ -109,9 +106,6 @@ class m251230_192239_update_field_layouts extends Migration
         return $updated;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m251230_192239_update_field_layouts cannot be reverted.\n";

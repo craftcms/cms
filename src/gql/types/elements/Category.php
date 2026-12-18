@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,16 +14,11 @@ use craft\gql\resolvers\elements\Category as CategoryResolver;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Category extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [
@@ -32,9 +28,6 @@ class Category extends Element
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var CategoryElement $source */
@@ -47,9 +40,6 @@ class Category extends Element
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function elementResolverClass(): ?string
     {
         return CategoryResolver::class;

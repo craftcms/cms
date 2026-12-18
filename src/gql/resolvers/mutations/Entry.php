@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,8 +27,6 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -35,7 +34,6 @@ class Entry extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'draftId'];
 
     /**

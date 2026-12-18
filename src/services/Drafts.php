@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -67,9 +68,6 @@ class Drafts extends Component
      */
     public string|array|Connection $db = 'db';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

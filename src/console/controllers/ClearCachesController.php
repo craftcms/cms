@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -77,9 +78,6 @@ class ClearCachesController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineActions(): array
     {
         $actions = parent::defineActions();

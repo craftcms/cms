@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,17 +51,11 @@ class Plugin extends Module implements PluginInterface
      */
     public const EVENT_AFTER_SAVE_SETTINGS = 'afterSaveSettings';
 
-    /**
-     * @inheritdoc
-     */
     public static function config(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function editions(): array
     {
         return [
@@ -74,9 +69,6 @@ class Plugin extends Module implements PluginInterface
      */
     private bool|null|Model $_settings = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($id, $parent = null, array $config = [])
     {
         // Set some things early in case there are any settings, and the settings model's
@@ -125,9 +117,6 @@ class Plugin extends Module implements PluginInterface
         parent::__construct($id, $parent, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();
@@ -142,17 +131,11 @@ class Plugin extends Module implements PluginInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): string
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function install(): void
     {
         $this->beforeInstall();
@@ -174,9 +157,6 @@ class Plugin extends Module implements PluginInterface
         $this->afterInstall();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function uninstall(): void
     {
         $this->beforeUninstall();
@@ -188,9 +168,6 @@ class Plugin extends Module implements PluginInterface
         $this->afterUninstall();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): ?Model
     {
         $this->_settings ??= $this->createSettingsModel() ?: false;
@@ -198,9 +175,6 @@ class Plugin extends Module implements PluginInterface
         return $this->_settings ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSettings(array $settings): void
     {
         if (($model = $this->getSettings()) === null) {
@@ -211,17 +185,11 @@ class Plugin extends Module implements PluginInterface
         $model->setAttributes($settings, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsResponse(): mixed
     {
         return $this->settingsResponse(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsResponse(): mixed
     {
         return $this->settingsResponse(true);
@@ -249,17 +217,11 @@ class Plugin extends Module implements PluginInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getMigrator(): MigrationManager
     {
         return $this->get('migrator');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpNavItem(): ?array
     {
         $ret = [
@@ -312,9 +274,6 @@ class Plugin extends Module implements PluginInterface
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSaveSettings(): bool
     {
         // Fire a 'beforeSaveSettings' event
@@ -327,9 +286,6 @@ class Plugin extends Module implements PluginInterface
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterSaveSettings(): void
     {
         // Fire an 'afterSaveSettings' event
@@ -361,7 +317,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions before the plugin is installed.
-     *
      */
     protected function beforeInstall(): void
     {
@@ -369,7 +324,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions after the plugin is installed.
-     *
      */
     protected function afterInstall(): void
     {
@@ -377,7 +331,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions before the plugin is uninstalled.
-     *
      */
     protected function beforeUninstall(): void
     {
@@ -385,7 +338,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Performs actions after the plugin is uninstalled.
-     *
      */
     protected function afterUninstall(): void
     {

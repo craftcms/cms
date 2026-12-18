@@ -10,9 +10,6 @@ use craft\db\Migration;
  */
 class m260106_130629_directive_schema_components extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $gql = Craft::$app->getGql();
@@ -47,9 +44,6 @@ class m260106_130629_directive_schema_components extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         return true;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,72 +32,47 @@ class ContentBlock extends Element implements NestedElementInterface
 {
     use NestedElementTrait;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Content Block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'content block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Content Blocks');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'content blocks');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'block';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @return ContentBlockQuery The newly created [[ContentBlockQuery]] instance.
      */
     public static function find(): ContentBlockQuery
@@ -104,9 +80,6 @@ class ContentBlock extends Element implements NestedElementInterface
         return new ContentBlockQuery(static::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         /** @var ContentBlockField[] $fields */
@@ -122,17 +95,11 @@ class ContentBlock extends Element implements NestedElementInterface
         return sprintf('%s_ContentBlock', $field->layoutElement?->getOriginalHandle() ?? $field->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function baseGqlType(): Type
     {
         return ContentBlockInterface::getType();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -141,17 +108,11 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSites(): array
     {
         return $this->getField()->getSupportedSitesForElement($this);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function cacheTags(): array
     {
         return [
@@ -160,33 +121,21 @@ class ContentBlock extends Element implements NestedElementInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function uiLabel(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         return $this->getField()->getFieldLayout();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getGqlTypeName(): string
     {
         return self::gqlTypeName($this->getField());
@@ -196,7 +145,6 @@ class ContentBlock extends Element implements NestedElementInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void

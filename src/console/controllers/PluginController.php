@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,14 +37,8 @@ class PluginController extends Controller
      */
     public bool $all = false;
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'list';
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -63,9 +58,6 @@ class PluginController extends Controller
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         Console::ensureProjectConfigFileExists();
@@ -310,7 +302,6 @@ class PluginController extends Controller
 
     /**
      * Process installing plugin by handle
-     *
      */
     private function _installPluginByHandle(?string $handle, ?string $edition = null): int
     {
@@ -348,7 +339,6 @@ class PluginController extends Controller
     /**
      * Process uninstalling plugin by handle
      *
-     * @param string $handle
      */
     private function _uninstallPluginByHandle(?string $handle = null): int
     {
@@ -390,7 +380,6 @@ class PluginController extends Controller
     /**
      * Process enabling plugin by handle
      *
-     * @param string $handle
      */
     private function _enablePluginByHandle(?string $handle = null): int
     {
@@ -427,7 +416,6 @@ class PluginController extends Controller
 
     /**
      * Process disabling plugin by handle
-     *
      */
     private function _disablePluginByHandle(?string $handle = null): int
     {

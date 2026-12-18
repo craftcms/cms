@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,9 +40,6 @@ class ArrayValidatorTest extends TestCase
         self::assertIsString($validator->$variableName);
     }
 
-    /**
-     *
-     */
     public function testCountArrayInputValue(): void
     {
         $newValidator = new ArrayValidator(['count' => [2, 5]]);
@@ -106,9 +104,6 @@ class ArrayValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

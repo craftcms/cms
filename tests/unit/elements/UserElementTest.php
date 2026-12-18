@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class UserElementTest extends TestCase
 
     protected User $inactiveUser;
 
-    /**
-     *
-     */
     public function testValidateUnverifiedEmail(): void
     {
         $validator = new InlineValidator();
@@ -147,9 +145,6 @@ class UserElementTest extends TestCase
         Session::reset();
     }
 
-    /**
-     *
-     */
     public function testGetAuthKeyException(): void
     {
         $this->tester->mockCraftMethods('session', [
@@ -272,9 +267,6 @@ class UserElementTest extends TestCase
         self::assertNull($this->activeUser->getRemainingCooldownTime());
     }
 
-    /**
-     *
-     */
     public function testChangePasswordNukesSessions(): void
     {
         Craft::$app->getDb()->createCommand()
@@ -345,9 +337,6 @@ class UserElementTest extends TestCase
         $this->activeUser->pending = false;
     }
 
-    /**
-     *
-     */
     public function testAuthenticate(): void
     {
         self::assertTrue($this->activeUser->authenticate('password'));
@@ -356,9 +345,6 @@ class UserElementTest extends TestCase
         $this->inactiveUser->authError = null;
     }
 
-    /**
-     *
-     */
     public function testIsCredentialed(): void
     {
         self::assertTrue($this->activeUser->getIsCredentialed());
@@ -494,9 +480,6 @@ class UserElementTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -528,9 +511,6 @@ class UserElementTest extends TestCase
         $this->tester->saveElement($this->inactiveUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();
