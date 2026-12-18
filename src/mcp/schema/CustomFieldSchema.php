@@ -105,10 +105,8 @@ class CustomFieldSchema
                     throw new ToolCallException(sprintf('%s: The value couldn’t be parsed.', $handle));
                 }
 
-                // A link’s advanced attributes that a value leaves out keep their current values, so that changing
-                // the URL or label doesn’t clear attributes such as `target` that were set in the control panel.
-                if ($field instanceof Link && is_array($value) && ($current = $element->getFieldValue($field->handle)) instanceof LinkData) {
-                    $values[$handle] = $value + Arr::except($current->serialize(), ['type', 'value', 'label']);
+                if ($field instanceof Link) {
+                    $values[$handle] = $this->prepareLinkValue($field, $element, $value);
                 }
 
                 continue;
@@ -267,11 +265,34 @@ class CustomFieldSchema
 
                 if ($nestedField instanceof ElementContainerFieldInterface && ($nestedKey = $this->nestedElementsKey($nestedField)) !== null) {
                     $value[$key][$id]['fields'][$handle] = $this->prepareNestedElementsValue($nestedField, $nestedKey, $nestedOwner, $nestedValue, "{$path}[$id].$handle");
+                } elseif ($nestedField instanceof Link && $nestedOwner) {
+                    $value[$key][$id]['fields'][$handle] = $this->prepareLinkValue($nestedField, $nestedOwner, $nestedValue);
                 }
             }
         }
 
         return $value;
+    }
+
+    /**
+     * Keeps the advanced attributes that a link value leaves out, so that changing a link’s URL or label doesn’t clear
+     * attributes such as `target` that were set in the control panel. A string, which Link fields in the “URL only”
+     * GraphQL mode take, only changes the URL.
+     */
+    private function prepareLinkValue(Link $field, ElementInterface $element, mixed $value): mixed
+    {
+        $current = $element->getFieldValue($field->handle);
+
+        if (!$current instanceof LinkData) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            $link = $field->normalizeValue($value, $element);
+            return $link instanceof LinkData ? ['type' => $link->getType(), 'value' => $link->getValue()] + $current->serialize() : $value;
+        }
+
+        return is_array($value) ? $value + Arr::except($current->serialize(), ['type', 'value', 'label']) : $value;
     }
 
     /**
@@ -380,11 +401,6 @@ class CustomFieldSchema
             };
         } catch (Throwable) {
             $schema = [];
-        }
-
-        // Link values are merged with the current ones {@see prepareValues()}
-        if ($field instanceof Link && isset($schema['properties'])) {
-            $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
         }
 
         // Unlike the GraphQL API, MCP deletes nested elements only when they’re listed in `delete`.

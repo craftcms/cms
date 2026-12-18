@@ -66,6 +66,31 @@ class CustomFieldSchemaMatrixTest extends TestCase
         self::assertSame('16:30', $entry->getFieldValue('nemTime')?->format('H:i'));
     }
 
+    public function testNestedLinkFieldsKeepTheAdvancedAttributesAnUpdateLeavesOut(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemLink' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank', 'title' => 'Example site']]]],
+        ]);
+        [$id] = $this->ids($owner);
+
+        $this->save(Entry::find()->id($owner->id)->one(), [
+            'entries' => [['nemBlock' => ['id' => $id, 'nemLink' => ['type' => 'url', 'value' => 'https://example.com/new']]]],
+        ]);
+
+        $link = $this->entries($owner, 'nemMatrix')[0]->getFieldValue('nemLink');
+        self::assertSame('https://example.com/new', $link->getUrl());
+        self::assertSame('_blank', $link->target);
+        self::assertSame('Example site', $link->title);
+    }
+
+    public function testSchemaListsOnlyTheAdvancedAttributesNestedLinkFieldsShow(): void
+    {
+        $schema = (new CustomFieldSchema())->forElement($this->owner());
+        $link = $schema['properties']['nemMatrix']['properties']['entries']['items']['properties']['nemBlock']['properties']['nemLink'];
+
+        self::assertSame(['type', 'value', 'label', 'target', 'title'], array_keys($link['properties']));
+    }
+
     public function testNestedTimeFieldsRejectUnparseableValues(): void
     {
         $this->expectException(ToolCallException::class);
