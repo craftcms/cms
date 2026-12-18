@@ -324,69 +324,6 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
         ],
     ],
-    'count of a field selected again under an alias in a nested fragment on the same type' => [
-        '{ entry { ... on plain_Entry { children(id: 10) { id } _count(field: "children") ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } } } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'count of a layout field selected again under an alias in a nested fragment on the same type' => [
-        '{ entry { ... on custom_Entry { drafts(id: 1) { id } ... on custom_Entry { items: drafts(id: 2) { id } } _count(field: "drafts") } } }',
-        [
-            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
-            ['handle' => 'custom:drafts', 'alias' => 'items', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
-            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'count of a field selected outside a fragment and under an alias within one' => [
-        '{ entry { children(id: 10) { id } ... on plain_Entry { items: children(id: 999) { id } } _count(field: "children") } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 999], 'nested' => [], 'count' => true],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'count in a fragment on one type beside a list in a fragment on another' => [
-        '{ entry { ... on plain_Entry { children(id: 10) { id } } ... on custom_Entry { _count(field: "children") } } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'counts in sibling fragments on the same type, unaliased first' => [
-        '{ entry { ... on plain_Entry { children(id: 10) { id } _count(field: "children") } ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'counts in sibling fragments on the same type, aliased first' => [
-        '{ entry { ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } ... on plain_Entry { children(id: 10) { id } _count(field: "children") } } }',
-        [
-            ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'count only in a nested fragment beside an unaliased selection in the enclosing one' => [
-        '{ entry { ... on plain_Entry { children(id: 10) { id } ... on plain_Entry { items: children(id: 999) { id } _count(field: "children") } } } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'items', 'criteria' => ['id' => 999], 'nested' => []],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => ['id' => 10], 'nested' => [], 'count' => true],
-        ],
-    ],
-    'count outside a fragment and within one, with no selections' => [
-        '{ entry { _count(field: "children") ... on plain_Entry { _count(field: "children") } } }',
-        [
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [], 'count' => true],
-            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [], 'count' => true],
-        ],
-    ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
         [['handle' => 'authors', 'alias' => 'authors', 'criteria' => [], 'nested' => [], 'count' => true]],
