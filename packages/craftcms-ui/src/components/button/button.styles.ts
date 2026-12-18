@@ -318,8 +318,12 @@ export default css`
       opacity: 0;
     }
 
+    /* Flex, so the spinner is no taller than its circle. As a block, it would
+       set the circle on a line of text, with room below for descenders,
+       which pushes it below the center. */
     craft-spinner {
       --size: 1.25em;
+      display: flex;
       position: absolute;
       inset-block-start: calc(50% - var(--size) / 2);
       inset-inline-start: calc(50% - var(--size) / 2);
@@ -406,11 +410,15 @@ export default css`
 
   /* Fill (default) — neutral quiet fill. */
   :host([variant~='fill']) {
-    border-color: transparent;
-    background-color: var(
+    --c-fill-current: var(
       --c-color-fill-quiet,
       var(--c-color-neutral-fill-quiet)
     );
+    border-color: color-mix(
+      var(--c-fill-current) 90%,
+      var(--c-color-border-loud, var(--c-color-neutral-border-loud))
+    );
+    background-color: var(--c-fill-current);
     color: var(--c-color-on-normal, var(--c-color-neutral-on-normal));
   }
 

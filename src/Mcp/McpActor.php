@@ -8,7 +8,7 @@ use CraftCms\Cms\Mcp\Enums\McpScope;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Http\Request;
 use Laravel\Passport\Contracts\ScopeAuthorizable;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0

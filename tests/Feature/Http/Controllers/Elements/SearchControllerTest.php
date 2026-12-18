@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Condition\BaseCondition;
 use CraftCms\Cms\Condition\BaseConditionGroup;
 use CraftCms\Cms\Condition\Conditions;
@@ -308,7 +309,7 @@ it('passes the reference element context into element conditions', function () {
         }
     };
 
-    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), $referenceEntry) extends Elements
+    $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $referenceEntry) extends Elements
     {
         public ?int $requestedElementId = null;
 
@@ -320,9 +321,10 @@ it('passes the reference element context into element conditions', function () {
             ElementTypes $elementTypes,
             ElementCaches $elementCaches,
             Releases $releases,
+            CacheInvalidator $cacheInvalidator,
             private readonly Entry $referenceEntry,
         ) {
-            parent::__construct($elementTypes, $elementCaches, $releases);
+            parent::__construct($elementTypes, $elementCaches, $releases, $cacheInvalidator);
         }
 
         public function getElementById(

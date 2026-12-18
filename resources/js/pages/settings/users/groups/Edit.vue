@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import type {UrlMethodPair} from '@inertiajs/core';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+  import {t} from '@craftcms/ui/utilities/translate';
   import {router} from '@inertiajs/vue3';
   import {computed} from 'vue';
   import type {FormAction} from '@/common/types';
@@ -28,8 +30,14 @@
       {
         variant: 'danger',
         label: deleteAction.label,
-        onClick: () => {
-          if (confirm(deleteAction.confirm)) {
+        onClick: async () => {
+          if (
+            await confirmInDialog({
+              label: deleteAction.label,
+              message: deleteAction.confirm,
+              confirmLabel: t('Delete'),
+            })
+          ) {
             router.delete(deleteAction.url);
           }
         },

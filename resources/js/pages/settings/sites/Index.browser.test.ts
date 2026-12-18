@@ -104,7 +104,7 @@ function mount(readOnly = false) {
     createLabel: 'New site',
     createUrl: readOnly ? null : '/admin/settings/sites/new?groupId=7',
     createMenuItems: null,
-    createActionInPageHeader: true,
+    createActionPosition: 'header',
     reorderUrl: null,
     reorderSuccessMessage: null,
     reorderFailMessage: null,

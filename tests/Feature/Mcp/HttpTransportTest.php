@@ -123,7 +123,7 @@ it('isolates handshake sessions by endpoint, user, and scopes', function (string
     }
 
     mcpHttpRequest($this, $target, 'POST', $list, $headers)->assertNotFound();
-    mcpHttpRequest($this, $target, 'DELETE', headers: $headers)->assertOk();
+    mcpHttpRequest($this, $target, 'DELETE', headers: $headers)->assertNotFound();
 
     Passport::actingAs($owner, [$boundary === 'scope downgrade' ? 'mcp:admin' : 'mcp:read'], 'craft-mcp');
     mcpHttpRequest($this, $source, 'POST', $list, $headers)->assertOk()->assertJsonStructure(['result' => ['tools']]);

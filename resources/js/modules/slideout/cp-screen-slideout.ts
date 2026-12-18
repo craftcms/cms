@@ -33,6 +33,7 @@ import {
   trapFocusWithin,
 } from '@craftcms/garnish';
 import {refreshComponentInstances} from '@/common/craft/component-instances';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {initLegacyUi} from '@/common/craft/legacy-ui';
 import {loadElementThumbs} from '@/modules/element-thumb-loader/globals';
 import {
@@ -318,10 +319,10 @@ export class CpScreenSlideout extends Slideout {
       }
     );
     uiLayerManager().registerShortcut(ESC_KEY, () => {
-      this.closeMeMaybe();
+      void this.closeMeMaybe();
     });
     this.addListener(this.$cancelBtn, 'click', () => {
-      this.closeMeMaybe();
+      void this.closeMeMaybe();
     });
     this.addListener(this.$container, 'click', (ev: any) => {
       const $target = $(ev.target);
@@ -950,21 +951,23 @@ export class CpScreenSlideout extends Slideout {
    * always behaved, back when it bound its own listener to the shade.
    */
   override handleShadeClick(): void {
-    this.closeMeMaybe();
+    void this.closeMeMaybe();
   }
 
-  closeMeMaybe(): void {
+  async closeMeMaybe(): Promise<void> {
     if (!this.isOpen) {
       return;
     }
 
     if (
       !this.isDirty() ||
-      confirm(
-        t(
+      (await confirmInDialog({
+        label: t('Discard changes'),
+        message: t(
           'Are you sure you want to close this screen? Any changes will be lost.'
-        )
-      )
+        ),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       this.close();
     }

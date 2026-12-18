@@ -182,6 +182,7 @@
           </CraftInput>
 
           <UiRenderer
+            layout="none"
             v-if="stageUi(modelValue[index]!)"
             :key="modelValue[index]!.type"
             :payload="stageUi(modelValue[index]!)!"

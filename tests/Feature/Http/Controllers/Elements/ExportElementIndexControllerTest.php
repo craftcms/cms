@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 
 use function Pest\Laravel\actingAs;
@@ -232,7 +233,7 @@ it('exports no elements as a valid xlsx workbook and an empty csv file', functio
     try {
         $spreadsheet = (new XlsxReader)->load($path);
     } finally {
-        unlink($path);
+        File::delete($path);
     }
 
     expect($spreadsheet->getSheetCount())->toBe(1)

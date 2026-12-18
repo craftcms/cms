@@ -34,7 +34,7 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Http\Request;
 use Laravel\Passport\Passport;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 

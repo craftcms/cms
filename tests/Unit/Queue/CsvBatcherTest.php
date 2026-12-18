@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Queue\CsvBatcher;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     $this->path = tempnam(sys_get_temp_dir(), 'csv');
@@ -10,7 +11,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    unlink($this->path);
+    File::delete($this->path);
 });
 
 it('counts rows after the header, skipping blank lines', function () {
