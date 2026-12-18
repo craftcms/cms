@@ -189,7 +189,7 @@
   min-inline-size: calc(var(--c-spacing-lg) * 15 - 1px);
 }
 
-.fld-tabs__sidebar > :is(.fld-tab, .fld-tab-slot) {
+.fld-tabs__sidebar > .fld-tab {
   width: calc(var(--c-spacing-lg) * 15 - 1px);
   padding-inline-end: 0;
 }
@@ -240,10 +240,7 @@
 /* Tabs */
 /* 17 grid cells wide, plus a cell of padding for the gap to the next tab.
    The gap takes an extra pixel, so the tab ends just inside a grid line. */
-/* A slot is where a dragged tab will land: spaced like a tab, with the shared
-   drag shadow inside. */
-.fld-tab,
-.fld-tab-slot {
+.fld-tab {
   width: calc(var(--c-spacing-lg) * 18);
   max-width: 100%;
   padding-inline: 0 calc(var(--c-spacing-lg) + 1px);
