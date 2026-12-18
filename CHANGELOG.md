@@ -261,6 +261,9 @@
 - Fixed a bug where settings screens didn’t warn about unsaved changes when leaving them, or when switching to a tab without a Save button. ([#21851](https://github.com/craftcms/cms/pull/21851))
 - Fixed a bug where the browser’s Back and Forward buttons discarded unsaved changes in element editors without warning. ([#21870](https://github.com/craftcms/cms/pull/21870))
 - Fixed a bug where loading buttons’ spinners weren’t vertically centered. ([#21872](https://github.com/craftcms/cms/pull/21872))
+- Fixed a bug where MCP tools could silently drop or delete nested elements in fields other than Matrix, such as Neo. ([#21779](https://github.com/craftcms/cms/issues/21779), [#21795](https://github.com/craftcms/cms/pull/21795))
+- Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
+- Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

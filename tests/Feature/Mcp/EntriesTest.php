@@ -17,6 +17,7 @@ use CraftCms\Cms\Mcp\Capabilities\Drafts;
 use CraftCms\Cms\Mcp\Capabilities\Elements as ElementCapabilities;
 use CraftCms\Cms\Mcp\Capabilities\Entries as EntryCapabilities;
 use CraftCms\Cms\Mcp\Public\ElementQuery;
+use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site as SiteModel;
@@ -26,6 +27,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\Tests\TestClasses\Field\BlocksField;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
@@ -539,6 +541,28 @@ function mcpNestedEntries(int $ownerId, string $field = 'blocks'): array
 
     return array_values(Entry::find()->owner($owner)->field($field)->drafts(null)->status(null)->all());
 }
+
+it('applies the nested element safeguards to fields that aren’t Matrix', function (): void {
+    $text = Field::factory()->create(['handle' => 'text', 'type' => PlainText::class]);
+    EntryType::factory()->create([
+        'handle' => 'block',
+        'fieldLayoutId' => FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $text->uid])])->create()->id,
+    ]);
+    $blocks = Field::factory()->create(['handle' => 'blocks', 'type' => BlocksField::class]);
+    $entryType = EntryType::factory()->withField($blocks)->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = new Entry(['sectionId' => $section->id, 'typeId' => $entryType->id]);
+    $schema = app(CustomFieldSchema::class);
+    $given = [['block' => ['text' => 'First']], ['block' => ['text' => 'Second']]];
+
+    expect($schema->prepareValues($entry, ['blocks' => ['blocks' => $given]])['blocks']['sortOrder'])->toBe(['new:1', 'new:2'])
+        ->and(fn () => $schema->prepareValues($entry, ['blocks' => ['sortOrder' => ['new:1'], 'blocks' => $given]]))
+        ->toThrow(ToolCallException::class, 'blocks: Add new:2 to `sortOrder`, which lists the blocks to keep in order')
+        ->and($schema->forElement($entry)['properties']['blocks']['properties'])->toHaveKey('delete');
+});
 
 it('deletes Matrix entries only when they’re listed in delete', function (): void {
     $section = mcpNestedBlocksSection();
