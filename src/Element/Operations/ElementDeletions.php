@@ -699,14 +699,32 @@ readonly class ElementDeletions
                 // The URI format may have changed, or another element may have taken the URI, while this one was in
                 // the trash. Elements are only back in their structures now, so their URIs can use their parents.
                 if ($element::hasUris()) {
+                    $oldUri = $element->uri;
+
                     try {
                         $this->elements->setElementUri($element);
-                        DB::table(Table::ELEMENTS_SITES)
-                            ->where('elementId', $element->id)
-                            ->where('siteId', $element->siteId)
-                            ->update(['slug' => $element->slug, 'uri' => $element->uri]);
                     } catch (OperationAbortedException) {
-                        // Keep the site’s current URI
+                        // Restoring validation only allows this for disabled elements, which keep their current URI
+                        if ($element->enabled && $element->getEnabledForSite()) {
+                            Log::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $element->siteId.", [__METHOD__]);
+                            DB::rollBack();
+
+                            return false;
+                        }
+                    }
+
+                    DB::table(Table::ELEMENTS_SITES)
+                        ->where('elementId', $element->id)
+                        ->where('siteId', $element->siteId)
+                        ->update(['slug' => $element->slug, 'uri' => $element->uri]);
+
+                    // Descendants restored before the element still have URIs based on its old one
+                    if ($element->uri !== $oldUri) {
+                        try {
+                            $this->elements->updateDescendantSlugsAndUris($element, false);
+                        } catch (OperationAbortedException) {
+                            // Keep the descendants’ current URIs
+                        }
                     }
                 }
 

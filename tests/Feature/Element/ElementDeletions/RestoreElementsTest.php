@@ -437,6 +437,37 @@ it('keeps the slugs of structure entries restored with their structure nodes', f
         ->and(elementUri($root->id, $siteId))->toBe('pages/contact');
 });
 
+it('updates descendants restored before their parent', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    // Entries deleted along with their section keep their structure nodes
+    DB::table(Table::ELEMENTS)->whereIn('id', [$parent->id, $child->id])->update(['dateDeleted' => now()]);
+    DB::table(Table::SECTIONS_SITES)->where('sectionId', $section->id)->update(['uriFormat' => "{parent.uri ?? 'docs'}/{slug}"]);
+    Sections::refreshSections();
+
+    expect(app(Elements::class)->restoreElements(EntryElement::find()->id([$child->id, $parent->id])->fixedOrder()->trashed()->all()))->toBeTrue()
+        ->and(elementUri($parent->id, $siteId))->toBe('docs/parent')
+        ->and(elementUri($child->id, $siteId))->toBe('docs/parent/child');
+});
+
+it('keeps an element in the trash when it can’t get a unique URI where it’s restored', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{title|lower}"]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    app(Elements::class)->deleteElement($child);
+    // A sibling takes the child’s URI under the parent, though the child’s URI would be free at the root
+    $sibling = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($child->id)->trashed()->one()))->toBeFalse()
+        ->and(EntryElement::find()->id($child->id)->trashed()->exists())->toBeTrue()
+        ->and(elementUri($sibling->id, $siteId))->toBe('pages/parent/child');
+});
+
 it('builds a restored entry’s URI from where it’s placed when its parent is disabled', function () {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
