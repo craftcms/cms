@@ -113,6 +113,7 @@
         'Mcp\\Capability\\Discovery\\DiscoveryState',
         'Mcp\\Capability\\Registry',
         'Mcp\\Capability\\RegistryInterface',
+        'Mcp\\Capability\\Logger\\ClientLogger',
     ];
     $lazy = [];
 

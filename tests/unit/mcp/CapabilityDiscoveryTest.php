@@ -240,11 +240,14 @@ class CapabilityDiscoveryTest extends TestCase
             $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
             $takesRegistry = fn(Mcp\Capability\RegistryInterface $registry): string => 'registry,';
             echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
+            $logger = (new ReflectionClass(Mcp\Server\Capability\Logger\ClientLogger::class))->newInstanceWithoutConstructor();
+            $takesLogger = fn(Mcp\Capability\Logger\ClientLogger $logger): string => 'logger,';
+            echo $logger instanceof Mcp\Capability\Logger\ClientLogger ? $takesLogger($logger) : 'missed,';
             echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
             PHP;
 
         $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
-        self::assertSame('caught,caught,instanceof,state,event,server,registry,case', $output);
+        self::assertSame('caught,caught,instanceof,state,event,server,registry,logger,case', $output);
     }
 
     private function toolNames(DiscoveryState $state): array
