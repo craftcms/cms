@@ -20,7 +20,8 @@ use Override;
  * nested element. Values are found by the layout elements that use the fields now, and those recorded in
  * `changedfields` for sensitive fields. A value stored under a layout element that was removed before change
  * tracking recorded it isn’t found. Relation fields also lose their links in the `relations` table, except for
- * elements whose field layouts use them only unmarked. Fields that store their values anywhere else aren’t affected.
+ * elements whose field layouts use them only unmarked. Scrubbed field instances also lose their `fieldreferences`
+ * rows. Fields that store their values anywhere else aren’t affected.
  *
  * @since 6.0.0
  */
@@ -61,6 +62,12 @@ class FieldContentScrubber implements ScrubberInterface
             $context->connection->table(Table::ELEMENTS_SITES)
                 ->whereJsonContainsKey("content->$uid")
                 ->update(['content' => $this->contentWithoutKey($context, $uid)]);
+        }
+
+        if ($uids !== [] && $context->hasTable(Table::FIELDREFERENCES)) {
+            $context->connection->table(Table::FIELDREFERENCES)
+                ->whereIn('fieldInstanceUid', array_keys($uids))
+                ->delete();
         }
 
         if ($uids === [] || ! $context->hasTable(Table::RELATIONS)) {
@@ -190,7 +197,8 @@ class FieldContentScrubber implements ScrubberInterface
      */
     private function collectLayoutElements(mixed $config, array $fields, array &$layoutElements): void
     {
-        if (! is_array($config)) {
+        // Conditions are skipped, since their rules also record field UIDs.
+        if (! is_array($config) || isset($config['class'])) {
             return;
         }
 
@@ -221,10 +229,10 @@ class FieldContentScrubber implements ScrubberInterface
         $column = $grammar->wrap('content');
 
         if ($connection->isPgsql()) {
-            return new Expression(sprintf('%s - %s', $column, $grammar->quoteString($key)));
+            return new Expression(sprintf('%s - %s', $column, $connection->escape($key)));
         }
 
-        $path = $grammar->quoteString(sprintf('$."%s"', $key));
+        $path = $connection->escape(sprintf('$."%s"', $key));
 
         return new Expression($connection->isMysql()
             ? "JSON_REMOVE($column, $path)"

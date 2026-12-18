@@ -229,6 +229,8 @@ it('can create a new field', function () {
             ->where('ui.values.translationMethod', 'none')
             ->where('ui.values.translationKeyFormat', '')
             ->has('supportedTranslationMethods')
+            ->where('supportedExportMasks.'.Number::class, ['remove'])
+            ->where('supportedExportMasks.'.PlainText::class, ['remove', 'redact', 'hash'])
             ->where('ui.refreshable', true)
             ->where('ui.nodes', function (Collection $nodes): bool {
                 $settings = collect(flattenUiNodes($nodes->all()))->first(
@@ -684,6 +686,38 @@ it('saves changed UI groups without resetting untouched settings', function () {
 
     expect($saved->placeholder)->toBe('After')
         ->and($saved->initialRows)->toBe(8);
+});
+
+it('drops an “On export” value the new field type doesn’t offer', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Phone',
+        'handle' => 'phone',
+        'sensitive' => true,
+        'exportMask' => 'hash',
+    ]));
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'fieldId' => $field->id,
+        'type' => Number::class,
+        'name' => $field->name,
+        'handle' => $field->handle,
+    ])->assertOk();
+
+    expect(Fields::getFieldById($field->id)->exportMask)->toBe('remove');
+});
+
+it('returns sensitive-data setting errors at their own paths', function () {
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Number::class,
+        'name' => 'Age',
+        'handle' => 'age',
+        'sensitive' => true,
+        'exportMask' => 'hash',
+        'settings' => ['decimals' => 0],
+    ])->assertUnprocessable();
+
+    expect(array_keys($response->json('errors')))->toBe(['exportMask']);
 });
 
 it('saves complete atomic UI groups', function () {

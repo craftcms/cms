@@ -476,7 +476,8 @@ class FieldsController
             },
             ...match (true) {
                 $request->filled('exportMask') => ['exportMask' => $request->input('exportMask')],
-                isset($oldField) && $oldField instanceof Field => ['exportMask' => $oldField->exportMask],
+                // A type change can drop the old mask, as Number drops Hash, so the new type's default takes over.
+                isset($oldField) && $oldField instanceof Field && is_a($type, Field::class, true) && in_array($oldField->exportMask, array_column($type::exportMasks(), 'value'), true) => ['exportMask' => $oldField->exportMask],
                 default => [],
             },
             'translationMethod' => $request->enum('translationMethod', TranslationMethod::class, TranslationMethod::None),
@@ -501,7 +502,7 @@ class FieldsController
             if ($request->has('settings')) {
                 // Errors on anything other than the field's own attributes belong to its settings, including
                 // settings its form groups under a path, such as Markdown's `linkSettings.types`.
-                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'sensitive', 'exportMask', 'translationMethod', 'translationKeyFormat'];
                 $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];

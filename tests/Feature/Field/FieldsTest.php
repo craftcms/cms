@@ -450,6 +450,7 @@ it('redacts and hashes values that pass the field’s own validation', function 
     'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith', '[REDACTED]', 'Jo Smith', 20, ''],
     'Plain Text with a byte limit shorter than [REDACTED]' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith', 'XXXXXXXX', 'Jo Smith', 8, ''],
     'Markdown with character and byte limits' => [Markdown::class, ['charLimit' => 5, 'byteLimit' => 100], '*Jo*', 'XXXXX', '*Jo*', 5, ''],
+    'Markdown with an HTML sanitizer input limit' => [Markdown::class, ['htmlSanitizerInputLimit' => 12], 'Jo', 'XXXX', 'Jo', 4, ''],
 ]);
 
 it('rejects a field handle that another field in the same context uses', function () {

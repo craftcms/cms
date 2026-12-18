@@ -52,7 +52,9 @@ use function CraftCms\Cms\t;
  */
 class Markdown extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MaskableFieldInterface, MergeableFieldInterface, SortableFieldInterface, TracksReferencesFieldInterface
 {
-    use MasksText;
+    use MasksText {
+        maskLimit as private textMaskLimit;
+    }
     use ProvidesAssetSettings;
     use ProvidesLinkField;
     use TracksReferences;
@@ -506,6 +508,22 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
                 }
             },
         ];
+    }
+
+    /**
+     * Also keeps redacted and hashed values short enough that their rendered HTML fits the HTML sanitizer’s input
+     * limit, which the field validates.
+     */
+    protected function maskLimit(): int
+    {
+        // Redacted and hashed values are ASCII without Markdown syntax, so every character renders as one.
+        $limit = min($this->textMaskLimit() ?? 64, 64);
+
+        while ($limit > 0 && $this->markdownData(str_repeat('X', $limit))->exceedsHtmlSanitizerInputLimit()) {
+            $limit--;
+        }
+
+        return $limit;
     }
 
     #[Override]
