@@ -7,6 +7,7 @@ import type {ElementCapabilities} from '@/modules/elements/types/actions';
 import type {Source, SourceItem} from '@/modules/elements/types/sources';
 import type {IndexSite} from '@/modules/elements/types/sites';
 import {indexQueryCriteria} from '@/modules/elements/index/index-criteria';
+import type {ElementIndexExporter} from '@/modules/elements/index/types/exporters';
 import type {InlineEditableRow} from '@/modules/elements/index/composables/useInlineEditing';
 import type {
   SortOption,
@@ -72,7 +73,7 @@ export type ContentIndexData = Omit<
   sort: SortItem[];
   data: ElementIndexRow[];
   actions: BulkActionItem[] | null;
-  exporters: Array<{type: string; name: string; formattable: boolean}>;
+  exporters: ElementIndexExporter[];
   pagination: PaginationData;
   /**
    * How the source's cards show their thumbnails, for the placeholders, or
