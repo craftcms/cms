@@ -9,6 +9,7 @@ use CraftCms\Cms\Http\Requests\TableRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\JobProgress;
+use CraftCms\Cms\Queue\QueueWorkerHeartbeat;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Utility\Utilities;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +35,7 @@ readonly class QueueController
 
     public function run(): Response
     {
-        if (app()->isDownForMaintenance() || ! Cms::config()->queue->runAutomatically) {
+        if (app()->isDownForMaintenance() || ! Cms::config()->queue->runAutomatically || app(QueueWorkerHeartbeat::class)->isRunning()) {
             return response()->make();
         }
 

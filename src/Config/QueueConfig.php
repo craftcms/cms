@@ -12,10 +12,13 @@ namespace CraftCms\Cms\Config;
 class QueueConfig extends BaseConfig
 {
     /**
-     * Whether Craft should run pending queue jobs automatically when someone visits the control panel.
+     * Whether Craft should run pending queue jobs from the browser while no queue worker is running.
      *
-     * If disabled, run a Laravel queue worker, such as `php artisan queue:work` kept running by Supervisor or systemd, or run
-     * `queue:work --once` every minute. Include `name` and `lowPriorityName` in the worker’s `--queue` option when they’re
+     * Craft stops running jobs from the browser while `queue:work` workers on the default queue connection have polled
+     * both the `name` and `lowPriorityName` queues in the last three minutes, as long as the workers and the web server
+     * share a cache store. Run a worker such as `php artisan queue:work` kept running by Supervisor or systemd, or run
+     * `queue:work --stop-when-empty` every minute. Craft can’t detect a worker run with `--once`, and keeps running jobs
+     * from the browser alongside it. Include `name` and `lowPriorityName` in the worker’s `--queue` option when they’re
      * customized. Disable it on servers where PHP’s `flush()` doesn’t work, such as Win32 or Apache with mod_deflate or
      * mod_gzip.
      */
