@@ -22,6 +22,8 @@ export class AssetMover extends Base {
   static countLimit = 50;
   // The total size of the selected assets that can be moved before we confirm (50MB).
   static sizeLimit = 50000000;
+  // The number of move/delete requests that can be in flight at once.
+  static maxConcurrentRequests = 5;
 
   undoMovedAssets: any = null;
   undoMovedFolders: any = null;
@@ -221,7 +223,8 @@ export class AssetMover extends Base {
         .then((totalMoved: any) => {
           this._processTransferList(transferList).then((response: any) => {
             response.forEach((asset: any) => {
-              if (asset.error?.length) {
+              // Anything other than a clean success means the file may still be in the old folder
+              if (!asset.success || asset.conflict !== undefined) {
                 const oldFolderId = asset.request.params.oldFolderId;
 
                 // store the old folder ID of the asset that failed to move
@@ -237,6 +240,14 @@ export class AssetMover extends Base {
                 }
               }
             });
+
+            if (folderIdsWithFailedAssets.length) {
+              showError(
+                t(
+                  'Some files couldn’t be moved, so their original folders were kept.'
+                )
+              );
+            }
 
             // adjust number of moved folders
             totalMoved = totalMoved - folderIdsWithFailedAssets.length;
@@ -356,26 +367,32 @@ export class AssetMover extends Base {
 
       const responses: any[] = [];
       let activeRequests = requests.length;
+      let nextIndex = 0;
 
-      for (const request of requests) {
+      // Send a limited number of requests at a time, so large moves don't overwhelm the server
+      const sendNext = () => {
+        const request = requests[nextIndex++];
         actionClient
           .post(request.action, request.params)
           .then((response: any) => {
             responses.push(
               Object.assign({success: true}, response.data, {request})
             );
-            if (request.onSuccess) {
+            // Conflicts are prompted for and retried, so they aren't successes yet
+            if (request.onSuccess && response.data?.conflict === undefined) {
               request.onSuccess(response.data);
             }
           })
           .catch((failure: any) => {
-            if (failure.response && failure.response.data) {
-              responses.push(
-                Object.assign({success: false}, failure.response.data, {
-                  request,
-                })
-              );
-            }
+            // Record every failure, including ones without a JSON response (e.g. gateway timeouts)
+            const data = failure?.response?.data;
+            responses.push(
+              Object.assign(
+                {success: false},
+                data && typeof data === 'object' ? data : {},
+                {request}
+              )
+            );
           })
           .finally(() => {
             // Was that the last one?
@@ -388,8 +405,19 @@ export class AssetMover extends Base {
             } else {
               Craft.elementIndex.progressBar.incrementProcessedItemCount(1);
               Craft.elementIndex.progressBar.updateProgressBar();
+              if (nextIndex < requests.length) {
+                sendNext();
+              }
             }
           });
+      };
+
+      const concurrency = Math.min(
+        AssetMover.maxConcurrentRequests,
+        requests.length
+      );
+      for (let i = 0; i < concurrency; i++) {
+        sendNext();
       }
     });
   }
