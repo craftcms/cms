@@ -65,10 +65,9 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
 /**
  * How strongly a helper is drawn to the slot the item would land in, and how
  * far it lags behind its target each frame, as Garnish's sorts set them
- * (`magnetStrength`, `helperLagBase`). The pull is a little weaker than
- * Garnish's 4.
+ * (`magnetStrength`, `helperLagBase`). The pull is weaker than Garnish's 4.
  */
-const MAGNET_STRENGTH = 3.6;
+const MAGNET_STRENGTH = 3.1;
 const HELPER_LAG = 1.5;
 /** How long a helper takes to settle into the item once it's let go. */
 const RETURN_DURATION = 100;
