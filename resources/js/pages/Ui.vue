@@ -172,10 +172,16 @@
     )
   );
 
-  /** A tab with nothing to save would leave unsaved changes behind, so it asks first. */
+  /**
+   * A tab with nothing to save would leave unsaved changes behind, so it asks
+   * first. A slideout guards its own changes when it closes, and keeps the
+   * payload it opened with after a save, so discarding there would restore
+   * values from before that save.
+   */
   provide(UiBeforeTabShow, (tab, event) => {
     if (
       props.submit &&
+      !isSlideout &&
       inertiaForm.isDirty &&
       tab.props.hideFooter === true &&
       !activeTabHidesFooter.value
