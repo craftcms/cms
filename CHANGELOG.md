@@ -113,6 +113,7 @@
 - Added a required `CraftCms\Cms\Cache\CacheInvalidator` parameter to the constructors of `CraftCms\Cms\Element\Elements` and `CraftCms\Cms\Element\ElementCaches`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Private image transforms served with a transform token are now cacheable for one day instead of one year. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Deprecated `CraftCms\Cms\View\CacheCollectors\DependencyCollector` and removed it from `CraftCms\Cms\View\TemplateCacheCollectors`. `CraftCms\Cms\Cache\CacheDependencyCollector` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added the `craft-before-tab-show` event to `<craft-tabs>`. ([#21851](https://github.com/craftcms/cms/pull/21851))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
@@ -256,6 +257,7 @@
 - Fixed a bug where the current user’s account screens, other than My Account, showed the wrong Created at and Updated at dates. ([#21863](https://github.com/craftcms/cms/pull/21863))
 - Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21864](https://github.com/craftcms/cms/pull/21864))
 - Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
+- Fixed a bug where settings screens didn’t warn about unsaved changes when leaving them, or when switching to a tab without a Save button. ([#21851](https://github.com/craftcms/cms/pull/21851))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -326,6 +326,31 @@ describe('slotted mode', () => {
     expect(tabs[2]!.getAttribute('aria-selected')).toBe('true');
   });
 
+  it('keeps the selection when craft-before-tab-show is prevented', async () => {
+    const element = await createTabs();
+    const {tabs, panels} = parts(element);
+    const requested: number[] = [];
+    let shown = 0;
+    element.addEventListener('craft-before-tab-show', (event) => {
+      requested.push((event as CustomEvent<{index: number}>).detail.index);
+      event.preventDefault();
+    });
+    element.addEventListener('craft-tab-show', () => {
+      shown++;
+    });
+
+    tabs[2]!.click();
+    tabs[0]!.click();
+    tabs[0]!.dispatchEvent(new KeyboardEvent('keyup', {key: 'ArrowLeft'}));
+    await element.updateComplete;
+
+    expect(requested).toEqual([2, 2]);
+    expect(shown).toBe(0);
+    expect(element.selectedIndex).toBe(0);
+    expect(panels[0]!.hasAttribute('selected')).toBe(true);
+    expect(panels[2]!.hasAttribute('selected')).toBe(false);
+  });
+
   it('navigates with the arrow keys', async () => {
     const element = await createTabs();
     const {tabs} = parts(element);

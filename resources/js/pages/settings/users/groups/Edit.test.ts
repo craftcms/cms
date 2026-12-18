@@ -31,7 +31,7 @@ vi.mock('@inertiajs/vue3', async (importOriginal) => ({
   // replaces the keys it sets.
   setLayoutProps: (props: Record<string, unknown>) =>
     Object.assign(state.layoutProps, props),
-  router: {delete: state.delete},
+  router: {delete: state.delete, on: () => () => {}},
 }));
 
 vi.mock('@/modules/ui/UiRenderer.vue', () => ({
