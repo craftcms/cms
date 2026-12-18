@@ -10,7 +10,7 @@ use CraftCms\Cms\Support\Facades\Security;
 
 /**
  * Implements {@see MaskableFieldInterface} for text fields with `$charLimit` and
- * `$byteLimit` settings, cutting redacted and hashed values to fit them.
+ * `$byteLimit` settings. Values that don’t fit `[REDACTED]` are redacted to `X`s, and hashes are cut to fit.
  *
  * @property ?int $charLimit
  * @property ?int $byteLimit
@@ -19,23 +19,41 @@ use CraftCms\Cms\Support\Facades\Security;
  */
 trait MasksText
 {
-    public function redactValue(mixed $value, ?ElementInterface $element): string
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->fitToLimit('[redacted]');
+        if ($this->isEmptyForMask($value, $element)) {
+            return $value;
+        }
+
+        $limit = $this->maskLimit();
+
+        return $limit !== null && $limit < strlen('[REDACTED]') ? str_repeat('X', $limit) : '[REDACTED]';
     }
 
-    public function hashValue(mixed $value, ?ElementInterface $element): string
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->fitToLimit(Security::exportHash($this->serializeValue($value, $element)));
+        if ($this->isEmptyForMask($value, $element)) {
+            return $value;
+        }
+
+        $limit = $this->maskLimit();
+        $hash = Security::exportHash($this->serializeValue($value, $element));
+
+        return $limit !== null ? substr($hash, 0, $limit) : $hash;
+    }
+
+    private function isEmptyForMask(mixed $value, ?ElementInterface $element): bool
+    {
+        return in_array($this->serializeValue($value, $element), [null, ''], true);
     }
 
     /**
-     * Cuts an ASCII string to the field’s character or byte limit.
+     * Returns the smaller of the field’s character and byte limits. Masked values are ASCII, so the two are the same.
      */
-    private function fitToLimit(string $value): string
+    private function maskLimit(): ?int
     {
-        $limit = $this->byteLimit ?? $this->charLimit;
+        $limits = array_filter([$this->charLimit, $this->byteLimit]);
 
-        return $limit ? substr($value, 0, $limit) : $value;
+        return $limits ? min($limits) : null;
     }
 }

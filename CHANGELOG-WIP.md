@@ -171,7 +171,7 @@
 - Added a new core Markdown field type. ([#18960](https://github.com/craftcms/cms/pull/18960))
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:sanitize` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added the “On export” field setting, which chooses how exports sanitize a sensitive field’s values. Plain Text, Markdown, and Email fields can be removed, redacted, or hashed, and other fields are removed. Redacted and hashed Email values are addresses at `example.invalid`, so they still validate. Addresses fields can keep the country and region. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the “On export” field setting, which chooses how exports sanitize a sensitive field’s values. Plain Text, Markdown, and Email fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and region. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Field layouts can now mark each field as sensitive data, overriding the field’s setting. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
 - Table field columns are now configured with cell settings forms rather than JSON option inputs.
