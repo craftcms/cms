@@ -77,6 +77,7 @@ vi.mock('@craftcms/ui', async (importOriginal) => ({
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
+  router: {on: () => () => {}},
   usePage: () => state.page,
   setLayoutProps: state.layout,
   useForm: () => {
