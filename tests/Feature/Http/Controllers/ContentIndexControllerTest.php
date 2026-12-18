@@ -25,6 +25,7 @@ use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
+use CraftCms\Cms\FieldLayout\FieldLayout as FieldLayoutConfig;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexViewStateController;
@@ -1448,14 +1449,16 @@ it('offers only the fields of the sections All entries lists', function () {
     Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($heading,
         ['fieldUid' => $shared->uid, 'handle' => 'privateText', 'label' => 'Private text'],
     ))->create())->create();
-    $pluginLayoutId = $layout($field('plugin'))->create()->id;
+    // An entry type without a layout, which shouldn't take unsaved plugin layouts with it
+    Section::factory()->withEntryTypes(EntryType::factory()->create())->create();
+    $pluginLayout = FieldLayoutConfig::createFromConfig(['type' => EntryElement::class, ...$layout($field('plugin'))->make()->config]);
     Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
 
     // A plugin adds a layout to All entries, and a column it makes a default
-    Event::listen(function (ElementFieldLayoutsResolving $event) use ($pluginLayoutId): void {
+    Event::listen(function (ElementFieldLayoutsResolving $event) use ($pluginLayout): void {
         if ($event->elementType === EntryElement::class && $event->source === '*') {
-            $event->fieldLayouts[] = Fields::getLayoutById($pluginLayoutId);
+            $event->fieldLayouts[] = $pluginLayout;
         }
     });
     Event::listen(function (ElementSourceTableAttributesResolving $event): void {

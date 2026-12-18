@@ -108,10 +108,16 @@ class EntryIndexViewModel extends ContentIndexViewModel
             $listed = in_array($section->id, $sectionIds, true);
 
             foreach ($section->getEntryTypes() as $entryType) {
+                $layoutId = $entryType->getFieldLayout()->id;
+
+                if ($layoutId === null) {
+                    continue;
+                }
+
                 if ($listed) {
-                    $listedLayoutIds[$entryType->getFieldLayout()->id] = true;
+                    $listedLayoutIds[$layoutId] = true;
                 } else {
-                    $unlistedLayoutIds[$entryType->getFieldLayout()->id] = true;
+                    $unlistedLayoutIds[$layoutId] = true;
                 }
             }
         }
@@ -124,7 +130,7 @@ class EntryIndexViewModel extends ContentIndexViewModel
 
         foreach (ElementSources::getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
             // Layouts that listeners register belong to no section, so they're offered too
-            $offered = isset($listedLayoutIds[$fieldLayout->id]) || ! isset($unlistedLayoutIds[$fieldLayout->id]);
+            $offered = $fieldLayout->id === null || isset($listedLayoutIds[$fieldLayout->id]) || ! isset($unlistedLayoutIds[$fieldLayout->id]);
 
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                 try {
