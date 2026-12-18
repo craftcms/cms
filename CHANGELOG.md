@@ -10,6 +10,7 @@
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
 - Added `craft\gql\handlers\Language`.
+- Added `craft\fields\linktypes\BaseElementLinkType::getGqlConditions()`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.

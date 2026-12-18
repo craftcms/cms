@@ -10,6 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Asset as AssetElement;
+use craft\fields\Assets as AssetsField;
 use craft\fields\Link;
 use craft\fs\Temp;
 use craft\helpers\Assets as AssetsHelper;
@@ -56,6 +57,11 @@ class Asset extends BaseElementLinkType
     protected static function elementType(): string
     {
         return AssetElement::class;
+    }
+
+    public function getGqlConditions(): ?array
+    {
+        return (new AssetsField())->getEagerLoadingGqlConditions();
     }
 
     public function getSettingsHtml(): ?string

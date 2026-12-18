@@ -63,6 +63,18 @@ abstract class BaseElementLinkType extends BaseLinkType
     }
 
     /**
+     * Returns the criteria the active GraphQL schema enforces for linked elements, or `null` if the schema can’t query
+     * any of them.
+     *
+     * @since 5.12.7
+     */
+    public function getGqlConditions(): ?array
+    {
+        // No restrictions
+        return [];
+    }
+
+    /**
      * @return string|string[] The element sources elements can be linked from
      */
     public ?array $sources = null;

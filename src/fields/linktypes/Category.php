@@ -10,6 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Category as CategoryElement;
+use craft\fields\Categories as CategoriesField;
 
 /**
  * Category link type.
@@ -22,6 +23,11 @@ class Category extends BaseElementLinkType
     protected static function elementType(): string
     {
         return CategoryElement::class;
+    }
+
+    public function getGqlConditions(): ?array
+    {
+        return (new CategoriesField())->getEagerLoadingGqlConditions();
     }
 
     protected function availableSourceKeys(): array

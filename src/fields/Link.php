@@ -24,6 +24,7 @@ use craft\events\RegisterComponentTypesEvent;
 use craft\fields\conditions\LinkFieldConditionRule;
 use craft\fields\data\LinkData;
 use craft\fields\linktypes\Asset;
+use craft\fields\linktypes\BaseElementLinkType;
 use craft\fields\linktypes\BaseLinkType;
 use craft\fields\linktypes\BaseTextLinkType;
 use craft\fields\linktypes\Category;
@@ -38,12 +39,14 @@ use craft\gql\types\generators\LinkDataType;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
+use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\Template;
 use craft\validators\ArrayValidator;
 use craft\validators\StringValidator;
 use GraphQL\Type\Definition\InputObjectType;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use yii\base\InvalidArgumentException;
@@ -883,11 +886,40 @@ JS;
 
     public function getContentGqlType(): Type|array
     {
-        if (!$this->fullGraphqlData) {
-            return parent::getContentGqlType();
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
+
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && !$this->canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
+    }
+
+    /**
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
+     */
+    private function canQueryLinkedElementWithGql(LinkData $value): bool
+    {
+        $query = $value->getElementQuery();
+        if (!$query) {
+            return true;
         }
 
-        return LinkDataType::generateType($this);
+        $linkType = $this->getLinkTypes()[$value->getType()] ?? null;
+        $conditions = $linkType instanceof BaseElementLinkType ? $linkType->getGqlConditions() : null;
+        if ($conditions === null) {
+            return false;
+        }
+
+        Craft::configure($query, $conditions);
+        return $query->exists();
     }
 
     public function getContentGqlMutationArgumentType(): Type|array
