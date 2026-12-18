@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class PreloadSinglesNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         if (!$this->hasAttribute('handles')) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,6 +46,7 @@ use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\WrappingType;
+use WeakMap;
 use yii\base\InvalidArgumentException;
 
 /**
@@ -98,13 +100,16 @@ class ElementQueryConditionBuilder extends Component
      */
     private ?array $_entryTypesByGqlTypeName = null;
 
-
     /**
-     * @inheritdoc
+     * @var WeakMap<EagerLoadPlan,string> The type names of the fragments that plans are selected within
      */
+    private WeakMap $_fragmentTypeNamesByPlan;
+
+
     public function __construct($config = [])
     {
         $this->_resolveInfo = $config['resolveInfo'] ?? null;
+        $this->_fragmentTypeNamesByPlan = new WeakMap();
         unset($config['resolveInfo']);
 
         if ($this->_resolveInfo) {
@@ -191,7 +196,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Extract the value from an argument node, even if it's an array or a GraphQL variable.
-     *
      */
     private function _extractArgumentValue(Node $argumentNode): mixed
     {
@@ -237,7 +241,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Figure out whether a node in the parentfield is a special eager-loadable field.
-     *
      */
     private function _isAdditionalEagerLoadableNode(string $nodeName, mixed $parentField): bool
     {
@@ -265,7 +268,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Return true if the special field can be aliased when eager-loading.
-     *
      */
     private function _canSpecialFieldBeAliased(string $nodeName): bool
     {
@@ -316,7 +318,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Extract arguments from the node's directives, if any.
-     *
      */
     private function _extractTransformDirectiveArguments(Node $node): array
     {
@@ -338,7 +339,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Prepare a list of transform arguments for return.
-     *
      */
     private function _prepareTransformArguments(array $arguments): array
     {
@@ -612,6 +612,7 @@ class ElementQueryConditionBuilder extends Component
                         // Add this to the eager loading list.
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
+                            $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function(Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
@@ -686,26 +687,45 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // For each required count
-        foreach ($countedHandles as $countedHandle) {
-            $foundPlan = false;
+        foreach (array_unique($countedHandles) as $countedHandle) {
+            $countPlans = [];
 
-            // Check if we can just flag an existing plan to load the count as well
+            // Count the elements a selected list of the same field would query, so the count gets the same arguments
+            // (including the ones the schema enforces). Counts get their own plans, rather than flagging the list's plan,
+            // so the list is still eager-loaded with its own limit, and the count is stored under the field's handle
+            // rather than the list's alias, which is where the `_count` field looks for it.
             foreach ($plans as $plan) {
                 // Plans from entry type fragments have the entry type's prefix
-                if ($plan->handle === $countedHandle || str_ends_with((string)$plan->handle, ":$countedHandle")) {
-                    $plan->count = true;
-                    $foundPlan = true;
+                if ($plan->handle !== $countedHandle && !str_ends_with((string)$plan->handle, ":$countedHandle")) {
+                    continue;
                 }
+
+                // Fragments on different types get their own counts. If the field is selected more than once for the
+                // same type, prefer the arguments of the selection that isn't aliased.
+                $key = $plan->handle . '|' . ($this->_fragmentTypeNamesByPlan[$plan] ?? '');
+                if (isset($countPlans[$key]) && $plan->alias !== $plan->handle) {
+                    continue;
+                }
+
+                $countPlans[$key] = new EagerLoadPlan([
+                    'handle' => $plan->handle,
+                    'alias' => $plan->handle,
+                    'criteria' => $plan->criteria,
+                    'count' => true,
+                    'when' => $plan->when,
+                ]);
             }
 
-            // If not, create a new plan.
-            if (!$foundPlan) {
-                $plans[] = new EagerLoadPlan([
+            // If the field isn't selected, count all of its elements
+            if ($countPlans === []) {
+                $countPlans[] = new EagerLoadPlan([
                     'handle' => $countedHandle,
                     'alias' => $countedHandle,
                     'count' => true,
                 ]);
             }
+
+            array_push($plans, ...array_values($countPlans));
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema

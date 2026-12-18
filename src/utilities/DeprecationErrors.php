@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,41 +20,26 @@ use craft\web\assets\deprecationerrors\DeprecationErrorsAsset;
  */
 class DeprecationErrors extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Deprecation Warnings');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'deprecation-errors';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'bug';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return Craft::$app->getDeprecator()->getTotalLogs();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

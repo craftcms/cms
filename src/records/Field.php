@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,6 @@ class Field extends ActiveRecord
 
     private ?string $_oldHandle = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -65,9 +63,6 @@ class Field extends ActiveRecord
         return $this->_oldHandle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::FIELDS;

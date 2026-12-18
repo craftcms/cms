@@ -102,7 +102,7 @@ Event::on(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, f
 });
 ```
 
-Grant that permission to the intended users or groups. Include `accessCp` in the resource’s `permissions` if it requires control panel access. Resources without that requirement use Craft’s configured site login page during authorization. That page must implement Craft’s normal login flow and return the user to the authorization request.
+Grant that permission to the intended users or groups. Include `accessCp` in the resource’s `permissions` if it requires control panel access. Resources without that requirement use Craft’s configured site login page during authorization, unless `headlessMode` is enabled and the authorization request is in the control panel, where the control panel login is used. That page must implement Craft’s normal login flow and return the user to the authorization request.
 
 ## Protecting a controller
 

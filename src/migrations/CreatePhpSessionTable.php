@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use craft\db\Table;
  */
 class CreatePhpSessionTable extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->createTable(Table::PHPSESSIONS, [
@@ -38,9 +36,6 @@ class CreatePhpSessionTable extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::PHPSESSIONS);

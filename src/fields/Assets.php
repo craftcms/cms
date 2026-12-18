@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,6 +38,7 @@ use craft\services\ElementSources;
 use craft\services\Gql as GqlService;
 use craft\web\UploadedFile;
 use GraphQL\Type\Definition\Type;
+use Throwable;
 
 /**
  * Assets represents an Assets field.
@@ -62,49 +64,31 @@ class Assets extends BaseRelationField
      */
     public const EVENT_LOCATE_UPLOADED_FILES = 'locateUploadedFiles';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Assets');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'image';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function elementType(): string
     {
         return Asset::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function canShowSiteMenu(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add an asset');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', AssetQuery::class, ElementCollection::class, Asset::class);
@@ -187,24 +171,12 @@ class Assets extends BaseRelationField
      */
     public string $previewMode = self::PREVIEW_MODE_FULL;
 
-    /**
-     * @inheritdoc
-     */
     protected bool $allowLargeThumbsView = true;
 
-    /**
-     * @inheritdoc
-     */
     protected string $settingsTemplate = '_components/fieldtypes/Assets/settings.twig';
 
-    /**
-     * @inheritdoc
-     */
     protected string $inputTemplate = '_components/fieldtypes/Assets/input.twig';
 
-    /**
-     * @inheritdoc
-     */
     protected ?string $inputJsClass = 'Craft.AssetSelectInput';
 
     /**
@@ -212,9 +184,6 @@ class Assets extends BaseRelationField
      */
     private ?array $_uploadedDataFiles = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Rename old settings
@@ -237,9 +206,6 @@ class Assets extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -253,9 +219,6 @@ class Assets extends BaseRelationField
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSourceOptions(): array
     {
         $sourceOptions = [];
@@ -286,9 +249,6 @@ class Assets extends BaseRelationField
         return $fileKindOptions;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         try {
@@ -306,9 +266,6 @@ class Assets extends BaseRelationField
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         $rules = parent::getElementValidationRules();
@@ -389,9 +346,6 @@ class Assets extends BaseRelationField
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If data strings are passed along, make sure the array keys are retained.
@@ -427,9 +381,6 @@ class Assets extends BaseRelationField
         return parent::normalizeValue($value, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         return parent::isValueEmpty($value, $element) && empty($this->_getUploadedFiles($element));
@@ -437,23 +388,18 @@ class Assets extends BaseRelationField
 
     /**
      * Resolve source path for uploading for this field.
-     *
      */
     public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
     {
         return $this->_uploadFolder($element)->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryAssets($schema);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -467,9 +413,6 @@ class Assets extends BaseRelationField
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function previewHtml(ElementCollection $elements): string
     {
         return Cp::elementPreviewHtml(
@@ -478,9 +421,6 @@ class Assets extends BaseRelationField
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $asset = new Asset();
@@ -502,9 +442,6 @@ class Assets extends BaseRelationField
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementSave(ElementInterface $element, bool $isNew): bool
     {
         // Only handle file uploads for the initial site
@@ -528,7 +465,33 @@ class Assets extends BaseRelationField
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    /** @var Asset[] $assets */
+                    $assets = [];
                     $assetIds = [];
+
+                    // The files are saved before the element is validated, so remove them if it isn’t saved. A draft
+                    // that can’t be applied is saved anyway, with its uploads, so they’re kept for drafts.
+                    if (!$rootElement->getIsDraft()) {
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                try {
+                                    if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                        Craft::$app->getElements()->deleteElement($asset, true);
+                                    } elseif ($asset->folderId) {
+                                        // Its file was stored, but its save was rolled back
+                                        $asset->getVolume()->deleteFile($asset->getPath());
+                                    }
+                                } catch (Throwable $e) {
+                                    Craft::$app->getErrorHandler()->logException($e);
+                                }
+                            }
+
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+                    }
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
@@ -554,6 +517,9 @@ class Assets extends BaseRelationField
                         $asset->uploaderId = Craft::$app->getUser()->getId();
                         $asset->avoidFilenameConflicts = true;
                         $asset->setScenario(Asset::SCENARIO_CREATE);
+
+                        // Track it before saving it, in case something throws once it’s saved
+                        $assets[] = $asset;
 
                         if (Craft::$app->getElements()->saveElement($asset)) {
                             $assetIds[] = $asset->id;
@@ -584,9 +550,6 @@ class Assets extends BaseRelationField
         return parent::beforeElementSave($element, $isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // No special treatment for revisions
@@ -660,7 +623,6 @@ class Assets extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -690,9 +652,6 @@ class Assets extends BaseRelationField
         return $conditions;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         $folder = $this->_uploadFolder($element, false, false);
@@ -754,9 +713,6 @@ class Assets extends BaseRelationField
         return $sources;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
@@ -796,9 +752,6 @@ class Assets extends BaseRelationField
         return $variables;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputSelectionCriteria(): array
     {
         $criteria = parent::getInputSelectionCriteria();
@@ -811,9 +764,6 @@ class Assets extends BaseRelationField
         return $criteria;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = Asset::createCondition();
@@ -821,9 +771,6 @@ class Assets extends BaseRelationField
         return $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function showSearchInput(?ElementInterface $element): bool
     {
         if (!$this->showSearchInput || $this->sources === '*') {
@@ -842,7 +789,6 @@ class Assets extends BaseRelationField
 
     /**
      * Returns any files that were uploaded to the field.
-     *
      */
     private function _getUploadedFiles(ElementInterface $element): array
     {

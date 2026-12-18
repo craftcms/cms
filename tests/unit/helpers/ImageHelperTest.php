@@ -31,9 +31,6 @@ class ImageHelperTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testConstants(): void
     {
         self::assertSame(3, Image::EXIF_IFD0_ROTATE_180);
@@ -130,9 +127,6 @@ class ImageHelperTest extends TestCase
         self::assertSame($expected, Image::canManipulateAsImage($extension));
     }
 
-    /**
-     *
-     */
     public function testWebSafeFormats(): void
     {
         self::assertSame(['jpg', 'jpeg', 'gif', 'png', 'svg', 'webp', 'avif'], Image::webSafeFormats());
@@ -190,9 +184,6 @@ class ImageHelperTest extends TestCase
         )));
     }
 
-    /**
-     *
-     */
     public function testNoResourceImageByStreamExceptions(): void
     {
         $this->tester->expectThrowable(TypeError::class, function(): void {

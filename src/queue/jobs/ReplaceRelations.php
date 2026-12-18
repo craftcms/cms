@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,9 +58,6 @@ class ReplaceRelations extends BaseBatchedElementJob
      */
     public int $newTargetId;
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->sourceElementType::find()
@@ -77,9 +75,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
@@ -186,9 +181,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         $saveElement = true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Replacing {type} relations', [

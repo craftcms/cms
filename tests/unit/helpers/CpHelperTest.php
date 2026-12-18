@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,9 +38,6 @@ class CpHelperTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testElementChipHtml(): void
     {
         /** @var User $user */
@@ -84,9 +82,6 @@ class CpHelperTest extends TestCase
         $user->trashed = false;
     }
 
-    /**
-     *
-     */
     public function testElementHtml(): void
     {
         /** @var User $user */
@@ -126,9 +121,6 @@ class CpHelperTest extends TestCase
         $user->trashed = false;
     }
 
-    /**
-     *
-     */
     public function testComponentStatusIndicatorHtml(): void
     {
         $component = fn(?string $status): Statusable => new class($status) implements Statusable {
@@ -151,9 +143,6 @@ class CpHelperTest extends TestCase
         self::assertNull(Cp::componentStatusIndicatorHtml($component(null)));
     }
 
-    /**
-     *
-     */
     public function testFieldHtml(): void
     {
         self::assertStringContainsString('<div class="input ltr"><input></div>', Cp::fieldHtml('<input>'));

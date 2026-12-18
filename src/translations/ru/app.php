@@ -2442,7 +2442,7 @@ return [
     '{num, number} {num, plural, =1{hour} other{hours}}' => '{num, number} {num, plural, =1{час} other{часы}}',
     '{num, number} {num, plural, =1{minute} other{minutes}}' => '{num, number} {num, plural, =1{минута} other{минуты}}',
     '{num, number} {num, plural, =1{month} other{months}}' => "{num, number} {num, plural, =1{месяц} other{месяцы}}\n",
-    '{num, number} {num, plural, =1{notification} other{notifications}}' => '{num, number} {num, plural, one {уведомление} few {уведомления} many {уведомлений} other{уведомления}}',
+    '{num, number} {num, plural, =1{notification} other{notifications}}' => '{num, number} {num, plural, =1{уведомление} one {уведомление} few {уведомления} many {уведомлений} other{уведомления}}',
     '{num, number} {num, plural, =1{result} other{results}}' => '{num, number} {num, plural, =1{результат} few{результата} many {результатов} other{результатов}}',
     '{num, number} {num, plural, =1{second} other{seconds}}' => '{num, number} {num, plural, =1{секунда} other{секунды}}',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{исправление безопасности} =2{исправления безопасности} =3{исправления безопасности} =4{исправления безопасности} one{исправление безопасности} few{исправления безопасности} many{исправлений безопасности} other{исправлений безопасности}} в версии {version}',

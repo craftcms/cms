@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -235,9 +236,6 @@ class AssetQuery extends ElementQuery
      */
     public mixed $withTransforms = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'volume') {
@@ -858,9 +856,6 @@ class AssetQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterPopulate(array $elements): array
     {
         /** @var Asset[] $elements */
@@ -879,9 +874,6 @@ class AssetQuery extends ElementQuery
         return $elements;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -1009,9 +1001,6 @@ class AssetQuery extends ElementQuery
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterPrepare(): bool
     {
         if ($this->hasAlt !== null) {
@@ -1132,9 +1121,6 @@ class AssetQuery extends ElementQuery
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createElement(array $row): ElementInterface
     {
         // Use the site-specific alt text
@@ -1145,7 +1131,6 @@ class AssetQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -1160,9 +1145,6 @@ class AssetQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         if ($this->volumeId && $this->volumeId !== ':empty:') {

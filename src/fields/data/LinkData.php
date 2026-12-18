@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\fields\data;
 
+use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\Serializable;
@@ -117,9 +119,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         return $this->getUrl();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = $this->traitFields();
@@ -157,6 +156,9 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     {
         if (!isset($this->renderedValue)) {
             $this->renderedValue = $this->linkType->renderValue($this->value);
+        } elseif ($this->linkType instanceof BaseElementLinkType && Craft::$app->getElements()->getIsCollectingCacheInfo()) {
+            // Rendering the value added the linked element to the active caches, so add it to any started since
+            $this->getElement();
         }
         return $this->renderedValue;
     }

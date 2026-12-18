@@ -203,6 +203,34 @@ class CustomFieldSchemaMatrixTest extends TestCase
         self::assertArrayHasKey('delete', $inner['properties']);
     }
 
+    public function testFieldsThatTakeBlocksFollowTheSameRules(): void
+    {
+        $field = new BlocksFieldStub(['name' => 'NEM Blocks', 'handle' => 'nemBlocks']);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $layout = $this->owner()->getFieldLayout();
+        $tab = $layout->getTabs()[0];
+        $tab->setElements([...$tab->getElements(), new CustomField($field)]);
+        self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
+        Craft::$app->getEntries()->refreshEntryTypes();
+        GqlEntityRegistry::flush();
+
+        $schema = new CustomFieldSchema();
+        $blocks = [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]];
+        $value = $schema->prepareValues($this->owner(), ['nemBlocks' => ['blocks' => $blocks]])['nemBlocks'];
+
+        self::assertSame(['new:1', 'new:2'], $value['sortOrder']);
+
+        try {
+            $schema->prepareValues($this->owner(), ['nemBlocks' => ['sortOrder' => ['new:1'], 'blocks' => $blocks]]);
+            self::fail('Leaving a new block out of sortOrder should be rejected.');
+        } catch (ToolCallException $exception) {
+            self::assertStringContainsString('nemBlocks: Add new:2 to `sortOrder`, which lists the blocks to keep in order', $exception->getMessage());
+        }
+
+        self::assertArrayHasKey('delete', $schema->forElement($this->owner())['properties']['nemBlocks']['properties']);
+    }
+
     /**
      * Adds a Matrix field to the NEM block entry type, so blocks can hold blocks.
      */

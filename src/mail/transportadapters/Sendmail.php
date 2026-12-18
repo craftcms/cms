@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,7 +35,6 @@ class Sendmail extends BaseTransportAdapter
     public ?string $command = null;
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defineBehaviors(): array
@@ -50,7 +50,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function attributeLabels(): array
@@ -61,7 +60,6 @@ class Sendmail extends BaseTransportAdapter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defineRules(): array
@@ -77,25 +75,16 @@ class Sendmail extends BaseTransportAdapter
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'Sendmail';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -118,9 +107,6 @@ class Sendmail extends BaseTransportAdapter
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defineTransport(): array|AbstractTransport
     {
         // Replace any spaces with `%20` according to https://symfony.com/doc/current/mailer.html#other-options

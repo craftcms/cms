@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Craft;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Json
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -29,7 +28,6 @@ class Json extends \yii\helpers\Json
     }
 
     /**
-     * @inheritdoc
      * @param int $options The encoding options. `JSON_UNESCAPED_UNICODE` is used by default.
      */
     public static function encode($value, $options = JSON_UNESCAPED_UNICODE)

@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m230314_111234_add_webauthn_table extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::WEBAUTHN);
@@ -34,9 +31,6 @@ class m230314_111234_add_webauthn_table extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::WEBAUTHN);

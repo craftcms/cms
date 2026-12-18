@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -789,6 +790,7 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      * ```
      *
      * @param mixed $value The property value
+     * @return static
      * @since 4.9.0
      */
     public function language(mixed $value): self;

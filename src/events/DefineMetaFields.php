@@ -12,8 +12,6 @@ use craft\base\ElementInterface;
 use craft\base\Event;
 
 /**
- * class DefineEntryMetaFields
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.9.0
  */

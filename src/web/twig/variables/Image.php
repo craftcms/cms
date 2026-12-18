@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ class Image
 {
     protected ?array $size = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(protected ?string $path, protected ?string $url = '')
     {
     }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,9 +52,6 @@ class DateTimeValidator extends Validator
      */
     public ?string $tooLate = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -70,7 +68,6 @@ class DateTimeValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function validateAttribute($model, $attribute): void
@@ -115,9 +112,6 @@ class DateTimeValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

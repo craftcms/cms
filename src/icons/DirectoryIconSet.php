@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,17 +32,11 @@ class DirectoryIconSet extends IconSet
      */
     private array $_files;
 
-    /**
-     * @inheritdoc
-     */
     public function getIcons(): array
     {
         return array_map(strval(...), array_keys($this->files()));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSvg(string $icon): ?string
     {
         $file = $this->files()[$icon] ?? null;

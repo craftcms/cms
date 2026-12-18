@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -527,7 +528,6 @@ class App
 
     /**
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
-     *
      */
     public static function normalizeVersion(string $version): string
     {

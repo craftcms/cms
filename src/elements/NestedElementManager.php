@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,6 +36,7 @@ use craft\models\Site;
 use Generator;
 use Throwable;
 use yii\base\Component;
+use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
@@ -75,8 +77,6 @@ class NestedElementManager extends Component
     private static array $renderedPropagationFormats = [];
 
     /**
-     * Constructor
-     *
      * @param class-string<NestedElementInterface> $elementType The nested element type.
      * @param Closure(ElementInterface $owner): ElementQueryInterface $queryFactory A factory method which returns a
      * query for fetching nested elements
@@ -144,9 +144,6 @@ class NestedElementManager extends Component
      */
     public ?string $propagationKeyFormat = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();
@@ -161,7 +158,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns whether the field or attribute should be shown as translatable in the UI, for the given owner element.
-     *
      */
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
@@ -242,7 +238,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the search keywords for nested elements of the given owner element.
-     *
      */
     public function getSearchKeywords(ElementInterface $owner): string
     {
@@ -270,7 +265,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the description of this field or attribute’s translation support, for the given owner element.
-     *
      */
     public function getTranslationDescription(?ElementInterface $owner = null): ?string
     {
@@ -366,7 +360,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the HTML for managing nested elements via cards.
-     *
      */
     public function getCardsHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -1538,6 +1531,12 @@ JS, [
     /**
      * Restores nested elements which had been deleted alongside their owner.
      */
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws Exception if they can't be restored, so the owner's restore rolls back rather than leaving
+     * the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         $elementsService = Craft::$app->getElements();
@@ -1552,7 +1551,9 @@ JS, [
             $query->{$this->primaryOwnerIdParam} = $owner->id;
             /** @var NestedElementInterface[] $elements */
             $elements = $query->all();
-            $elementsService->restoreElements($elements);
+            if (!$elementsService->restoreElements($elements)) {
+                throw new Exception("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

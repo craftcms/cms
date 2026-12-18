@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,9 +46,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     /** @internal */
     public array $duplicatedElementIds = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -66,9 +64,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         // Skip revisions
@@ -197,9 +192,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         $this->resaveItem($item);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Applying new propagation method to elements');
@@ -207,7 +199,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
     /**
      * Resave item that's being processed.
-     *
      */
     private function resaveItem(mixed $item): void
     {

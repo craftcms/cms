@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,8 +25,6 @@ use yii\base\InvalidArgumentException;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class MutationResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -239,7 +238,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Normalize argument values in a recursive manner
-     *
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -248,7 +246,6 @@ abstract class ElementMutationResolver extends MutationResolver
 
     /**
      * Traverse an argument list recursively and normalize the values.
-     *
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

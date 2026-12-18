@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -113,9 +114,6 @@ class Application extends \yii\web\Application
         $this->debugBootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -128,9 +126,6 @@ class Application extends \yii\web\Application
         \yii\base\Application::bootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setTimeZone($value): void
     {
         parent::setTimeZone($value);
@@ -355,7 +350,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -373,9 +367,6 @@ class Application extends \yii\web\Application
         return $response;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($id, $throwException = true): ?object
     {
         // Is this the first time the queue component is requested?
@@ -630,7 +621,6 @@ class Application extends \yii\web\Application
      * If there is not cached app path or the existing cached app path does not match the current one, let’s run the
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
-     *
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
@@ -705,9 +695,6 @@ class Application extends \yii\web\Application
         throw new ServiceUnavailableHttpException();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function end($status = 0, $response = null)
     {
         // If we're already sending a template response, just throw an exception

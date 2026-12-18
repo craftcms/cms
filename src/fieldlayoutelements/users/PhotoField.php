@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,19 +23,10 @@ use yii\base\InvalidArgumentException;
  */
 class PhotoField extends BaseNativeField
 {
-    /**
-     * @inheritdoc
-     */
     public bool $mandatory = true;
 
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'photo';
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -48,9 +40,6 @@ class PhotoField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -63,9 +52,6 @@ class PhotoField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Photo');
@@ -111,9 +97,6 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

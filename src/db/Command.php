@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,7 +15,6 @@ use DateTime;
 use yii\db\Query as YiiQuery;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -134,7 +134,6 @@ class Command extends \yii\db\Command
     }
 
     /**
-     * @inheritdoc
      * @param string $table The table to be updated.
      * @param array $columns The column data (name => value) to be updated.
      * @param string|array $condition The condition that will be put in the WHERE part. Please
@@ -154,7 +153,6 @@ class Command extends \yii\db\Command
 
     /**
      * Returns whether a table’s `dateUpdated` column should be updated.
-     *
      */
     private function _updateTimestamp(bool $updateTimestamp, string $table): bool
     {

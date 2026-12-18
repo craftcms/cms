@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use yii\caching\ChainedDependency;
 use yii\caching\ExpressionDependency;
 
 /**
- * Class ProjectConfig
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  */
@@ -255,7 +254,6 @@ class ProjectConfig
 
     /**
      * Resets the static memoization variables.
-     *
      */
     public static function reset(): void
     {
@@ -595,7 +593,6 @@ class ProjectConfig
 
     /**
      * Returns whether the given project config item is an array of component configs, where each key is a UUID, and each item is a sub-array.
-     *
      */
     private static function isComponentArray(array $item): bool
     {

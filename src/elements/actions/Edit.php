@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,25 +24,16 @@ class Edit extends ElementAction
      */
     public ?string $label = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->label ??= Craft::t('app', 'Edit');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

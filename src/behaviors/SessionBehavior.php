@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -296,7 +297,6 @@ JS
 
     /**
      * Returns whether the user is authorized to perform an action.
-     *
      */
     public function checkAuthorization(string $action): bool
     {

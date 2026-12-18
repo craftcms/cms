@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,7 +34,6 @@ class EntryTypesController extends Controller
 {
     /**
      * Merges two entry types.
-     *
      */
     public function actionMerge(string $handleA, string $handleB): int
     {

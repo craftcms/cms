@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,15 @@ use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
+use craft\web\twig\CpExtension;
+use craft\web\twig\GlobalsExtension;
+use craft\web\View;
 use crafttests\fixtures\EntryFixture;
+use DateTime;
+use DateTimeZone;
 use Exception;
+use ReflectionProperty;
+use Twig\Extension\CoreExtension;
 use UnitTester;
 
 /**
@@ -46,9 +54,6 @@ class ElementHelperTest extends TestCase
         self::assertSame($expected, ElementHelper::normalizeSlug($slug));
     }
 
-    /**
-     *
-     */
     public function testLowerRemoveFromCreateSlug(): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
@@ -99,9 +104,77 @@ class ElementHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
+    public function testSetUniqueUriRendersDatesInTheSystemTimeZone(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldConfigTimeZone = $generalConfig->timezone;
+        $oldTimeZone = Craft::$app->getTimeZone();
+        $formatter = Craft::$app->getFormatter();
+        $oldFormatterTimeZone = $formatter->timeZone;
+        $view = Craft::$app->getView();
+        $oldTemplateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        $core = $view->getTwig()->getExtension(CoreExtension::class);
+        $oldTwigTimeZone = $core->getTimezone();
+
+        // Control panel requests use the user’s preferred time zone, a day ahead of the system’s here
+        $generalConfig->timezone = 'America/Los_Angeles';
+        Craft::$app->setTimeZone('Pacific/Kiritimati');
+        $formatter->timeZone = 'Pacific/Kiritimati';
+        $core->setTimezone('Pacific/Kiritimati');
+
+        try {
+            $element = new ExampleElement([
+                'uriFormat' => 'news/{dateCreated|date("Y/m/d")}/{dateCreated|atom|slice(0, 10)}/{slug}',
+                'slug' => 'launch',
+                'dateCreated' => (new DateTime('1995-12-10 13:37', new DateTimeZone('America/Los_Angeles')))
+                    ->setTimezone(new DateTimeZone('Pacific/Kiritimati')),
+            ]);
+            ElementHelper::setUniqueUri($element);
+
+            self::assertSame('news/1995/12/10/1995-12-10/launch', $element->uri);
+            self::assertSame('Pacific/Kiritimati', Craft::$app->getTimeZone());
+            self::assertSame('Pacific/Kiritimati', $formatter->timeZone);
+            self::assertSame('Pacific/Kiritimati', $core->getTimezone()->getName());
+        } finally {
+            $generalConfig->timezone = $oldConfigTimeZone;
+            Craft::$app->setTimeZone($oldTimeZone);
+            $formatter->timeZone = $oldFormatterTimeZone;
+            $core->setTimezone($oldTwigTimeZone);
+            $view->setTemplateMode($oldTemplateMode);
+        }
+    }
+
+    public function testSetUniqueUriCreatesTheSiteTwigEnvironmentInSiteMode(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldConfigTimeZone = $generalConfig->timezone;
+        $oldTimeZone = Craft::$app->getTimeZone();
+        $view = Craft::$app->getView();
+        $oldTemplateMode = $view->getTemplateMode();
+        $siteTwig = new ReflectionProperty(View::class, '_siteTwig');
+        $oldSiteTwig = $siteTwig->getValue($view);
+
+        // A control panel save, by a user whose preferred time zone isn't the system’s, before anything rendered a site template
+        $generalConfig->timezone = 'America/Los_Angeles';
+        Craft::$app->setTimeZone('Pacific/Kiritimati');
+        $view->setTemplateMode(View::TEMPLATE_MODE_CP);
+        $siteTwig->setValue($view, null);
+
+        try {
+            ElementHelper::setUniqueUri(new ExampleElement(['uriFormat' => 'news/{slug}', 'slug' => 'launch']));
+
+            self::assertSame(View::TEMPLATE_MODE_CP, $view->getTemplateMode());
+            self::assertTrue($view->getTwig(View::TEMPLATE_MODE_SITE)->hasExtension(GlobalsExtension::class));
+            self::assertFalse($view->getTwig(View::TEMPLATE_MODE_SITE)->hasExtension(CpExtension::class));
+        } finally {
+            $generalConfig->timezone = $oldConfigTimeZone;
+            Craft::$app->setTimeZone($oldTimeZone);
+            $view->setTemplateMode($oldTemplateMode);
+            $siteTwig->setValue($view, $oldSiteTwig);
+        }
+    }
+
     public function testMaxSlugIncrementDoesntThrow(): void
     {
         $oldValue = Craft::$app->getConfig()->getGeneral()->maxSlugIncrement;
@@ -116,9 +189,6 @@ class ElementHelperTest extends TestCase
         Craft::$app->getConfig()->getGeneral()->maxSlugIncrement = $oldValue;
     }
 
-    /**
-     *
-     */
     public function testMaxLength(): void
     {
         try {
@@ -135,9 +205,6 @@ class ElementHelperTest extends TestCase
         self::assertTrue($result);
     }
 
-    /**
-     *
-     */
     public function testSetNextOnPrevElement(): void
     {
         $editable = [

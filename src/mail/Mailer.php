@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -93,9 +94,6 @@ class Mailer extends \yii\symfonymailer\Mailer
         return $message;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function send($message): bool
     {
         // Fire a 'beforePrep' event

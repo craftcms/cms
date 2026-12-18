@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -94,25 +95,16 @@ class Matrix extends Field implements
     /** @since 5.0.0 */
     public const VIEW_MODE_INDEX = 'index';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Matrix');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'binary';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -121,25 +113,16 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         /** @var self $field */
@@ -307,9 +290,6 @@ class Matrix extends Field implements
      */
     private NestedElementManager $_entryManager;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -339,9 +319,6 @@ class Matrix extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -372,17 +349,11 @@ class Matrix extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function settingsAttributes(): array
     {
         return ArrayHelper::withoutValue(parent::settingsAttributes(), 'localizeEntries');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -393,9 +364,6 @@ class Matrix extends Field implements
         return $settings;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -512,26 +480,17 @@ class Matrix extends Field implements
         )));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayoutProviders(): array
     {
         return $this->getEntryTypes();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         $site = $element->getSite();
         return $this->siteSettings[$site->uid]['uriFormat'] ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         $site = $element->getSite();
@@ -546,9 +505,6 @@ class Matrix extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -564,18 +520,12 @@ class Matrix extends Field implements
         return $this->entryManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -601,9 +551,6 @@ class Matrix extends Field implements
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -616,18 +563,12 @@ class Matrix extends Field implements
         return !$this->maxEntriesReached($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
@@ -657,17 +598,11 @@ class Matrix extends Field implements
         return $value->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -722,17 +657,11 @@ class Matrix extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -803,9 +732,6 @@ class Matrix extends Field implements
         return $query;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -828,9 +754,6 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -853,41 +776,26 @@ class Matrix extends Field implements
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->entryManager()->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         return $this->entryManager()->getTranslationDescription($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(): array
     {
         if ($this->maxEntries !== 1) {
@@ -1048,7 +956,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
@@ -1056,9 +963,6 @@ JS, [
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -1299,9 +1203,6 @@ JS,
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -1313,9 +1214,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var EntryQuery|ElementCollection $value */
@@ -1342,7 +1240,11 @@ JS,
 
             foreach ($entries as $entry) {
                 /** @var Entry $entry */
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (!$entry->enabled) {
                     $entry->setScenario(Element::SCENARIO_ESSENTIALS);
@@ -1402,16 +1304,12 @@ JS,
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->entryManager()->getSearchKeywords($element);
     }
 
     /**
-     * @inheritdoc
      * @return EagerLoadingMap|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1457,9 +1355,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canMergeFrom(FieldInterface $outgoingField, ?string &$reason): bool
     {
         if (!$outgoingField instanceof self) {
@@ -1478,9 +1373,6 @@ JS,
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterMergeFrom(FieldInterface $outgoingField)
     {
         Db::update(DbTable::ENTRIES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
@@ -1488,7 +1380,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -1512,9 +1403,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEagerLoadingGqlConditions(): ?array
     {
         return [
@@ -1523,7 +1411,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1532,7 +1419,6 @@ JS,
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidArgumentException
      * @since 3.3.0
      */
@@ -1552,9 +1438,6 @@ JS,
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method or an entry URI format just changed, resave all the entries
@@ -1606,9 +1489,6 @@ JS,
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->entryManager()->maintainNestedElements($element, $isNew);
@@ -1644,9 +1524,6 @@ JS,
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -1659,9 +1536,6 @@ JS,
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         $elementsService = Craft::$app->getElements();
@@ -1679,9 +1553,6 @@ JS,
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any entries for this element
