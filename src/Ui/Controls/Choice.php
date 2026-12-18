@@ -95,7 +95,8 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
      * `icon` and `color` are shown before a checkbox or radio label: the icon tinted
      * with the color, or a color swatch when there's no icon.
      *
-     * `info` is trusted HTML describing a checkbox option, shown with its label.
+     * `info` is trusted HTML describing a checkbox or radio option, shown with its label.
+     * Server-rendered radios don't show it.
      *
      * @param  list<array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
      */

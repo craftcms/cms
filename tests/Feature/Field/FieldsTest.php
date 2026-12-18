@@ -31,6 +31,7 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\NestedEntryFieldTypes;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -408,6 +409,21 @@ it('only accepts export masks that the field type offers', function () {
         ->and($email->errors()->has('exportMask'))->toBeTrue()
         ->and($this->fields->saveField($addresses))->toBeTrue()
         ->and($addresses->sensitive)->toBeTrue();
+});
+
+it('only offers Redact for fields that hold text', function () {
+    $redacted = fn (string $type, string $handle) => $this->fields->saveField($this->fields->createField([
+        'type' => $type,
+        'name' => $handle,
+        'handle' => $handle,
+        'sensitive' => true,
+        'exportMask' => Field::EXPORT_MASK_REDACT,
+    ]));
+
+    expect($redacted(PlainText::class, 'notes'))->toBeTrue()
+        ->and($redacted(Email::class, 'contactEmail'))->toBeTrue()
+        ->and($redacted(Number::class, 'age'))->toBeFalse()
+        ->and($redacted(Lightswitch::class, 'optedIn'))->toBeFalse();
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
