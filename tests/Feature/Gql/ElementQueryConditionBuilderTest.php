@@ -25,6 +25,7 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -171,6 +172,7 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+    Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -255,6 +257,9 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             return ['sectionId' => [9]];
         }
     };
+    $secretAuthorsField = clone $secretField;
+    $secretAuthorsField->id = 106;
+    $secretAuthorsField->handle = 'authors';
 
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'custom' => ['drafts' => $draftsField],
@@ -262,7 +267,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         'rename' => ['relatedItems' => $renamedField],
         'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
         'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
-        'secret' => ['drafts' => $secretField],
+        'secret' => ['drafts' => $secretField, 'authors' => $secretAuthorsField],
         'plain' => [],
         'generated' => [],
     ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
@@ -338,6 +343,10 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     'count of a field with a built-in handle in a root fragment' => [
         '{ entry { ... on secret_Entry { _count(field: "drafts") } } }',
         [['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
+    ],
+    'count of a field with an entry type’s built-in handle in a root fragment' => [
+        '{ entry { ... on secret_Entry { _count(field: "authors") } } }',
+        [['handle' => 'secret:authors', 'alias' => 'secret:authors', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
     ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
@@ -581,6 +590,20 @@ it('limits counts to the elements the schema allows the counted field to return'
         $layout('users', ['photo' => $sections], User::class),
     ]));
 
+    // An element type that defines a layout in code, which `getAllLayouts()` doesn’t return
+    $codeDefinedType = (new class extends Entry
+    {
+        /** @var FieldLayout[] */
+        public static array $layouts = [];
+
+        public static function fieldLayouts(?string $source): array
+        {
+            return self::$layouts;
+        }
+    })::class;
+    $codeDefinedType::$layouts = [$layout('code', ['codeDefined' => $images])];
+    Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([$codeDefinedType]);
+
     $document = Parser::parse("query { entries { $selections } }");
     $operation = $document->definitions[0];
     $resolveInfo = new ResolveInfo(
@@ -618,4 +641,5 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
     'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]], []],
     'count of a provider-prefixed handle that resolves to no field' => ['_count(field: "unknown:photos")', ['id' => ['and', 1, 2]]],
+    'count of a field in a layout defined in code' => ['_count(field: "codeDefined")', ['volumeId' => [5]]],
 ]);
