@@ -9,6 +9,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\base\conditions\BaseCondition;
 use craft\base\conditions\ConditionInterface;
 use craft\base\conditions\ConditionRuleInterface;
 use craft\helpers\ArrayHelper;
@@ -16,6 +17,8 @@ use craft\helpers\Component;
 use craft\helpers\Json;
 use craft\web\Controller;
 use Illuminate\Support\Collection;
+use yii\base\InvalidArgumentException;
+use yii\web\BadRequestHttpException;
 
 /**
  * The ConditionsController class is a controller that handles various condition related actions including managing
@@ -48,6 +51,15 @@ class ConditionsController extends Controller
             $rule = $this->_condition->createConditionRule($newRuleType);
             $rule->setAutofocus();
             $this->_condition->addConditionRule($rule);
+        }
+
+        // Outside of project config conditions, element select rules render their element IDs as templates
+        if (!$this->_condition instanceof BaseCondition || !$this->_condition->forProjectConfig) {
+            try {
+                $conditionsService->requireNoElementIdTemplates($this->_condition);
+            } catch (InvalidArgumentException $e) {
+                throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
         }
 
         return true;

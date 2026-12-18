@@ -18,7 +18,9 @@ use craft\helpers\Cp;
 use craft\helpers\ElementHelper;
 use craft\helpers\Search;
 use craft\web\Controller;
+use yii\base\InvalidArgumentException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
@@ -42,7 +44,7 @@ class ElementSearchController extends Controller
         $elementType = $this->request->getBodyParam('elementType');
         $siteId = $this->request->getBodyParam('siteId');
         $criteria = $this->request->getBodyParam('criteria');
-        /** @var array{class:class-string<ElementConditionInterface>}|null $conditionConfig */
+        /** @var array{class:class-string<ElementConditionInterface>}|string|null $conditionConfig */
         $conditionConfig = $this->request->getBodyParam('condition');
         $excludeIds = $this->request->getBodyParam('excludeIds') ?? [];
         $search = trim($this->request->getBodyParam('search'));
@@ -66,7 +68,11 @@ class ElementSearchController extends Controller
         }
 
         if ($conditionConfig) {
-            $condition = Craft::$app->getConditions()->createCondition(Component::cleanseConfig($conditionConfig));
+            try {
+                $condition = Craft::$app->getConditions()->createConditionFromRequest($conditionConfig);
+            } catch (InvalidArgumentException $e) {
+                throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
 
             if ($condition instanceof ElementCondition) {
                 $referenceElementId = $this->request->getBodyParam('referenceElementId');
@@ -77,11 +83,18 @@ class ElementSearchController extends Controller
                     if ($ownerId) {
                         $criteria['ownerId'] = $ownerId;
                     }
-                    $condition->referenceElement = Craft::$app->getElements()->getElementById(
+                    $referenceElement = Craft::$app->getElements()->getElementById(
                         (int)$referenceElementId,
                         siteId: $siteId,
                         criteria: $criteria,
                     );
+
+                    // Condition rules can render Twig templates with the reference element
+                    if ($referenceElement && !Craft::$app->getElements()->canView($referenceElement)) {
+                        throw new ForbiddenHttpException('User not authorized to view the reference element.');
+                    }
+
+                    $condition->referenceElement = $referenceElement;
                 }
 
                 $condition->modifyQuery($query);

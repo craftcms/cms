@@ -13,6 +13,8 @@ use Craft;
 use craft\base\Element;
 use craft\controllers\ElementIndexesController;
 use craft\db\Table;
+use craft\elements\conditions\entries\AuthorConditionRule;
+use craft\elements\conditions\entries\EntryCondition;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineSourceSortOptionsEvent;
@@ -22,6 +24,7 @@ use craft\fieldlayoutelements\CustomField;
 use craft\fields\PlainText;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -33,6 +36,7 @@ use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use yii\base\Event;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
@@ -210,6 +214,75 @@ class ElementIndexesControllerTest extends TestCase
                 Craft::$app->getFields()->deleteField($config['field']);
             }
         }
+    }
+
+    public function testConditionReferenceElementMustBeViewable(): void
+    {
+        $reference = $this->entry('Theories of life');
+
+        // A control panel user without permission to view the entry
+        $user = new User([
+            'username' => 'cp-only',
+            'email' => 'cp-only@crafttest.com',
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessCp']);
+        Craft::$app->getUser()->setIdentity($user);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setBodyParams([
+            'elementType' => Entry::class,
+            'referenceElementId' => $reference->id,
+            'condition' => Craft::$app->getSecurity()->hashData(Json::encode([
+                'class' => EntryCondition::class,
+                'conditionRules' => [
+                    [
+                        'class' => AuthorConditionRule::class,
+                        'operator' => 'in',
+                        'elementIds' => '{{ object.authorId }}',
+                    ],
+                ],
+            ])),
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementIndexesController('element-indexes', Craft::$app);
+        $controller->enableCsrfValidation = false;
+
+        $this->expectException(ForbiddenHttpException::class);
+        $this->expectExceptionMessage('User not authorized to view the reference element.');
+        $controller->beforeAction($controller->createAction('get-elements'));
+    }
+
+    public function testUnsignedFilterTemplateIsRejected(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setBodyParams([
+            'elementType' => Entry::class,
+            'source' => '*',
+            'filterConfig' => [
+                'class' => EntryCondition::class,
+                'conditionRules' => [
+                    [
+                        'class' => AuthorConditionRule::class,
+                        'operator' => 'in',
+                        'elementIds' => '{{ currentUser.id }}',
+                    ],
+                ],
+            ],
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementIndexesController('element-indexes', Craft::$app);
+        $controller->enableCsrfValidation = false;
+
+        // Filter conditions come from the request, so their element IDs must not be evaluated as templates
+        $this->expectException(BadRequestHttpException::class);
+        $controller->beforeAction($controller->createAction('get-elements'));
     }
 
     protected function _before(): void

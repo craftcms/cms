@@ -9,6 +9,7 @@
 namespace craft\services;
 
 use Craft;
+use craft\base\conditions\BaseElementSelectConditionRule;
 use craft\base\conditions\ConditionInterface;
 use craft\base\conditions\ConditionRuleInterface;
 use craft\helpers\ArrayHelper;
@@ -69,6 +70,58 @@ class Conditions extends Component
             'attributes' => $config,
             'conditionRules' => $rules,
         ]);
+    }
+
+    /**
+     * Creates a condition from a request’s `condition` param.
+     *
+     * Element select inputs post their condition config signed with [[\craft\services\Security::hashData()]].
+     * Element select condition rules can only have their element IDs set to a Twig template or environment
+     * variable if the config is signed.
+     *
+     * @param array|string $config The signed condition config, or an unsigned condition class or configuration array
+     * @throws InvalidArgumentException if the condition is invalid, or an unsigned config has element IDs set to a template
+     * @since 5.12.7
+     */
+    public function createConditionFromRequest(array|string $config): ConditionInterface
+    {
+        $signed = false;
+        if (is_string($config)) {
+            $data = Craft::$app->getSecurity()->validateData($config);
+            if ($data !== false) {
+                $config = Json::decode($data);
+                $signed = true;
+            }
+        }
+
+        if (is_array($config)) {
+            $config = ComponentHelper::cleanseConfig($config);
+        }
+
+        $condition = $this->createCondition($config);
+
+        // Only templates that Craft rendered with the input may be evaluated
+        if (!$signed) {
+            $this->requireNoElementIdTemplates($condition);
+        }
+
+        return $condition;
+    }
+
+    /**
+     * Ensures that a condition built from request data has no element select rules whose element IDs are set to a
+     * Twig template or environment variable, which would be evaluated.
+     *
+     * @throws InvalidArgumentException if an element select rule has its element IDs set to a template
+     * @since 5.12.7
+     */
+    public function requireNoElementIdTemplates(ConditionInterface $condition): void
+    {
+        foreach ($condition->getConditionRules() as $rule) {
+            if ($rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false))) {
+                throw new InvalidArgumentException('Element IDs can only be set to a template or environment variable in a signed condition config.');
+            }
+        }
     }
 
     /**
