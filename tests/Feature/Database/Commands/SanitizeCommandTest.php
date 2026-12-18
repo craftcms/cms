@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -213,6 +214,32 @@ it('sanitizes values stored under layout elements recorded in changedfields', fu
 
     expect($content)->not->toHaveKey($removedUid)
         ->and($content)->toContain('Writes about birds');
+});
+
+it('removes the links of sensitive relation fields', function () {
+    $customer = Field::factory()->create(['handle' => 'customer', 'type' => Entries::class, 'sensitive' => true]);
+    $related = Field::factory()->create(['handle' => 'related', 'type' => Entries::class]);
+    $layout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $customer->uid]),
+        new CustomField(config: ['fieldUid' => $related->uid]),
+    ])->create();
+    Fields::refreshFields();
+
+    $order = EntryModel::factory()
+        ->forEntryType(EntryType::factory()->withFieldLayout($layout)->create())
+        ->withFieldLayout($layout)
+        ->createElement();
+    $order->setFieldValues(['customer' => [$this->contact->id], 'related' => [$this->profile->id]]);
+    Elements::saveElement($order);
+
+    $links = fn (Field $field) => DB::table(Table::RELATIONS)->where('fieldId', $field->id)->pluck('targetId')->all();
+    expect($links($customer))->toBe([$this->contact->id])
+        ->and($links($related))->toBe([$this->profile->id]);
+
+    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+
+    expect($links($customer))->toBe([])
+        ->and($links($related))->toBe([$this->profile->id]);
 });
 
 it('sanitizes only the connection it’s given', function () {
