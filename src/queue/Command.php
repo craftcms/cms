@@ -8,10 +8,14 @@
 
 namespace craft\queue;
 
+use Craft;
 use craft\console\ControllerTrait;
 use craft\helpers\Console;
+use craft\mutex\Mutex as CraftMutex;
 use yii\console\ExitCode;
+use yii\db\Connection;
 use yii\db\Exception as YiiDbException;
+use yii\mutex\DbMutex;
 
 /**
  * Manages the queue.
@@ -60,14 +64,24 @@ class Command extends \yii\queue\cli\Command
 
     protected function handleMessage($id, $message, $ttr, $attempt)
     {
-        // The child opens its own connection. Keep the parent's if it holds a transaction
-        // or the --isolated command mutex, which can be tied to the database session.
-        $db = $this->queue->db;
-        if (!$this->isolated && $db->getTransaction() === null) {
-            $db->close();
+        // The child process runs the job with its own connections, so close the parent's while it waits.
+        // Keep any with an open transaction, and the one holding the --isolated lock.
+        $lockDb = $this->isolated ? $this->mutexDb(Craft::$app->getMutex()) : null;
+        foreach ([$this->queue->db, $this->mutexDb($this->queue->mutex)] as $db) {
+            if ($db && $db !== $lockDb && $db->getTransaction() === null) {
+                $db->close();
+            }
         }
 
         return parent::handleMessage($id, $message, $ttr, $attempt);
+    }
+
+    private function mutexDb(mixed $mutex): ?Connection
+    {
+        if ($mutex instanceof CraftMutex) {
+            $mutex = $mutex->mutex;
+        }
+        return $mutex instanceof DbMutex && $mutex->db instanceof Connection ? $mutex->db : null;
     }
 
     public function actions(): array
