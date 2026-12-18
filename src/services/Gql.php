@@ -2147,6 +2147,8 @@ class Gql extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving tokens.
+     *
+     * @return DbQuery<array-key, array<string, mixed>>
      */
     private function _createTokenQuery(): DbQuery
     {
@@ -2167,6 +2169,8 @@ class Gql extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving schemas.
+     *
+     * @return DbQuery<array-key, array<string, mixed>>
      */
     private function _createSchemaQuery(): DbQuery
     {

@@ -1245,6 +1245,8 @@ class Plugins extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createPluginQuery(): Query
     {

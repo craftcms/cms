@@ -17,9 +17,7 @@ use craft\helpers\Db;
 /**
  * AddressQuery represents a SELECT SQL statement for categories in a way that is independent of DBMS.
  *
- * @template TKey of array-key
- * @template TElement of Address
- * @extends ElementQuery<TKey,TElement>
+ * @extends ElementQuery<array-key,Address>
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0

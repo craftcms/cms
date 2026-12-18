@@ -377,7 +377,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         // Get the selected site
         $controller = Craft::$app->controller;
         if ($controller instanceof ElementIndexesController) {
-            /** @var ElementQuery $elementQuery */
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = $controller->getElementQuery();
         } else {
             $elementQuery = null;

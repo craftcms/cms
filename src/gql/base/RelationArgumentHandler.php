@@ -62,7 +62,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 $criteria['orderBy'] = $orderBy;
             }
 
-            /** @var ElementQuery $elementQuery */
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
         }
