@@ -1156,8 +1156,9 @@ class Plugins
 
         $pluginInfo = $this->getStoredPluginInfo($handle);
 
-        // Get the plugin if it's enabled
-        $plugin = $this->enabledPlugin($handle);
+        // Get the plugin if it's enabled. A plugin disabled or uninstalled
+        // during this request is still loaded, so check its stored state too.
+        $plugin = $this->isPluginEnabled($handle) ? $this->enabledPlugin($handle) : null;
 
         $info = array_merge([
             'developer' => null,
