@@ -73,9 +73,15 @@ class AuthorizationController extends PassportAuthorizationController
 
         // Inertia loads the consent screen’s deferred props, such as the nav’s badge counts, with a partial reload of
         // this URL. Passport stores a new auth token for each request, but the screen’s forms still post the one they
-        // were rendered with, so a partial reload keeps the token and authorization request the screen was shown for.
-        if ($request->hasHeader(Header::PARTIAL_COMPONENT)) {
-            $request->session()->put($consent);
+        // were rendered with, so a partial reload keeps that token. It only does so when the session still holds the
+        // same authorization request, so a consent screen for another client, such as one in another tab, can’t
+        // lend this screen its token.
+        if (
+            $request->hasHeader(Header::PARTIAL_COMPONENT) &&
+            isset($consent['authToken'], $consent['authRequest']) &&
+            $request->session()->get('authRequest') === $consent['authRequest']
+        ) {
+            $request->session()->put('authToken', $consent['authToken']);
         }
 
         return $response;

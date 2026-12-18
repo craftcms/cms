@@ -614,6 +614,26 @@ it('accepts the consent screen’s auth token after its deferred props load', fu
     mcpExchangeAuthorizationCode($this, $clientId, $location);
 });
 
+it('gives a consent screen’s partial reload the auth token for its own client', function (): void {
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    $otherClientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration(['client_name' => 'Other MCP client']))->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($otherClientId)))->assertOk();
+
+    $consent->assertInertia(function (AssertableInertia $page) use (&$authToken): void {
+        $page->reloadOnly('authToken', function (AssertableInertia $reload) use (&$authToken): void {
+            $authToken = $reload->toArray()['props']['authToken'];
+        });
+    });
+
+    $location = $this->post(route('craft.mcp.oauth.approve'), [
+        'auth_token' => $authToken,
+    ])->assertRedirect()->headers->get('Location');
+    mcpExchangeAuthorizationCode($this, $clientId, $location);
+});
+
 it('reuses the earlier access level when a client authorizes again', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     $authorizeUrl = fn (string $scope): string => route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId, ['scope' => $scope]));
