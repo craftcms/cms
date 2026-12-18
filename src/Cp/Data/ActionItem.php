@@ -363,10 +363,15 @@ class ActionItem extends Component
         return $this;
     }
 
-    /** @param list<array<string, mixed>|self> $items */
+    /**
+     * Sets the item’s peers. Their keys are dropped, so a filtered set still
+     * reaches the control panel as a list.
+     *
+     * @param  array<array<string, mixed>|self>  $items
+     */
     public function items(array $items): static
     {
-        $this->items = $items;
+        $this->items = array_values($items);
 
         return $this;
     }

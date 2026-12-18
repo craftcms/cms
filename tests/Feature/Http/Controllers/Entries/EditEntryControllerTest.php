@@ -375,6 +375,28 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
         );
 });
 
+it('lists the section switcher’s options when the user can’t edit every section', function () {
+    // Sorts first, so the user's sections don't start at the first position.
+    Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Aardvarks', 'handle' => 'aardvarks']);
+    $pages = Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Pages', 'handle' => 'pages']);
+    Sections::refreshSections();
+
+    actingAs(UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:{$this->section->uid}",
+        "viewPeerEntries:{$this->section->uid}",
+        "viewEntries:$pages->uid",
+    ])->createElement());
+    // Console requests get every section as editable.
+    (fn () => $this->isRunningInConsole = false)->call(app());
+
+    $sectionCrumb = collect(get($this->entry->getCpEditUrl())->assertOk()->inertiaProps('crumbs'))
+        ->firstWhere('label', $this->section->name);
+
+    expect($sectionCrumb['items'])->toBeList()
+        ->and(array_column($sectionCrumb['items'], 'label'))->toEqualCanonicalizing([$this->section->name, 'Pages']);
+});
+
 it('describes Current by the entry’s save time while a draft saved later is open', function () {
     // The entry has no revision from its own save time, and the draft is saved days after it.
     DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['dateUpdated' => now()->subDays(3)]);
