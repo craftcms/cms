@@ -13,8 +13,11 @@ use craft\base\Element;
 use craft\controllers\ElementIndexesController;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\events\DefineSourceTableAttributesEvent;
+use craft\events\RegisterElementFieldLayoutsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\PlainText;
+use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -23,6 +26,7 @@ use craft\models\Section_SiteSettings;
 use craft\services\ElementSources;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use yii\base\Event;
 use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
@@ -95,6 +99,10 @@ class ElementIndexesControllerTest extends TestCase
     {
         $summary = $this->sectionWithField('Summary');
         $heading = $this->sectionWithField('Heading');
+        $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
+        $pluginLayout = $this->fieldLayout($pluginField);
+        $sourceConfigPath = 'elementSources.' . Entry::class;
         $elementSources = Craft::$app->getElementSources();
         $request = Craft::$app->getRequest();
         $isConsoleRequest = $request->getIsConsoleRequest();
@@ -114,6 +122,23 @@ class ElementIndexesControllerTest extends TestCase
             Element::forgetSources();
             Craft::$app->set('elementSources', new ElementSources());
 
+            // A plugin adds a layout to All entries, and a column it makes a default
+            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function(RegisterElementFieldLayoutsEvent $event) use ($pluginLayout) {
+                if ($event->source === '*') {
+                    $event->fieldLayouts[] = $pluginLayout;
+                }
+            });
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event) {
+                $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+            });
+            Craft::$app->getProjectConfig()->set($sourceConfigPath, [
+                [
+                    'type' => ElementSources::TYPE_NATIVE,
+                    'key' => '*',
+                    'tableAttributes' => ['pluginColumn', "field:{$summary['field']->uid}", "field:{$heading['field']->uid}"],
+                ],
+            ]);
+
             // Console requests can edit every section
             $request->setIsConsoleRequest(false);
             $request->setIsCpRequest(true);
@@ -128,10 +153,14 @@ class ElementIndexesControllerTest extends TestCase
             self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
             $data = $controller->actionSourceAttributeInfo()->data;
 
-            $labels = fn(array $options): array => array_values(array_intersect(array_column($options, 'label'), ['Summary', 'Heading']));
-            self::assertSame(['Summary'], $labels($data['sortOptions']));
-            self::assertSame(['Summary'], $labels($data['tableColumns']));
+            $labels = fn(array $options): array => array_values(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin']));
+            self::assertSame(['Summary', 'Plugin'], $labels($data['sortOptions']));
+            self::assertSame(['Summary', 'Plugin'], $labels($data['tableColumns']));
+            self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
         } finally {
+            Event::off(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS);
+            Craft::$app->getProjectConfig()->remove($sourceConfigPath);
+            Craft::$app->getFields()->deleteField($pluginField);
             $request->setIsConsoleRequest($isConsoleRequest);
             Element::forgetSources();
             Craft::$app->set('elementSources', $elementSources);
@@ -200,14 +229,8 @@ class ElementIndexesControllerTest extends TestCase
         $field = new PlainText(['name' => $name, 'handle' => "{$handle}Field"]);
         self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
 
-        $fieldLayout = new FieldLayout(['type' => Entry::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content']);
-        $tab->setLayout($fieldLayout);
-        $tab->setElements([new CustomField($field)]);
-        $fieldLayout->setTabs([$tab]);
-
         $entryType = new EntryType(['name' => $name, 'handle' => "{$handle}EntryType"]);
-        $entryType->setFieldLayout($fieldLayout);
+        $entryType->setFieldLayout($this->fieldLayout($field));
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
 
         $section = new Section(['name' => $name, 'handle' => "{$handle}Section", 'type' => Section::TYPE_CHANNEL]);
@@ -221,5 +244,16 @@ class ElementIndexesControllerTest extends TestCase
         self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
 
         return ['field' => $field, 'entryType' => $entryType, 'section' => $section];
+    }
+
+    private function fieldLayout(PlainText $field): FieldLayout
+    {
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements([new CustomField($field, ['uid' => StringHelper::UUID()])]);
+        $fieldLayout->setTabs([$tab]);
+
+        return $fieldLayout;
     }
 }

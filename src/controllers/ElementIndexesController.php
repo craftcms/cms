@@ -28,9 +28,7 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
-use craft\models\EntryType;
 use craft\models\FieldLayout;
-use craft\models\Section;
 use craft\services\ElementSources;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -187,10 +185,15 @@ class ElementIndexesController extends BaseElementsController
             $defaultTableColumns = Collection::make($elementSources->getTableAttributes(
                 elementType: $this->elementType,
                 sourceKey: $this->sourceKey,
-                fieldLayouts: $this->fieldLayouts ?? $sourceFieldLayouts
+                fieldLayouts: $this->fieldLayouts
             ))
                 ->map(fn(array $attribute) => $attribute[0])
                 ->filter(fn(string $attribute): bool => $attribute !== 'title')
+                // Only the columns the source offers
+                ->when($sourceFieldLayouts !== null, fn(Collection $columns) => $columns->intersect([
+                    ...array_keys($elementSources->getAvailableTableAttributes($this->elementType)),
+                    ...array_column($tableColumns, 'attr'),
+                ]))
                 ->values()
                 ->all();
         } else {
@@ -683,8 +686,8 @@ class ElementIndexesController extends BaseElementsController
      * Returns the field layouts whose fields the source offers as sort options and columns, or `null` for the ones
      * the element type gives the source.
      *
-     * All entries lists only the sections the user can edit, so it offers the fields of those sections’ entry types,
-     * not every section’s.
+     * All entries lists only the sections the user can edit, so it leaves out the layouts of entry types that only
+     * other sections use.
      *
      * @return FieldLayout[]|null
      */
@@ -694,16 +697,26 @@ class ElementIndexesController extends BaseElementsController
             return null;
         }
 
-        $entriesService = Craft::$app->getEntries();
+        $sectionIds = array_map('intval', (array)($this->source['criteria']['sectionId'] ?? []));
+        $listedLayoutIds = [];
+        $unlistedLayoutIds = [];
 
-        return Collection::make((array)($this->source['criteria']['sectionId'] ?? []))
-            ->map(fn($sectionId): ?Section => $entriesService->getSectionById((int)$sectionId))
-            ->filter()
-            ->flatMap(fn(Section $section): array => $section->getEntryTypes())
-            ->unique(fn(EntryType $entryType): int => $entryType->id)
-            ->map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout())
-            ->values()
-            ->all();
+        foreach (Craft::$app->getEntries()->getAllSections() as $section) {
+            $listed = in_array($section->id, $sectionIds, true);
+            foreach ($section->getEntryTypes() as $entryType) {
+                if ($listed) {
+                    $listedLayoutIds[$entryType->fieldLayoutId] = true;
+                } else {
+                    $unlistedLayoutIds[$entryType->fieldLayoutId] = true;
+                }
+            }
+        }
+
+        // Start from the source's own layouts, so ones that plugins register are kept
+        return array_values(array_filter(
+            Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*'),
+            fn(FieldLayout $fieldLayout): bool => isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]),
+        ));
     }
 
     private function fieldLayouts(): ?array
