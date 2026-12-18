@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Types\Elements;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Gql\ArgumentManager;
@@ -20,6 +23,7 @@ use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
+use CraftCms\Cms\User\Elements\User;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 use Override;
@@ -53,7 +57,7 @@ class Element extends ObjectType
             if ($linkField !== null) {
                 $link = $source->getFieldValue((string) $linkField->handle);
 
-                return $link instanceof LinkData && $link->getElementQuery() !== null && Link::canQueryLinkedElementWithGql($link) ? 1 : 0;
+                return $link instanceof LinkData && $link->getElement() !== null && Link::canQueryLinkedElementWithGql($link) ? 1 : 0;
             }
 
             return $source->getEagerLoadedElementCount($arguments['field']);
@@ -158,10 +162,32 @@ class Element extends ObjectType
 
     /**
      * Returns the Link field a `_count` field counts on an element, if it counts one.
+     *
+     * Element types resolve their own handles, such as `drafts` or entries’ `authors`, before custom fields, unless
+     * the handle has a provider prefix.
      */
     private static function countedLinkField(BaseElementInterface $source, string $handle): ?Link
     {
-        [$providerHandle, $fieldHandle] = str_contains($handle, ':') ? explode(':', $handle, 2) : [null, $handle];
+        if (str_contains($handle, ':')) {
+            [$providerHandle, $fieldHandle] = explode(':', $handle, 2);
+        } else {
+            $providerHandle = null;
+            $fieldHandle = $handle;
+
+            $builtIn = match (true) {
+                in_array($handle, ['descendants', 'children', 'ancestors', 'parent', 'localized', 'currentRevision', 'drafts', 'revisions', 'draftCreator', 'revisionCreator'], true) => true,
+                in_array($handle, ['author', 'authors'], true) => $source instanceof Entry,
+                in_array($handle, ['photo', 'addresses'], true) => $source instanceof User,
+                $handle === 'uploader' => $source instanceof Asset,
+                in_array($handle, ['owner', 'primaryOwner'], true) => $source instanceof NestedElementInterface,
+                default => false,
+            };
+
+            if ($builtIn) {
+                return null;
+            }
+        }
+
         $fieldLayout = $source->getFieldLayout();
 
         if ($fieldLayout === null || ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle)) {

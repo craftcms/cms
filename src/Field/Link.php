@@ -9,7 +9,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
-use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
@@ -27,6 +26,7 @@ use CraftCms\Cms\Gql\GqlInputSchema;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
 use CraftCms\Cms\Gql\Types\Input\LinkData as LinkDataInput;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
@@ -511,8 +511,8 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
      */
     public static function canQueryLinkedElementWithGql(LinkData $link): bool
     {
-        $query = $link->getElementQuery();
-        if (! $query instanceof ElementQueryInterface) {
+        $element = $link->getElement();
+        if (! $element instanceof ElementInterface) {
             return true;
         }
 
@@ -520,6 +520,22 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         $conditions = $linkType instanceof BaseElementLinkType ? $linkType->getGqlConditions() : null;
         if ($conditions === null) {
             return false;
+        }
+
+        $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
+        if (! in_array($element->siteId, $allowedSiteIds, true)) {
+            return false;
+        }
+
+        // Check the linked element itself, with the default status and without drafts or revisions, unless the
+        // schema can query them
+        $query = $element::find()
+            ->id($element->id)
+            ->siteId($element->siteId)
+            ->drafts(Gql::canQueryDrafts() ? null : false)
+            ->revisions(Gql::canQueryRevisions() ? null : false);
+        if (Gql::canQueryInactiveElements()) {
+            $query->status(null);
         }
 
         Typecast::configure($query, $conditions);
