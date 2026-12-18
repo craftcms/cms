@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
@@ -43,6 +44,8 @@
 - Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21865](https://github.com/craftcms/cms/pull/21865))
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
+- Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722), [#21871](https://github.com/craftcms/cms/pull/21871))
+- Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
 
 ## 5.12.6 - 2026-12-10
 

@@ -396,6 +396,7 @@ JS;
             'Sites',
             'Skip to card view designer',
             'Skip to top of preview',
+            'Some files couldn’t be moved, so their original folders were kept.',
             'Sort ascending',
             'Sort attribute',
             'Sort by',
