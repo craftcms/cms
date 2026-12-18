@@ -91,6 +91,42 @@ export default css`
     transform: translateY(-50%);
   }
 
+  .suffix {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(var(--c-input-spacing-inline) * 1.5 + 1em);
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    /* clicks reach the textbox beneath */
+    pointer-events: none;
+  }
+
+  :host(:not([has-suffix])) .suffix {
+    display: none;
+  }
+
+  :host([has-clear-button]) .suffix {
+    inset-inline-end: calc(
+      var(--c-input-spacing-inline) * 1.5 + 1em + var(--c-size-control-sm)
+    );
+  }
+
+  :host([has-suffix]:not([multiple])) ::slotted(.form-control) {
+    padding-inline-end: calc(
+      var(--c-input-spacing-inline) * 1.5 + 1em + var(--_suffix-size, 0px) +
+        var(--c-spacing-sm)
+    );
+  }
+
+  :host([has-suffix][has-clear-button]:not([multiple]))
+    ::slotted(.form-control) {
+    padding-inline-end: calc(
+      var(--c-input-spacing-inline) * 1.5 + 1em + var(--c-size-control-sm) +
+        var(--_suffix-size, 0px) + var(--c-spacing-sm)
+    );
+  }
+
   .prefix {
     position: absolute;
     inset-block-start: 50%;
@@ -101,6 +137,12 @@ export default css`
 
   .prefix--indicator {
     display: flex;
+  }
+
+  :host([has-clear-button]:not([multiple])) ::slotted(.form-control) {
+    padding-inline-end: calc(
+      var(--c-input-spacing-inline) * 1.5 + 1em + var(--c-size-control-sm)
+    );
   }
 
   :host([has-prefix-icon]) ::slotted(.form-control) {

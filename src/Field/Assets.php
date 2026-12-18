@@ -38,6 +38,7 @@ use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\ImportLog;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -412,6 +413,11 @@ class Assets extends BaseRelationField
         // Get all the value's assets' filenames
         foreach ($value->all() as $asset) {
             /** @var Asset $asset */
+            // an unsaved asset, such as an import preview's stand-in, whose file has yet to be fetched to find out what it is
+            if ($asset->id === null && pathinfo((string) $asset->getFilename(), PATHINFO_EXTENSION) === '') {
+                continue;
+            }
+
             $filenames[] = $asset->getFilename();
         }
 
@@ -522,10 +528,23 @@ class Assets extends BaseRelationField
 
     /**
      * Resolve source path for uploading for this field.
+     *
+     * @param  ElementInterface|null  $element  The element the upload location is resolved for.
+     * @param  bool  $createDynamicFolders  Whether missing folders should be created in the process.
      */
-    public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
+    public function resolveDynamicPathToFolderId(?ElementInterface $element = null, bool $createDynamicFolders = true): int
     {
-        return $this->_uploadFolder($element)->id;
+        return $this->_uploadFolder($element, $createDynamicFolders)->id;
+    }
+
+    /**
+     * Returns the file extensions allowed by the field’s file type restrictions, or an empty array if there aren’t any.
+     *
+     * @return string[]
+     */
+    public function getAllowedExtensions(): array
+    {
+        return $this->_getAllowedExtensions();
     }
 
     #[Override]
@@ -1372,5 +1391,50 @@ class Assets extends BaseRelationField
         }
 
         return $folders;
+    }
+
+    #[Override]
+    protected function importSourceKeys(?ElementInterface $rootOwner): array|string|null
+    {
+        // a restricted field only relates assets from its location, which must be a valid volume
+        if ($this->restrictLocation) {
+            return [$this->_sourceKeyByFolder($this->_uploadFolder($rootOwner, false, false))];
+        }
+
+        return $this->sources;
+    }
+
+    #[Override]
+    protected function importLookupCriteria(): array
+    {
+        // a volume or folder source lists only its own folder; an import relates assets from its subfolders too
+        return [...parent::importLookupCriteria(), 'includeSubfolders' => true];
+    }
+
+    /**
+     * A reference matched by ID or file gives its file's URL to download, as the Craft export format writes it.
+     */
+    #[Override]
+    protected function importReferenceValue(array $reference, string $matchBy): mixed
+    {
+        if ($matchBy === 'id' && ! is_string($reference['url'] ?? null)) {
+            $filename = is_string($reference['filename'] ?? null) ? $reference['filename'] : '';
+            ImportLog::warning("The file “{$filename}” has no URL to download it from, so the “{$this->handle}” field skipped it.");
+
+            return null;
+        }
+
+        return parent::importReferenceValue($reference, $matchBy === 'id' ? 'url' : $matchBy);
+    }
+
+    #[Override]
+    protected function importMatchAttributes(): array
+    {
+        // matching by ID leaves plain strings as files to upload (see AssetsFieldImportHandler)
+        return [
+            ...parent::importMatchAttributes(),
+            'id' => t('ID or file'),
+            'filename' => t('Filename'),
+        ];
     }
 }

@@ -31,6 +31,9 @@ use InvalidArgumentException;
  *   `<craft-disclosure>` when {@see self::collapsible()}. For a run of
  *   settings under a heading (“Advanced”). A {@see self::fieldset()} makes it
  *   a `<fieldset>` with the label as its `<legend>`.
+ * - **Flat** ({@see self::flat()}) — no element of its own, so its children
+ *   join the surrounding grid. For fields that come and go together, such as
+ *   an importer type's own settings, without setting them apart.
  * - **Field** ({@see self::asField()}) — a `<craft-field>` in fieldset mode,
  *   for several inputs that make up *one* logical field (“Asset Location” over
  *   a source select and a subpath input). Presentation settings from
@@ -58,6 +61,8 @@ class Group extends Container implements FieldGridItem
 
     private bool $asField = false;
 
+    private bool $flat = false;
+
     private bool $fieldset = false;
 
     /** How many labelled sections the one being rendered is inside. */
@@ -76,6 +81,14 @@ class Group extends Container implements FieldGridItem
 
         if ($node->props['asField'] ?? false) {
             return self::fieldHtml($node, $payload, $renderer);
+        }
+
+        if ($node->props['flat'] ?? false) {
+            return Html::tag('div', $renderer->renderNodes($node->children ?? [], $payload), [
+                'class' => 'group-flat',
+                'data-ui-node' => $node->uid,
+                ...self::visibilityAttributes($node->props),
+            ]);
         }
 
         $collapsible = $node->props['collapsible'] ?? false;
@@ -118,11 +131,17 @@ class Group extends Container implements FieldGridItem
             return Html::tag('div', $children, $attributes);
         }
 
+        $labelSrOnly = $node->props['labelSrOnly'] ?? false;
+
         if ($node->props['fieldset'] ?? false) {
-            return Html::tag('fieldset', Html::tag('legend', Html::encode($label)).$children, $attributes);
+            return Html::tag('fieldset', Html::tag('legend', Html::encode($label), [
+                'class' => $labelSrOnly ? 'sr-only' : null,
+            ]).$children, $attributes);
         }
 
-        return Html::tag('div', Html::tag("h$level", Html::encode($label), ['class' => 'group-label']).$children, $attributes);
+        return Html::tag('div', Html::tag("h$level", Html::encode($label), [
+            'class' => $labelSrOnly ? 'group-label sr-only' : 'group-label',
+        ]).$children, $attributes);
     }
 
     /**
@@ -163,6 +182,17 @@ class Group extends Container implements FieldGridItem
     public function expanded(bool $expanded = true): static
     {
         $this->expanded = $expanded;
+
+        return $this;
+    }
+
+    /**
+     * Renders the group's children straight into the surrounding grid — see the
+     * class docblock. Ignored when {@see self::asField()} is set.
+     */
+    public function flat(bool $flat = true): static
+    {
+        $this->flat = $flat;
 
         return $this;
     }
@@ -242,6 +272,7 @@ class Group extends Container implements FieldGridItem
             ...($this->collapsible && ! $this->asField ? ['collapsible' => true] : []),
             ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
             ...($this->asField ? ['asField' => true] : []),
+            ...($this->flat && ! $this->asField ? ['flat' => true] : []),
             ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
             ...Arr::whereNotNull([

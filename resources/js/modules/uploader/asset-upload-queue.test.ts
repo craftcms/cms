@@ -57,8 +57,26 @@ function displayNotice(
     $closeBtn: {hide: () => {}, on: () => {}},
   };
 }
+function showPersistentNotice(
+  message: string,
+  details: HTMLElement,
+  {onClose, announce}: {onClose?: () => void; announce?: boolean} = {}
+) {
+  const notice = displayNotice(message, {details, announce});
+  return {
+    close: () => {
+      onClose?.();
+      notice.close();
+    },
+    retitle: (title: string) => notice.updateMessage(title, {announce: false}),
+    announce: notice.announce,
+    retype: notice.setType,
+    doneWaiting: notice.doneWaiting,
+  };
+}
 vi.mock('@/modules/messages/messages', () => ({
   showNotice: displayNotice,
+  showPersistentNotice,
   showError: vi.fn(),
 }));
 
