@@ -1560,7 +1560,6 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])

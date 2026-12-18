@@ -117,7 +117,7 @@ class Folders
         }
 
         return $query->get()
-            ->map(fn ($result) => $this->hydrateFolder($result))
+            ->map(fn ($result): VolumeFolder => $this->hydrateFolder($result))
             ->keyBy('id');
     }
 
@@ -181,7 +181,7 @@ class Folders
             // Trashed volumes keep their folders, but have no root folder to return. Temporary upload folders
             // belong to no volume.
             $this->findFolders(['parentId' => ':empty:'])
-                ->filter(fn (VolumeFolder $folder) => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
+                ->filter(fn (VolumeFolder $folder): bool => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
                 ->each(fn (VolumeFolder $folder) => $this->rootFolderIds[$folder->volumeId] ??= $folder->id);
         }
 
@@ -391,7 +391,7 @@ class Folders
         while ($parentIds) {
             array_push($folderIds, ...$parentIds);
             $childFolders = $this->findFolders(['parentId' => $parentIds]);
-            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder) => $childFolder->id)->values()->all();
+            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder): ?int => $childFolder->id)->values()->all();
 
             foreach ($childFolders as $childFolder) {
                 $oldChildPath = (string) $childFolder->path;
@@ -419,7 +419,7 @@ class Folders
 
                     // Its files were served under its old path, which the renamed folder’s doesn’t cover. Subfolders
                     // are found parent first, so a path already covered by one in the list is skipped
-                    if (! array_any($oldSubfolderPaths, fn (string $path) => str_starts_with($oldChildPath, $path))) {
+                    if (! array_any($oldSubfolderPaths, fn (string $path): bool => str_starts_with($oldChildPath, $path))) {
                         $oldSubfolderPaths[] = $oldChildPath;
                     }
                 }
@@ -446,6 +446,8 @@ class Folders
     /**
      * @param  int|list<int>  $folderIds
      * @param  bool  $deleteDir  Whether the volume directory should be deleted along the record.
+     *
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
@@ -462,27 +464,25 @@ class Folders
             $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder) => $folder->id, $descendants));
-
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            }
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
         }
 
-        $deleteAssets = fn () => Asset::find()
-            ->folderId($allFolderIds)
-            ->site('*')
-            ->unique()
-            ->cursor()
-            ->each(function (Asset $asset) use ($deleteDir) {
-                $asset->keepFileOnDelete = ! $deleteDir;
-                Elements::deleteElement($asset, true);
-            });
+        // Delete the assets before the directories, so an interrupted request
+        // can't leave assets whose files are already gone
+        $vetoed = false;
+        $deleteAssets = function () use ($allFolderIds, $deleteDir, &$vetoed): void {
+            Asset::find()
+                ->folderId($allFolderIds)
+                ->site('*')
+                ->unique()
+                ->cursor()
+                ->each(function (Asset $asset) use ($deleteDir, &$vetoed): void {
+                    $asset->keepFileOnDelete = ! $deleteDir;
+                    if (! Elements::deleteElement($asset, true)) {
+                        $vetoed = true;
+                    }
+                });
+        };
 
         // The control panel deletes folders from one volume at a time. Temporary upload folders have no volume.
         $volumeId = $folders[0]->volumeId ?? null;
@@ -494,6 +494,25 @@ class Folders
                 $volumeId,
                 implode(', ', array_map(fn (VolumeFolder $folder): string => (string) $folder->name, $folders)),
             )->scope($deleteAssets);
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException(t('Some assets in the folder couldn’t be deleted.'));
+        }
+
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if (! $folder->path) {
+                    continue;
+                }
+
+                try {
+                    $folder->getVolume()->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
         }
 
         VolumeFolderModel::whereIn('id', $allFolderIds)->delete();
@@ -700,7 +719,7 @@ class Folders
         }
 
         $directories = $disk->allDirectories($sourcePath);
-        usort($directories, fn (string $a, string $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+        usort($directories, fn (string $a, string $b): int => substr_count($a, '/') <=> substr_count($b, '/'));
 
         foreach ($directories as $directory) {
             $targetDirectory = preg_replace(

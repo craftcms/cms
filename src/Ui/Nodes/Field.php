@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Ui\Contracts\Control;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Enums\FieldWidth;
@@ -23,7 +24,7 @@ use Stringable;
 /**
  * @since 6.0.0
  */
-class Field implements Node
+class Field implements FieldGridItem
 {
     use Conditionable;
     use HasFieldPresentation;

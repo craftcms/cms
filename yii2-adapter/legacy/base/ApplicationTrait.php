@@ -164,7 +164,6 @@ use yii\web\ServerErrorHttpException;
  * @property-read bool $isInitialized Whether Craft is fully initialized
  * @property-read bool $isMultiSite Whether this site has multiple sites
  * @property-read bool $isSystemLive Whether the system is live
- * @property-read string $installedSchemaVersion The installed schema version
  *
  * @method AssetManager getAssetManager() Returns the asset manager component.
  * @method Connection getDb() Returns the database connection component.
@@ -184,14 +183,6 @@ use yii\web\ServerErrorHttpException;
  */
 trait ApplicationTrait
 {
-    /**
-     * @var string Craft’s schema version number.
-     */
-    public string $schemaVersion {
-        get => Cms::SCHEMA_VERSION;
-        set(string $value) => $this->schemaVersion = $value;
-    }
-
     /**
      * @var string The minimum Craft build number required to update to this build.
      */
@@ -366,17 +357,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Returns the installed schema version.
-     *
-     * @since 3.2.0
-     * @deprecated in 4.0.0
-     */
-    public function getInstalledSchemaVersion(): string
-    {
-        return \CraftCms\Cms\Shared\Models\Info::fetch()->schemaVersion ?: $this->schemaVersion;
-    }
-
-    /**
      * Returns whether Craft has been fully initialized.
      *
      * @since 3.0.13
@@ -443,7 +423,7 @@ trait ApplicationTrait
     /**
      * {@inheritdoc}
      */
-    public function trigger($name, ?Event $event = null)
+    public function trigger($name, ?Event $event = null): void
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && ! empty($this->afterRequestCallbacks)) {
@@ -662,7 +642,8 @@ trait ApplicationTrait
     {
         $info = \CraftCms\Cms\Shared\Models\Info::fetch($throwException);
 
-        return new Info($info->toArray());
+        // Craft 6 adds columns to the info table that the legacy model doesn't have
+        return new Info(array_intersect_key($info->toArray(), array_flip(new Info()->attributes())));
     }
 
     /**
@@ -708,7 +689,7 @@ trait ApplicationTrait
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
         if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion'];
+            $attributeNames = ['version', 'maintenance', 'configVersion'];
         }
 
         if (! $info->validate($attributeNames)) {

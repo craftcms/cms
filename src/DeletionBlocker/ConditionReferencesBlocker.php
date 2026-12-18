@@ -6,6 +6,7 @@ namespace CraftCms\Cms\DeletionBlocker;
 
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Component\ComponentHelper;
+use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Conditions\AuthorGroupConditionRule;
@@ -29,6 +30,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\GroupConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use ReflectionClass;
 use ReflectionMethod;
@@ -166,7 +168,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         foreach (Fields::getAllFields(false) as $field) {
             if ($field instanceof BaseRelationField && $field->uid !== $this->uid && $this->checks($field::elementType())) {
                 $this->addItem($items, $field->getUiLabel(), $this->describe(
-                    $this->conditionConfig(fn () => $field->getSelectionCondition()),
+                    $this->conditionConfig(fn (): ?ElementConditionInterface => $field->getSelectionCondition()),
                     'selection',
                     $this->stopsLimiting('selection', $field::elementType()),
                 ), ['type' => 'field', 'uid' => $field->uid]);
@@ -254,15 +256,20 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function describeComponent(FieldLayoutComponent $component, string $context, string $elementType): array
     {
         return [
-            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn () => $component->getUserCondition()) : null, $context, t('{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
-                'context' => $context,
-                'name' => $this->name,
-            ])),
-            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn () => $component->getElementCondition()) : null, $context, t('{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
-                'context' => $context,
-                'type' => $elementType::lowerDisplayName(),
-                'name' => $this->name,
-            ])),
+            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn (): ?UserCondition => $component->getUserCondition()) : null, $context, match ($context) {
+                'tab' => t('The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.', ['name' => $this->name]),
+                default => t('The field will be hidden from everyone, including admins, because its current user condition only allows {name}.', ['name' => $this->name]),
+            }),
+            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn (): ?ElementConditionInterface => $component->getElementCondition()) : null, $context, match ($context) {
+                'tab' => t('The tab will always be hidden because its {type} condition only allows {name}.', [
+                    'type' => $elementType::lowerDisplayName(),
+                    'name' => $this->name,
+                ]),
+                default => t('The field will always be hidden because its {type} condition only allows {name}.', [
+                    'type' => $elementType::lowerDisplayName(),
+                    'name' => $this->name,
+                ]),
+            }),
         ];
     }
 
@@ -316,19 +323,23 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                 $descriptions[] = $this->checkDescription($context);
             } elseif (($rule['fieldUid'] ?? null) === $this->uid) {
                 // Field rules for fields that don’t exist are ignored
-                $descriptions[] = t('{context, select, tab{The tab’s condition will ignore {name}, so the tab may be shown more often.} field{The field’s condition will ignore {name}, so the field may be shown more often.} selection{The field’s selection condition will no longer filter by {name}.} other{The source’s condition will no longer filter by {name}.}}', [
-                    'context' => $context,
-                    'name' => $this->name,
-                ]);
+                $descriptions[] = match ($context) {
+                    'tab' => t('The tab’s condition will ignore {name}, so the tab may be shown more often.', ['name' => $this->name]),
+                    'field' => t('The field’s condition will ignore {name}, so the field may be shown more often.', ['name' => $this->name]),
+                    'selection' => t('The field’s selection condition will no longer filter by {name}.', ['name' => $this->name]),
+                    default => t('The source’s condition will no longer filter by {name}.', ['name' => $this->name]),
+                };
             } elseif (is_array($rule['values'] ?? null) && in_array($this->uid, $rule['values'], true)) {
                 // Only an “is one of” rule left without values changes what it matches
                 $onlyThis = $this->remainingValues($rule['values']) === [];
                 $descriptions[] = $onlyThis && ($rule['operator'] ?? 'in') === 'in'
                     ? $onlyAllowed
-                    : t('{context, select, tab{The tab’s condition will still list {name}, which will have no effect.} field{The field’s condition will still list {name}, which will have no effect.} selection{The field’s selection condition will still list {name}, which will have no effect.} other{The source’s condition will still list {name}, which will have no effect.}}', [
-                        'context' => $context,
-                        'name' => $this->name,
-                    ]);
+                    : match ($context) {
+                        'tab' => t('The tab’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        'field' => t('The field’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        'selection' => t('The field’s selection condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        default => t('The source’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                    };
             } else {
                 $descriptions[] = $this->checkDescription($context);
             }
@@ -380,10 +391,12 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      */
     private function checkDescription(string $context): string
     {
-        return t('{context, select, tab{The tab’s condition refers to {name}. Check how it behaves after the deletion.} field{The field’s condition refers to {name}. Check how it behaves after the deletion.} selection{The field’s selection condition refers to {name}. Check how it behaves after the deletion.} other{The source’s condition refers to {name}. Check how it behaves after the deletion.}}', [
-            'context' => $context,
-            'name' => $this->name,
-        ]);
+        return match ($context) {
+            'tab' => t('The tab’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            'field' => t('The field’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            'selection' => t('The field’s selection condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            default => t('The source’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+        };
     }
 
     /**
@@ -392,11 +405,15 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      */
     private function stopsLimiting(string $context, string $elementType): string
     {
-        return t('{context, select, selection{The field’s selection condition will no longer limit {type} to {name}.} other{The source’s condition will no longer limit {type} to {name}.}}', [
-            'context' => $context,
+        $params = [
             'type' => $elementType::pluralLowerDisplayName(),
             'name' => $this->name,
-        ]);
+        ];
+
+        return match ($context) {
+            'selection' => t('The field’s selection condition will no longer limit {type} to {name}.', $params),
+            default => t('The source’s condition will no longer limit {type} to {name}.', $params),
+        };
     }
 
     /**
@@ -432,7 +449,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         // Values that aren’t UIDs, such as dropdown options, aren’t configuration that can be deleted
         return array_values(array_filter(
             $values,
-            fn ($value) => ! is_string($value) || ! Str::isUuid($value) || isset($this->existingUids[$value]),
+            fn ($value): bool => ! is_string($value) || ! Str::isUuid($value) || isset($this->existingUids[$value]),
         ));
     }
 
@@ -442,7 +459,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function refersToSubject(array $rule): bool
     {
         $found = false;
-        array_walk_recursive($rule, function ($value) use (&$found) {
+        array_walk_recursive($rule, function ($value) use (&$found): void {
             $found = $found || $value === $this->uid;
         });
 
@@ -505,7 +522,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         return [
             'icon' => 'pencil',
             'label' => t('Edit {name}', ['name' => $model->getUiLabel()]),
-            'callback' => Html::jsWithVars(fn ($url) => <<<JS
+            'callback' => Html::jsWithVars(fn ($url): string => <<<JS
 Craft.openSlideout($url, {
   onSaved: () => blocker.manager.refresh(),
   onClosed: () => reject(),

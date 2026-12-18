@@ -66,6 +66,8 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
 
     private ?int $branchLimit = null;
 
+    private bool $prevalidate = false;
+
     /** @var array<string, mixed>|null */
     private ?array $selectionCondition = null;
 
@@ -124,13 +126,14 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
                     : null,
                 'defaultSource' => $control->props['defaultSource'] ?? null,
                 'defaultSourcePath' => $control->props['defaultSourcePath'] ?? null,
-            ], fn (mixed $setting) => $setting !== null),
+            ], fn (mixed $setting): bool => $setting !== null),
             'selectionLabel' => $control->props['selectionLabel'],
             'limit' => $control->props['limit'],
             'single' => $control->props['single'] ?? false,
             'showSiteMenu' => $control->props['showSiteMenu'],
             'maintainHierarchy' => $control->props['maintainHierarchy'] ?? false,
             'branchLimit' => $control->props['branchLimit'] ?? null,
+            'prevalidate' => $control->props['prevalidate'] ?? false,
             'allowAdd' => $editable,
             'allowRemove' => $editable,
             'sortable' => false,
@@ -258,6 +261,17 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
         return $this;
     }
 
+    /**
+     * Opens the selected elements' editors with their validation errors showing, as a relation field with “Validate
+     * related elements” does.
+     */
+    public function prevalidate(bool $prevalidate = true): static
+    {
+        $this->prevalidate = $prevalidate;
+
+        return $this;
+    }
+
     /** The most branches a hierarchical selection can have. */
     public function branchLimit(?int $branchLimit): static
     {
@@ -268,7 +282,8 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
 
     public function selectionCondition(?ElementConditionInterface $condition): static
     {
-        $this->selectionCondition = $condition?->getConfig();
+        // Signed, so the condition's element ID templates are trusted when the browser posts it back
+        $this->selectionCondition = $condition ? app(Conditions::class)->configForRequest($condition) : null;
 
         return $this;
     }
@@ -444,6 +459,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
             'thumbSize' => $thumbSize?->value,
             'maintainHierarchy' => $this->maintainHierarchy,
             'branchLimit' => $this->branchLimit,
+            ...($this->prevalidate ? ['prevalidate' => true] : []),
             ...($this->selectionCondition !== null ? ['selectionCondition' => $this->selectionCondition] : []),
             ...($this->referenceElement !== null ? ['referenceElement' => $this->referenceElement] : []),
             ...($this->search !== null ? ['search' => $this->search] : []),
@@ -551,7 +567,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
      * The chip's status dot, resolved the way an element index chip resolves
      * it — see `Cp\Html\ElementHtml::chipHtml()`, which shows the indicator
      * only for a draft or an element whose type opts in, and colors it from
-     * the status definition falling back to {@see Color::tryFromStatus()}.
+     * the status definition falling back to {@see StatusHtml::indicatorFill()}.
      *
      * Resolved here rather than on the client because the status definitions,
      * their labels and their colors are all element-type concerns.
@@ -577,11 +593,12 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
         $definition = $element::statuses()[$status] ?? [];
         $definition = is_string($definition) ? ['label' => $definition] : $definition;
 
-        $color = $definition['color'] ?? Color::tryFromStatus($status) ?? Color::Gray;
+        $statusHtml = app(StatusHtml::class);
+        $color = $definition['color'] ?? $statusHtml->indicatorFill($status);
 
         return [
             'fill' => $color instanceof Color ? $color->value : (string) $color,
-            'shape' => app(StatusHtml::class)->statusShape($status),
+            'shape' => $statusHtml->statusShape($status),
             'label' => (string) ($definition['label'] ?? ucfirst($status)),
             'draft' => false,
         ];

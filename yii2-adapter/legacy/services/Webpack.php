@@ -42,14 +42,8 @@ class Webpack extends Component
      */
     private array $_isDevServerRunning = [];
 
-    /**
-     * @var array
-     */
     private array $_envFileVariables = [];
 
-    /**
-     * @var array
-     */
     private array $_serverResponse = [];
 
     /**
@@ -61,7 +55,6 @@ class Webpack extends Component
      * Returns the environment file.
      *
      * @param class-string<AssetBundle> $class
-     * @return string|null
      * @throws ReflectionException
      */
     private function _getEnvFilePath(string $class): ?string
@@ -99,7 +92,6 @@ class Webpack extends Component
 
     /**
      * @param class-string<AssetBundle> $class
-     * @return string
      * @throws ReflectionException
      */
     private function _getDirectory(string $class): string
@@ -114,7 +106,6 @@ class Webpack extends Component
      * Load the environment variables.
      *
      * @param class-string<AssetBundle> $class
-     * @return array
      * @throws ReflectionException
      */
     private function _getEnvVars(string $class): array
@@ -148,7 +139,6 @@ class Webpack extends Component
 
     /**
      * @param class-string<AssetBundle> $class
-     * @return string|null
      * @throws Exception
      */
     private function _getDevServerLoopback(string $class): ?string
@@ -158,7 +148,6 @@ class Webpack extends Component
 
     /**
      * @param class-string<AssetBundle> $class
-     * @return string|null
      * @throws Exception
      */
     private function _getDevServerPublic(string $class): ?string
@@ -170,7 +159,6 @@ class Webpack extends Component
      * Get the dev server public path.
      *
      * @param class-string<AssetBundle> $class
-     * @return string
      * @throws Exception
      */
     public function getDevServer(string $class): string
@@ -195,9 +183,6 @@ class Webpack extends Component
     /**
      * Returns the running status of the webpack dev server.
      *
-     * @param string $class
-     * @param string $loopback
-     * @return bool
      * @throws GuzzleException
      */
     private function _isDevServerRunning(string $class, string $loopback): bool
@@ -236,9 +221,7 @@ class Webpack extends Component
     }
 
     /**
-     * @param array $json
      * @param class-string<AssetBundle> $class
-     * @return bool
      */
     private function _matchAsset(array $json, string $class): bool
     {

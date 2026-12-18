@@ -131,7 +131,7 @@ class UpdateCommand extends Command
         $refreshed = false;
         $this->components->task(
             'Updating license info',
-            function () use (&$refreshed) {
+            function () use (&$refreshed): bool {
                 return $refreshed = $this->refreshLicenseInfo();
             },
         );
@@ -224,7 +224,7 @@ class UpdateCommand extends Command
         }
 
         if ($this->option('except')) {
-            $handles = array_filter($handles, fn ($handle) => ! in_array(Str::before($handle, ':'), $this->option('except')));
+            $handles = array_filter($handles, fn ($handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
         }
 
         foreach ($handles as $handle) {
@@ -348,8 +348,8 @@ class UpdateCommand extends Command
         $output = '';
 
         try {
-            spin(function () use ($requirements, &$output) {
-                $this->composer->install($requirements, function ($type, $buffer) use (&$output) {
+            spin(function () use ($requirements, &$output): void {
+                $this->composer->install($requirements, function ($type, $buffer) use (&$output): void {
                     if ($type === Process::OUT) {
                         $output .= $buffer;
                     }
@@ -379,7 +379,7 @@ class UpdateCommand extends Command
         $this->call(MigrateCommand::class, [
             '--no-backup' => true,
             '--no-content' => true,
-            '--force' => $this->option('force'),
+            '--force' => true,
         ]);
 
         return true;
@@ -420,7 +420,7 @@ class UpdateCommand extends Command
 
         $this->components->task(
             'Reverting Composer changes',
-            function () use ($lockContents, $jsonContents) {
+            function () use ($lockContents, $jsonContents): void {
                 File::put($this->composer->getJsonPath(), $jsonContents);
                 File::put($this->composer->getLockPath(), $lockContents);
 
@@ -431,6 +431,6 @@ class UpdateCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn () => ! Cms::config()->allowUpdates;
+        return fn (): bool => ! Cms::config()->allowUpdates;
     }
 }

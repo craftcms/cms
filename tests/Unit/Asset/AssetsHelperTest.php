@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Events\SetAssetFilename;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Path;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     Cms::setIsInstalled(false);
@@ -465,9 +466,12 @@ describe('iconSvg', function () {
         AssetsHelper::iconSvg('not/valid');
     })->throws(InvalidArgumentException::class);
 
-    test('throws on empty extension', function () {
-        AssetsHelper::iconSvg('');
-    })->throws(InvalidArgumentException::class);
+    test('returns an icon without a label for an empty extension', function () {
+        $svg = simplexml_load_string(AssetsHelper::iconSvg(''));
+
+        expect($svg)->not->toBeFalse()
+            ->and((string) $svg->svg->text)->toBe('');
+    });
 
     test('handles various extension lengths', function (string $extension) {
         $result = AssetsHelper::iconSvg($extension);
@@ -507,7 +511,7 @@ describe('tempFilePath', function () {
         expect(file_exists($path))->toBeTrue();
 
         // Cleanup
-        @unlink($path);
+        File::delete($path);
     });
 });
 

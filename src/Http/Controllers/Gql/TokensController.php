@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Gql;
 
+use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Gql\Data\GqlToken;
@@ -12,6 +13,7 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use DateTimeInterface;
@@ -60,8 +62,8 @@ readonly class TokensController extends GqlController
             ], $this->gql->getTokens()))
             ->emptyMessage(t('No GraphQL tokens exist yet.'))
             ->createAction(t('New token'), route('craft.cp.graphql.tokens.create'))
-            ->createActionInPageHeader()
-            ->when($allowDeletion, fn (Table $table) => $table->deletable()
+            ->createActionPosition(CreateActionPosition::Header)
+            ->when($allowDeletion, fn (Table $table): Table => $table->deletable()
                 ->deletionBlockers('graphql-token'));
 
         return new CpScreenResponse()
@@ -129,6 +131,25 @@ readonly class TokensController extends GqlController
 
     private function saveToken(Request $request, GqlToken $token): Response
     {
+        $request->validate([
+            'expiryDate' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                // A blank date clears the expiry, but one that can't be read mustn't
+                $parts = is_array($value)
+                    ? [$value['datetime'] ?? null, $value['date'] ?? null, $value['time'] ?? null]
+                    : [$value];
+                $filledParts = array_filter($parts, fn (mixed $part): bool => $part !== null && $part !== '');
+
+                if ($filledParts === []) {
+                    return;
+                }
+
+                // toDateTime() skips parts PHP considers empty, such as '0', and fills in the current date or midnight instead
+                if (array_filter($filledParts, fn (mixed $part): bool => empty($part)) || DateTimeHelper::toDateTime($value, assumeSystemTimeZone: true) === false) {
+                    $fail('validation.date')->translate();
+                }
+            }],
+        ]);
+
         if ($request->has('name')) {
             $token->name = $request->input('name');
         }
@@ -143,7 +164,7 @@ readonly class TokensController extends GqlController
         $token->schemaId = is_numeric($schemaId) ? (int) $schemaId : null;
 
         if ($request->has('expiryDate')) {
-            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate')) ?: null;
+            $token->expiryDate = DateTimeHelper::toDateTime($request->input('expiryDate'), assumeSystemTimeZone: true) ?: null;
         }
 
         if (! $this->gql->saveToken($token)) {

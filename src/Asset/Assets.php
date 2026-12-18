@@ -12,6 +12,7 @@ use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
 use CraftCms\Cms\Asset\Events\PreviewHandlerResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
+use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Exceptions\AssetNotPreviewableException;
 use CraftCms\Cms\Asset\Exceptions\AssetOperationException;
 use CraftCms\Cms\Asset\Exceptions\VolumeException;
@@ -133,6 +134,14 @@ class Assets
         ));
 
         $filename = $event->filename;
+
+        // The filename may be the asset's current one, which won't get validated when saving
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (! in_array($extension, Cms::config()->assets->allowedFileExtensions, true)) {
+            throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                'extension' => $extension,
+            ]));
+        }
 
         $asset->tempFilePath = $pathOnServer;
         $asset->newFilename = $filename;
@@ -338,7 +347,7 @@ class Assets
         $volume = $folder->getVolume();
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function (string $name, string $suffix = '') use ($extension) {
+        $buildFilename = function (string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -365,7 +374,7 @@ class Assets
             $potentialConflicts[mb_strtolower((string) $filename)] = true;
         }
 
-        $canUse = static fn ($filenameToTest) => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
+        $canUse = static fn ($filenameToTest): bool => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
             && ! $volume->sourceDisk()->exists($folder->path.$filenameToTest);
 
         if ($canUse($originalFilename)) {

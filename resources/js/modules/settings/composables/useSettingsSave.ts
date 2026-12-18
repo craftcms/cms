@@ -14,6 +14,7 @@ import type {
 import {topStackedPanel} from '@/common/slideouts/panel-stack';
 import {showMessagesFromResponse} from '@/modules/messages';
 import {useShortcut} from '@/common/shortcuts';
+import {useUnsavedChangesGuard} from '@/common/composables/useUnsavedChangesGuard';
 
 interface PasswordConfirmationOptions<T> {
   required: (data: T) => boolean;
@@ -28,6 +29,11 @@ export interface UseSettingsSaveOptions<T extends object> {
   onSaveShortcut?: (event: KeyboardEvent) => void;
   /** Whether {@link onSaveShortcut} has a submission for cmd/ctrl + shift + S. */
   hasShiftSaveShortcut?: () => boolean;
+  /**
+   * Whether leaving the page would lose changes, which asks first. Defaults to
+   * the form being dirty and not saving. Slideouts guard their own changes.
+   */
+  hasUnsavedChanges?: () => boolean;
   /** Receives the response data when saving from a slideout. */
   onSuccess?: (data?: any) => void;
   /**
@@ -135,6 +141,12 @@ export function useSettingsSave<T extends object>(
     }
   }
 
+  if (!slideout) {
+    useUnsavedChangesGuard(
+      options.hasUnsavedChanges ?? (() => form.isDirty && !form.processing)
+    );
+  }
+
   useShortcut('Mod+S', onSaveShortcut, {
     description: () => t('Save'),
     group: () => t('Forms'),
@@ -144,7 +156,9 @@ export function useSettingsSave<T extends object>(
   useShortcut('Mod+Shift+S', onSaveShortcut, {
     description: () => t('Save and add another'),
     group: () => t('Forms'),
-    isAvailable: () => canSave() && !!options.hasShiftSaveShortcut?.(),
+    // Slideouts have no Save menu, so they have no alternate save to run.
+    isAvailable: () =>
+      canSave() && !slideout && !!options.hasShiftSaveShortcut?.(),
     preventDefault: 'always',
   });
 

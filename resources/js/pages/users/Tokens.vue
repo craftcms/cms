@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, h, nextTick, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp, usePage} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import {escapeHtml} from '@craftcms/ui/utilities/escapeHtml';
@@ -168,7 +169,7 @@
       return;
     }
 
-    // Validation errors reject the request after they're set on the form.
+    // A validation error resolves to undefined after it's set on the form.
     const response = await createRequest
       .post(createAction().url, {onError: () => nextTick(focusFirstInvalid)})
       .catch(() => null);
@@ -189,12 +190,14 @@
 
   async function revoke(grant: Grant) {
     if (
-      !confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Revoke {name}', {name: grant.name}),
+        message: t(
           'Are you sure you want to revoke “{name}”? Anything using it will lose access.',
           {name: grant.name}
-        )
-      )
+        ),
+        confirmLabel: t('Revoke'),
+      }))
     ) {
       return;
     }

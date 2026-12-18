@@ -41,17 +41,23 @@ class MonologTarget extends PsrTarget
     ];
 
     /**
+     * @inheritdoc
+     */
+    public $maskVars = [
+        '_SERVER.HTTP_AUTHORIZATION',
+        '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        '_SERVER.PHP_AUTH_USER',
+        '_SERVER.PHP_AUTH_PW',
+    ];
+
+    /**
      * @var bool Whether to log request context
      */
     public bool $logContext = true;
 
-    /**
-     * @var bool
-     */
     protected bool $allowLineBreaks = false;
 
     /**
-     * @var string
      * @see Logger::$name
      */
     protected string $name;
@@ -70,7 +76,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * @see Logger::useMicrosecondTimestamps
-     * @var bool
      */
     protected bool $useMicrosecondTimestamps = false;
 
@@ -105,9 +110,6 @@ class MonologTarget extends PsrTarget
         };
     }
 
-    /**
-     * @return Logger
-     */
     public function getLogger(): Logger
     {
         /** @var Logger */
@@ -144,6 +146,7 @@ class MonologTarget extends PsrTarget
         $logger->pushProcessor(new ContextProcessor(
             vars: $this->logVars,
             dumpVars: $this->allowLineBreaks,
+            maskVars: $this->maskVars,
         ));
 
         // Log at default level, so it doesn't get filtered
@@ -161,10 +164,7 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @param array $messages
-     * @param string $level
      * @phpstan-param LogLevel::* $level
-     * @return array
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
     {
@@ -217,7 +217,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @param string $name
      * @throws InvalidConfigException
      */
     public function setName(string $name): void
@@ -228,7 +227,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log target’s name.
      *
-     * @return string
      * @since 5.5.0
      */
     public function getName(): string
@@ -239,7 +237,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets whether the log target should allow line breaks.
      *
-     * @param bool $allowLineBreaks
      * @throws InvalidConfigException
      */
     public function setAllowLineBreaks(bool $allowLineBreaks): void
@@ -250,7 +247,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns whether the log target should allow line breaks.
      *
-     * @return bool
      * @since 5.5.0
      */
     public function getAllowLineBreaks(): bool
@@ -261,7 +257,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log level.
      *
-     * @param string|null $level
      * @throws InvalidConfigException
      */
     public function setLevel(?string $level): void
@@ -272,7 +267,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log level.
      *
-     * @return string
      * @since 5.5.0
      */
     public function getLevel(): string
@@ -283,7 +277,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the maximum number of log files to store.
      *
-     * @param int $maxFiles
      * @throws InvalidConfigException
      */
     public function setMaxFiles(int $maxFiles): void
@@ -294,7 +287,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the maximum number of log files to store.
      *
-     * @return int
      * @since 5.5.0
      */
     public function getMaxFiles(): int
@@ -305,7 +297,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets whether logs should show microseconds in timestamps.
      *
-     * @param bool $useMicrosecondTimestamps
      * @throws InvalidConfigException
      */
     public function setUseMicrosecondTimestamps(bool $useMicrosecondTimestamps): void
@@ -316,7 +307,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns whether logs should show microseconds in timestamps.
      *
-     * @return bool
      * @since 5.5.0
      */
     public function getUseMicrosecondTimestamps(): bool
@@ -327,7 +317,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log formatter.
      *
-     * @param FormatterInterface|null $formatter
      * @throws InvalidConfigException
      */
     public function setFormatter(?FormatterInterface $formatter): void
@@ -338,7 +327,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log formatter.
      *
-     * @return FormatterInterface|null
      * @since 5.5.0
      */
     public function getFormatter(): ?FormatterInterface
@@ -349,7 +337,6 @@ class MonologTarget extends PsrTarget
     /**
      * Sets the log processor.
      *
-     * @param ProcessorInterface|null $processor
      * @throws InvalidConfigException
      */
     public function setProcessor(?ProcessorInterface $processor): void
@@ -360,7 +347,6 @@ class MonologTarget extends PsrTarget
     /**
      * Returns the log processor.
      *
-     * @return ProcessorInterface|null
      * @since 5.5.0
      */
     public function getProcessor(): ?ProcessorInterface

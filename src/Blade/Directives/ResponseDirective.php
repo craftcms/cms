@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Blade\Directives;
 
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Url;
@@ -19,10 +20,10 @@ class ResponseDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftRedirect', fn (string $expression) => sprintf('<?php %s::redirect(%s); ?>', self::class, $expression));
-        $blade->directive('craftHeader', fn (string $expression) => sprintf('<?php %s::header(%s); ?>', self::class, $expression));
-        $blade->directive('craftExpires', fn (string $expression) => sprintf('<?php %s::expires(%s); ?>', self::class, $expression));
-        $blade->directive('craftExit', fn (string $expression = '') => sprintf('<?php %s::templateExit(%s); ?>', self::class, $expression));
+        $blade->directive('craftRedirect', fn (string $expression): string => sprintf('<?php %s::redirect(%s); ?>', self::class, $expression));
+        $blade->directive('craftHeader', fn (string $expression): string => sprintf('<?php %s::header(%s); ?>', self::class, $expression));
+        $blade->directive('craftExpires', fn (string $expression): string => sprintf('<?php %s::expires(%s); ?>', self::class, $expression));
+        $blade->directive('craftExit', fn (string $expression = ''): string => sprintf('<?php %s::templateExit(%s); ?>', self::class, $expression));
     }
 
     public static function redirect(string $path, int $status = 302, ?string $notice = null, ?string $error = null): void
@@ -42,11 +43,16 @@ class ResponseDirective
     {
         $parts = array_map(trim(...), explode(':', $header, 2));
 
-        ResponseHeaders::add($parts[0], $parts[1] ?? '');
+        ResponseHeaders::set($parts[0], $parts[1] ?? '');
     }
 
+    /**
+     * @deprecated in 6.0.0. Use {@see ResponseHeaders::cacheControl()} instead.
+     */
     public static function expires(DateTimeInterface|string|int|null $expiration = null, ?string $unit = null): void
     {
+        Deprecator::log('blade:craftExpires', 'The `@craftExpires` directive is deprecated. Use `ResponseHeaders::cacheControl()->setPublic()->setMaxAge($seconds)` to cache the response or `ResponseHeaders::cacheControl()->setPrivate()->setNoStore()` to prevent caching.');
+
         if (is_int($expiration)) {
             $duration = $unit === null
                 ? $expiration

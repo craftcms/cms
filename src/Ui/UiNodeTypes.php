@@ -8,10 +8,14 @@ use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
+use CraftCms\Cms\Ui\Nodes\AssetIndexingSessions;
+use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Callout;
+use CraftCms\Cms\Ui\Nodes\Card;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\ElementIndex;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Form;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -19,6 +23,7 @@ use CraftCms\Cms\Ui\Nodes\LineBreak;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Missing;
 use CraftCms\Cms\Ui\Nodes\Outlet;
+use CraftCms\Cms\Ui\Nodes\QueueTracker;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -41,7 +46,11 @@ class UiNodeTypes extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         Action::class,
         ActionMenu::class,
+        AssetIndexingSessions::class,
+        Button::class,
         Callout::class,
+        Card::class,
+        Form::class,
         CopyAttribute::class,
         ElementIndex::class,
         Field::class,
@@ -52,6 +61,7 @@ class UiNodeTypes extends TypeRegistry
         MarkdownContent::class,
         Missing::class,
         Outlet::class,
+        QueueTracker::class,
         Scope::class,
         Separator::class,
         Tab::class,

@@ -101,14 +101,14 @@ class Json extends Field implements MergeableFieldInterface
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, ?JsonData $value, Closure $fail) {
+            function ($attribute, ?JsonData $value, Closure $fail): void {
                 if (is_null($value)) {
                     return;
                 }
 
                 if ($value->getInvalidInput() !== null) {
                     $fail(t('{attribute} must be valid JSON.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

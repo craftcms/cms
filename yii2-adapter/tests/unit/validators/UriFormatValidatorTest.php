@@ -21,14 +21,8 @@ use UnitTester;
  */
 class UriFormatValidatorTest extends TestCase
 {
-    /**
-     * @var UriFormatValidator
-     */
     protected UriFormatValidator $uriFormatValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
     /*
      * @var UnitTester
@@ -37,9 +31,6 @@ class UriFormatValidatorTest extends TestCase
 
     /**
      * @dataProvider validateAttributeDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param bool $requireSlug
      */
     public function testValidateAttribute(bool $mustValidate, string $input, bool $requireSlug = false): void
     {
@@ -55,9 +46,6 @@ class UriFormatValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         return [

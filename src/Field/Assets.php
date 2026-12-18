@@ -12,13 +12,13 @@ use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Validation\AssetRules;
-use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Cp\SelectOptions;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
@@ -62,6 +62,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Override;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\t;
@@ -456,7 +457,7 @@ class Assets extends BaseRelationField
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
-        return array_any($files, fn ($file) => $this->isTooLarge($file) ||
+        return array_any($files, fn (array $file): bool => $this->isTooLarge($file) ||
         (! empty($allowedExtensions) && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
     }
 
@@ -602,7 +603,33 @@ class Assets extends BaseRelationField
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    /** @var Asset[] $assets */
+                    $assets = [];
                     $assetIds = [];
+
+                    // The files are saved before the element is validated, so remove them if it isn’t saved. A draft
+                    // that can’t be applied is saved anyway, with its uploads, so they’re kept for drafts.
+                    if (! $rootElement->getIsDraft()) {
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        app(ElementWrites::class)->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                // Skip uploads that weren’t saved, or whose save was rolled back
+                                if (! $asset->id || ! Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
+                                    continue;
+                                }
+
+                                try {
+                                    Elements::deleteElement($asset, hardDelete: true);
+                                } catch (Throwable $e) {
+                                    report($e);
+                                }
+                            }
+
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+                    }
 
                     foreach ($uploadedFiles as $file) {
                         $tempPath = AssetsHelper::tempFilePath($file['filename']);
@@ -628,6 +655,9 @@ class Assets extends BaseRelationField
                         $asset->uploaderId = craftAuth()->id();
                         $asset->avoidFilenameConflicts = true;
                         $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
+
+                        // Track it before saving it, in case something throws once it’s saved
+                        $assets[] = $asset;
 
                         if (Elements::saveElement($asset)) {
                             $assetIds[] = $asset->id;
@@ -691,7 +721,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId) {
+                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -708,7 +738,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = AssetsService::createTempAssetQuery()
-                            ->id(array_map(fn (Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn (Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -769,7 +799,6 @@ class Assets extends BaseRelationField
     {
         try {
             $folder = $this->_uploadFolder($element, false, false);
-            SessionAuth::authorize('saveAssets:'.$folder->getVolume()->uid);
         } catch (InvalidFsException|InvalidSubpathException) {
             // An unconfigured or broken location is reported by uiWarning(), and only matters when it's
             // the one place assets can be selected from.
@@ -999,7 +1028,7 @@ class Assets extends BaseRelationField
 
         return [
             $this->_sourceKeyByFolder($folders[0]),
-            array_map(fn (VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders),
+            array_map(fn (VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders),
         ];
     }
 
@@ -1052,7 +1081,7 @@ class Assets extends BaseRelationField
         }
 
         $sources = $this->getInputSources($element);
-        $sources = Arr::reject($sources, fn (string $source) => $source === 'temp');
+        $sources = Arr::reject($sources, fn (string $source): bool => $source === 'temp');
 
         return count($sources) === 1;
     }
@@ -1199,7 +1228,7 @@ class Assets extends BaseRelationField
         $kinds = [];
 
         /** @var FileTypeConditionRule[] $rules */
-        $rules = $condition->getConditionRules()->findRules(fn ($rule) => $rule instanceof FileTypeConditionRule);
+        $rules = $condition->getConditionRules()->findRules(fn ($rule): bool => $rule instanceof FileTypeConditionRule);
 
         foreach ($rules as $rule) {
             foreach ($rule->getValues() as $kind) {
@@ -1229,18 +1258,18 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment) => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
-                $settingName = fn () => t('Default Upload Location');
+                $settingName = fn (): string => t('Default Upload Location');
             } else {
-                $settingName = fn () => t('Asset Location');
+                $settingName = fn (): string => t('Asset Location');
             }
         } else {
             $uploadVolume = $this->defaultUploadLocationSource;
             $subpath = $this->defaultUploadLocationSubpath;
-            $settingName = fn () => t('Default Upload Location');
+            $settingName = fn (): string => t('Default Upload Location');
         }
 
         try {
@@ -1317,7 +1346,7 @@ class Assets extends BaseRelationField
             return 'temp';
         }
 
-        $segments = array_map(function (VolumeFolder $folder) {
+        $segments = array_map(function (VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Data\MarkdownData;
@@ -247,9 +248,9 @@ it('validates markdown link settings', function () {
     expect($field->validate())->toBeTrue()
         ->and($field->linkSettingsAdvancedFields)->toBe(['urlSuffix', 'title'])
         ->and($invalidTypeField->validate())->toBeFalse()
-        ->and($invalidTypeField->errors()->has('linkSettingsTypes'))->toBeTrue()
+        ->and($invalidTypeField->errors()->has('linkSettings.types'))->toBeTrue()
         ->and($invalidAdvancedField->validate())->toBeFalse()
-        ->and($invalidAdvancedField->errors()->has('linkSettingsAdvancedFields'))->toBeTrue();
+        ->and($invalidAdvancedField->errors()->has('linkSettings.advancedFields'))->toBeTrue();
 });
 
 it('maps shared link settings to markdown link settings', function () {
@@ -316,6 +317,22 @@ it('sanitizes rendered html with the configured html sanitizer', function () {
     expect($value->getHtml())->toBe("<p>Hi</p>\n")
         ->and($preview->filter('.markdown-field-preview > p')->text())->toBe('Hi')
         ->and($preview->filter('[onclick], h1')->count())->toBe(0);
+});
+
+it('falls back to the default html sanitizer when the configured one is not registered', function () {
+    $field = new MarkdownField([
+        'name' => 'Body',
+        'handle' => 'body',
+        'sanitizeHtml' => true,
+        'htmlSanitizer' => 'removed-plugin-sanitizer',
+    ]);
+
+    $value = $field->normalizeValue('<p onclick="bad()">Hi</p><script>alert(1)</script>', null);
+    $preview = new Crawler($field->getPreviewHtml($value, new Entry));
+
+    expect($value->getHtml())->toBe("<p>Hi</p>\n")
+        ->and($preview->filter('.markdown-field-preview > p')->text())->toBe('Hi')
+        ->and($preview->filter('[onclick], script')->count())->toBe(0);
 });
 
 it('preserves raw markdown syntax when html sanitization is enabled', function () {
@@ -492,6 +509,28 @@ it('respects an explicit asset selection condition', function () {
         ->and($rules[0]->value)->toBeFalse();
 });
 
+it('binds a stored asset selection condition without an element type to assets', function () {
+    // As the `add_selection_conditions_to_link_and_markdown_fields` migration saves it
+    $field = new MarkdownField([
+        'id' => 1,
+        'name' => 'Body',
+        'handle' => 'body',
+        'assetSelectionCondition' => [
+            'class' => AssetCondition::class,
+            'conditionRules' => [
+                'operator' => 'and',
+                'rules' => [new ViewableConditionRule(['value' => true])->getConfig()],
+            ],
+        ],
+    ]);
+
+    $condition = $field->getAssetSelectionCondition();
+
+    expect($condition->elementType)->toBe(AssetElement::class)
+        ->and($condition->getSelectableConditionRules())->toHaveKey(TitleConditionRule::class)
+        ->and($field->getSettings()['assetSelectionCondition']['elementType'])->toBe(AssetElement::class);
+});
+
 it('accepts the asset toolbar button when no volumes exist', function () {
     Volumes::shouldReceive('getAllVolumes')
         ->andReturn(collect());
@@ -538,6 +577,23 @@ it('enforces char and byte limits against raw markdown', function (array $settin
 })->with([
     'char limit' => [['charLimit' => 5], 'abcdef'],
     'byte limit' => [['byteLimit' => 4], 'ééé'],
+]);
+
+it('rejects values whose html the sanitizer would cut short, unless the field raises its limit', function (array $settings, bool $valid) {
+    $markdown = str_repeat("Café\n\n", 2000).'The end';
+    $result = EntryModel::factory()
+        ->withField('body', MarkdownField::class, $settings, value: $markdown)
+        ->createElementWithFields(save: false);
+
+    $result->element->validate();
+    $html = $result->element->getFieldValue('body')->getHtml();
+
+    expect($result->element->errors()->has('body'))->toBe(! $valid)
+        ->and(str_ends_with($html, "<p>The end</p>\n"))->toBe($valid);
+})->with([
+    'default limit' => [[], false],
+    'raised limit' => [['htmlSanitizerInputLimit' => 30_000], true],
+    'sanitizing disabled' => [['sanitizeHtml' => false], true],
 ]);
 
 it('saves and retrieves markdown field values as markdown data', function () {

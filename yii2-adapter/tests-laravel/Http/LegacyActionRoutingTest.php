@@ -38,6 +38,32 @@ it('accepts null responses from plugin default controller action shorthand', fun
     expect($response)->toBeNull();
 });
 
+it('ignores the X-Rewrite-Url header', function() {
+    $request = IlluminateRequest::create('/foo/bar', 'GET', server: [
+        'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
+    ]);
+    app()->instance('request', $request);
+
+    $yiiRequest = Craft::createObject(\craft\helpers\App::webRequestConfig());
+
+    expect($yiiRequest->getUrl())->toBe('/foo/bar')
+        ->and($yiiRequest->getFullPath())->toBe('foo/bar')
+        ->and($yiiRequest->getIsActionRequest())->toBeFalse();
+});
+
+it('ignores an action param in the body of GET and HEAD requests', function(string $method, string $contentType, string $content) {
+    $request = IlluminateRequest::create('/foo/bar', $method, server: ['CONTENT_TYPE' => $contentType], content: $content);
+    app()->instance('request', $request);
+
+    $yiiRequest = Craft::createObject(\craft\helpers\App::webRequestConfig());
+
+    expect($yiiRequest->getBodyParam('action'))->toBe('users/session-info')
+        ->and($yiiRequest->getIsActionRequest())->toBeFalse();
+})->with(['GET', 'HEAD'])->with([
+    'JSON:API' => ['application/vnd.api+json', '{"action":"users/session-info"}'],
+    'plain text' => ['text/plain', 'action=users/session-info'],
+]);
+
 it('preserves the original URI for legacy action param requests', function() {
     $request = IlluminateRequest::create('/contact?site=en', 'POST', [
         'action' => 'test-plugin/fail',

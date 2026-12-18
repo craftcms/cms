@@ -12,7 +12,7 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 it('uses field-provided MCP input schemas', function () {
     $field = new class(['name' => 'Variant', 'handle' => 'variant', 'instructions' => 'Choose a supported variant.', 'uid' => '86c62b1e-65a9-4835-896b-265cc7aa41d8']) extends PlainText implements InputSchemaFieldInterface

@@ -59,7 +59,7 @@ use function CraftCms\Cms\t;
  *
  * @phpstan-type TableColumnType string
  * @phpstan-type TableOption array{label: string, value: string, default?: bool}
- * @phpstan-type TableColumn array{heading: string, handle: string, type: TableColumnType, width?: int|string, options?: list<TableOption>, settings?: array<string, mixed>}
+ * @phpstan-type TableColumn array{heading: string, handle?: string|null, type: TableColumnType, width?: int|string, options?: list<TableOption>, settings?: array<string, mixed>}
  * @phpstan-type TableCellValue bool|float|int|string|DateTimeInterface|ColorData|LinkData|ElementQueryInterface|array<string, mixed>|null
  * @phpstan-type TableRowData array<string, TableCellValue>
  *
@@ -108,7 +108,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
     public function hasMissingCellTypes(): bool
     {
-        return array_any($this->columns, fn ($column) => $this->cellType($column) instanceof MissingTableCell);
+        return array_any($this->columns, fn ($column): bool => $this->cellType($column) instanceof MissingTableCell);
     }
 
     #[Override]
@@ -385,8 +385,8 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     public function getRules(): array
     {
         return array_merge(parent::getRules(), [
-            'minRows' => ['nullable', Rule::when(fn ($input) => $input->maxRows > 0, ['lte:maxRows']), 'integer', 'min:0'],
-            'maxRows' => ['nullable', Rule::when(fn ($input) => $input->minRows > 0, ['gte:minRows']), 'integer', 'min:0'],
+            'minRows' => ['nullable', Rule::when(fn ($input): bool => $input->maxRows > 0, ['lte:maxRows']), 'integer', 'min:0'],
+            'maxRows' => ['nullable', Rule::when(fn ($input): bool => $input->minRows > 0, ['gte:minRows']), 'integer', 'min:0'],
         ]);
     }
 
@@ -423,7 +423,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
                 }
             }
 
-            if (! $col['handle']) {
+            if (empty($col['handle'])) {
                 continue;
             }
 
@@ -640,7 +640,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
             if (! empty($order)) {
                 // sort as per the field's settings
-                usort($value, function ($a, $b) use ($order) {
+                usort($value, function (array $a, array $b) use ($order) {
                     $posA = array_search($a['rowId'], $order);
                     $posB = array_search($b['rowId'], $order);
 
@@ -668,7 +668,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
                     $cellValue = $defaults[$rowIndex][$colId] ?? '';
                 } elseif (array_key_exists($colId, $row)) {
                     $cellValue = $row[$colId];
-                } elseif ($col['handle'] && array_key_exists((string) $col['handle'], $row)) {
+                } elseif (! empty($col['handle']) && array_key_exists((string) $col['handle'], $row)) {
                     $cellValue = $row[$col['handle']];
                 } else {
                     $cellValue = null;
@@ -708,7 +708,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
         foreach ($value as &$row) {
             foreach ($this->columns as $colId => $col) {
-                if ($col['handle']) {
+                if (! empty($col['handle'])) {
                     $row[$col['handle']] = $row[$colId];
                 }
             }
@@ -972,10 +972,10 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     {
         $typeName = $this->handle.'_TableRowInput';
 
-        $type = GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        $type = GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
-            'fields' => fn () => TableRow::prepareRowFieldDefinition($this->columns, input: true),
+            'fields' => fn (): array => TableRow::prepareRowFieldDefinition($this->columns, input: true),
         ]));
 
         if (! $type instanceof InputObjectType) {

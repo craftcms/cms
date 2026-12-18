@@ -70,6 +70,12 @@
        * `cp-drop-target`.
        */
       dropInto?: UseDragAndDropOptions['dropInto'];
+      /**
+       * Another list's item dropped onto an item goes beside it, on the edge
+       * `dropInto`'s `onDrop` gets, so the list draws the line in that gap
+       * rather than marking the item.
+       */
+      dropBeside?: boolean;
     }>(),
     {
       orientation: 'vertical',
@@ -85,6 +91,7 @@
       itemLabel: undefined,
       type: undefined,
       dropInto: undefined,
+      dropBeside: false,
     }
   );
 
@@ -121,6 +128,7 @@
     getDraggingIndex,
     getDropIndex,
     getDropIntoId,
+    getDropIntoEdge,
     startKeyboardMove,
     isKeyboardMove,
   } = useDragAndDrop({
@@ -205,7 +213,7 @@
     const from = draggingIndex.value;
 
     if (from === -1) {
-      return null;
+      return besideGap.value;
     }
 
     const index = getDropIndex();
@@ -224,9 +232,30 @@
     return unmoved ? null : index;
   });
 
+  /**
+   * The gap another list's item would land in (`dropBeside`): before the
+   * item it's over, or after it.
+   */
+  const besideGap = computed(() => {
+    const index = props.dropBeside
+      ? keys.value.indexOf(getDropIntoId() as Key)
+      : -1;
+
+    if (index === -1) {
+      return null;
+    }
+
+    const edge = getDropIntoEdge();
+    const after = edge === 'bottom' || edge === (isRtl() ? 'left' : 'right');
+
+    return index + (after ? 1 : 0);
+  });
+
   /** Where the shadow goes: before the item at this index, or at the end. */
   const shadowIndex = computed(() =>
-    props.indicator === 'shadow' ? gap.value : null
+    props.indicator === 'shadow' && draggingIndex.value !== -1
+      ? gap.value
+      : null
   );
 
   /** The dragged item's size. A grid cell is already as wide as an item. */
@@ -247,7 +276,7 @@
    * drag is under way, so the list's CSS stays the one place that sets it.
    */
   const dropGapStyle = computed(() => {
-    if (draggingIndex.value === -1 || !root.value) {
+    if (gap.value === null || !root.value) {
       return undefined;
     }
 
@@ -268,7 +297,10 @@
    * each gap has one owner.
    */
   function lineEdge(index: number): Edge | null {
-    if (props.indicator !== 'line' || gap.value === null) {
+    if (
+      gap.value === null ||
+      (props.indicator !== 'line' && draggingIndex.value !== -1)
+    ) {
       return null;
     }
 
@@ -389,7 +421,7 @@
           {
             'cp-drag-source': isDragging(index) && !isLifted(index),
             'cp-drag-lifted': isLifted(index),
-            'cp-drop-target': getDropIntoId() === itemKey(item),
+            'cp-drop-target': !dropBeside && getDropIntoId() === itemKey(item),
           },
         ]"
       >

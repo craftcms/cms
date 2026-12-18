@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
-import {broadcast} from '@/common/craft/broadcast';
+import {broadcast, onBroadcast} from '@/common/craft/broadcast';
 import {
   installElementInstanceRefresh,
   onElementChanged,
@@ -44,6 +44,7 @@ function respondWith(
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
@@ -272,7 +273,10 @@ describe('refreshElementInstances() for nested elements', () => {
 });
 
 describe('installElementInstanceRefresh()', () => {
-  beforeEach(() => installElementInstanceRefresh());
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    installElementInstanceRefresh();
+  });
 
   it('refreshes chips when an element is saved in this tab', async () => {
     document.body.innerHTML = chipHtml('Old');
@@ -280,9 +284,8 @@ describe('installElementInstanceRefresh()', () => {
 
     broadcast({event: 'saveElement', id: 7});
 
-    await vi.waitFor(() =>
-      expect(document.querySelector('craft-chip a')!.textContent).toBe('Saved')
-    );
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('craft-chip a')!.textContent).toBe('Saved');
     expect(post).toHaveBeenCalledTimes(1);
   });
 
@@ -292,10 +295,9 @@ describe('installElementInstanceRefresh()', () => {
 
     broadcast({event: 'deleteDraft', canonicalId: 7, draftId: 3});
 
-    await vi.waitFor(() =>
-      expect(document.querySelector('craft-chip a')!.textContent).toBe(
-        'Canonical'
-      )
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('craft-chip a')!.textContent).toBe(
+      'Canonical'
     );
   });
 
@@ -306,11 +308,10 @@ describe('installElementInstanceRefresh()', () => {
 
     broadcast({event: 'broadcastOverflow'});
 
-    await vi.waitFor(() =>
-      expect(
-        [...document.querySelectorAll('craft-chip a')].map((a) => a.textContent)
-      ).toEqual(['New 7', 'New 8'])
-    );
+    await vi.runAllTimersAsync();
+    expect(
+      [...document.querySelectorAll('craft-chip a')].map((a) => a.textContent)
+    ).toEqual(['New 7', 'New 8']);
     expect(post).toHaveBeenCalledTimes(2);
   });
 
@@ -322,13 +323,16 @@ describe('installElementInstanceRefresh()', () => {
       new CustomEvent('craft:refresh-element-instances', {detail: {id: 7}})
     );
 
-    await vi.waitFor(() =>
-      expect(document.querySelector('craft-chip a')!.textContent).toBe('Legacy')
-    );
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('craft-chip a')!.textContent).toBe('Legacy');
   });
 });
 
 describe('onElementChanged()', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
+  });
+
   it('only hears this tab’s saves with includeSelf', async () => {
     const otherTabs = vi.fn();
     const everywhere = vi.fn();
@@ -340,7 +344,8 @@ describe('onElementChanged()', () => {
     broadcast({event: 'saveElement', id: '12'});
     broadcast({event: 'deleteDraft', canonicalId: 5, draftId: 9});
 
-    await vi.waitFor(() => expect(everywhere).toHaveBeenCalledTimes(2));
+    await vi.runAllTimersAsync();
+    expect(everywhere).toHaveBeenCalledTimes(2);
     stops.forEach((stop) => stop());
     expect(otherTabs).not.toHaveBeenCalled();
     expect(everywhere.mock.calls).toEqual(expect.arrayContaining([[12], [5]]));
@@ -363,9 +368,58 @@ describe('onElementChanged()', () => {
     broadcast({event: 'saveElement', id: 8});
     broadcast({event: 'saveElement', id: 9});
 
-    await vi.waitFor(() => expect(seen).toHaveLength(3));
+    await vi.runAllTimersAsync();
+    expect(seen).toHaveLength(3);
     stop();
     expect(seenBeforeMicrotasks).toBe(3);
+  });
+
+  it('hands the same saves to every listener before any follow-up turn', async () => {
+    // Nested fields each hear the save, and the element editor waits one turn
+    // to send a single refresh for all of them.
+    const heard: string[] = [];
+    let heardByFollowUp: string[] = [];
+    const stops = [
+      onElementChanged(
+        () => {
+          heard.push('first');
+          setTimeout(() => (heardByFollowUp = [...heard]));
+        },
+        {includeSelf: true}
+      ),
+      // Another listener's work keeps the clock moving between the two.
+      onBroadcast(
+        'saveElement',
+        () => {
+          vi.advanceTimersByTime(3);
+        },
+        {includeSelf: true}
+      ),
+      onElementChanged(() => heard.push('second'), {includeSelf: true}),
+    ];
+
+    broadcast({event: 'saveElement', id: 7});
+
+    await vi.runAllTimersAsync();
+    stops.forEach((stop) => stop());
+    expect(heardByFollowUp).toEqual(['first', 'second']);
+  });
+
+  it('doesn’t call a listener that another stops while they’re handed changes', async () => {
+    const stopped = vi.fn();
+    let stopSecond = () => {};
+    const first = vi.fn(() => stopSecond());
+    const stops = [
+      onElementChanged(first, {includeSelf: true}),
+      (stopSecond = onElementChanged(stopped, {includeSelf: true})),
+    ];
+
+    broadcast({event: 'broadcastOverflow'});
+
+    await vi.runAllTimersAsync();
+    expect(first).toHaveBeenCalled();
+    stops.forEach((stop) => stop());
+    expect(stopped).not.toHaveBeenCalled();
   });
 
   it('calls once with null when a response left saves out', async () => {
@@ -375,8 +429,7 @@ describe('onElementChanged()', () => {
     broadcast({event: 'saveElement', id: 7});
     broadcast({event: 'broadcastOverflow'});
 
-    await vi.waitFor(() => expect(handler).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await vi.runAllTimersAsync();
     stop();
     expect(handler.mock.calls).toEqual([[null]]);
   });
@@ -389,8 +442,7 @@ describe('onElementChanged()', () => {
     broadcast({event: 'deleteDraft', canonicalId: 7, draftId: 3});
     broadcast({event: 'saveElement', id: 7});
 
-    await vi.waitFor(() => expect(handler).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await vi.runAllTimersAsync();
     stop();
     expect(handler.mock.calls).toEqual([[7]]);
   });

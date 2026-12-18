@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Deprecator\Deprecator;
 use CraftCms\Cms\Deprecator\Models\DeprecationError;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Deprecator as DeprecatorFacade;
@@ -57,6 +58,22 @@ it('can log deprecations to the log', function () {
 
     expect(DeprecationError::count())->toBe(0);
     expect($logged)->toContain('A deprecation message');
+});
+
+it('stores deprecations logged from anonymous classes', function () {
+    // Anonymous class names contain a NUL byte, which PostgreSQL can't store
+    $logger = new class
+    {
+        public function log(Deprecator $deprecator): void
+        {
+            $deprecator->log('anonymous', 'A deprecation message', 'file.php', 1);
+        }
+    };
+
+    $logger->log($this->deprecator);
+    $this->deprecator->storeLogs();
+
+    expect(DeprecationError::query()->where('key', 'anonymous')->exists())->toBeTrue();
 });
 
 it('can log deprecations to the database', function () {
@@ -179,7 +196,7 @@ it('records the caller of a deprecated API reached through a property assignment
 
     $log = Arr::first($this->deprecator->getRequestLogs());
 
-    expect($log->key)->toBe('CraftCms\\Cms\\Element\\Queries\\EntryQuery::orderBy')
+    expect($log->key)->toBe(EntryQuery::class.'::orderBy')
         ->and($log->file)->toBe(__FILE__)
         ->and($log->line)->toBe($line);
 });
@@ -206,6 +223,6 @@ it('records the template line of a deprecated API called from Twig', function (s
     }
 })->with([
     'Twig function' => ["svg('<svg></svg>', class='foo')", 'svg()-class'],
-    'method call' => ["q.orderBy({title: 'asc'})", 'CraftCms\\Cms\\Element\\Queries\\EntryQuery::orderBy'],
+    'method call' => ["q.orderBy({title: 'asc'})", EntryQuery::class.'::orderBy'],
     'macro' => ['q.legacyMethod()', 'legacyMethod'],
 ]);

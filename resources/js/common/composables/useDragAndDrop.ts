@@ -15,16 +15,19 @@ import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
+import {attachClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
+import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
+import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 import {
   attachInstruction,
   extractInstruction,
   type Instruction,
   type ItemMode,
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
+import {combine} from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
 import {closestSlot} from '@/common/utils/closest-slot';
 import {setDragPreview} from '@/common/utils/drag-preview';
 
@@ -95,7 +98,12 @@ export interface UseDragAndDropOptions {
    */
   dropInto?: {
     accepts: (dragged: DraggedItem, targetId: string | number) => boolean;
-    onDrop: (targetId: string | number, dragged: DraggedItem) => void;
+    /** `edge` is the target's edge nearest the pointer, for a list that puts it beside the target. */
+    onDrop: (
+      targetId: string | number,
+      dragged: DraggedItem,
+      edge: Edge | null
+    ) => void;
   };
 }
 
@@ -118,6 +126,8 @@ export interface UseDragAndDropReturn {
   getDropIndex: () => number | null;
   /** The item another list's drag would be dropped onto, if any (`dropInto`). */
   getDropIntoId: () => string | number | null;
+  /** That item's edge nearest the pointer, along the list's axis. */
+  getDropIntoEdge: () => Edge | null;
   /**
    * Which edge of the item `id` carries the drop line in a vertical list, if
    * any. Each gap is drawn by the item after it, and the gap after the last
@@ -219,6 +229,12 @@ function createDragEngine(options: UseDragAndDropOptions) {
 
   function getDropIntoId(): string | number | null {
     return dropIntoId.value;
+  }
+
+  const dropIntoEdge = ref<Edge | null>(null);
+
+  function getDropIntoEdge(): Edge | null {
+    return dropIntoEdge.value;
   }
 
   // Keyed by stringified id.
@@ -380,15 +396,34 @@ function createDragEngine(options: UseDragAndDropOptions) {
             );
           }
 
-          return getItemData(id, index, element.getBoundingClientRect());
+          const data = getItemData(id, index, element.getBoundingClientRect());
+
+          // Another list's item is dropped beside this one, on the side the
+          // pointer is nearer.
+          return isOwnItem(source.data)
+            ? data
+            : attachClosestEdge(data, {
+                element,
+                input,
+                allowedEdges:
+                  axis === 'vertical' ? ['top', 'bottom'] : ['left', 'right'],
+              });
         },
-        onDragEnter({source}) {
+        onDragEnter({source, self}) {
           if (!isOwnItem(source.data)) {
             dropIntoId.value = id;
+            dropIntoEdge.value = extractClosestEdge(self.data);
           }
         },
         onDrag({source, self}) {
-          if (options.tree && isOwnItem(source.data)) {
+          if (!isOwnItem(source.data)) {
+            if (dropIntoId.value === id) {
+              dropIntoEdge.value = extractClosestEdge(self.data);
+            }
+            return;
+          }
+
+          if (options.tree) {
             instructions[String(id)] = extractInstruction(self.data);
           }
         },
@@ -396,7 +431,10 @@ function createDragEngine(options: UseDragAndDropOptions) {
           instructions[String(id)] = null;
 
           if (!isOwnItem(source.data)) {
-            if (dropIntoId.value === id) dropIntoId.value = null;
+            if (dropIntoId.value === id) {
+              dropIntoId.value = null;
+              dropIntoEdge.value = null;
+            }
             return;
           }
 
@@ -408,19 +446,21 @@ function createDragEngine(options: UseDragAndDropOptions) {
             });
           }
         },
-        onDrop({source, location}) {
+        onDrop({source, location, self}) {
           instructions[String(id)] = null;
 
           if (isOwnItem(source.data) || !isItemData(source.data)) return;
 
           dropIntoId.value = null;
+          dropIntoEdge.value = null;
 
           // Only the innermost target takes the drop.
           if (location.current.dropTargets[0]?.element === element) {
-            options.dropInto?.onDrop(id, {
-              type: source.data.type,
-              id: source.data.id,
-            });
+            options.dropInto?.onDrop(
+              id,
+              {type: source.data.type, id: source.data.id},
+              extractClosestEdge(self.data)
+            );
           }
         },
       })
@@ -487,6 +527,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
     getDropIndex,
     getDropIntoId,
     getInstruction,
+    getDropIntoEdge,
     setupMonitor,
   };
 }
@@ -852,6 +893,7 @@ export function useDragAndDrop(
     getDraggingIndex,
     getDropIndex,
     getDropIntoId: engine.getDropIntoId,
+    getDropIntoEdge: engine.getDropIntoEdge,
     getDropEdge,
     getPosition,
     getInstruction: (id) =>

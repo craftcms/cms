@@ -25,6 +25,7 @@ CP Styles
 @import './range.css' layer(cp);
 @import './content-block.css';
 @import './messages.css';
+@import './compare.css';
 @import './slideout.css';
 @import './modal.css' layer(cp);
 @import './menu.css' layer(cp);
@@ -157,12 +158,20 @@ body {
   width: 100vw;
 }
 
+/* Every scrollbar in the CP. Shadow trees inherit scrollbar-color but not
+   scrollbar-width, so components that scroll inside their shadow root set
+   scrollbar-width themselves. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-500) transparent;
+  }
+}
+
 .cp-inner-scroller {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--c-color-neutral-border-normal) transparent;
 }
 
 /*
@@ -196,7 +205,6 @@ body {
 
   @media (forced-colors: none) and (prefers-contrast: no-preference) {
     .cp-inner-scroller {
-      scrollbar-color: transparent transparent;
       scroll-padding-block: var(--c-spacing-xl);
       mask-image: linear-gradient(
         to bottom,
@@ -214,15 +222,8 @@ body {
         calc(100% - var(--c-spacing-xl)) 100%;
     }
 
-    /* Revealed, the thumb is a slightly bluer slate: slate-600 with a fifth
-       of blue-500, both redefined for the dark theme. */
-    .cp-inner-scroller:is(:hover, :focus-within) {
-      scrollbar-color: color-mix(
-          in oklab,
-          var(--color-slate-600),
-          var(--color-blue-500) 20%
-        )
-        transparent;
+    .cp-inner-scroller:not(:hover, :focus-within) {
+      scrollbar-color: transparent transparent;
     }
   }
 }
@@ -255,15 +256,18 @@ Temporary holding for cp-pane styles until craft-pane is a thing
 @layer components {
   :is(.cp-h1, .cp-h2, .cp-h3, .cp-h4, .cp-h5, .cp-h6) {
     margin: 0;
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .cp-h1 {
     font-size: var(--c-text-xl);
+    font-weight: normal;
+    line-height: 1.2;
   }
 
   .cp-h2 {
     font-size: var(--c-text-lg);
+    font-weight: 500;
     line-height: 1.25;
   }
 
@@ -344,7 +348,7 @@ Sidebar metadata
 }
 
 .cp-metadata-list dt {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-metadata-list__item {
@@ -590,8 +594,8 @@ Form controls
 /* Native selects draw the same chevron as craft-select, rather than the
    browser's own, which sits flush against the border. */
 .cp-select:has(> .cp-form-control--select):not(
-  :has(> .cp-form-control--select[multiple])
-) {
+    :has(> .cp-form-control--select[multiple])
+  ) {
   position: relative;
 
   &::after {
@@ -780,9 +784,9 @@ craft-card[data-color='white'] {
    colored block they're in. Black tiles keep their dark backing, which
    their light text needs. */
 craft-chip[prefix-placement='block-start']:has(craft-thumbnail):not(
-  [selected],
-  [data-color='black']
-)::part(chip) {
+    [selected],
+    [data-color='black']
+  )::part(chip) {
   background-color: color-mix(
     in srgb,
     var(--c-text-default) var(--c-thumbnail-tile-shade),
@@ -800,17 +804,17 @@ craft-card .status-badge {
 }
 
 craft-card:has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base) {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base) {
   /* Lets the bar cover the card's border, so it's flush with the outer edge */
   overflow-clip-margin: border-box;
 }
 
 craft-card:has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base)::after {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base)::after {
   content: '';
   position: absolute;
   inset: calc(var(--c-card-border-width, 1px) * -1);
@@ -822,9 +826,9 @@ craft-card:has(
 
 /* A cover card's border is drawn inside its edge, so the bar already sits on it */
 craft-card:has(> [data-cover]):has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base)::after {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base)::after {
   inset: 0;
 }
 
@@ -845,11 +849,96 @@ craft-card:has(> [data-cover]):has(
 
 @media (forced-colors: active) {
   craft-card:has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base)::after {
+      > [slot='header'] .status-badge.modified,
+      > .card-titlebar > .status-badge.modified
+    )::part(base)::after {
     /* The bar is the only visual sign of the status */
     forced-color-adjust: none;
     border-inline-start-color: Highlight;
   }
+}
+
+/* A UI Group's label, over its section. */
+.group-label {
+  margin-block-end: var(--c-spacing-md);
+  font-size: var(--c-text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A UI node's layout (see `Nodes\Concerns\HasLayout`): a column or a row,
+   spaced by the node. Unset, the gap matches the one between fields. Every
+   layout sets its own, so a nested one never takes its parent's. */
+.ui-layout {
+  --ui-layout-gap: var(--c-field-group-gap, var(--c-spacing-lg));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-layout-gap);
+}
+
+.ui-layout > craft-field-group {
+  row-gap: var(--ui-layout-gap);
+}
+
+.ui-layout--horizontal {
+  flex-direction: row;
+}
+
+.ui-layout--wrap {
+  flex-wrap: wrap;
+}
+
+.ui-layout--align-start {
+  align-items: flex-start;
+}
+
+.ui-layout--align-center {
+  align-items: center;
+}
+
+.ui-layout--align-end {
+  align-items: flex-end;
+}
+
+.ui-layout--align-baseline {
+  align-items: baseline;
+}
+
+.ui-layout--align-stretch {
+  align-items: stretch;
+}
+
+.ui-layout--horizontal > * {
+  min-width: 0;
+}
+
+/* In a row, a child's width is its share of the row, less its share of the
+   gaps, so children whose widths add up to 100% fill it exactly. */
+.ui-layout--horizontal
+  > :is(.width-25, .width-33, .width-50, .width-66, .width-75, .width-100) {
+  flex: 0 0
+    calc(var(--ui-share) * 100% - (1 - var(--ui-share)) * var(--ui-layout-gap));
+}
+
+.ui-layout--horizontal > .width-25 {
+  --ui-share: 0.25;
+}
+
+.ui-layout--horizontal > .width-33 {
+  --ui-share: calc(1 / 3);
+}
+
+.ui-layout--horizontal > .width-50 {
+  --ui-share: 0.5;
+}
+
+.ui-layout--horizontal > .width-66 {
+  --ui-share: calc(2 / 3);
+}
+
+.ui-layout--horizontal > .width-75 {
+  --ui-share: 0.75;
+}
+
+.ui-layout--horizontal > .width-100 {
+  --ui-share: 1;
 }

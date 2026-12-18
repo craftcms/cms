@@ -121,6 +121,38 @@ test('downloads remote sources once per request, command, or queued job, into fi
         ->and(file_get_contents($otherDownload))->toBe('other download');
 });
 
+test('downloads remote sources again after their asset’s file is replaced in the same request', function () {
+    $this->actingAs(User::findOne());
+
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $this->volume->id,
+        'folderId' => $this->folder->id,
+        'filename' => 'replaced-source.png',
+        'kind' => 'image',
+    ]);
+    $disk = $asset->getVolume()->sourceDisk();
+    ob_start();
+    imagepng(imagecreatetruecolor(20, 10));
+    $disk->put($asset->getPath(), ob_get_clean());
+
+    $firstSourcePath = ImageTransformHelper::getLocalImageSource($asset);
+
+    ob_start();
+    imagepng(imagecreatetruecolor(40, 30));
+    $replacementBytes = ob_get_clean();
+    $replacementPath = Path::temp('replaced-source-new.png');
+    file_put_contents($replacementPath, $replacementBytes);
+
+    Assets::replaceAssetFile($asset, $replacementPath, 'replaced-source.png');
+
+    $secondSourcePath = ImageTransformHelper::getLocalImageSource($asset);
+
+    expect($asset->getPath())->toBe('replaced-source.png')
+        ->and($secondSourcePath)->not->toBe($firstSourcePath)
+        ->and(array_slice(getimagesize($secondSourcePath), 0, 2))->toBe([40, 30])
+        ->and(file_get_contents($secondSourcePath))->toBe($disk->get($asset->getPath()));
+});
+
 test('deletes its download when downloading the source fails', function (string $failure) {
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,

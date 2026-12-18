@@ -1,15 +1,13 @@
 import type {ReactiveController, ReactiveControllerHost} from 'lit';
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
+import {combine} from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
 import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import {attachClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
+import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
 
 export interface ReorderableItem {
   /** The element that moves, and that items are dropped beside. */

@@ -11,6 +11,7 @@ use CraftCms\Cms\Activity\EventTypes\ElementRestored as ElementRestoredActivity;
 use CraftCms\Cms\Activity\EventTypes\ElementSiteRemoved;
 use CraftCms\Cms\Activity\EventTypes\ElementTrashed;
 use CraftCms\Cms\Activity\StructuralElementActivity;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -26,6 +27,7 @@ use CraftCms\Cms\Element\Events\ElementRestored;
 use CraftCms\Cms\Element\Events\ElementRestoring;
 use CraftCms\Cms\Element\Events\ElementsMerged;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
 use CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\BaseRelationField;
@@ -33,6 +35,7 @@ use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -40,6 +43,7 @@ use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Query;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +62,7 @@ readonly class ElementDeletions
         private Elements $elements,
         private ElementWrites $elementWrites,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Releases $releases,
     ) {}
@@ -80,7 +85,7 @@ readonly class ElementDeletions
         $mergedSubject = ActivitySubject::fromElement($mergedElement);
         $prevailingSubject = ActivitySubject::fromElement($prevailingElement);
 
-        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject) {
+        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject): bool {
             $data = DB::table(Table::RELATIONS, 'r')
                 ->select(['r.sourceId', 'r.sourceSiteId', 'e.type'])
                 ->join(Table::ELEMENTS.' as e', 'e.id', 'r.sourceId')
@@ -103,7 +108,7 @@ readonly class ElementDeletions
                         $query->unique();
                     }
 
-                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement) {
+                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement): void {
                         foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
                             $fieldValue = $element->getCustomFieldRawValue($field->handle);
                             if (
@@ -112,9 +117,9 @@ readonly class ElementDeletions
                                 in_array($mergedElement->id, $fieldValue)
                             ) {
                                 if (in_array($prevailingElement->id, $fieldValue)) {
-                                    $value = array_values(array_filter($fieldValue, fn ($value) => $value !== $mergedElement->id));
+                                    $value = array_values(array_filter($fieldValue, fn ($value): bool => $value !== $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn ($value) => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
+                                    $value = array_map(fn ($value): mixed => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
                                 }
 
                                 $element->setFieldValue($field->handle, $value);
@@ -137,7 +142,7 @@ readonly class ElementDeletions
                 ->get();
 
             if ($relations->isNotEmpty()) {
-                $relationKey = fn (object $relation) => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
+                $relationKey = fn (object $relation): string => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
                 $prevailingRelations = DB::table(Table::RELATIONS)
                     ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                     ->where('targetId', $prevailingElement->id)
@@ -160,7 +165,7 @@ readonly class ElementDeletions
             }
 
             $structureElements = DB::table(Table::STRUCTUREELEMENTS)
-                ->select(['id', 'structureId'])
+                ->select(['id', 'structureId', 'lft', 'rgt', 'level'])
                 ->where('elementId', $mergedElement->id)
                 ->get();
 
@@ -169,17 +174,33 @@ readonly class ElementDeletions
                     ->where('elementId', $prevailingElement->id)
                     ->whereIn('structureId', $structureElements->pluck('structureId'))
                     ->pluck('structureId', 'structureId');
-                $structureElementIds = $structureElements
-                    ->reject(fn (object $structureElement) => $prevailingStructureIds->has($structureElement->structureId))
-                    ->pluck('id');
+                $takenOverStructureElements = $structureElements
+                    ->reject(fn (object $structureElement) => $prevailingStructureIds->has($structureElement->structureId));
 
-                if ($structureElementIds->isNotEmpty()) {
+                if ($takenOverStructureElements->isNotEmpty()) {
                     DB::table(Table::STRUCTUREELEMENTS)
-                        ->whereIn('id', $structureElementIds)
+                        ->whereIn('id', $takenOverStructureElements->pluck('id'))
                         ->update([
                             'elementId' => $prevailingElement->id,
                             'dateUpdated' => Query::prepareDateForDb(now()),
                         ]);
+
+                    // The children now have a different parent, so their URIs may change
+                    $childIds = $takenOverStructureElements
+                        ->flatMap(fn (object $structureElement) => DB::table(Table::STRUCTUREELEMENTS)
+                            ->where('structureId', $structureElement->structureId)
+                            ->where('lft', '>', $structureElement->lft)
+                            ->where('rgt', '<', $structureElement->rgt)
+                            ->where('level', $structureElement->level + 1)
+                            ->pluck('elementId'))
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    if (! empty($childIds)) {
+                        // Update each site separately, so a URI change in any site reaches the children’s descendants
+                        $this->updateSlugsAndUrisInEachSite($mergedElement::class, $childIds);
+                    }
                 }
             }
 
@@ -197,7 +218,7 @@ readonly class ElementDeletions
                 dispatch(new FindAndReplace(
                     find: $refTagPrefix.$mergedElement->id.'}',
                     replace: $refTagPrefix.$prevailingElement->id.'}',
-                    description: $refTagPrefix.$prevailingElement->id.'}',
+                    description: I18N::prep('Updating element references'),
                 ))->afterCommit();
             }
 
@@ -252,8 +273,8 @@ readonly class ElementDeletions
         bool $hardDelete = false,
         bool $recordActivity = true,
     ): bool {
-        return $this->elementCaches->deferInvalidations(
-            fn () => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
+        return $this->cacheInvalidator->deferInvalidations(
+            fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
 
@@ -282,7 +303,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, function () use ($element, $recordActivity) {
+        $delete = function () use ($element, $recordActivity): bool {
             DB::beginTransaction();
             DateTimeHelper::pause();
 
@@ -319,13 +340,23 @@ readonly class ElementDeletions
                     $this->elements->touchElementAndOwners($owner);
                 }
 
-                while (($record = StructureElementModel::where('elementId', $element->id)->first()) !== null) {
-                    while (($child = $record->children(1)->first()) !== null) {
+                $movedChildIds = [];
+                // Use locking reads, which see other deletions' committed shifts even in an older transaction snapshot
+                while (($record = StructureElementModel::where('elementId', $element->id)->lockForUpdate()->first()) !== null) {
+                    while (($child = $record->children(1)->lockForUpdate()->first()) !== null) {
                         /** @var StructureElementModel $child */
                         $child->insertBefore($record);
-                        $record->refresh();
+                        $movedChildIds[] = $child->elementId;
+                        $record->refreshForUpdate();
                     }
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
+                if (! empty($movedChildIds)) {
+                    $this->updateSlugsAndUrisInEachSite($element::class, array_values(array_unique($movedChildIds)));
                 }
 
                 // After commit, so another process can't cache the element as it was before the delete
@@ -352,6 +383,15 @@ readonly class ElementDeletions
                         ]);
 
                     $this->setDraftAndRevisionDeletionState($element->id);
+
+                    $wasTrashed = $element->trashed;
+                    $previousDateDeleted = $element->dateDeleted;
+                    DB::afterRollBack(static function () use ($element, $wasTrashed, $previousDateDeleted): void {
+                        $element->trashed = $wasTrashed;
+                        $element->dateDeleted = $previousDateDeleted;
+                    });
+
+                    $element->trashed = true;
                 }
 
                 $element->dateDeleted = now();
@@ -387,7 +427,21 @@ readonly class ElementDeletions
             event(new ElementDeleted($element));
 
             return true;
-        }));
+        };
+
+        // Hold each structure's lock until the node is gone and the tree is shifted, so another delete or move in
+        // the structure can't act on bounds this one is changing. Lock the structures in ID order to avoid deadlocks,
+        // and after the release's row locks, as publishing a release takes them in that order too.
+        $structureIds = StructureElementModel::where('elementId', $element->id)
+            ->orderByDesc('structureId')
+            ->pluck('structureId')
+            ->unique();
+
+        foreach ($structureIds as $structureId) {
+            $delete = fn () => Structures::withLock($structureId, $delete);
+        }
+
+        return BulkOps::ensure(fn (): bool => $this->releases->withElementDeletion($element, $delete));
     }
 
     public function deleteElementForSite(ElementInterface $element): void
@@ -413,7 +467,7 @@ readonly class ElementDeletions
             }
         }
 
-        DB::transaction(function () use ($elements, $firstElement) {
+        DB::transaction(function () use ($elements, $firstElement): void {
             $this->releases->lockElements(...array_values($elements));
 
             $siteElementIds = DB::table(Table::ELEMENTS_SITES)
@@ -524,7 +578,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
+        return $this->cacheInvalidator->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**
@@ -548,6 +602,7 @@ readonly class ElementDeletions
 
         try {
             $recordActivity = [];
+            $otherSiteElements = [];
             $elementStates = DB::table(Table::ELEMENTS)
                 ->whereIn('id', Arr::pluck($elements, 'id'))
                 ->lockForUpdate()
@@ -583,7 +638,9 @@ readonly class ElementDeletions
                     $siteElements = $element->getLocalizedQuery()
                         ->siteId($otherSiteIds)
                         ->status(null)
+                        ->archived($element->archived)
                         ->trashed(null)
+                        ->ignorePlaceholders()
                         ->all();
                 } else {
                     $siteElements = [];
@@ -605,8 +662,8 @@ readonly class ElementDeletions
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
                     if (! $siteElement->validate()) {
-                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $element->siteId: ".print_r($element->errors()->all(), true), [__METHOD__]);
-                        throw new Exception("Element $element->id doesn't pass essential validation for site $element->siteId.");
+                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: ".print_r($siteElement->errors()->all(), true), [__METHOD__]);
+                        throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
                     }
                 }
 
@@ -620,10 +677,7 @@ readonly class ElementDeletions
 
                 $this->setDraftAndRevisionDeletionState($element->id, false);
 
-                $this->search->indexElementAttributes($element);
-                foreach ($siteElements as $siteElement) {
-                    $this->search->indexElementAttributes($siteElement);
-                }
+                $otherSiteElements[spl_object_id($element)] = $siteElements;
 
                 // After commit, so another process can't cache the element as it was before the restore
                 $this->elementCaches->invalidateForElementAfterCommit($element);
@@ -631,6 +685,53 @@ readonly class ElementDeletions
 
             foreach ($elements as $element) {
                 $element->afterRestore();
+            }
+
+            // After every afterRestore(), so fields that own nested elements index them once they're restored,
+            // including nested elements restored in the same batch as their owner
+            $restoredElements = [];
+            foreach ($elements as $element) {
+                $restoredElements[] = $element;
+                array_push($restoredElements, ...array_values($otherSiteElements[spl_object_id($element)]));
+            }
+
+            foreach ($this->freshElements($restoredElements) as $element) {
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. Elements are only back in their structures now, so their URIs can use their parents.
+                if ($element::hasUris()) {
+                    $oldUri = $element->uri;
+
+                    try {
+                        $this->elements->setElementUri($element);
+                    } catch (OperationAbortedException) {
+                        // Restoring validation only allows this for disabled elements, which keep their current URI
+                        if ($element->enabled && $element->getEnabledForSite()) {
+                            Log::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $element->siteId.", [__METHOD__]);
+                            DB::rollBack();
+
+                            return false;
+                        }
+                    }
+
+                    DB::table(Table::ELEMENTS_SITES)
+                        ->where('elementId', $element->id)
+                        ->where('siteId', $element->siteId)
+                        ->update(['slug' => $element->slug, 'uri' => $element->uri]);
+
+                    // Descendants restored before the element still have URIs based on its old one
+                    if ($element->uri !== $oldUri) {
+                        try {
+                            $this->elements->updateDescendantSlugsAndUris($element, false);
+                        } catch (OperationAbortedException) {
+                            // Keep the descendants’ current URIs
+                        }
+                    }
+                }
+
+                $this->search->indexElementAttributes($element);
+            }
+
+            foreach ($elements as $element) {
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
@@ -655,6 +756,46 @@ readonly class ElementDeletions
         return true;
     }
 
+    /**
+     * Loads restored elements as they're saved, without the field values they cached while they were in the trash,
+     * such as nested elements that hadn't been restored yet.
+     *
+     * Elements are loaded in batches that share an element type, site, archived state, and revision state, since
+     * fields such as Content Block load their values for a whole batch based on its first element.
+     *
+     * @param  ElementInterface[]  $elements
+     * @return iterable<ElementInterface>
+     */
+    private function freshElements(array $elements): iterable
+    {
+        $groups = [];
+        foreach ($elements as $element) {
+            $key = implode(':', [$element::class, $element->siteId, (int) $element->archived, (int) $element->getIsRevision()]);
+            $groups[$key][] = $element;
+        }
+
+        foreach ($groups as $group) {
+            foreach (array_chunk($group, 100) as $chunk) {
+                $first = $chunk[0];
+                $loaded = $first::find()
+                    ->id(Arr::pluck($chunk, 'id'))
+                    ->siteId($first->siteId)
+                    ->status(null)
+                    ->archived($first->archived)
+                    ->drafts(null)
+                    ->provisionalDrafts(null)
+                    ->revisions(null)
+                    ->ignorePlaceholders()
+                    ->indexBy('id')
+                    ->all();
+
+                foreach ($chunk as $element) {
+                    yield $loaded[$element->id] ?? $element;
+                }
+            }
+        }
+    }
+
     private function shouldRecordLifecycleActivity(ElementInterface $element): bool
     {
         return $element->uid !== null &&
@@ -674,6 +815,24 @@ readonly class ElementDeletions
                 ->update([
                     'dateDeleted' => $delete ? Query::prepareDateForDb(now()) : null,
                 ]);
+        }
+    }
+
+    /**
+     * Queues slug and URI updates for elements (and their descendants) in every site, including disabled ones.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  int[]  $elementIds
+     */
+    private function updateSlugsAndUrisInEachSite(string $elementType, array $elementIds): void
+    {
+        foreach (Sites::getAllSiteIds(true) as $siteId) {
+            dispatch(new UpdateElementSlugsAndUris(
+                elementType: $elementType,
+                elementId: $elementIds,
+                siteId: $siteId,
+                updateOtherSites: false,
+            ))->afterCommit();
         }
     }
 }

@@ -4,6 +4,7 @@ import type CraftDialog from '@craftcms/ui/components/dialog/dialog';
 import './deletion-blockers-modal.css';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {
   appendBodyHtml,
   appendElementHtml,
@@ -193,15 +194,26 @@ export class DeletionBlockersModal extends Base {
   /**
    * Deletes another subject after addressing its own blockers, such as a
    * section that a site's blocker lists, and then reloads the blockers.
+   * `label` titles the confirmation, naming what's deleted, such as
+   * “Delete News”, never a bare “Delete”.
    */
   async deleteSubject(
     type: string,
     id: number | string,
     url: string,
-    message: string
+    message: string,
+    label: string
   ): Promise<void> {
     const result = await DeletionBlockersModal.confirm(type, id);
-    if (!result || (result === true && !confirm(message))) {
+    if (
+      !result ||
+      (result === true &&
+        !(await confirmInDialog({
+          label,
+          message,
+          confirmLabel: t('Delete'),
+        })))
+    ) {
       return;
     }
 
@@ -482,7 +494,15 @@ export class Blocker extends Base {
             return;
           }
 
-          if (action.confirm && !confirm(action.confirm)) {
+          if (
+            action.confirm &&
+            !(await confirmInDialog({
+              label: action.label,
+              message: action.confirm,
+              confirmLabel: action.label,
+              variant: action.destructive ? 'danger' : 'primary',
+            }))
+          ) {
             return;
           }
 
@@ -526,7 +546,7 @@ export class Blocker extends Base {
     const messageContainer = document.createElement('div');
     messageContainer.className = 'edm-blocker-resolved-message';
     const icon = document.createElement('craft-icon');
-    icon.setAttribute('name', 'check');
+    icon.setAttribute('name', 'circle-check');
     const text = document.createElement('p');
     text.textContent = message ?? t('Resolved');
     messageContainer.append(icon, text);

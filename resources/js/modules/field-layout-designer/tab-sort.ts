@@ -1,13 +1,11 @@
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
+import {combine} from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
 import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import {attachClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
+import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
 import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';

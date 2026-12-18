@@ -3,16 +3,17 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Queries\Events\ElementQueryPreparing;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Site\Models\Site;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 test('nested element query', function () {
     $field = Field::factory()->create([
@@ -49,13 +50,13 @@ test('nested element query', function () {
     expect(entryQuery()->ownerId($entry->id)->count())->toBe(1);
     expect(entryQuery()->owner(Elements::getElementById($entry->id))->count())->toBe(1);
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     entryQuery()->fieldId($field->id)->count();
     entryQuery()->ownerId($entry->id)->count();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::'.CraftCms\Cms\Entry\Elements\Entry::class.'::field:'.$field->id);
     expect($dependency->tags)->toContain('element::'.$entry->id);
@@ -133,6 +134,12 @@ test('field(false) only returns entries with no field', function () {
     expect(entryQuery()->field(false)->ids())->toEqualCanonicalizing([$topLevelEntry->id, $owner->id]);
 });
 
+test('field() with an unknown handle returns no entries', function () {
+    Entry::factory()->create();
+
+    expect(entryQuery()->field('nonexistentField')->ids())->toBe([]);
+});
+
 test('owner filters preserve shared nested entries and the selected owners sort order', function () {
     $field = Field::factory()->create(['type' => ContentBlock::class]);
     Fields::refreshFields();
@@ -167,4 +174,56 @@ test('owner filters preserve shared nested entries and the selected owners sort 
 
     expect(entryQuery()->ownerId($secondaryOwner->id)->ids())->toBe([$second->id]);
     expect(entryQuery()->ownerId($secondaryOwner->id)->siteId($secondSite->id)->ids())->toBe([$first->id]);
+});
+
+test('clones of queried nested entries only look up their own owners', function () {
+    $field = Field::factory()->create(['type' => ContentBlock::class]);
+    Fields::refreshFields();
+
+    $primaryOwners = [Entry::factory()->create(), Entry::factory()->create()];
+    $secondaryOwner = Entry::factory()->create();
+    $primaryOwnerIds = [];
+    foreach ($primaryOwners as $primaryOwner) {
+        foreach ([1, 2] as $sortOrder) {
+            $nested = Entry::factory()->create(['primaryOwnerId' => $primaryOwner->id, 'fieldId' => $field->id]);
+            DB::table(Table::ELEMENTS_OWNERS)->insert([
+                ['elementId' => $nested->id, 'ownerId' => $primaryOwner->id, 'sortOrder' => $sortOrder],
+                ['elementId' => $nested->id, 'ownerId' => $secondaryOwner->id, 'sortOrder' => count($primaryOwnerIds) + 1],
+            ]);
+            $primaryOwnerIds[$nested->id] = $primaryOwner->id;
+        }
+    }
+
+    $elementQueries = 0;
+    Event::listen(ElementQueryPreparing::class, function () use (&$elementQueries) {
+        $elementQueries++;
+    });
+    $countElementQueries = function (callable $callback) use (&$elementQueries): int {
+        $elementQueries = 0;
+        $callback();
+
+        return $elementQueries;
+    };
+
+    $nestedEntries = entryQuery()->fieldId($field->id)->all();
+    expect($nestedEntries)->toHaveCount(4);
+
+    $clone = clone $nestedEntries[3];
+    expect($countElementQueries(fn () => expect($clone->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$clone->id])))->toBe(1);
+    expect($countElementQueries(function () use ($nestedEntries, $primaryOwnerIds) {
+        foreach ($nestedEntries as $nestedEntry) {
+            expect($nestedEntry->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$nestedEntry->id]);
+        }
+    }))->toBe(1);
+
+    $nestedEntries = entryQuery()->fieldId($field->id)->ownerId($secondaryOwner->id)->all();
+    expect($nestedEntries)->toHaveCount(4);
+
+    $clone = clone $nestedEntries[3];
+    expect($countElementQueries(fn () => expect($clone->getOwner()->id)->toBe($secondaryOwner->id)))->toBe(1);
+    expect($countElementQueries(function () use ($nestedEntries, $secondaryOwner) {
+        foreach ($nestedEntries as $nestedEntry) {
+            expect($nestedEntry->getOwner()->id)->toBe($secondaryOwner->id);
+        }
+    }))->toBe(1);
 });

@@ -6,9 +6,9 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Support\Config as ConfigHelper;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -51,7 +51,7 @@ readonly class ResolveSite
 
         // A site token can select a disabled site, so caches must not serve its response to visitors without the token.
         if ($response instanceof Response && Context::getHidden(self::HAD_SITE_TOKEN_KEY) === true) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            $response->headers->set('Cache-Control', 'no-store, private');
         }
 
         return $response;
@@ -119,14 +119,23 @@ readonly class ResolveSite
         }
 
         try {
-            $siteId = Crypt::decrypt($siteToken);
+            $data = Crypt::decrypt($siteToken);
         } catch (DecryptException) {
             abort(400, 'Invalid site token');
         }
 
-        if (! is_numeric($siteId)) {
+        // Site tokens contain the site ID and the Unix timestamp they were created at
+        [$siteId, $timestamp] = array_pad(explode(':', is_string($data) ? $data : '', 2), 2, null);
+
+        if (! is_numeric($siteId) || ! is_numeric($timestamp)) {
             abort(400, 'Invalid site token');
         }
+
+        abort_if(
+            time() - (int) $timestamp > ConfigHelper::durationInSeconds(Cms::config()->security->defaultTokenDuration),
+            400,
+            'Expired site token',
+        );
 
         $site = $this->sites->getSiteById((int) $siteId, true);
 

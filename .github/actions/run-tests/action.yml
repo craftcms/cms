@@ -41,6 +41,10 @@ inputs:
     description: 'Stop Pest from loading pestphp/pest-plugin-browser'
     required: false
     default: 'false'
+  prepare-command:
+    description: 'A command to run after the Composer install, before the tests'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -90,6 +94,7 @@ runs:
         working-directory: ${{ inputs.working-directory }}
 
     - name: Restore TIA baseline
+      id: tia-baseline
       if: inputs.tia == 'true' && github.event_name == 'pull_request'
       uses: actions/cache/restore@v4
       with:
@@ -107,11 +112,19 @@ runs:
       shell: bash
       run: php -r '$file = "vendor/pest-plugins.json"; file_put_contents($file, json_encode(array_values(array_diff(json_decode(file_get_contents($file), true), ["Pest\\Browser\\Plugin"]))));'
 
+    - name: Prepare
+      if: inputs.prepare-command != ''
+      shell: bash
+      run: ${{ inputs.prepare-command }}
+
     - name: Run tests
       shell: bash
       env:
         CRAFT_TIA_DIRECTORY: ${{ inputs.tia == 'true' && '.phpunit.cache/tia' || '' }}
-      run: ${{ inputs.test-command }} ${{ inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x' && '--tia --fresh' || '' }}
+      run: >-
+        ${{ inputs.test-command }}
+        ${{ inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x' && '--tia --fresh' || '' }}
+        ${{ inputs.tia == 'true' && github.event_name == 'pull_request' && github.base_ref == '6.x-internal' && steps.tia-baseline.outputs.cache-matched-key == '' && '--no-tia' || '' }}
 
     - name: Save TIA baseline
       if: inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x'

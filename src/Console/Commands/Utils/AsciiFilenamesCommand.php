@@ -52,6 +52,8 @@ class AsciiFilenamesCommand extends Command
             'mysql', 'mariadb' => $query->whereRaw('filename <> CONVERT(filename USING ASCII)'),
             // h/t https://dba.stackexchange.com/a/167571/205387
             'pgsql' => $query->whereRaw("filename ~ '[^[:ascii:]]'"),
+            // UTF-8 encodes non-ASCII characters in more than one byte
+            'sqlite' => $query->whereRaw('length(filename) <> length(CAST(filename AS BLOB))'),
             default => throw new Exception('Invalid driver name: '.DB::connection()->getDriverName().'.')
         };
 
@@ -67,7 +69,7 @@ class AsciiFilenamesCommand extends Command
         $this->components->info("$total assets found with non-ASCII filenames:");
 
         $this->components->bulletList($assets->map(
-            fn (Asset $asset) => $asset->getFilename(),
+            fn (Asset $asset): string => $asset->getFilename(),
         )->all());
 
         if (! confirm('Ready to rename these filenames as ASCII?')) {
@@ -84,7 +86,7 @@ class AsciiFilenamesCommand extends Command
 
             $this->components->task(
                 "Renaming {$asset->getFilename()} to $asset->newFilename",
-                function () use ($elements, &$failCount, &$successCount, $asset) {
+                function () use ($elements, &$failCount, &$successCount, $asset): void {
                     try {
                         if (! $elements->saveElement($asset)) {
                             throw new InvalidElementException($asset, implode(', ', $asset->getFirstErrors()));

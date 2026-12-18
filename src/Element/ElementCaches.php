@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Cache\CacheInvalidator;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
-use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
@@ -17,34 +20,73 @@ use RuntimeException;
 use Throwable;
 
 /**
+ * Invalidates element tags such as `element::5` when elements change.
+ * Use {@see CacheDependencyCollector} to collect dependencies and {@see CacheInvalidator} to invalidate custom tags.
+ *
  * @since 6.0.0
  */
 #[Singleton]
 class ElementCaches
 {
-    /**
-     * The most tags a failed invalidation keeps pending for a retry. Larger batches are dropped, so a cache store
-     * that keeps failing doesn't make every later flush retry a growing set.
-     */
-    private const int MAX_RETRIED_TAGS = 1000;
-
-    private int $deferDepth = 0;
+    public function __construct(
+        private readonly CacheInvalidator $cacheInvalidator,
+    ) {}
 
     /**
-     * Tags waiting to be invalidated. Caches tagged with them are bypassed until then.
+     * Invalidates the caches of every element.
      *
-     * @var array<string, true>
+     * @return list<string>
      */
-    private array $pendingTags = [];
-
-    private static bool $registeredShutdownFlush = false;
+    public function invalidateAll(): array
+    {
+        return $this->invalidate(['element']);
+    }
 
     /**
-     * Runs a callback, collecting the cache tags it invalidates, and invalidates each one once after it returns.
+     * Invalidates the caches of every element of a type.
      *
-     * Nested calls defer to the outermost one. Tags are never invalidated while a database transaction is open:
-     * they stay pending until it commits. If it rolls back, they stay pending until the next flush or the end of
-     * the request or queue job.
+     * @param  class-string<ElementInterface>  $elementType
+     * @return list<string>
+     */
+    public function invalidateForElementType(string $elementType): array
+    {
+        return $this->invalidate(["element::$elementType"]);
+    }
+
+    /**
+     * Invalidates an element’s caches.
+     *
+     * @return list<string>
+     */
+    public function invalidateForElement(ElementInterface $element): array
+    {
+        return $this->invalidate($this->tagsForElement($element), $element);
+    }
+
+    /**
+     * Invalidates an element’s caches like {@see invalidateForElement()}, but fires the events once the open
+     * transaction commits rather than right away. If the transaction rolls back, they never fire.
+     *
+     * @internal
+     */
+    public function invalidateForElementAfterCommit(ElementInterface $element): void
+    {
+        $tags = $this->tagsForElement($element);
+        $this->cacheInvalidator->queueTags($tags);
+
+        DB::afterCommit(function () use ($tags, $element): void {
+            // Flush before the events, because a listener that throws makes Laravel skip the flush queued after this
+            // callback. A deferInvalidations() call that's still collecting flushes once it returns.
+            if (! $this->cacheInvalidator->isDeferring()) {
+                $this->cacheInvalidator->invalidatePendingTags();
+            }
+
+            $this->dispatchEvents($tags, $element);
+        });
+    }
+
+    /**
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::deferInvalidations()} instead.
      *
      * @template T
      *
@@ -53,230 +95,136 @@ class ElementCaches
      */
     public function deferInvalidations(callable $callback): mixed
     {
-        $this->deferDepth++;
+        self::deprecated('deferInvalidations()', 'CacheInvalidator::deferInvalidations()');
 
-        try {
-            return $callback();
-        } finally {
-            if (--$this->deferDepth === 0) {
-                $this->flushPendingInvalidations();
-            }
-        }
+        return $this->cacheInvalidator->deferInvalidations($callback);
     }
 
     /**
-     * Returns whether any cache tags are waiting to be invalidated.
-     *
-     * Caches with dependencies whose tags can't be read, such as an `AnyDependency`, may be stale while this is true.
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::hasPending()} instead.
      */
     public function hasAnyPendingInvalidations(): bool
     {
-        return $this->pendingTags !== [];
+        self::deprecated('hasAnyPendingInvalidations()', 'CacheInvalidator::hasPending()');
+
+        return $this->cacheInvalidator->hasPending();
     }
 
     /**
-     * Returns whether any of the given cache tags are waiting to be invalidated.
-     *
-     * Caches tagged with them are stale, so they shouldn't be read or written until the tags are invalidated.
-     *
      * @param  string[]  $tags
+     *
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::hasPending()} instead.
      */
     public function hasPendingInvalidations(array $tags): bool
     {
-        return $this->pendingTags !== [] && array_any($tags, fn ($tag) => isset($this->pendingTags[$tag]));
+        self::deprecated('hasPendingInvalidations()', 'CacheInvalidator::hasPending()');
+
+        return $this->cacheInvalidator->hasPending($tags);
     }
 
     /**
-     * Invalidates the pending tags now, or once the open database transaction commits.
+     * @param  string[]  $tags
+     * @return list<string>
      *
-     * @internal
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::invalidateTags()} instead.
      */
-    public function flushPendingInvalidations(): void
+    public function invalidateTags(array $tags): array
     {
-        if ($this->pendingTags !== []) {
-            // Runs right away unless a transaction is open
-            DB::afterCommit($this->invalidatePendingTags(...));
-        }
+        self::deprecated('invalidateTags()', 'CacheInvalidator::invalidateTags()');
+
+        return $this->cacheInvalidator->invalidateTags($tags);
     }
 
     /**
-     * Invalidates the tags collected so far before an operation tells listeners that it has finished, unless a
-     * wider {@see deferInvalidations()} call is still collecting. Like every flush, it waits for an open
-     * transaction to commit.
-     *
-     * @internal
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::isCollecting()} instead.
      */
-    public function flushBeforeFinalEvent(): void
-    {
-        if ($this->deferDepth <= 1) {
-            $this->flushPendingInvalidations();
-        }
-    }
-
-    /**
-     * Invalidates the pending tags now, whether or not a transaction is open.
-     *
-     * If the cache store fails, the error is reported and, unless there were more than 1,000 tags, they stay
-     * pending for the next flush. This often runs after a commit, where throwing would tell the caller that a saved
-     * change had failed.
-     *
-     * @internal
-     */
-    public function invalidatePendingTags(): void
-    {
-        if ($this->pendingTags === []) {
-            return;
-        }
-
-        $tags = array_keys($this->pendingTags);
-        $this->pendingTags = [];
-
-        try {
-            TagDependency::invalidate($tags);
-        } catch (Throwable $e) {
-            if (count($tags) <= self::MAX_RETRIED_TAGS) {
-                foreach ($tags as $tag) {
-                    $this->pendingTags[$tag] = true;
-                }
-            }
-
-            report($e);
-        }
-    }
-
     public function isCollectingCacheInfo(): bool
     {
-        return $this->dependencyCollector()->isCollecting();
+        self::deprecated('isCollectingCacheInfo()', 'CacheDependencyCollector::isCollecting()');
+
+        return app(DependencyCollector::class)->isCollecting();
     }
 
     /**
-     * @param  bool  $withStatusChanges  Whether element queries should look up when their results will change without
-     *                                   a save, such as when a pending entry goes live. Pass `false` when the collected
-     *                                   info won’t be used to cache anything, to skip the lookups’ queries.
-     *                                   The lookups still run when an enclosing cache collects them.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::start()} instead.
      */
     public function startCollectingCacheInfo(bool $withStatusChanges = true): void
     {
-        $this->dependencyCollector()->begin(new TemplateCacheContext(
-            cacheKey: '',
-            global: false,
-            resources: false,
-        ));
+        self::deprecated('startCollectingCacheInfo()', 'CacheDependencyCollector::start()');
 
-        if (! $withStatusChanges) {
-            $this->dependencyCollector()->skipStatusChanges();
-        }
+        app(DependencyCollector::class)->start($withStatusChanges);
     }
 
-    /** @param list<string> $tags */
+    /**
+     * @param  list<string>  $tags
+     *
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addTags()} instead.
+     */
     public function collectCacheTags(array $tags): void
     {
-        $this->dependencyCollector()->collectTags($tags);
+        self::deprecated('collectCacheTags()', 'CacheDependencyCollector::addTags()');
+
+        app(CacheDependencyCollector::class)->addTags($tags);
     }
 
+    /**
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addExpiryDate()} instead.
+     */
     public function setCacheExpiryDate(DateTimeInterface $expiryDate): void
     {
-        $this->dependencyCollector()->setExpiryDate($expiryDate);
+        self::deprecated('setCacheExpiryDate()', 'CacheDependencyCollector::addExpiryDate()');
+
+        app(CacheDependencyCollector::class)->addExpiryDate($expiryDate);
     }
 
+    /**
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addElement()} instead.
+     */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        $this->dependencyCollector()->collectElement($element);
+        self::deprecated('collectCacheInfoForElement()', 'CacheDependencyCollector::addElement()');
+
+        app(CacheDependencyCollector::class)->addElement($element);
     }
 
     /**
      * @return array{TagDependency|null, int|null}
+     *
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::stop()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {
-        return $this->dependencyCollector()->stop();
-    }
+        self::deprecated('stopCollectingCacheInfo()', 'CacheDependencyCollector::stop()');
 
-    /** @return list<string> */
-    public function invalidateAll(): array
-    {
-        $tags = $this->invalidateTags(['element']);
-
-        event(new ElementCachesInvalidated($tags));
-
-        return $tags;
+        return app(DependencyCollector::class)->stop();
     }
 
     /**
-     * @param  class-string<ElementInterface>  $elementType
+     * @param  list<string>  $tags
      * @return list<string>
      */
-    public function invalidateForElementType(string $elementType): array
+    private function invalidate(array $tags, ?ElementInterface $element = null): array
     {
-        $tags = $this->invalidateTags(["element::$elementType"]);
-
-        event(new ElementCachesInvalidated($tags));
+        $this->cacheInvalidator->queueTags($tags);
+        $this->dispatchEvents($tags, $element);
 
         return $tags;
     }
 
     /**
-     * Invalidates an element’s caches like {@see invalidateForElement()}, but fires {@see ElementCachesInvalidated}
-     * once the open transaction commits rather than right away. If the transaction rolls back, it never fires.
+     * Keep existing listeners working until they migrate to {@see CacheTagsInvalidated}.
      *
-     * @internal
+     * @param  list<string>  $tags
      */
-    public function invalidateForElementAfterCommit(ElementInterface $element): void
+    private function dispatchEvents(array $tags, ?ElementInterface $element): void
     {
-        $tags = $this->invalidateTags($this->tagsForElement($element));
-
-        DB::afterCommit(function () use ($tags, $element): void {
-            // Flush before the event, because a listener that throws makes Laravel skip the flush queued after this
-            // callback. A deferInvalidations() call that's still collecting flushes once it returns.
-            if ($this->deferDepth === 0) {
-                $this->invalidatePendingTags();
-            }
-
-            event(new ElementCachesInvalidated($tags, $element));
-        });
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function invalidateForElement(ElementInterface $element): array
-    {
-        $tags = $this->invalidateTags($this->tagsForElement($element));
-
+        event(new CacheTagsInvalidated($tags, $element));
         event(new ElementCachesInvalidated($tags, $element));
-
-        return $tags;
     }
 
-    /** @return list<string> */
-    /**
-     * @param  string[]  $tags
-     * @return string[]
-     */
-    private function invalidateTags(array $tags): array
+    private static function deprecated(string $method, string $replacement): void
     {
-        foreach ($tags as $tag) {
-            $this->pendingTags[$tag] = true;
-        }
-
-        if (! self::$registeredShutdownFlush) {
-            // In case the process exits or hits a fatal error before the tags are invalidated. Registered once per
-            // process, and resolves the service when it runs, so it doesn't keep Octane sandboxes' instances alive.
-            register_shutdown_function(static function (): void {
-                try {
-                    app(self::class)->invalidatePendingTags();
-                } catch (Throwable) {
-                    // The app may already be gone
-                }
-            });
-            self::$registeredShutdownFlush = true;
-        }
-
-        if ($this->deferDepth === 0) {
-            $this->flushPendingInvalidations();
-        }
-
-        return $tags;
+        Deprecator::log("ElementCaches::$method", "`ElementCaches::$method` has been deprecated. Use `$replacement` instead.");
     }
 
     /** @return list<string> */
@@ -329,15 +277,5 @@ class ElementCaches
         }
 
         return $tags;
-    }
-
-    /**
-     * We specifically want to resolve the DependencyCollector
-     * from the container, as it is a scoped service, and
-     * we don't want it locked inside this singleton.
-     */
-    private function dependencyCollector(): DependencyCollector
-    {
-        return app(DependencyCollector::class);
     }
 }

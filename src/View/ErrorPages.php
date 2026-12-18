@@ -122,7 +122,7 @@ readonly class ErrorPages
             ], TemplateMode::Site), $statusCode, $httpException->getHeaders());
 
             // SetHeaders discards the queue for responses rendered from exceptions, so apply the error template’s own here.
-            ResponseHeaders::applyTo($response);
+            ResponseHeaders::applyTo($response, $request);
 
             return $response;
         } catch (Throwable $renderException) {
@@ -223,7 +223,7 @@ readonly class ErrorPages
             dirname((string) new ReflectionClass(Renderer::class)->getFileName(), 3).'/resources/exceptions/renderer',
         );
 
-        app()->singleton(Renderer::class, fn (Application $app) => new Renderer(
+        app()->singleton(Renderer::class, fn (Application $app): Renderer => new Renderer(
             $app->make(Factory::class),
             $app->make(Listener::class),
             new HtmlErrorRenderer(true),

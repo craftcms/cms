@@ -1,14 +1,14 @@
 # Server-Driven Menu Actions
 
-Menu items in Craft's control panel can trigger client-side behavior using a closed set of actions. This lets you drive
-UI behavior — HTTP requests, clipboard writes, file downloads, and custom events — without writing client-side
-JavaScript.
+Menu items in Craft's control panel can trigger client-side behavior from a fixed set of actions: HTTP requests,
+clipboard writes, file downloads, and custom events. You describe the action in PHP, and the menu item runs it in the
+browser without any JavaScript of your own.
 
 ---
 
 ## Action Primitives
 
-Each menu item button has a single `action` property containing one of the primitive types:
+Each menu item button has a single `action` property, set to one of these primitive types:
 
 | Type | What it does |
 |---|---|
@@ -27,7 +27,7 @@ type BaseAction =
   | { type: 'download'; url: string; filename?: string }
 ```
 
-The `confirm` field on `http` and `event` primitives shows a native browser confirmation dialog before the action executes.
+The `confirm` field on `http` and `event` primitives shows a native browser confirmation dialog before the action runs.
 
 ---
 
@@ -35,7 +35,7 @@ The `confirm` field on `http` and `event` primitives shows a native browser conf
 
 ### On elements
 
-Override `safeActionMenuItems()` or `destructiveActionMenuItems()` on your element class. Items returned from `destructiveActionMenuItems()` automatically receive `'destructive' => true` and are grouped at the bottom of the menu.
+Override `safeActionMenuItems()` or `destructiveActionMenuItems()` on your element class. Items returned from `destructiveActionMenuItems()` get `'destructive' => true` and are placed at the bottom of the menu.
 
 ```php
 protected function safeActionMenuItems(): array
@@ -89,7 +89,7 @@ protected function destructiveActionMenuItems(): array
 | `url`         | `string` | Makes the item a link instead of a button.                                                         |
 | `feedback`    | `array`  | Success/error feedback config (see below).                                                         |
 | `disabled`    | `bool`   | Disables the item.                                                                                 |
-| `destructive` | `bool`   | Styles item as destructive (danger color). Auto-set for items from `destructiveActionMenuItems()`. |
+| `destructive` | `bool`   | Styles the item as destructive (danger color). Set for items from `destructiveActionMenuItems()`.  |
 | `variant`     | `string` | Color variant: `'danger'`, `'success'`, etc.                                                       |
 
 ### Feedback config
@@ -101,25 +101,25 @@ protected function destructiveActionMenuItems(): array
 ],
 ```
 
-Feedback messages temporarily replace the item label. The item resets to idle after `feedbackDuration` (default 1000ms).
+Feedback messages temporarily replace the item label. The item returns to idle after `feedbackDuration` (1000ms by default).
 
-> **Note:** For `http` actions, a loading spinner is shown on the icon while the request is in-flight. Other primitives
-> are synchronous and skip straight to success/error.
+> **Note:** For `http` actions, the icon shows a loading spinner while the request is in flight. Other primitives are
+> synchronous and go straight to success or error.
 
 ---
 
 ## For Plugin Authors
 
-### Listening to the `DefineActionMenuItems` event
+### Listening to the `ElementActionMenuItemsResolving` event
 
 Plugins can append items to any element's action menu without subclassing the element:
 
 ```php
-use CraftCms\Cms\Element\Events\DefineActionMenuItems;
-use CraftCms\Cms\Entry\Entry;
+use CraftCms\Cms\Element\Events\ElementActionMenuItemsResolving;
+use CraftCms\Cms\Entry\Elements\Entry;
 use Illuminate\Support\Facades\Event;
 
-Event::listen(DefineActionMenuItems::class, function (DefineActionMenuItems $event) {
+Event::listen(ElementActionMenuItemsResolving::class, function (ElementActionMenuItemsResolving $event) {
     if (!$event->element instanceof Entry) {
         return;
     }
@@ -141,7 +141,7 @@ Event::listen(DefineActionMenuItems::class, function (DefineActionMenuItems $eve
 
 ### Using `event` as the JS escape hatch
 
-The `event` primitive is the intended extension point for plugins that need real client-side behavior. Ship a `window.addEventListener` listener in your plugin's asset bundle and fire it from the descriptor.
+The `event` primitive is the extension point for plugins that need their own client-side behavior. Register a listener with `window.addEventListener` in your plugin's asset bundle, and dispatch its event from the descriptor.
 
 **PHP (descriptor):**
 
@@ -161,23 +161,23 @@ window.addEventListener('my-plugin:open-editor', (e) => {
 });
 ```
 
-There is no client-side action registry. Adding a new primitive type requires a change to Craft core — the `event` primitive covers all plugin-specific JS needs.
+There is no client-side action registry, so adding a new primitive type requires a change to Craft core. Plugins should use the `event` primitive for anything the other primitives don't cover.
 
 ---
 
 ## Using `craft-action-item` directly
 
-If you're rendering a menu item manually in a Vue or Inertia page, pass `action` and `feedback` as element properties:
+If you render a `craft-action-item` yourself, pass `action` and `feedback` as properties rather than attributes. In a Lit template, that looks like this:
 
 ```html
 <craft-action-item
   icon="clipboard"
   .action=${{ type: 'clipboard', value: entry.handle }}
-.feedback=${{ success: { message: 'Copied!' } }}
+  .feedback=${{ success: { message: 'Copied!' } }}
 >
   Copy handle
 </craft-action-item>
 ```
 
-The `feedbackDuration` attribute (milliseconds, default `1000`) controls how long success/error messages show before the
-item resets to idle.
+The `feedback-duration` attribute (the `feedbackDuration` property, in milliseconds, default `1000`) controls how long
+success and error messages stay before the item returns to idle.

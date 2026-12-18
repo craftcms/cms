@@ -25,11 +25,13 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites as SitesFacade;
+use CraftCms\Cms\Support\Facades\Twig;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\View\TemplateMode;
 use DateTimeInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
@@ -273,8 +275,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = self::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn (array $site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
+        $propagatedSiteIds = array_map(fn (array $site): int => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_values(array_intersect($propagatedSiteIds, app(Sites::class)->getEditableSiteIds()->all()));
@@ -283,7 +285,7 @@ class ElementHelper
         if (! $element->enabled || ! $element->id) {
             $defaultStatus = ! $element->id && $element->enabled && $element->getEnabledForSite();
 
-            return array_combine($propagatedSiteIds, array_map(fn () => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn (): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         return $element::find()
@@ -297,7 +299,7 @@ class ElementHelper
             ->asArray()
             ->select(['siteId', 'elements_sites.enabled as enabledForSite'])
             ->pluck('enabledForSite', 'siteId')
-            ->map(fn ($enabled) => (bool) $enabled)
+            ->map(fn ($enabled): bool => (bool) $enabled)
             ->all();
     }
 
@@ -616,6 +618,26 @@ class ElementHelper
     }
 
     /**
+     * Returns whether canonical changes should be merged into the given derivative element before it’s published.
+     *
+     * Dates are stored to the second, so unlike [[isOutdated()]], this is also `true` when the canonical element was
+     * updated in the same second as the derivative’s last merge, which may have been before the update.
+     *
+     * @internal
+     */
+    public static function needsMergeBeforePublishing(ElementInterface $element): bool
+    {
+        if (self::isOutdated($element)) {
+            return true;
+        }
+
+        return
+            ! $element->getIsCanonical() &&
+            $element->dateLastMerged &&
+            $element->dateLastMerged == $element->getCanonical()->dateUpdated;
+    }
+
+    /**
      * Given an iterable of elements, sets the appropriate next and previous elements on them.
      *
      * @param  iterable<ElementInterface>  $elements
@@ -743,7 +765,10 @@ class ElementHelper
      */
     public static function elementEditorUrl(ElementInterface $element, bool $withParams = true): string
     {
-        $url = sprintf('edit/%s', $element->getCanonicalId());
+        // A draft or revision is edited through its canonical element's URL with its own `draftId` or `revisionId`,
+        // but an owner draft's copy of a nested element is neither, so its URL needs its own ID.
+        $id = $element->getIsDraft() || $element->getIsRevision() ? $element->getCanonicalId() : $element->id;
+        $url = sprintf('edit/%s', $id);
 
         if ($element->slug && ! self::isTempSlug($element->slug)) {
             $url .= "-$element->slug";
@@ -880,9 +905,9 @@ class ElementHelper
             return false;
         }
 
-        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site) => $site->getBaseUrl())])
+        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site): ?string => $site->getBaseUrl())])
             ->filter()
-            ->map(fn (string $baseUrl) => strtolower((string) Uri::of($baseUrl)->authority()))
+            ->map(fn (string $baseUrl): string => strtolower((string) Uri::of($baseUrl)->authority()))
             ->push(strtolower(request()->getHttpHost()))
             ->filter()
             ->contains(strtolower((string) $uri->authority()));
@@ -920,7 +945,7 @@ class ElementHelper
             return false;
         }
 
-        $propagatedSites = array_filter($supportedSites, fn (array $site) => $site['propagate']);
+        $propagatedSites = array_filter($supportedSites, fn (array $site): bool => $site['propagate']);
 
         if (count($propagatedSites) <= 1) {
             return false;
@@ -931,8 +956,8 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn (array $site) => $site['siteId'], $propagatedSites),
-            fn (int $siteId) => $siteId !== $element->siteId,
+            array_map(fn (array $site): int => $site['siteId'], $propagatedSites),
+            fn (int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return DB::table(Table::ELEMENTS_SITES)
@@ -949,21 +974,33 @@ class ElementHelper
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
-        Arr::forget($criteria, [
+        $forbidden = [
             'where',
-            'orderBy',
-            'indexBy',
+            'orderby',
+            'orders',
+            'indexby',
             'select',
-            'selectOption',
+            'selectoption',
             'from',
-            'groupBy',
+            'groupby',
             'join',
             'having',
             'union',
             'with',
-            'withQueries',
+            'withqueries',
             'params',
-        ]);
+        ];
+
+        // Element queries call the method a criteria key names, and PHP method names are case-insensitive,
+        // so compare keys case-insensitively and drop magic method names such as `__construct`
+        $criteria = array_filter(
+            $criteria,
+            fn (int|string $key): bool => ! is_string($key) || (
+                ! str_starts_with($key, '__') &&
+                ! in_array(strtolower($key), $forbidden, true)
+            ),
+            ARRAY_FILTER_USE_KEY,
+        );
 
         if (isset($criteria['search']) && ! is_string($criteria['search'])) {
             unset($criteria['search']);
@@ -1011,7 +1048,10 @@ class ElementHelper
             }
         }
 
-        $uri = renderObjectTemplate($uriFormat, $element, $variables);
+        // Render dates in the system time zone, so the URI doesn't depend on who saves the element.
+        // Create the Twig environment first, so it doesn't keep the system time zone for later renders.
+        Twig::get(TemplateMode::Site);
+        $uri = Cms::withTimezone(Cms::systemTimezone(), fn (): string => renderObjectTemplate($uriFormat, $element, $variables));
 
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
     }
@@ -1068,7 +1108,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn (FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn (FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field

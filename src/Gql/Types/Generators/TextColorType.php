@@ -31,7 +31,7 @@ class TextColorType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new TextColor([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): TextColor => new TextColor([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $fields = [

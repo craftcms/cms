@@ -257,7 +257,7 @@ class AssetIndexer
         $lockName = "idx--{$indexingSession->id}--";
         $indexEntry = null;
 
-        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry) {
+        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry): void {
             $indexEntry = $this->getNextIndexEntry($indexingSession);
 
             if (! $indexEntry && ! $indexingSession->processIfRootEmpty) {
@@ -362,6 +362,11 @@ class AssetIndexer
         }
 
         $volumeList = array_keys($volumeList);
+        $pathPattern = strtr(rtrim($path, '/').'/', ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $whereInPath = fn (Builder $query) => $query->whereRaw(
+            $query->getGrammar()->wrap('folders.path')." like ? escape '!'",
+            [$pathPattern],
+        );
 
         $missingFolders = DB::table(Table::VOLUMEFOLDERS, 'folders')
             ->select([
@@ -380,19 +385,20 @@ class AssetIndexer
             ->whereNotNull('folders.parentId')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->unless(
                 $session->listEmptyFolders,
                 fn (Builder $query) => $query
-                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                         $join->whereColumn('folders.id', 'indexData.recordId')
+                            ->where('indexData.sessionId', $session->id)
                             ->where('indexData.isDir', true);
                     })
                     ->whereNull('indexData.id'),
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         $missingFiles = DB::table(Table::ASSETS, 'assets')
             ->select([
@@ -404,8 +410,9 @@ class AssetIndexer
             ->leftJoin(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
             ->leftJoin(Table::VOLUMEFOLDERS.' as folders', 'folders.id', 'assets.folderId')
             ->leftJoin(Table::VOLUMES.' as volumes', 'volumes.id', 'assets.volumeId')
-            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) {
+            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                 $join->whereColumn('assets.id', 'indexData.recordId')
+                    ->where('indexData.sessionId', $session->id)
                     ->where('indexData.isDir', false);
             })
             ->where('assets.dateCreated', '<', $cutoff)
@@ -414,10 +421,10 @@ class AssetIndexer
             ->whereNull('indexData.id')
             ->when(
                 $path !== '',
-                fn (Builder $query) => $query->where('folders.path', 'like', "$path%"),
+                $whereInPath,
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         foreach ($missingFolders as $folder) {
             $hasAssets = (int) $folder['assetCount'];
@@ -450,6 +457,7 @@ class AssetIndexer
         return $query
             ->leftJoin(Table::ASSETINDEXDATA.' as countedIndexData', fn (JoinClause $join) => $join
                 ->whereColumn('countedAssets.id', 'countedIndexData.recordId')
+                ->where('countedIndexData.sessionId', $session->id)
                 ->where('countedIndexData.isDir', false))
             ->where('countedAssets.dateCreated', '<', Query::prepareDateForDb($session->dateCreated))
             ->whereNull('countedElements.dateDeleted')
@@ -530,7 +538,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
+            fn (): Asset => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
         );
     }
 
@@ -556,7 +564,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFolderByEntry($indexEntry, $createIfMissing),
+            fn (): VolumeFolder => $this->indexFolderByEntry($indexEntry, $createIfMissing),
         );
     }
 
@@ -811,7 +819,7 @@ class AssetIndexer
     {
         $lockName = "idx--update-{$session->id}--";
 
-        Cache::lock($lockName, 5)->block(5, function () use ($session) {
+        Cache::lock($lockName, 5)->block(5, function () use ($session): void {
             $session->refresh();
             $session->increment('processedEntries');
         });

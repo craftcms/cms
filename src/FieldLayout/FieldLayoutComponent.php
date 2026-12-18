@@ -235,8 +235,8 @@ abstract class FieldLayoutComponent extends Component
     {
         $fields = parent::fields();
         unset($fields['elementType']);
-        $fields['userCondition'] = fn () => $this->getUserCondition()?->getConfig();
-        $fields['elementCondition'] = fn () => $this->getElementCondition()?->getConfig();
+        $fields['userCondition'] = fn (): ?array => $this->getUserCondition()?->getConfig();
+        $fields['elementCondition'] = fn (): ?array => $this->getElementCondition()?->getConfig();
 
         return $fields;
     }
@@ -334,6 +334,7 @@ abstract class FieldLayoutComponent extends Component
                 t('{type} Condition', ['type' => $elementType::displayName()]),
                 ConditionBuilder::make($elementPath)
                     ->conditionClass($conditionClass)
+                    ->elementType($elementType)
                     ->fieldLayouts($layoutConfig === null ? [] : [$layoutConfig])
                     ->forProjectConfig()
                     ->value($elementCondition?->getConfig() ?? []),

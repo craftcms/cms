@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui/utilities/translate';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {useMessages} from '@/modules/messages/useMessages';
   import {useForm} from '@inertiajs/vue3';
   import {
@@ -15,30 +16,28 @@
 
   function retryAll() {
     retryAllForm.submit(retryAllAction(), {
-      only: ['contentHtml'],
+      only: ['ui'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('Retrying all failed jobs.'));
-      },
       onError: () => {
         messages.error(t('Failed to retry all jobs.'));
       },
     });
   }
 
-  function releaseAll() {
+  async function releaseAll() {
     if (
-      !confirm(t('Are you sure you want to release all jobs in the queue?'))
+      !(await confirmInDialog({
+        label: t('Release all jobs'),
+        message: t('Are you sure you want to release all jobs in the queue?'),
+        confirmLabel: t('Release'),
+      }))
     ) {
       return;
     }
 
     releaseAllForm.submit(cancelAll(), {
-      only: ['contentHtml'],
+      only: ['ui'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('All jobs released.'));
-      },
       onError: () => {
         messages.error(t('Failed to release all jobs.'));
       },
@@ -53,7 +52,7 @@
       @click="retryAll"
       .loading="retryAllForm.processing"
     >
-      <craft-icon name="play" slot="prefix"></craft-icon>
+      <craft-icon name="arrows-rotate" slot="prefix"></craft-icon>
       {{ t('Retry all failed jobs') }}
     </craft-button>
     <craft-button
@@ -61,7 +60,7 @@
       @click="releaseAll"
       .loading="releaseAllForm.processing"
     >
-      <craft-icon name="remove" slot="prefix"></craft-icon>
+      <craft-icon name="xmark" slot="prefix"></craft-icon>
       {{ t('Release all jobs') }}
     </craft-button>
   </template>

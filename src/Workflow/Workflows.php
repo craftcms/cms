@@ -13,6 +13,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Models\Draft;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -38,6 +39,7 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -548,14 +550,21 @@ class Workflows
     }
 
     /**
+     * Runs the callback for applying a draft once its approval workflow run is locked and verified.
+     *
+     * The canonical element’s lock is taken before the transaction opens, so that the transaction’s reads see
+     * any canonical save that finished while waiting for it.
+     *
      * @template T
      *
      * @param  Closure(WorkflowRun): T  $callback
      * @return T
+     *
+     * @throws LockTimeoutException if another process holds the canonical element’s lock
      */
     public function withApplicationLock(ElementInterface $draft, ?int $expectedRunId, ?int $expectedStage, Closure $callback): mixed
     {
-        return DB::transaction(function () use ($draft, $expectedRunId, $expectedStage, $callback): mixed {
+        return app(ElementLocks::class)->withLock($draft->getCanonicalId(), fn (): mixed => DB::transaction(function () use ($draft, $expectedRunId, $expectedStage, $callback): mixed {
             Draft::lockIds((int) $draft->draftId);
             $run = $this->latestRun($draft);
             if ($run === null) {
@@ -566,7 +575,7 @@ class Workflows
             }
 
             return $callback($run);
-        });
+        }));
     }
 
     private function advance(ElementInterface $draft, WorkflowRun $run): void
@@ -1061,11 +1070,11 @@ class Workflows
                 icon: match ($type) {
                     WorkflowActivityType::Submit => 'clipboard-list-check',
                     WorkflowActivityType::Comment => 'comment',
-                    WorkflowActivityType::Approve, WorkflowActivityType::StageApproved, WorkflowActivityType::Override => 'check',
+                    WorkflowActivityType::Approve, WorkflowActivityType::StageApproved, WorkflowActivityType::Override => 'circle-check',
                     WorkflowActivityType::Publish => 'arrow-up-from-bracket',
-                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark-large',
+                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark',
                     WorkflowActivityType::Edit => 'pencil',
-                    default => 'rotate',
+                    default => 'arrow-rotate-left',
                 },
                 description: match ($type) {
                     WorkflowActivityType::Submit => t('requested review'),

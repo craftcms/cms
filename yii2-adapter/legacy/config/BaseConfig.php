@@ -33,8 +33,6 @@ class BaseConfig extends Model
     /**
      * Factory method for creating new config objects.
      *
-     * @param array $config
-     * @return static
      */
     public static function create(array $config = []): static
     {
@@ -69,7 +67,7 @@ class BaseConfig extends Model
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         if (isset(static::$renamedSettings[$name])) {
             $newName = static::$renamedSettings[$name];

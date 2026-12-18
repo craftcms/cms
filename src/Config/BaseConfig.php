@@ -184,7 +184,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
             }
         }
 
-        app()->booted(function () use ($name) {
+        app()->booted(function () use ($name): never {
             throw new BadMethodCallException("Method `$name` does not exist on ".static::class);
         });
 
@@ -272,7 +272,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
         // Capture the caller now, as the log is deferred until the app has booted, when it’s no longer on the stack
         $traces = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
 
-        app()->booted(function () use ($name, $newName, $traces) {
+        app()->booted(function () use ($name, $newName, $traces): void {
             [$file, $line] = Deprecator::findOrigin($traces);
 
             Deprecator::log(

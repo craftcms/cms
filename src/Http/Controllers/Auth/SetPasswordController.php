@@ -54,7 +54,7 @@ readonly class SetPasswordController extends AuthenticationController
                 'code' => $code,
                 'uid' => $uid,
                 'newUser' => ! $user->password,
-                'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/set-password'),
+                'action' => $request->isCpRequest() ? route('craft.cp.set-password.store') : action_url('users/set-password'),
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
             ],
             data: [
@@ -89,7 +89,7 @@ readonly class SetPasswordController extends AuthenticationController
                     'email' => $user->email,
                     'password' => $request->input('newPassword'),
                 ],
-                function (CraftUser $authUser, string $password) use ($elements) {
+                function (CraftUser $authUser, string $password) use ($elements): void {
                     $user = $authUser->asElement();
                     $user->newPassword = $password;
                     $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);
@@ -122,6 +122,16 @@ readonly class SetPasswordController extends AuthenticationController
 
         if ($status !== PasswordFacade::PASSWORD_RESET) {
             return $this->processInvalidToken($request, $user);
+        }
+
+        // Resetting their password via a verification code proves they own the account,
+        // and invalidates whatever password someone was guessing
+        if ($user->locked) {
+            try {
+                $users->unlockUser($user);
+            } catch (InvalidElementException) {
+                // A listener kept them locked
+            }
         }
 
         // If they're pending, try to activate them, and maybe treat this as an activation request

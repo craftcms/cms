@@ -19,11 +19,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Laravel\Passport\Contracts\ScopeAuthorizable;
 use LogicException;
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ToolReference;
 use ReflectionFunction;
 use ReflectionMethod;
 
@@ -243,7 +243,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
             ...$method->getAttributes(RequiresEdition::class),
         ];
 
-        return array_all($attributes, fn ($attribute) => Edition::isAtLeast($attribute->newInstance()->edition));
+        return array_all($attributes, fn ($attribute): bool => Edition::isAtLeast($attribute->newInstance()->edition));
     }
 
     /**

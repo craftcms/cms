@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Elements;
 
+use CraftCms\Cms\Asset\Assets;
+use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Enums\FileKind;
+use CraftCms\Cms\Asset\ImageDuplicates;
+use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -14,7 +19,9 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\ElementCrumbs;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
+use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\NestedUiPayload;
@@ -51,6 +58,7 @@ readonly class CompareElementsController
 
     public function __construct(
         private FieldChangeComparisons $comparisons,
+        private ImageDuplicates $duplicates,
         private Sites $sites,
     ) {}
 
@@ -136,11 +144,62 @@ readonly class CompareElementsController
                 // The heading's chips, as the deletion blocker modal shows them: A's only for two elements.
                 'elementChip' => $chip($canonicals['to']),
                 'fromElementChip' => $pair ? $chip($canonicals['from']) : null,
+                'images' => $this->images($from, $to),
                 // The same comparison the other way around.
                 'reverseUrl' => $state['from'] !== $state['to']
                     ? $this->compareUrl(['from' => $state['to'], 'to' => $state['from']], ['from' => $hasEdits['to'], 'to' => $hasEdits['from']], $returnUrl)
                     : null,
             ]);
+    }
+
+    /**
+     * The two images and their file’s details, for comparing them as images, when both sides are image assets.
+     *
+     * @return array{from: array<string, mixed>, to: array<string, mixed>, details: list<array{key: string, label: string}>}|null
+     */
+    private function images(ElementInterface $from, ElementInterface $to): ?array
+    {
+        $isImage = fn (ElementInterface $element): bool => $element instanceof Asset && $element->kind === FileKind::Image->value;
+
+        if (! $isImage($from) || ! $isImage($to)) {
+            return null;
+        }
+
+        /** @var Asset $from */
+        /** @var Asset $to */
+        $image = fn (Asset $asset, string $key): array => [
+            'key' => $key,
+            'title' => $asset->getUiLabel(),
+            // The author's own, or none: never made up from the title or filename (ATAG B.2.3.2).
+            'alt' => $asset->alt,
+            'src' => app(Assets::class)->getThumbUrl($asset, 1280, 1280, false, ImageTransformMode::Fit),
+            'luminance' => $asset->analysis?->colors?->luminance ?: null,
+            'details' => [
+                'filename' => $asset->getFilename(),
+                'dimensions' => $asset->getWidth() && $asset->getHeight() ? "{$asset->getWidth()} × {$asset->getHeight()}" : null,
+                'size' => $asset->getFormattedSize(1),
+                'type' => strtoupper($asset->getExtension()),
+                'location' => implode(' / ', [
+                    t($asset->getVolume()->name, category: 'site'),
+                    ...Arr::whereNotEmpty(explode('/', (string) $asset->folderPath)),
+                ]),
+            ],
+        ];
+
+        return [
+            'from' => $image($from, 'from'),
+            'to' => [
+                ...$image($to, 'to'),
+                'looksDifferent' => $this->duplicates->looksDifferent($from, $to),
+            ],
+            'details' => [
+                ['key' => 'filename', 'label' => t('Filename')],
+                ['key' => 'dimensions', 'label' => t('Dimensions')],
+                ['key' => 'size', 'label' => t('File size')],
+                ['key' => 'type', 'label' => t('File type')],
+                ['key' => 'location', 'label' => t('Location')],
+            ],
+        ];
     }
 
     /**
@@ -161,9 +220,17 @@ readonly class CompareElementsController
         }
 
         $viewModelClass = $element::editViewModelClass();
-        $viewModel = new $viewModelClass($element, $request);
+        // Without this screen's query, which its version and site links would otherwise carry to the edit page.
+        $viewModel = new $viewModelClass($element, $request->duplicate([]));
 
         event($event = new ElementEditorPayloadResolving($element, $viewModel->toArray(), 'main-form'));
+
+        // What the editor's preview token is created against, as the edit screen grants it.
+        if ($event->data['preview'] ?? null) {
+            $element->getIsDraft() && ! $element->isProvisionalDraft
+                ? SessionAuth::authorize("previewDraft:$element->draftId")
+                : SessionAuth::authorize("previewElement:{$element->getCanonicalId()}");
+        }
 
         return $event->data;
     }
@@ -187,7 +254,7 @@ readonly class CompareElementsController
      */
     private function hasLegacyNodes(array $nodes): bool
     {
-        return array_any($nodes, fn ($node) => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
+        return array_any($nodes, fn (NodePayload $node): bool => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
         $this->hasLegacyNodes($node->children ?? []) ||
         array_any($node->control->uis ?? [], fn (NestedUiPayload $ui): bool => $this->hasLegacyNodes($ui->nodes)));
     }
@@ -201,7 +268,7 @@ readonly class CompareElementsController
         $siteId = $to::isLocalized() ? ($request->integer('fromSiteId') ?: $to->siteId) : $to->siteId;
 
         if (! is_string($version) && $siteId === $to->siteId) {
-            $from = $this->comparisons->baseOf($to) ?? $to;
+            $from = $this->comparisons->screenBaseOf($to) ?? $to;
         } else {
             if ($siteId !== $to->siteId) {
                 $this->authorizeSite($siteId);
@@ -346,6 +413,7 @@ readonly class CompareElementsController
         $version = match (true) {
             $versions === [] => null,
             $element->isProvisionalDraft => t('Current'),
+            $element->getIsRevision() => $element->getRevisionLabel(),
             default => $this->comparisons->label($element),
         };
 

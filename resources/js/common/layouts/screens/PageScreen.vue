@@ -272,7 +272,14 @@
     updateDetailsBounds()
   );
 
-  const pageScreenStyle = computed(() => ({
+  // Scroll-driven values go on the details aside, which uses them, not the
+  // page: a custom property changed on the page restyles every element on it.
+  const pageScreenStyle = computed(() =>
+    debugBarHeight.value === null
+      ? {}
+      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}
+  );
+  const detailsStyle = computed(() => ({
     '--cp-visible-viewport-top': `${visibleViewport.top.value}px`,
     '--cp-visible-viewport-height': `${visibleViewport.height.value}px`,
     '--cp-details-offset': `${Math.max(
@@ -286,9 +293,6 @@
         (debugBarHeight.value ?? 0) -
         detailsColumnBottom.value
     )}px`,
-    ...(debugBarHeight.value === null
-      ? {}
-      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}),
   }));
 
   // Lets content decide when it's cramped — the element details panels fold away
@@ -360,7 +364,7 @@
               class="cp-body"
               :class="{
                 'cp-body--sidebar': hasSidebar(),
-                'cp-body--details': regions.hasDetails(),
+                'cp-body--details': regions.hasRail(),
               }"
             >
               <!-- Wraps the `page-main` slot, so a page that takes it over still
@@ -562,6 +566,7 @@
                         <!-- Paired ids for the legacy editor's `$('#details .details')`. -->
                         <ContentDetailsAside
                           ref="detailsAside"
+                          :style="detailsStyle"
                           v-show="regions.hasDetails()"
                           :panels="screenPanels"
                           :resizer="detailsResizer"
@@ -582,7 +587,7 @@
               <!-- Holds only the buttons that open each panel, which DetailsPanels teleports in. The panels
                 themselves are in the details aside. -->
               <nav
-                v-show="regions.hasDetails()"
+                v-show="regions.hasRail()"
                 id="cp-details-rail"
                 class="cp-details-rail"
                 :aria-label="t('Panels')"

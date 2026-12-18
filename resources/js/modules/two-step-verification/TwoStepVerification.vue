@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {h, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp} from '@inertiajs/vue3';
   import {actionClient, appendBodyHtml, appendHeadHtml, t} from '@craftcms/ui';
   import {useCraftTable} from '@/common/table/craftTable';
@@ -57,11 +58,13 @@
 
   async function removeMethod(method: AuthMethod) {
     if (
-      !confirm(
-        t('Are you sure you want to remove {name} verification?', {
+      !(await confirmInDialog({
+        label: t('Remove {name}', {name: method.name}),
+        message: t('Are you sure you want to remove {name} verification?', {
           name: method.name,
-        })
-      )
+        }),
+        confirmLabel: t('Remove'),
+      }))
     ) {
       return;
     }
@@ -69,7 +72,11 @@
     removeRequest.method = method.type;
 
     const response = await elevatedSessionManager.run(() =>
-      removeRequest.post(removeMethodAction().url)
+      removeRequest.post(
+        removeMethodAction[
+          '/{cpTrigger?}/{actionTrigger?}/auth/remove-method'
+        ]().url
+      )
     );
 
     if (response !== undefined) {
@@ -182,7 +189,7 @@
             {
               type: 'button',
               label: t('Remove'),
-              icon: 'remove',
+              icon: 'xmark',
               variant: 'danger',
               onClick: () => removeMethod(method),
             },

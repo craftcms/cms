@@ -40,6 +40,7 @@ use CraftCms\Cms\Ui\Controls\ConditionBuilder as ConditionBuilderControl;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner as FieldLayoutDesignerControl;
 use CraftCms\Cms\Ui\Controls\FieldSelect as FieldSelectControl;
 use CraftCms\Cms\Ui\Controls\GroupedEntryTypeManager as GroupedEntryTypeManagerControl;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -128,9 +129,9 @@ class FieldsController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No fields exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New field'), route('craft.cp.settings.fields.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('field'));
 
@@ -481,15 +482,17 @@ class FieldsController
             $errors = $field->errors()->getMessages();
 
             if ($request->has('settings')) {
-                $settingAttributes = array_keys($field->getSettings());
-                $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($settingAttributes): array {
+                // Errors on anything other than the field's own attributes belong to its settings, including
+                // settings its form groups under a path, such as Markdown's `linkSettings.types`.
+                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];
                     }
 
-                    return in_array(explode('.', $attribute)[0], $settingAttributes, true)
-                        ? ["settings.{$attribute}" => $messages]
-                        : [$attribute => $messages];
+                    return in_array(explode('.', $attribute)[0], $fieldAttributes, true)
+                        ? [$attribute => $messages]
+                        : ["settings.{$attribute}" => $messages];
                 })->all();
             }
 
@@ -615,7 +618,7 @@ class FieldsController
             return $settings;
         }
 
-        return array_filter($settings, function ($attribute) use ($type, $oldType) {
+        return array_filter($settings, function ($attribute) use ($type, $oldType): bool {
             try {
                 $newProperty = new ReflectionProperty($type, $attribute);
                 $oldProperty = new ReflectionProperty($oldType, $attribute);
@@ -778,7 +781,9 @@ class FieldsController
 
         abort_if(! isset($layoutConfig['tabs']), 400, 'Layout config doesn’t have any tabs.');
 
-        $layoutConfig['type'] = $elementType;
+        // Set the type first, so setTabs() can add any missing mandatory fields
+        unset($layoutConfig['type']);
+        $layoutConfig = ['type' => $elementType, ...$layoutConfig];
 
         $componentConfig = $request->input('config', []);
         $componentConfig['elementType'] = $elementType;

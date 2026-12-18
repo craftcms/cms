@@ -209,6 +209,7 @@
         ? {'--structure-level': row.original.level ?? 1}
         : undefined,
       class: {
+        error: props.itemBehavior?.hasErrors?.(row.original),
         'cp-drag-source': structureDrag.isDragging(row.id),
         'row--drop-child':
           structureDrag.instructionFor(row.id)?.type === 'make-child',
@@ -330,6 +331,11 @@
       </td>
     </template>
     <template #cell="{cell, row, index}">
+      <craft-icon
+        v-if="index === 0 && itemBehavior?.hasErrors?.(row.original)"
+        name="triangle-exclamation"
+        :label="t('Error')"
+      />
       <FlexRender
         v-if="inlineEditing && renderCell"
         :render="renderInlineCell"

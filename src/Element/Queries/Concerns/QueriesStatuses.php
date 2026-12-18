@@ -41,7 +41,7 @@ trait QueriesStatuses
 
     protected function initQueriesStatuses(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             if ($elementQuery->archived) {
                 $elementQuery->whereBool('elements.archived', true);
 
@@ -161,7 +161,7 @@ trait QueriesStatuses
             return;
         }
 
-        $query->whereNested(function (Builder $q) use ($elementQuery, $statuses, $glue) {
+        $query->whereNested(function (Builder $q) use ($elementQuery, $statuses, $glue): void {
             foreach ($statuses as $status) {
                 if ($glue === 'not') {
                     $q->whereNot($elementQuery->placeholderCondition($elementQuery->statusCondition($status)));

@@ -40,8 +40,6 @@ class RevisionBehavior extends BaseRevisionBehavior
 
     /**
      * Returns the revision label.
-     *
-     * @return string
      */
     public function getRevisionLabel(): string
     {

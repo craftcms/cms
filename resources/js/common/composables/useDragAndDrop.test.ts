@@ -10,7 +10,7 @@ const draggable = vi.fn((_args: {element: HTMLElement}) => {
 });
 const monitorCleanup = vi.fn();
 
-vi.mock('@atlaskit/pragmatic-drag-and-drop/element/adapter', () => ({
+vi.mock('@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter', () => ({
   draggable,
   dropTargetForElements: () => () => {},
   monitorForElements: () => monitorCleanup,

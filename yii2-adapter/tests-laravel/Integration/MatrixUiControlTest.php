@@ -158,7 +158,7 @@ it('shows nested entry validation errors in legacy field layout forms', function
 
     expect($ui['errors'])->toBe([[
         'path' => ['fields', 'blocks', 'entries', $uid, 'title'],
-        'messages' => ['The title field is required.'],
+        'messages' => ['The Title field is required.'],
     ]])
         ->and($ui['globalErrors'])->toBe([]);
 })->with([

@@ -15,7 +15,7 @@
   <LayoutSlot name="page-header">
     <!-- A region, as the page header sits outside the main landmark. -->
     <section class="store-header" :aria-label="t('Plugin Store')">
-      <CpLink :href="index()" class="store-header__title text-xl font-bold">
+      <CpLink :href="index()" class="store-header__title cp-h2">
         {{ t('Plugin Store') }}
       </CpLink>
       <div class="flex items-center gap-sm">
@@ -25,7 +25,7 @@
     </section>
   </LayoutSlot>
   <CpContainer class="py-lg">
-    <craft-callout v-if="failed" variant="danger" icon="triangle-exclamation">
+    <craft-callout v-if="failed" variant="danger">
       {{ t('The Plugin Store is not available, please try again later.') }}
     </craft-callout>
     <slot v-else></slot>

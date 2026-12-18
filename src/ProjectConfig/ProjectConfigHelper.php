@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\Str;
-use CraftCms\DependencyAwareCache\Dependency\AllDependencies;
+use CraftCms\DependencyAwareCache\Dependency\AnyDependency;
 use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Support\Facades\Log;
@@ -545,7 +545,7 @@ class ProjectConfigHelper
             return false;
         }
 
-        return array_all($item, fn ($value, $key) => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
+        return array_all($item, fn ($value, $key): bool => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
     }
 
     /**
@@ -567,7 +567,7 @@ class ProjectConfigHelper
             }
 
             return Diff::diff($currentConfig, $pendingConfig);
-        }, new AllDependencies([
+        }, new AnyDependency([
             $projectConfig->getCacheDependency(),
             new CallbackDependency(fn (): string => md5(JsonHelper::encode(app(ProjectConfig::class)->get(null, true)))),
         ]));
@@ -702,7 +702,7 @@ class ProjectConfigHelper
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
 
-            return array_map(fn (string $segment) => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -747,7 +747,7 @@ class ProjectConfigHelper
             return null;
         }
 
-        $segments = array_map(fn (string $segment) => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
 
         return implode('.', $segments);
     }

@@ -8,12 +8,17 @@ use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\User\Elements\User;
 
@@ -161,3 +166,98 @@ it('reads from source field for relational resolution', function () {
 
     expect($result)->toBeInstanceOf(EntryQuery::class);
 });
+
+it('narrows entries to those related to all relatedToAll ids', function () {
+    $field = Field::factory()->create([
+        'handle' => 'entriesField',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+
+    $entries = EntryModel::factory(4)->create();
+    foreach ($entries as $entryModel) {
+        $entryModel->element->update(['fieldLayoutId' => $fieldLayout->id]);
+        $entryModel->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+    }
+
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    [$a, $b, $c, $d] = $entries->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())->all();
+
+    $a->setFieldValue('entriesField', [$b->id, $c->id]);
+    Elements::saveElement($a);
+    $d->setFieldValue('entriesField', [$b->id]);
+    Elements::saveElement($d);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(relatedToAll: [{$b->id}, {$c->id}]) { id } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
+});
+
+it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
+    $fixture = createResolverEntryFixture();
+    $canonical = EntryModel::factory()
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, User::findOne()->id);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(draftId: {$draft->draftId}) { id sourceId sourceUid } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            'id' => (string) $draft->id,
+            'sourceId' => $canonical->id,
+            'sourceUid' => $canonical->uid,
+        ]);
+});
+
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength) {
+    $field = Field::factory()->create([
+        'handle' => 'related',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fixture = createResolverEntryFixture();
+    $fixture['entryType']->update(['fieldLayoutId' => $fieldLayout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entries = EntryModel::factory(4)
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->create()
+        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->all();
+    $source = array_shift($entries);
+    $targets = $entries;
+    $source->setFieldValue('related', array_column($targets, 'id'));
+    Elements::saveElement($source);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
+
+    $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            $listKey => array_slice($targetIds, 0, $listLength),
+            '_count' => 3,
+        ]);
+})->with([
+    'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
+    'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
+    'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],
+    'aliased limited list' => ['items: related(limit: 1) { id } _count(field: "related")', 'items', 1],
+]);

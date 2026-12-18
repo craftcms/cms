@@ -599,7 +599,11 @@
     if (item.view) {
       openView(item, item.view);
     } else if (item.action && 'confirm' in item.action && item.action.confirm) {
-      openView(item, {type: 'confirm', message: item.action.confirm});
+      const {confirm} = item.action;
+      openView(item, {
+        type: 'confirm',
+        ...(typeof confirm === 'string' ? {message: confirm} : confirm),
+      });
     } else if (item.run && item.confirm) {
       openView(item, {type: 'confirm', message: item.confirm});
     } else if (item.run) {
@@ -924,7 +928,7 @@
             {{ t('Back') }}
           </craft-button>
           <h2 ref="viewHeading" tabindex="-1" class="command-palette__title">
-            {{ activeView.item.label }}
+            {{ activeView.view.label || activeView.item.label }}
           </h2>
           <div
             :id="`${id}-view-actions`"
@@ -1138,7 +1142,7 @@
 
   .command-palette__title {
     margin: 0;
-    font-size: var(--c-text-lg);
+    font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
   }

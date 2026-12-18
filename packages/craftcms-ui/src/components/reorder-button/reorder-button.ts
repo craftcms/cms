@@ -327,15 +327,17 @@ export default class CraftReorderButton extends LitElement {
         </craft-button>
 
         <div slot="content">
-          ${this.moveMode
-            ? html`<craft-action-item
-                icon="up-down-left-right"
-                ?disabled="${!this._canStartMove()}"
-                @click="${() => this._startMove()}"
-                data-action="move"
-                >${t('Move')}</craft-action-item
-              >`
-            : nothing}
+          ${
+            this.moveMode
+              ? html`<craft-action-item
+                  icon="up-down-left-right"
+                  ?disabled="${!this._canStartMove()}"
+                  @click="${() => this._startMove()}"
+                  data-action="move"
+                  >${t('Move')}</craft-action-item
+                >`
+              : nothing
+          }
           <craft-action-item
             icon="${upIcon}"
             ?disabled="${!this._canMove('up')}"
@@ -352,38 +354,42 @@ export default class CraftReorderButton extends LitElement {
             command="--move-down"
             >${downLabel}</craft-action-item
           >
-          ${this.nested
-            ? html`
-                <craft-action-item
-                  icon="${this._isRtl() ? 'arrow-left' : 'arrow-right'}"
-                  ?disabled="${!this._canMove('indent')}"
-                  @click="${() => this._reorder('indent')}"
-                  data-action="indent"
-                  >${t('Indent')}</craft-action-item
-                >
-                <craft-action-item
-                  icon="${this._isRtl() ? 'arrow-right' : 'arrow-left'}"
-                  ?disabled="${!this._canMove('outdent')}"
-                  @click="${() => this._reorder('outdent')}"
-                  data-action="outdent"
-                  >${t('Outdent')}</craft-action-item
-                >
-              `
-            : nothing}
-          ${this.moves.length > 0
-            ? html`
-                <hr class="separator" />
-                ${this.moves.map(
-                  (move) => html`
-                    <craft-action-item
-                      icon="${ifDefined(move.icon ?? undefined)}"
-                      @click="${() => this._move(move.value)}"
-                      >${move.label}</craft-action-item
-                    >
-                  `
-                )}
-              `
-            : nothing}
+          ${
+            this.nested
+              ? html`
+                  <craft-action-item
+                    icon="${this._isRtl() ? 'arrow-left' : 'arrow-right'}"
+                    ?disabled="${!this._canMove('indent')}"
+                    @click="${() => this._reorder('indent')}"
+                    data-action="indent"
+                    >${t('Indent')}</craft-action-item
+                  >
+                  <craft-action-item
+                    icon="${this._isRtl() ? 'arrow-right' : 'arrow-left'}"
+                    ?disabled="${!this._canMove('outdent')}"
+                    @click="${() => this._reorder('outdent')}"
+                    data-action="outdent"
+                    >${t('Outdent')}</craft-action-item
+                  >
+                `
+              : nothing
+          }
+          ${
+            this.moves.length > 0
+              ? html`
+                  <hr class="separator" />
+                  ${this.moves.map(
+                    (move) => html`
+                      <craft-action-item
+                        icon="${ifDefined(move.icon ?? undefined)}"
+                        @click="${() => this._move(move.value)}"
+                        >${move.label}</craft-action-item
+                      >
+                    `
+                  )}
+                `
+              : nothing
+          }
         </div>
       </craft-action-menu>
     `;

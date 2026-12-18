@@ -137,7 +137,7 @@ class DatabaseCredentialsCommand extends Command
 
         startTest:
 
-        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config) {
+        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config): string|bool {
             test:
 
             $config = ConnectionConfig::normalize(array_filter([
@@ -149,7 +149,7 @@ class DatabaseCredentialsCommand extends Command
                 'database' => $this->database,
                 'prefix' => $this->prefix,
                 'schema' => $this->schema ?? null,
-            ], fn (mixed $value) => ! is_null($value) && $value !== ''));
+            ], fn (mixed $value): bool => ! is_null($value) && $value !== ''));
 
             if ($this->driver === 'sqlite') {
                 $this->database = $config['database'];
@@ -229,13 +229,14 @@ class DatabaseCredentialsCommand extends Command
             goto top;
         }
 
-        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger) {
+        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger): void {
             $path = app()->environmentFilePath();
 
             if (! is_null(Env::get('DB_URL'))) {
+                $database = implode('/', array_map(rawurlencode(...), explode('/', $this->database)));
                 $url = $this->driver === 'sqlite'
-                    ? "sqlite:///$this->database"
-                    : "$this->driver://$this->user:$this->password@$this->host:$this->port/$this->database";
+                    ? "sqlite:///$database"
+                    : sprintf('%s://%s:%s@%s:%s/%s', $this->driver, rawurlencode((string) $this->user), rawurlencode((string) $this->password), $this->host, $this->port, $database);
 
                 Env::writeVariable('DB_URL', $url, app()->environmentFilePath(), true);
             } else {
@@ -254,14 +255,12 @@ class DatabaseCredentialsCommand extends Command
                     Env::writeVariable('DB_USERNAME', $this->user, $path, true);
                     Env::writeVariable('DB_PASSWORD', $this->password, $path, true);
                 }
+            }
 
-                if ($this->prefix) {
-                    Env::writeVariable('DB_PREFIX', $this->prefix, $path, true);
-                }
+            Env::writeVariable('DB_PREFIX', $this->prefix, $path, true);
 
-                if ($this->driver === 'pgsql' && isset($this->schema)) {
-                    Env::writeVariable('DB_SCHEMA', $this->schema, $path, true);
-                }
+            if ($this->driver === 'pgsql' && isset($this->schema)) {
+                Env::writeVariable('DB_SCHEMA', $this->schema, $path, true);
             }
 
             $logger->success('Database credentials saved successfully.');

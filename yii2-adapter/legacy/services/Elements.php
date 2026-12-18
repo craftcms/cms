@@ -24,6 +24,7 @@ use craft\events\MultiElementActionEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\helpers\Component as ComponentHelper;
 use craft\models\ElementActivity;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpStarting;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
@@ -590,7 +591,7 @@ class Elements extends Component
      * @see startCollectingCacheInfo()
      * @see stopCollectingCacheInfo()
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::isCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::isCollecting()} instead.
      */
     public function getIsCollectingCacheInfo(): bool
     {
@@ -612,7 +613,7 @@ class Elements extends Component
      * Starts collecting element cache invalidation info.
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::startCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::start()} instead.
      */
     public function startCollectingCacheInfo(): void
     {
@@ -636,11 +637,11 @@ class Elements extends Component
      * @param  string[]  $tags
      *
      * @since 3.5.0
-     * @deprecated 6.0.0 use {@see ElementCaches::collectCacheTags()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::addTags()} instead.
      */
     public function collectCacheTags(array $tags): void
     {
-        $this->elementCaches()->collectCacheTags($tags);
+        app(CacheDependencyCollector::class)->addTags($tags);
     }
 
     /**
@@ -650,11 +651,11 @@ class Elements extends Component
      *
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::setCacheExpiryDate()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::addExpiryDate()} instead.
      */
     public function setCacheExpiryDate(DateTime $expiryDate): void
     {
-        $this->elementCaches()->setCacheExpiryDate($expiryDate);
+        app(CacheDependencyCollector::class)->addExpiryDate($expiryDate);
     }
 
     /**
@@ -662,11 +663,11 @@ class Elements extends Component
      *
      *
      * @since 4.5.0
-     * @deprecated 6.0.0 use {@see ElementCaches::collectCacheInfoForElement()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::addElement()} instead.
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        $this->elementCaches()->collectCacheInfoForElement($element);
+        app(CacheDependencyCollector::class)->addElement($element);
     }
 
     /**
@@ -678,7 +679,7 @@ class Elements extends Component
      * @phpstan-return array{TagDependency|null,int|null}
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see ElementCaches::stopCollectingCacheInfo()} instead.
+     * @deprecated 6.0.0 use {@see CacheDependencyCollector::stop()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Elements as ElementService;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Mcp\Attributes\RequiresPermission;
 use CraftCms\Cms\Mcp\ChangeWarnings;
@@ -18,19 +19,20 @@ use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\Schema\ConfigurationSchema;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Serializers\ElementSerializer;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 use stdClass;
 
@@ -86,6 +88,7 @@ readonly class Elements
         private ChangeWarnings $warnings,
         private Users $users,
         private Entries $entries,
+        private ElementSerializer $elementSerializer,
     ) {}
 
     /** @return array<string, mixed> */
@@ -126,6 +129,17 @@ readonly class Elements
         $fields = ElementSerializer::fieldsArgument($context, $fields);
 
         $query = $adapter->listQuery($actor);
+
+        // List an owner’s nested entries in their field order, as the control panel shows them. Entry queries join the
+        // owners table only when they’re filtered by a nonempty owner.
+        if (
+            ! isset($criteria['orderBy']) &&
+            $adapter::elementType() === Entry::class &&
+            array_filter(Arr::only($criteria, ['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner']))
+        ) {
+            $criteria['orderBy'] = 'elements_owners.sortOrder, elements.id';
+        }
+
         $page = $this->elementQueryCriteria->page($query, $criteria);
 
         $elements = collect($page['elements'])
@@ -249,14 +263,14 @@ readonly class Elements
         }
 
         if ($asUnpublishedDraft) {
-            return $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes);
+            return $this->withNestedSummaries($adapter, $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes), $fields);
         }
 
         if ($draftName !== null || $draftNotes !== null) {
             throw new ToolCallException('draftName and draftNotes require asUnpublishedDraft.');
         }
 
-        return $adapter->create($attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->create($attributes, $fields, $actor), $fields);
     }
 
     /**
@@ -288,7 +302,7 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
-        return $adapter->update($element, $attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
     /**
@@ -310,7 +324,7 @@ readonly class Elements
         bool $hardDelete = false,
         #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
         ?int $transferContentTo = null,
-        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in the relation and Link fields of the elements that relate to it. It must be an element you can edit, and can’t be combined with hardDelete. The relations are replaced in a queued job.')]
+        #[Schema(description: 'The ID of another element of the same type to replace references to the deleted element with. It resolves every blocker that has replaceable: true, such as the one for elements that relate to the deleted element in their relation and Link fields. It must be an element you can edit, and can’t be combined with hardDelete. The references are replaced in queued jobs.')]
         ?int $replaceRelationsWith = null,
         #[Schema(definition: ConfigurationSchema::Acknowledgement)]
         ?string $acknowledgement = null,
@@ -340,6 +354,8 @@ readonly class Elements
             }
         }
 
+        $replacement = null;
+
         if ($replaceRelationsWith !== null) {
             // Hard deletes remove the relations before the queued job could replace them
             if ($hardDelete) {
@@ -365,8 +381,8 @@ readonly class Elements
             return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
         }
 
-        // Relations are found before the deletion, which removes them from the relations table when it's permanent
-        $replacements = $replaceRelationsWith !== null ? $this->warnings->relationReplacements($element, $hardDelete, $replaceRelationsWith) : [];
+        // References are found before the deletion, which removes relations from the relations table when it's permanent
+        $replacements = $replacement !== null ? $this->warnings->replacementJobs($element, $hardDelete, $replacement) : [];
 
         DB::transaction(function () use ($element, $hardDelete, $inheritor): void {
             // Transfer the user's entries as the control panel's "Reassign entries" action does
@@ -529,6 +545,42 @@ readonly class Elements
         }
 
         return $adapter->schema();
+    }
+
+    /**
+     * Adds summaries of the nested elements in the fields that were saved to a save result, so clients get the IDs of
+     * new nested elements, and of the copies a draft makes of the ones it changes, without reading the element again.
+     *
+     * @param  array<string, mixed>  $result
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withNestedSummaries(ElementAdapter $adapter, array $result, array $fields): array
+    {
+        $id = $result['element']['id'] ?? null;
+
+        if ($fields === [] || ! is_int($id)) {
+            return $result;
+        }
+
+        $element = $adapter->find($id, null, $result['element']['siteId'] ?? null);
+
+        if (! $element) {
+            return $result;
+        }
+
+        $handles = array_map(strval(...), array_keys($fields));
+
+        try {
+            $serialized = $this->elementSerializer->serialize($element, data: [], nestedPaths: $handles);
+        } catch (ToolCallException) {
+            // Too many nested elements to summarize; the changes are saved, and clients can query them with pagination.
+            return $result;
+        }
+
+        $result['element'] += Arr::only($serialized, $handles);
+
+        return $result;
     }
 
     private function adapter(string $type): ElementAdapter

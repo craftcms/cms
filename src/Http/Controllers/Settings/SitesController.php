@@ -27,6 +27,7 @@ use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -36,7 +37,6 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -108,10 +108,10 @@ readonly class SitesController
             ->emptyMessage(t('No sites exist yet.'))
             ->unless($this->readOnly, fn (Table $table) => $table
                 ->createAction(t('New site'), route('craft.cp.settings.sites.create', isset($group) ? ['groupId' => $group->id] : []))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('site')
-                ->when(isset($group), fn (Table $table) => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
+                ->when(isset($group), fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
 
         $crumbs = array_filter([
             ['label' => t('Settings'), 'href' => Url::cpUrl('settings')],
@@ -122,11 +122,11 @@ readonly class SitesController
         return Inertia::render('settings/sites/Index', [
             'title' => isset($group) ? $group->getName() : t('Sites'),
             'crumbs' => $crumbs,
-            'nameTextExpanderTriggers' => Inertia::defer(fn () => SelectOptions::getEnvTextExpanderTriggers()),
+            'nameTextExpanderTriggers' => Inertia::defer(fn (): array => SelectOptions::getEnvTextExpanderTriggers()),
             'group' => $group ?? null,
             'subnav' => [
                 new NavItem()->label(t('All sites'))->href(Url::cpUrl('settings/sites'))->selected(! isset($group)),
-                ...$groups->map(fn ($siteGroup) => new NavItem()
+                ...$groups->map(fn ($siteGroup): NavItem => new NavItem()
                     ->label($siteGroup->name)
                     ->href(Url::cpUrl('settings/sites', ['groupId' => $siteGroup->id]))
                     ->selected(isset($group) && $siteGroup->id === $group->id)
@@ -255,7 +255,7 @@ readonly class SitesController
         return $this->asSuccess(t('New order saved.'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $data = $request->validate([
             'id' => ['required', 'integer', Rule::exists(DbTable::SITES, 'id')],
@@ -270,10 +270,18 @@ readonly class SitesController
                 ]),
         ]);
 
-        $this->sites->deleteSiteById(
-            siteId: (int) $data['id'],
+        $site = $this->sites->getSiteById((int) $data['id']);
+
+        abort_if(is_null($site), 404, 'Site not found');
+
+        if (! $this->sites->deleteSite(
+            site: $site,
             transferContentTo: $data['contentDestination'] === 'transfer' ? (int) $data['transferContentTo'] : null,
-        );
+        )) {
+            return $this->asFailure(t('Couldn’t delete “{name}”.', [
+                'name' => $site->getUiLabel(),
+            ]));
+        }
 
         Flash::success(t('Site deleted.'));
 
@@ -303,7 +311,7 @@ readonly class SitesController
         $isNew = $site->id === null;
         $isMultiSite = $this->sites->getTotalSites() > 1;
         $group = Field::make(t('Group'), Choice::make('group')
-            ->options($this->siteGroups->getAllGroups()->map(fn ($group) => [
+            ->options($this->siteGroups->getAllGroups()->map(fn ($group): array => [
                 'label' => $group->getName(),
                 'value' => $group->id,
             ])->all()))

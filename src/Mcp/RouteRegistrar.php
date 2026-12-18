@@ -28,6 +28,8 @@ use CraftCms\Cms\Mcp\Http\Middleware\RequireAccessDuringMaintenance;
 use CraftCms\Cms\Mcp\Http\Middleware\RequireAnyTokenScope;
 use CraftCms\Cms\Mcp\Http\Middleware\SetActivityOrigin;
 use CraftCms\Cms\Route\Routes;
+use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 
 /**
@@ -38,16 +40,20 @@ use Illuminate\Routing\Router;
  *
  * @since 6.0.0
  */
-readonly class RouteRegistrar
+#[Singleton]
+class RouteRegistrar
 {
     /** The rate limiter for discovery requests, which applies the `defaultRateLimit` config setting. */
     public const string DISCOVERY_RATE_LIMITER = 'mcp-discovery';
 
+    /** @var array{string|null, string|null, string|null, array<string, bool>}|null The endpoints the routes were registered for, or null if they haven’t been. */
+    private ?array $registeredFor = null;
+
     public function __construct(
-        private Router $router,
-        private EndpointConflicts $conflicts,
-        private OAuthResources $resources,
-        private Routes $routes,
+        private readonly Router $router,
+        private readonly EndpointConflicts $conflicts,
+        private readonly OAuthResources $resources,
+        private readonly Routes $routes,
     ) {}
 
     /** @return list<mixed> */
@@ -88,13 +94,8 @@ readonly class RouteRegistrar
     public function register(): void
     {
         $settings = app(Settings::class);
-        $route = $this->path($settings->enabled, $settings->route);
-        $authorizationRoute = $this->path($settings->enabled, $settings->authorizationRoute);
-        $publicRoute = $this->path($settings->publicEnabled, $settings->publicRoute);
-
-        if ($settings->isCpRoute($settings->publicRoute)) {
-            $publicRoute = null;
-        }
+        $this->registeredFor = $this->endpoints($settings);
+        [$route, $authorizationRoute, $publicRoute, $discoverableServers] = $this->registeredFor;
 
         $paths = array_filter([
             'craft.mcp.server' => $route,
@@ -102,9 +103,12 @@ readonly class RouteRegistrar
             'craft.mcp.public' => $publicRoute,
         ]);
 
+        // Without a control panel trigger, every request is a control panel request
+        $allCp = trim((string) Cms::config()->routing->cpTrigger, '/') === '';
+
         foreach (array_unique($paths) as $name => $path) {
             $authenticated = $path === $route || $path === $authorizationRoute;
-            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $settings->isCpRoute($path));
+            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $allCp || $settings->isCpRoute($path));
         }
 
         if ($route !== null) {
@@ -115,9 +119,10 @@ readonly class RouteRegistrar
                 ->group($this->registerUploadRoutes(...));
         }
 
-        // Stdio clients have no access token, and may run Craft without the HTTP server, so their upload sessions get
-        // action routes that authenticate each session by its own credential. Their last segment differs from the
-        // HTTP server's `uploads`, so the two never overlap, even with an empty action trigger.
+        // Stdio clients have no access token, and may run Craft without the HTTP server, and hosted HTTP clients transfer
+        // files without the token their host holds, so upload sessions get action routes that authenticate each session
+        // by its own credential. Their last segment differs from the HTTP server's `uploads`, so the two never overlap,
+        // even with an empty action trigger.
         $this->router->allowDuringMaintenance()
             ->prefix($this->routes->joinRoutePrefix([$this->routes->actionTriggerRoutePrefix(), 'mcp/upload-sessions']))
             ->name('craft.mcp.stdio.uploads.')
@@ -140,7 +145,58 @@ readonly class RouteRegistrar
             $this->resources->routes('mcp');
         }
 
-        $this->registerDiscovery($settings);
+        $this->registerDiscovery($discoverableServers);
+    }
+
+    /**
+     * Registers the routes again if the endpoints they serve have changed since they were registered.
+     *
+     * A long-lived worker, such as under Laravel Octane, keeps its router between requests, while the settings can be
+     * changed by another worker or a command.
+     */
+    public function refresh(): void
+    {
+        // The settings are bound per request, but a worker's application can hold an instance from an earlier one
+        app()->forgetInstance(Settings::class);
+
+        if ($this->registeredFor === null || $this->registeredFor === $this->endpoints(app(Settings::class))) {
+            return;
+        }
+
+        // Every MCP route, including the OAuth and upload ones, is named `craft.mcp.*`
+        $routes = new RouteCollection;
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if (! str_starts_with((string) $route->getName(), 'craft.mcp.')) {
+                $routes->add($route);
+            }
+        }
+
+        $this->router->setRoutes($routes);
+        $this->register();
+    }
+
+    /**
+     * Returns the authenticated, authorization and public endpoints that get routes, or null for each that doesn't,
+     * and the discoverable servers.
+     *
+     * @return array{string|null, string|null, string|null, array<string, bool>}
+     */
+    private function endpoints(Settings $settings): array
+    {
+        // OAuth routes would replace existing routes at their paths, so the authorization endpoint needs them all free
+        $authorizationRoute = $this->path($settings->enabled, $settings->authorizationRoute);
+
+        if ($authorizationRoute !== null && $this->resources->conflict($settings->oauthResource(), 'mcp') !== null) {
+            $authorizationRoute = null;
+        }
+
+        return [
+            $this->path($settings->enabled, $settings->route),
+            $authorizationRoute,
+            $settings->isCpRoute($settings->publicRoute) ? null : $this->path($settings->publicEnabled, $settings->publicRoute),
+            $settings->discoverableServers(),
+        ];
     }
 
     private function registerUploadRoutes(Router $router): void
@@ -153,11 +209,13 @@ readonly class RouteRegistrar
             ->whereUuid('upload');
     }
 
-    /** Registers the AI Catalog and Server Card routes for the discoverable servers, per SEP-2127. */
-    private function registerDiscovery(Settings $settings): void
+    /**
+     * Registers the AI Catalog and Server Card routes for the discoverable servers, per SEP-2127.
+     *
+     * @param  array<string, bool>  $servers
+     */
+    private function registerDiscovery(array $servers): void
     {
-        $servers = $settings->discoverableServers();
-
         if ($servers === []) {
             return;
         }
@@ -190,7 +248,7 @@ readonly class RouteRegistrar
             ->middleware(['web', 'craft', ...($cp ? [HandleInertiaRequests::class] : []), ...($authenticated ? [] : ['throttle:60,1'])])
             ->defaults('mcp', true);
 
-        $this->router->options($path, [McpController::class, 'preflight'])
+        $this->router->name("$name.preflight")->options($path, [McpController::class, 'preflight'])
             ->middleware(self::publicMiddleware())
             ->defaults('mcp', true);
 

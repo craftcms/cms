@@ -39,6 +39,8 @@ class Entry extends Element
             'ownerId' => $source->ownerId,
             'sortOrder' => $source->sortOrder,
             'typeId' => $source->getTypeId(),
+            'sourceId' => $source->getCanonicalId(),
+            'sourceUid' => $source->getCanonicalUid(),
             'section' => $source->getSection(),
             'type' => $source->getType(),
             'sectionHandle' => $source->getSection()?->handle,

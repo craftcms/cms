@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\AssetIndexer;
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Contracts\AssetTransformDriver;
 use CraftCms\Cms\Asset\Data\AssetTransformDriverDefinition;
@@ -14,8 +15,10 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\AssetIndexData;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Http\Controllers\Assets\TransformController;
 use CraftCms\Cms\Image\Data\ImageTransform;
@@ -25,11 +28,18 @@ use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Image\Jobs\GenerateImageTransform;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\View\TemplateCaches;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\getJson;
@@ -193,7 +203,7 @@ it('recreates the transform index when the asset has been modified since indexin
         ->toBe(1);
 });
 
-it('recreates the transform index when a named transform changed after indexing', function () {
+it('recreates the transform index when a named transform changed after indexing', function (bool $preload) {
     $asset = ($this->createImageAsset)();
 
     $transform = new ImageTransform([
@@ -207,6 +217,10 @@ it('recreates the transform index when a named transform changed after indexing'
     ]);
 
     $firstIndex = $this->transformer->getTransformIndex($asset, $transform);
+    if ($preload) {
+        (new ImageTransformer)->eagerLoadTransforms([$transform], [$asset]);
+    }
+
     $transform->parameterChangeTime = now()->addMinute();
     $secondIndex = $this->transformer->getTransformIndex($asset, $transform);
 
@@ -216,7 +230,7 @@ it('recreates the transform index when a named transform changed after indexing'
             ->where('transformString', '_thumb')
             ->count())
         ->toBe(1);
-});
+})->with(['database' => false, 'preloaded' => true]);
 
 it('keeps named transform handles through the Craft driver unless parameters override them', function (mixed $definition, string $transformString) {
     Queue::fake();
@@ -345,6 +359,61 @@ it('gives transforms direct URLs on their output disk only for public volumes', 
     'output disk without a url, public' => [true, 'no-url-output', true],
     'output disk with a url, private' => [false, 'url-output', false],
 ]);
+
+it('keeps temporary and request-specific transform URLs out of open caches', function (bool $volumeHasUrls, string $context, bool $cacheable) {
+    $this->freezeSecond();
+    $root = storage_path('framework/testing/image-transformer-test/expiry');
+    config()->set('filesystems.disks.expiry-source', ['driver' => 'local', 'root' => "{$root}/source", 'url' => 'https://source.example.test']);
+    configureCraftTransformer(['outputDisk' => null]);
+    $volume = Volume::factory()->create(['disk' => 'expiry-source', 'hasUrls' => $volumeHasUrls]);
+    $asset = ($this->createImageAsset)([
+        'volumeId' => $volume->id,
+        'folderId' => VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id,
+    ]);
+    $asset->getVolume()->sourceDisk()->put($asset->getPath(), file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/background.jpg'));
+    Queue::fake();
+
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+    $path = ($context === 'cp' ? Cms::config()->routing->cpTrigger.'/' : '').'transform-page';
+    $origin = $context === 'other host' ? 'https://other.example.test' : Url::siteHost();
+    $headers = $context === 'site token' ? ['X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time())] : [];
+    Route::middleware(['web', 'craft'])->get($path, function () use ($asset) {
+        ResponseHeaders::setCache(3600);
+
+        return app(AssetTransformers::class)->transform($asset, ['width' => 100])->url;
+    });
+
+    $dependencies = app(CacheDependencyCollector::class)->start();
+    $response = $this->get("$origin/$path", $headers)->assertOk();
+    app(CacheDependencyCollector::class)->stop($dependencies);
+
+    $response->assertHeader('Cache-Control', $cacheable ? 'max-age=3600, public' : 'no-store, private');
+    expect($response->getContent())->toContain($volumeHasUrls ? 'transformId=' : 'transformToken=')
+        ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($cacheable ? null : now()->getTimestamp());
+})->with([
+    'temporary' => [true, 'site', false],
+    'private' => [false, 'site', true],
+    'private with site token' => [false, 'site token', false],
+    'private in the control panel' => [false, 'cp', false],
+    'private on another host' => [false, 'other host', false],
+]);
+
+it('invalidates private transform URLs for asset subclasses when the volume changes', function () {
+    Queue::fake();
+    $original = ($this->createImageAsset)();
+    $asset = new class($original->toArray(['id', 'volumeId', 'folderId', 'filename', 'kind', 'width', 'height'])) extends Asset {};
+    $asset->getVolume()->hasUrls = false;
+
+    $templates = app(TemplateCaches::class);
+    $templates->startTemplateCache(global: true);
+    $url = $this->transformer->getTransformUrl($asset, new ImageTransform(['width' => 100]), false);
+    $templates->endTemplateCache('private-subclass', true, null, null, $url);
+    expect($url)->toContain('transformToken=')
+        ->and($templates->getTemplateCache('private-subclass', true))->toBe($url);
+
+    app(ElementCaches::class)->invalidateForElementType(Asset::class);
+    expect($templates->getTemplateCache('private-subclass', true))->toBeNull();
+});
 
 it('follows has_urls in a disk’s deprecated asset_transformer key', function (bool $volumeHasUrls, ?string $outputDisk, ?bool $hasUrls, bool $direct) {
     $root = storage_path('framework/testing/image-transformer-test/legacy-url-cases');
@@ -506,7 +575,7 @@ it('fails when the configured Craft driver output disk doesn’t name a disk', f
     'environment variable reference' => '$CRAFT_TEST_TRANSFORM_OUTPUT_DISK',
 ]);
 
-it('cleans the Craft transform index when an Asset is invalidated', function () {
+it('cleans the Craft transform file and index on source replacement unless invalidation is canceled', function (bool $cancel) {
     $asset = ($this->createImageAsset)();
     $disk = $asset->getVolume()->sourceDisk();
     $disk->put(
@@ -518,10 +587,33 @@ it('cleans the Craft transform index when an Asset is invalidated', function () 
     );
     $transformPath = collect($disk->allFiles())->sole(fn (string $path): bool => $path !== $asset->getPath());
 
-    event(new AssetTransformsInvalidating($asset));
+    $indexes = DB::table(Table::IMAGETRANSFORMINDEX)->where('assetId', $asset->id);
+    $indexId = $indexes->sole()->id;
+    if ($cancel) {
+        Event::listen(AssetTransformsInvalidating::class, function (AssetTransformsInvalidating $event): void {
+            $event->isValid = false;
+        });
+    }
 
-    expect($disk->exists($transformPath))->toBeFalse();
-});
+    $replacement = tempnam(sys_get_temp_dir(), 'craft-transform-replacement-');
+    try {
+        copy(dirname(__DIR__, 2).'/_data/assets/files/ign.jpg', $replacement);
+        app(Assets::class)->replaceAssetFile($asset, $replacement, $asset->getFilename());
+    } finally {
+        if (is_file($replacement)) {
+            File::delete($replacement);
+        }
+    }
+
+    expect(Asset::find()->id($asset->id)->one()->getWidth())->toBe(100)
+        ->and([
+            'transform file exists' => $disk->exists($transformPath),
+            'transform index IDs' => $indexes->pluck('id')->all(),
+        ])->toBe([
+            'transform file exists' => $cancel,
+            'transform index IDs' => $cancel ? [$indexId] : [],
+        ]);
+})->with(['allowed' => [false], 'canceled' => [true]]);
 
 it('reports Craft cleanup failures with redacted context', function () {
     $asset = ($this->createImageAsset)();
@@ -727,6 +819,23 @@ it('keeps eager loaded index dates independent and follows the current timezone'
             ->and($second->$attribute)->not->toBe($first->$attribute);
     }
 });
+
+it('returns stored changes to an eager loaded index', function (?string $format) {
+    $asset = ($this->createImageAsset)();
+    $transform = new ImageTransform(['width' => 30, 'height' => 30, 'mode' => 'fit', 'format' => $format]);
+    $this->transformer->getTransformIndex($asset, $transform);
+    $this->transformer->eagerLoadTransforms([$transform], [$asset]);
+
+    $index = $this->transformer->getTransformIndex($asset, $transform);
+    $index->markGenerated();
+    $this->transformer->storeTransformIndexData($index);
+
+    expect($this->transformer->getTransformIndex($asset, $transform)->fileExists)->toBeTrue()
+        ->and((new ImageTransformer)->getTransformIndex($asset, $transform)->fileExists)->toBeTrue();
+})->with([
+    'source format' => null,
+    'webp' => 'webp',
+]);
 
 it('reevaluates stale generation state when retrieving an eager loaded index', function (string $timeZone) {
     Cms::config()->timezone($timeZone);

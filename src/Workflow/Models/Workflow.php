@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Workflow\Models;
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\Shared\Concerns\HasUid;
@@ -45,14 +46,21 @@ class Workflow extends BaseModel
         ];
     }
 
-    /** @return array{stages: list<array{uid: string, type: string, settings: array<string, mixed>}>} */
+    /**
+     * Returns the parts of the workflow that affect its runs, in a form that can be compared with `===`.
+     *
+     * Settings are cleaned up the way project config stores them, because MySQL and PostgreSQL don't preserve
+     * the key order of JSON objects.
+     *
+     * @return array{stages: list<array{uid: string, type: string, settings: array<string, mixed>}>}
+     */
     public function getExecutionConfig(): array
     {
         return [
             'stages' => $this->stages->map(fn (WorkflowStageData $stage): array => [
                 'uid' => $stage->uid,
                 'type' => $stage->type,
-                'settings' => $stage->settings,
+                'settings' => ProjectConfigHelper::cleanupConfig($stage->settings),
             ])->all(),
         ];
     }

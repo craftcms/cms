@@ -56,7 +56,10 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
 
     public function matchElement(ElementInterface $element): bool
     {
+        $uploaderId = $this->getElementId();
+
+        // Only one uploader can be selected, so only the first ID counts, as in `modifyQuery()`
         /** @var Asset $element */
-        return $this->matchValue($element->uploaderId);
+        return $uploaderId === null || $element->uploaderId === $uploaderId;
     }
 }

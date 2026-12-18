@@ -17,6 +17,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\t;
@@ -58,7 +59,7 @@ readonly class SettingsController
         ]);
     }
 
-    public function store(Request $request, Settings $settings): Response|CpScreenResponse
+    public function store(Request $request, Settings $settings): Response
     {
         Typecast::configure($settings, $request->validate($settings->getRules()));
 
@@ -71,7 +72,7 @@ readonly class SettingsController
         }
 
         if (! $settings->validate()) {
-            return $this->screen($settings);
+            throw ValidationException::withMessages($settings->errors()->getMessages());
         }
 
         $this->projectConfig->set('mcp', $settings->toArray(), 'Update MCP settings.');

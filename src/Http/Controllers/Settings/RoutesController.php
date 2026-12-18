@@ -11,6 +11,7 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Route\Exceptions\InvalidRouteException;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
@@ -109,7 +110,10 @@ readonly class RoutesController
                 'readOnly' => ! Cms::config()->allowAdminChanges,
                 'tokens' => $this->tokenProps(),
                 'sites' => $this->siteProps(),
-                'templateOptions' => SelectOptions::getTemplateSuggestions(),
+                'destinationOptions' => [
+                    ...SelectOptions::getTemplateSuggestions(),
+                    ...SelectOptions::getControllerActionSuggestions(),
+                ],
             ]);
     }
 
@@ -120,7 +124,14 @@ readonly class RoutesController
         try {
             $uid = $this->routes->saveRoute($route);
         } catch (InvalidRouteException $exception) {
-            throw ValidationException::withMessages($exception->errors());
+            $errors = $exception->errors();
+            $destinationErrors = [...$errors['template'] ?? [], ...$errors['route'] ?? []];
+            unset($errors['template'], $errors['route']);
+
+            throw ValidationException::withMessages([
+                ...$errors,
+                ...($destinationErrors ? ['destination' => $destinationErrors] : []),
+            ]);
         }
 
         return $this->asSuccess(
@@ -133,15 +144,19 @@ readonly class RoutesController
     {
         $data = $request->validate([
             'uriParts' => ['present', 'array'],
-            'template' => ['present', 'string'],
+            'destination' => ['present', 'nullable', 'string'],
             'siteUid' => ['nullable', 'string'],
         ]);
 
+        $destination = trim($data['destination'] ?? '');
+        $isController = RouteDestination::isController($destination);
+
         return new Route(
             uriParts: $data['uriParts'],
-            template: $data['template'],
+            template: $isController ? '' : $destination,
             siteUid: $data['siteUid'] ?? null,
             uid: $routeUid,
+            route: $isController ? $destination : null,
         );
     }
 

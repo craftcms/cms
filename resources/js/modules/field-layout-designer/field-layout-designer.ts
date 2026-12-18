@@ -7,6 +7,7 @@ import {
 } from '@craftcms/garnish';
 // Listbox was migrated out of `@craftcms/garnish` into the app.
 import {Listbox} from '@/modules/listbox/listbox';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';
@@ -196,10 +197,10 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       this.tabDrag = new TabSort(this);
 
       this.addListener(this.$newTabBtn, 'activate', () => {
-        this.addTab('content');
+        void this.addTab('content');
       });
       this.addListener(this.$newSidebarTabBtn, 'activate', () => {
-        this.addTab('sidebar');
+        void this.addTab('sidebar');
       });
     }
 
@@ -452,7 +453,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
   }
 
-  addTab(type: 'content' | 'sidebar' = 'content'): void {
+  async addTab(type: 'content' | 'sidebar' = 'content'): Promise<void> {
     if (!this.settings!.customizableTabs) {
       return;
     }
@@ -461,11 +462,18 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     if (this.tabElements().length === 0) {
       defaultValue = t('Content');
     }
-    const name = escapeHtml(prompt(t('Give your tab a name.'), defaultValue));
+    const value = await promptInDialog({
+      label: t('New tab'),
+      inputLabel: t('Name'),
+      value: defaultValue,
+      submitLabel: t('Add'),
+    });
 
-    if (!name) {
+    if (!value) {
       return;
     }
+
+    const name = escapeHtml(value);
 
     const $tab = htmlToElement(`
 <div class="fld-tab${type === 'sidebar' ? ' fld-tab--sidebar' : ''}">

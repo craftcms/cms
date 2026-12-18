@@ -1,7 +1,8 @@
 <script setup lang="ts">
   import {router} from '@inertiajs/vue3';
-  import type {ActionItem} from '@/common/types';
-  import {useAppLayout} from '@/common/composables/useAppLayout';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+  import {t} from '@craftcms/ui/utilities/translate';
+  import type {FormAction} from '@/common/types';
   import type {UiPayload, UiValue} from '@/modules/ui/types';
   import WorkflowStagesInput from '@/modules/workflows/components/WorkflowStagesInput.vue';
   import UiPage from '@/pages/Ui.vue';
@@ -24,21 +25,26 @@
     } | null;
   }>();
   const uiPayload = props.ui as unknown as UiPayload;
-  const actions: ActionItem[] = props.deleteAction
+  const formActions: FormAction[] = props.deleteAction
     ? [
         {
           label: props.deleteAction.label,
           variant: 'danger',
-          onClick: () => {
-            if (window.confirm(props.deleteAction!.confirm)) {
-              router.delete(props.deleteAction!.url);
+          onClick: async () => {
+            const {confirm, label, url} = props.deleteAction!;
+            if (
+              await confirmInDialog({
+                label,
+                message: confirm,
+                confirmLabel: t('Delete'),
+              })
+            ) {
+              router.delete(url);
             }
           },
         },
       ]
     : [];
-
-  useAppLayout({formActions: actions});
 
   function stages(value: UiValue): WorkflowStage[] {
     return Array.isArray(value) ? (value as WorkflowStage[]) : [];
@@ -46,7 +52,7 @@
 </script>
 
 <template>
-  <UiPage :ui="uiPayload" :submit="submit">
+  <UiPage :ui="uiPayload" :submit="submit" :form-actions="formActions">
     <template #stages="{value, setValue, editable, errors}">
       <WorkflowStagesInput
         :model-value="stages(value)"

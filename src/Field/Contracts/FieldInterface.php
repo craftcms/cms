@@ -311,6 +311,8 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
      * ]
      * ```
      *
+     * Use `:attribute` in rule messages so the validator can substitute the field label.
+     *
      * To register validation rules that should only be enforced for _live_ elements,
      * you can use the `inScenarios()` method to conditionally return rules.
      * to `live`:

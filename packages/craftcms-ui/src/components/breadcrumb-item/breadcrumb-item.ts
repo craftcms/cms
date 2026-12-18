@@ -93,35 +93,8 @@ export default class CraftBreadcrumbItem extends LitElement {
       }
 
       slot[name='separator']::slotted([data-default]) {
-        --_chevron-stroke: 1px;
-        --_chevron-angle: 30deg;
-        --_chevron-reach: calc(12rem / 16 * tan(var(--_chevron-angle)));
-        --_chevron-arm: calc(12rem / 16 / cos(var(--_chevron-angle)));
-        position: relative;
-        display: inline-block;
-        inline-size: calc(var(--_chevron-reach) + var(--_chevron-stroke));
-        block-size: calc(24rem / 16);
-        color: var(--c-color-neutral-border-quiet);
-        font-size: 0;
-      }
-
-      slot[name='separator']::slotted([data-default])::before,
-      slot[name='separator']::slotted([data-default])::after {
-        content: '';
-        position: absolute;
-        inset-inline-start: calc(var(--_chevron-reach) / 2);
-        block-size: var(--_chevron-arm);
-        border-inline-start: var(--_chevron-stroke) solid currentColor;
-      }
-
-      slot[name='separator']::slotted([data-default])::before {
-        inset-block-start: calc((12rem / 16 - var(--_chevron-arm)) / 2);
-        rotate: calc(var(--_chevron-angle) * -1);
-      }
-
-      slot[name='separator']::slotted([data-default])::after {
-        inset-block-end: calc((12rem / 16 - var(--_chevron-arm)) / 2);
-        rotate: var(--_chevron-angle);
+        font-size: var(--c-size-icon-xs);
+        color: var(--c-color-neutral-border-normal);
       }
 
       :host(:dir(rtl)) slot[name='separator']::slotted([data-default]) {
@@ -139,9 +112,11 @@ export default class CraftBreadcrumbItem extends LitElement {
           href=${this.href}
           target=${target ?? nothing}
           rel=${target ? this.rel : nothing}
-          ><slot></slot>${!this.target && target
-            ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
-            : nothing}</a
+          ><slot></slot>${
+            !this.target && target
+              ? html`<span class="cp-visually-hidden">${newTabCue()}</span>`
+              : nothing
+          }</a
         >`
       : html`<span part="label" class="label"><slot></slot></span>`;
 

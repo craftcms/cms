@@ -12,10 +12,10 @@ use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0
@@ -56,6 +56,9 @@ readonly class AssetFolders
         array $criteria = [],
     ): array {
         $actor = $this->actor->user();
+
+        // Only pass on the criteria the schema declares; folder criteria such as `order` can contain raw SQL
+        $criteria = Arr::only($criteria, array_keys(self::CriteriaSchema['properties']));
 
         // Folder criteria ignore a null parentId, so match root folders explicitly
         if (array_key_exists('parentId', $criteria) && $criteria['parentId'] === null) {

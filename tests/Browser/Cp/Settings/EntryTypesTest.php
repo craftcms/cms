@@ -87,9 +87,11 @@ it('builds a field layout with a new tab', function () {
         ->keys('.fld-library >> role=textbox[name="Search"]', 'Escape')
         ->assertMissing('.fld-library');
 
-    $page->script('window.prompt = () => "Details"');
-
+    // The name dialog's field and buttons are slotted into `craft-dialog`, outside the shadow `<dialog>` that
+    // `role=dialog` matches.
     $page->click('#main >> role=button[name="New tab"] >> nth=0')
+        ->type('craft-dialog[label="New tab"] >> role=textbox[name=/^Name/]', 'Details')
+        ->click('craft-dialog[label="New tab"] >> role=button[name="Add"]')
         ->assertSeeIn('#main .fld-tab >> nth=1', 'Details')
         ->drag('#main .fld-tab .fld-field[data-attribute="summary"]', '#main .fld-tab >> nth=1 >> .fld-tabcontent')
         ->assertPresent('#main .fld-tab >> nth=1 >> .fld-field[data-attribute="summary"]')
@@ -104,6 +106,31 @@ it('builds a field layout with a new tab', function () {
         'Content' => ['title', 'body'],
         'Details' => ['summary'],
     ]);
+});
+
+it('fits the layout element type switch in the field layout picker', function () {
+    $entryType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
+        ->create();
+
+    $page = visitCp("settings/entry-types/$entryType->id")
+        ->click('#main >> role=tab[name="Content"]')
+        ->click('#main .fld-tab >> role=button[name="Add"]')
+        ->assertVisible('.fld-library-hud [data-library="ui"]');
+
+    $overflowingButtons = $page->script(<<<'JS'
+        () => {
+            const library = document.querySelector('.fld-library-hud .fld-library').getBoundingClientRect();
+            return [...document.querySelectorAll('.fld-library-hud [data-library]')]
+                .filter((button) => {
+                    const rect = button.getBoundingClientRect();
+                    return rect.left < library.left || rect.right > library.right;
+                })
+                .map((button) => button.textContent.trim());
+        }
+        JS);
+
+    expect($overflowingButtons)->toBe([]);
 });
 
 describe('with the workbench content', function () {

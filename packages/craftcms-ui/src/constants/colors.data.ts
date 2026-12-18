@@ -43,23 +43,18 @@ export const paletteColors = [
  */
 export const neutralColors = ['white', 'gray', 'slate', 'black'] as const;
 
+/**
+ * Palette colors too bright to carry white text at AA without turning brown.
+ * Their light-theme solid is a pale stop with dark text instead.
+ */
+export const brightColors = ['amber', 'yellow', 'lime'] as const;
+
 /** Semantic meaning → palette color. */
 export const semanticColors = {
   neutral: 'slate',
   accent: 'blue',
-  info: 'sky',
+  info: 'blue',
   success: 'emerald',
   warning: 'yellow',
   danger: 'red',
-} as const;
-
-/** Status name → palette color. */
-export const statusColors = {
-  pending: 'sky',
-  off: 'red',
-  suspended: 'red',
-  expired: 'red',
-  disabled: 'gray',
-  inactive: 'gray',
-  on: 'teal',
 } as const;

@@ -277,6 +277,18 @@ it('falls back when resolving a site uid throws an exception', function () {
         ->toBe('fallback');
 });
 
+it('looks up decimal refs by ref instead of by id', function () {
+    $query = new TestParseRefsRefQuery([]);
+
+    expectParseRefsElementType();
+    expectParseRefsQueries($query);
+
+    expect($this->action->parseRefs('{test:1.5||fallback}'))
+        ->toBe('fallback')
+        ->and($query->recordedId)->toBe('__not_called__')
+        ->and($query->recordedRef)->toBe(['1.5']);
+});
+
 it('resolves suffix refs even when the query does not support ref lookups', function () {
     $query = new TestParseRefsQuery([
         createParseRefsElement(ref: 'section/slug', url: 'https://example.test/slug-match'),
@@ -287,7 +299,7 @@ it('resolves suffix refs even when the query does not support ref lookups', func
 
     expect($this->action->parseRefs('{test:slug:summary}'))
         ->toBe('https://example.test/slug-match')
-        ->and($query->recordedSiteId)->toBe('')
+        ->and($query->recordedSiteId)->toBeNull()
         ->and($query->recordedStatus)->toBeNull()
         ->and($query->recordedId)->toBe('__not_called__');
 });
@@ -310,6 +322,68 @@ it('parses referenced attributes recursively', function () {
         ->and($nestedQuery->recordedRef)->toBe(['nested-ref']);
 });
 
+it('does not use a null array offset when a ref tag has no site', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(ref: 'entry', title: 'Entry title'),
+    ]);
+
+    expectParseRefsElementType();
+    expectParseRefsQueries($query);
+
+    $deprecations = [];
+    set_error_handler(function (int $errno, string $message) use (&$deprecations): bool {
+        $deprecations[] = $message;
+
+        return true;
+    }, E_DEPRECATED);
+
+    try {
+        $result = $this->action->parseRefs('{test:entry:title}');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($deprecations)->toBe([])
+        ->and($result)->toBe('Entry title')
+        ->and($query->recordedSiteId)->toBeNull();
+});
+
+it('uses the fallback when an attribute references itself', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(id: 1, ref: 'self', body: 'Self: {test:self:body}'),
+    ]);
+
+    $this->elements->method('getElementTypeByRefHandle')->willReturn(TestParseRefsElement::class);
+    $this->elements->method('createElementQuery')->willReturn($query);
+
+    expect($this->action->parseRefs('{test:self:body}'))
+        ->toBe('Self: {test:self:body}');
+});
+
+it('uses the fallback when attributes reference each other', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(id: 1, ref: 'loop', title: 'B {test:loop:body || loop}', body: 'A {test:loop:title}'),
+    ]);
+
+    $this->elements->method('getElementTypeByRefHandle')->willReturn(TestParseRefsElement::class);
+    $this->elements->method('createElementQuery')->willReturn($query);
+
+    expect($this->action->parseRefs('{test:loop:body} / {test:loop:body}'))
+        ->toBe('A B loop / A B loop');
+});
+
+it('resolves null attributes to an empty string instead of the url', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(ref: 'entry', url: 'https://example.test/entry'),
+    ]);
+
+    expectParseRefsElementType(2);
+    expectParseRefsQueries($query);
+
+    expect($this->action->parseRefs('alt="{test:entry:body}" href="{test:entry:notAnAttribute}"'))
+        ->toBe('alt="" href="https://example.test/entry"');
+});
+
 it('uses the fallback when no matching element is found', function () {
     $query = new TestParseRefsRefQuery([]);
 
@@ -330,7 +404,7 @@ it('logs and falls back when a referenced attribute cannot be converted to a str
         ->once()
         ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'An exception was thrown when parsing the ref tag "{test:error:problem || fallback}"')
             && str_contains($message, 'could not be converted to string')
-            && $context === ['CraftCms\\Cms\\Element\\Operations\\ElementRefs::getRefTokenReplacement']);
+            && $context === [ElementRefs::class.'::getRefTokenReplacement']);
 
     expectParseRefsElementType();
     expectParseRefsQueries($query);

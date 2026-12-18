@@ -26,7 +26,7 @@ class ProjectConfigRoutes
     /** @var list<LaravelRoute> */
     private array $registered = [];
 
-    /** @var list<array{?string, string, LaravelRoute}> Each route’s site UID, template, and Laravel route, in sort order */
+    /** @var list<array{Route, LaravelRoute}> Each route and its Laravel route, in sort order */
     private array $siteRoutes = [];
 
     /** @var array<string, string> The compiled regular expressions of the registered routes’ URIs */
@@ -45,16 +45,20 @@ class ProjectConfigRoutes
      */
     public function register(): void
     {
-        if (! array_any(LaravelRoute::getValidators(), fn (object $validator) => $validator instanceof ProjectConfigRouteValidator)) {
+        if (! array_any(LaravelRoute::getValidators(), fn (object $validator): bool => $validator instanceof ProjectConfigRouteValidator)) {
             LaravelRoute::$validators[] = new ProjectConfigRouteValidator;
         }
 
         $routes = $this->routes();
         $registered = [];
         $this->regexes = [];
+        $endpointUris = $this->endpointUris();
 
-        $this->signature = $this->signature($routes);
+        $this->signature = $this->signature($routes, $endpointUris);
         $this->siteRoutes = $routes
+            // A route with an endpoint's URI, in the form Laravel stores it, would replace the endpoint's GET route,
+            // which takes precedence
+            ->reject(fn (Route $route): bool => isset($endpointUris[trim($route->getUri(), '/') ?: '/']))
             ->map(function (Route $route) use (&$registered): array {
                 $uri = $route->getUri();
                 $registered[$uri] ??= $this->router
@@ -62,17 +66,40 @@ class ProjectConfigRoutes
                     ->middleware(['craft', 'craft.web'])
                     ->withLazySession();
 
-                return [$route->siteUid, $route->template, $registered[$uri]];
+                return [$route, $registered[$uri]];
             })
+            ->values()
             ->all();
         $this->registered = array_values($registered);
     }
 
     /**
-     * Returns the first route for a site that matches the request, in the routes’ sort order, as its Laravel route
-     * and template.
+     * Returns the URIs of the GET routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults.
      *
-     * @return array{LaravelRoute, string}|null
+     * @return array<string, true>
+     */
+    private function endpointUris(): array
+    {
+        $uris = [];
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if (
+                $route->getDomain() === null
+                && in_array('GET', $route->methods(), true)
+                && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
+            ) {
+                $uris[$route->uri()] = true;
+            }
+        }
+
+        return $uris;
+    }
+
+    /**
+     * Returns the first route for a site that matches the request, in the routes’ sort order, as its Laravel route
+     * and project config route.
+     *
+     * @return array{LaravelRoute, Route}|null
      */
     public function match(Request $request, string $siteUid): ?array
     {
@@ -80,15 +107,15 @@ class ProjectConfigRoutes
         // once it tries to match it
         $path = rawurldecode(rtrim($request->getPathInfo(), '/') ?: '/');
 
-        foreach ($this->siteRoutes as [$routeSiteUid, $template, $route]) {
-            if (! empty($routeSiteUid) && $routeSiteUid !== $siteUid) {
+        foreach ($this->siteRoutes as [$configRoute, $route]) {
+            if (! empty($configRoute->siteUid) && $configRoute->siteUid !== $siteUid) {
                 continue;
             }
 
             $regex = $this->regexes[$route->uri()] ??= $route->toSymfonyRoute()->compile()->getRegex();
 
             if (preg_match($regex, $path) === 1) {
-                return [$route, $template];
+                return [$route, $configRoute];
             }
         }
 
@@ -96,14 +123,15 @@ class ProjectConfigRoutes
     }
 
     /**
-     * Registers the routes again if the project config’s routes have changed since they were registered.
+     * Registers the routes again if the project config’s routes, or the endpoint URIs they yield to, have changed since
+     * they were registered.
      *
      * A long-lived worker, such as under Laravel Octane, keeps its router between requests, while the routes can be
      * changed by another worker or a command.
      */
     public function refresh(): void
     {
-        if ($this->signature === null || $this->signature($this->routes()) === $this->signature) {
+        if ($this->signature === null || $this->signature($this->routes(), $this->endpointUris()) === $this->signature) {
             return;
         }
 
@@ -129,9 +157,13 @@ class ProjectConfigRoutes
 
     /**
      * @param  Collection<int, Route>  $routes
+     * @param  array<string, true>  $endpointUris
      */
-    private function signature(Collection $routes): string
+    private function signature(Collection $routes, array $endpointUris): string
     {
-        return hash('xxh128', serialize($routes->map(fn (Route $route) => [$route->getUri(), $route->template, $route->siteUid])->all()));
+        return hash('xxh128', serialize([
+            $routes->map(fn (Route $route): array => [$route->getUri(), $route->template, $route->route, $route->siteUid])->all(),
+            array_keys($endpointUris),
+        ]));
     }
 }

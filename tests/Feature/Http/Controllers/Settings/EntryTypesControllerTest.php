@@ -375,6 +375,8 @@ test('values are validated', function (string $attribute, string $value = '') {
     ['handle', 'uid'],
     ['handle', 'title'],
     ['handle', Str::repeat('a', 256)],
+
+    ['color', 'not-a-color'],
 ]);
 
 test('handle needs to be unique', function () {
@@ -472,4 +474,17 @@ it('can apply override settings', function () {
         'settingsNamespace' => 'namespace',
     ])->assertOk()
         ->assertSee('Overridden name');
+});
+
+it('validates the applied override settings', function () {
+    postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
+        'id' => EntryType::first()->id,
+        'settings' => http_build_query([
+            'namespace' => [
+                'handle' => 'bad handle!',
+            ],
+        ]),
+        'settingsNamespace' => 'namespace',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('handle', 'errors');
 });

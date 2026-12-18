@@ -19,7 +19,7 @@ class ElementDuplicated extends ActivityEventType
 {
     protected const string LABEL = 'Duplicated';
 
-    protected const string ICON = 'copy';
+    protected const string ICON = 'clone';
 
     private readonly ActivitySubject $source;
 

@@ -26,6 +26,7 @@ use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Context;
@@ -211,6 +212,21 @@ it('doesn’t let transform event listeners change named transforms', function (
     app(AssetTransformers::class)->transform($asset, ['transform' => 'card']);
 
     expect(app(ImageTransforms::class)->getTransformByHandle('card')->width)->toBe(400);
+});
+
+it('resolves asset reference tags with a transform to the transform’s URL', function () {
+    registerDriver('disk-driver');
+    app(ImageTransforms::class)->saveTransform(new ImageTransform([
+        'name' => 'Card',
+        'handle' => 'card',
+        'width' => 400,
+    ]));
+    $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver']);
+
+    expect(Elements::parseRefs("<img src=\"{asset:$asset->id:transform:card||/original.jpg}\">"))
+        ->toBe('<img src="/transforms/hero.webp">')
+        ->and(Elements::parseRefs("{asset:$asset->id:transform:missing||/original.jpg}"))
+        ->toBe('/original.jpg');
 });
 
 it('still dispatches the deprecated AfterGenerateTransform event to its listeners', function () {

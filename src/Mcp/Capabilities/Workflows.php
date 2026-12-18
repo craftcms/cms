@@ -21,6 +21,7 @@ use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Enums\WorkflowTransition;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use CraftCms\Cms\Workflow\Models\Workflow;
+use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\WorkflowDefinitions;
@@ -29,10 +30,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0
@@ -173,7 +174,7 @@ readonly class Workflows
         $draft = $this->draft($type, $id, $uid, $siteId);
         $this->validateNote($note);
 
-        return $this->transition($draft, fn () => $this->workflows->submitForReview($draft, $note));
+        return $this->transition($draft, fn (): WorkflowRun => $this->workflows->submitForReview($draft, $note));
     }
 
     /** @return array{review: array<string, mixed>|null} */
@@ -247,7 +248,7 @@ readonly class Workflows
     ): array {
         $draft = $this->draft($type, $id, $uid, $siteId);
 
-        return $this->transition($draft, fn () => $this->workflows->restartWorkflow($draft, $runId));
+        return $this->transition($draft, fn (): WorkflowRun => $this->workflows->restartWorkflow($draft, $runId));
     }
 
     /** @return array{review: array<string, mixed>|null} */

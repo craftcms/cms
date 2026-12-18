@@ -7,6 +7,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\Settings\SitesController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Data\Site as SiteData;
+use CraftCms\Cms\Site\Events\SiteDeleting;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Site\Models\SiteGroup;
 use CraftCms\Cms\Site\SiteGroups;
@@ -14,6 +15,7 @@ use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -400,3 +402,23 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     'delete with stale destination' => ['delete', 'valid'],
     'delete with malformed destination' => ['delete', 'invalid'],
 ]);
+
+it('reports a site deletion that a listener stops', function () {
+    $this->sites->saveSite($newSite = new SiteData([
+        'name' => 'New site',
+        'handle' => 'newSite',
+        'language' => 'nl',
+        'groupId' => SiteGroup::first()->id,
+    ]));
+
+    Event::listen(SiteDeleting::class, fn (SiteDeleting $event) => $event->isValid = false);
+
+    deleteJson(action([SitesController::class, 'destroy'], [$newSite->id]), [
+        'id' => $newSite->id,
+        'contentDestination' => 'delete',
+    ])
+        ->assertBadRequest()
+        ->assertJsonPath('message', 'Couldn’t delete “New site”.');
+
+    expect(Site::find($newSite->id))->not->toBeNull();
+});

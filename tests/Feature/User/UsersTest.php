@@ -353,6 +353,18 @@ test('shunned messages', function () {
     expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
 });
 
+test('shunned messages expire', function () {
+    $user = UserModel::factory()->create();
+
+    $this->users->shunMessageForUser($user->id, 'Some message', now()->addDay());
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeTrue();
+
+    $this->travel(25)->hours();
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
+});
+
 test('set verification code', function (bool $tokenFailure) {
     $user = UserModel::factory()->createElement(['active' => false, 'pending' => false]);
 
@@ -394,6 +406,40 @@ test('assignUserToGroups', function () {
 
     expect($user->getGroups())->toHaveCount(1);
 });
+
+test('account changes invalidate cached user index queries', function (Closure $createUser, Closure $isListed, Closure $change) {
+    $user = $createUser();
+    $group = UserGroup::factory()->create();
+
+    // Index queries are cached without specific IDs, so they depend on the user type’s tags
+    expect($isListed($user, $group))->toBeFalse();
+
+    $change($user, $group);
+
+    expect($isListed($user, $group))->toBeTrue();
+})->with([
+    'suspendUser' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_SUSPENDED)->cache()->ids()),
+        fn (User $user) => app(Users::class)->suspendUser($user),
+    ],
+    'activateUser' => [
+        fn () => UserModel::factory()->pending()->createElement(['active' => false]),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_ACTIVE)->cache()->ids()),
+        fn (User $user) => app(Users::class)->activateUser($user),
+    ],
+    'handleValidLogin' => [
+        fn () => UserModel::factory()->active()->createElement(['lastLoginDate' => null]),
+        fn (User $user) => User::find()->status(null)->cache()->collect()
+            ->firstWhere('id', $user->id)?->lastLoginDate !== null,
+        fn (User $user) => app(Users::class)->handleValidLogin($user),
+    ],
+    'assignUserToGroups' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user, UserGroup $group) => in_array($user->id, User::find()->groupId($group->id)->cache()->ids()),
+        fn (User $user, UserGroup $group) => app(Users::class)->assignUserToGroups($user->id, [$group->id]),
+    ],
+]);
 
 test('assignUserToDefaultGroup', function () {
     $user = UserModel::factory()->active()->createElement();
@@ -718,4 +764,24 @@ test('a user model’s element follows changes to the model and its element reco
     $model->firstName = 'Grace';
 
     expect($model->asElement()->firstName)->toBe('Grace');
+});
+
+test('a user model’s element has its element record’s dates', function () {
+    $id = UserModel::factory()->create()->id;
+
+    DB::table(Table::ELEMENTS)->where('id', $id)->update([
+        'dateCreated' => '2020-01-01 12:00:00',
+        'dateUpdated' => '2020-01-02 12:00:00',
+    ]);
+    DB::table(Table::USERS)->where('id', $id)->update([
+        'dateCreated' => '2024-01-01 00:00:00',
+        'dateUpdated' => '2024-01-02 00:00:00',
+    ]);
+
+    $element = UserModel::findOrFail($id)->asElement();
+    $queried = User::find()->id($id)->status(null)->one();
+
+    expect($queried->dateCreated->format('Y-m-d'))->toBe('2020-01-01')
+        ->and($element->dateCreated?->getTimestamp())->toBe($queried->dateCreated->getTimestamp())
+        ->and($element->dateUpdated?->getTimestamp())->toBe($queried->dateUpdated->getTimestamp());
 });

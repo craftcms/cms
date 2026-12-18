@@ -95,7 +95,9 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
      * `icon` and `color` are shown before a checkbox or radio label: the icon tinted
      * with the color, or a color swatch when there's no icon.
      *
-     * @param  list<array{label: string, labelHtml?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
+     * `info` is trusted HTML describing a checkbox option, shown with its label.
+     *
+     * @param  list<array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
      */
     public function options(array $options): static
     {
@@ -243,8 +245,16 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
     #[\Override]
     public function props(mixed $value = null): array
     {
+        $options = $this->options;
+
+        // The value carries the display order, so selected options lead.
+        if ($this->sortable && is_array($value) && $value !== []) {
+            $values = self::values($value);
+            usort($options, fn (array $a, array $b): int => self::valueOrder($a, $values) <=> self::valueOrder($b, $values));
+        }
+
         $props = [
-            'options' => $this->options,
+            'options' => $options,
             'multiple' => $this->multiple,
             'presentation' => $this->presentation->value,
             ...($this->allLabel !== null ? [
@@ -413,11 +423,6 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
         /** @var list<array{label: string, labelHtml?: string, icon?: string, value: bool|float|int|string, disabled?: bool}> $options */
         $options = $control->props['options'];
 
-        // The value carries the display order, so selected options lead.
-        if (($control->props['sortable'] ?? false) && $values !== []) {
-            usort($options, fn (array $a, array $b): int => self::valueOrder($a, $values) <=> self::valueOrder($b, $values));
-        }
-
         $checkboxes = array_map(function (array $option, int $index) use ($attributes, $itemName, $values, $allChecked): Checkbox {
             $checkbox = self::checkbox(
                 $option,
@@ -454,7 +459,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
     }
 
     /**
-     * @param  array{label: string, labelHtml?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
+     * @param  array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
      * @param  array<string, mixed>  $attributes
      */
     private static function checkbox(array $option, int $index, array $attributes, ?string $name, bool $checked): Checkbox
@@ -466,6 +471,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
             ->checked($checked)
             ->disabled($attributes['name'] === null || ($option['disabled'] ?? false))
             ->label(self::optionLabel($option))
+            ->info($option['info'] ?? null)
             ->icon($option['icon'] ?? null)
             ->color($option['color'] ?? null)
             ->custom(($option['custom'] ?? false) ? FormFields::textHtml([

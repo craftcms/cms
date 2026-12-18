@@ -44,15 +44,17 @@ class ConstAdapter implements AdapterInterface
     }
 
     /**
-     * Write to an environment variable, if possible.
+     * Leaves constants alone, since this adapter only reads them.
+     *
+     * Environment files load through this adapter only when the configuration is cached, so defining constants
+     * here would make cached and uncached requests differ, and a key repeated in `.env` would try to redefine one.
+     * Returning `true` lets the repository's other adapters keep the last value, as they do without this adapter.
      *
      * @param  non-empty-string  $name
      */
     #[Override]
     public function write(string $name, string $value): bool
     {
-        define($name, $value);
-
         return true;
     }
 

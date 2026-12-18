@@ -381,6 +381,16 @@ body:not(.dragging) .fld-tab .tab.draggable {
     0 0 0 3px var(--fld-halo);
 }
 
+/* In a details pane, the ring matches the pane rather than the page. The
+   shadow is declared again too, as it resolves the ring where it's declared. */
+.cp-content__details,
+.screen-details-layout__details {
+  --fld-halo: var(--cp-details-bg);
+  --fld-surface-shadow:
+    0 0 0 1px var(--fld-surface-ring), var(--c-shadow-sm),
+    0 0 0 3px var(--fld-halo);
+}
+
 .fld-tab .tab,
 .fld-tabcontent {
   background-color: var(--fld-surface);
@@ -388,6 +398,14 @@ body:not(.dragging) .fld-tab .tab.draggable {
 
 .fld-tabcontent {
   box-shadow: var(--fld-surface-shadow);
+}
+
+/* Forced colors drops shadows, so outline the tab and its contents where their rings were. */
+@media (forced-colors: active) {
+  .fld-tab .tab::before,
+  .fld-tabcontent {
+    outline: 1px solid CanvasText;
+  }
 }
 
 /* At least five grid cells tall, less a pixel, so the outer ring lands on a
@@ -867,11 +885,12 @@ body:not(.dragging) .fld-element {
 
 /* Likewise where a form gives the designer and the card view designer tabs of
    their own (see FieldLayoutDesignerControl.vue), while one of theirs is
-   selected. Those panels follow the tab strip rather than sit inside it. */
+   selected. Those panels follow the tab strip rather than sit inside it.
+   The 0 needs a unit, as Ui.vue subtracts the group's gap from it in calc(). */
 .ui-node-list__tabs:has(
   ~ [role='tabpanel'][selected] :is(.fld-pane, .card-view-designer)
 ) {
-  --c-tabs-gap: 0;
+  --c-tabs-gap: 0px;
 }
 
 /* The Content and Appearance panels grow with the page, rather than scrolling

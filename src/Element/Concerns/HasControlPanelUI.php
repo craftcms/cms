@@ -49,6 +49,7 @@ use CraftCms\Cms\Ui\Controls\ElementSites;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Textarea;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
@@ -194,7 +195,7 @@ trait HasControlPanelUI
     {
         $items = [
             ...$this->safeActionMenuItems(),
-            ...array_map(fn (array $item) => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
+            ...array_map(fn (array $item): array => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
         ];
 
         event($event = new ElementActionMenuItemsResolving($this, $items));
@@ -220,7 +221,7 @@ trait HasControlPanelUI
             $viewId = sprintf('action-view-%s', mt_rand());
             $items[] = [
                 'id' => $viewId,
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'label' => t('View in a new tab'),
                 'url' => $url,
                 'attributes' => [
@@ -298,7 +299,7 @@ trait HasControlPanelUI
                 ]),
             ];
 
-            HtmlStack::jsWithVars(fn ($id, $elementId) => <<<JS
+            HtmlStack::jsWithVars(fn ($id, $elementId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   btn.on('activate', () => {
@@ -354,7 +355,7 @@ JS, [
         if ($url = $this->getUrl()) {
             $items[] = [
                 'label' => t('View in a new tab'),
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'behavior' => ['type' => 'link', 'href' => $url, 'newTab' => true],
             ];
         }
@@ -418,7 +419,7 @@ JS, [
 
             $items[] = [
                 'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => $type])),
-                'icon' => 'remove',
+                'icon' => 'trash',
                 'destructive' => true,
                 'behavior' => [
                     'type' => 'submit',
@@ -447,9 +448,7 @@ JS, [
                     'elementType' => static::class,
                     'elementId' => $this->id,
                     'siteId' => $this->siteId,
-                    'confirm' => t('Are you sure you want to delete this {type}?', [
-                        'type' => $isDraft ? t('draft') : static::lowerDisplayName(),
-                    ]),
+                    'confirm' => t('Are you sure you want to delete this {type}?', ['type' => $type]),
                     'redirect' => Url::cpUrl($redirectUrl),
                 ],
             ];
@@ -459,7 +458,7 @@ JS, [
             if ($canDeleteForSite) {
                 $items[] = [
                     'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => t('draft')])),
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'destructive' => true,
                     'behavior' => [
                         'type' => 'submit',
@@ -620,7 +619,7 @@ JS, [
         if ($isCurrent) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                     ])),
@@ -651,7 +650,7 @@ JS, [
                         'siteId' => $this->siteId,
                         'ownerId' => $this instanceof NestedElementInterface ? $this->getOwnerId() : null,
                         'confirm' => t('Are you sure you want to delete this {type}?', [
-                            'type' => $isDraft ? t('draft') : static::lowerDisplayName(),
+                            'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                         ]),
                         'redirect' => Url::cpUrl($redirectUrl),
                     ]),
@@ -660,7 +659,7 @@ JS, [
         } elseif ($isDraft && $canDeleteDraft) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => t('draft'),
                     ])),
@@ -1117,12 +1116,12 @@ JS, [
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Sites::getEditableSiteIds()->all();
-        $propSites = array_values(array_filter($supportedSites, fn ($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter(
             $supportedSites,
-            fn ($site) => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
+            fn (array $site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
         ));
 
         if (count($supportedSites) > 1) {
@@ -1204,15 +1203,18 @@ JS, [
         }
 
         ['sites' => $sites, 'withStatuses' => $withStatuses, 'siteStatuses' => $siteStatuses] = $sitesPane;
+        $siteStatus = fn (Site $site) => $site->id === $this->siteId
+            ? $this->enabled && $this->getEnabledForSite()
+            : ($siteStatuses[$site->id] ?? false);
 
         $cpEditUrl = $this->getCpEditUrl();
-        [$currentSites, $otherSites] = $sites->partition(fn (Site $site) => $site->id === $this->siteId);
+        [$currentSites, $otherSites] = $sites->partition(fn (Site $site): bool => $site->id === $this->siteId);
 
         // If there are more than 10 sites, list the other sites within a disclosure
         $idPrefix = sprintf('element-sites-%s', Str::random(10));
         $collapsible = $sites->count() > 10;
 
-        $siteField = fn (Site $site) => Html::tag('div', implode('', [
+        $siteField = fn (Site $site): string => Html::tag('div', implode('', [
             Html::tag('div', Html::tag('label', implode('', [
                 Html::tag('span', (
                     // Link to the element in the other sites
@@ -1236,9 +1238,7 @@ JS, [
                 ? Html::tag('div', FormFields::lightswitchFromConfig([
                     'id' => "$idPrefix-$site->id-status",
                     'name' => "enabledForSite[$site->id]",
-                    'on' => $site->id === $this->siteId
-                        ? $this->enabled && $this->getEnabledForSite()
-                        : ($siteStatuses[$site->id] ?? false),
+                    'on' => $siteStatus($site),
                     'labelledBy' => "$idPrefix-$site->id-name",
                     'small' => true,
                 ])->toHtml(), [
@@ -1266,7 +1266,7 @@ JS, [
                 'class' => ['toggle', 'element-sites-toggle'],
                 'aria' => [
                     'expanded' => 'false',
-                    'controls' => $otherSites->map(fn (Site $site) => "$idPrefix-$site->id")->implode(' '),
+                    'controls' => $otherSites->map(fn (Site $site): string => "$idPrefix-$site->id")->implode(' '),
                 ],
             ]), [
                 'class' => 'heading',
@@ -1277,8 +1277,35 @@ JS, [
 
         $siteFields .= $otherSites->map($siteField)->implode('');
 
-        return Html::beginTag('fieldset')
+        // Let authors enable or disable the element for all of its sites at once
+        // (hidden until there are 2+ sites, which element-editor.js keeps up to date as sites are added)
+        $statusActions = '';
+        if ($withStatuses) {
+            $statuses = $sites->map($siteStatus);
+            $statusActions = Html::tag('div', app(MenuHtml::class)->disclosureMenu([
+                [
+                    'label' => t('Enable for all sites'),
+                    'disabled' => ! $statuses->contains(false),
+                    'attributes' => ['data' => ['site-statuses' => 'on']],
+                ],
+                [
+                    'label' => t('Disable for all sites'),
+                    'disabled' => ! $statuses->contains(true),
+                    'attributes' => ['data' => ['site-statuses' => 'off']],
+                ],
+            ], [
+                'hiddenLabel' => t('Actions'),
+            ]), [
+                'class' => array_filter([
+                    'element-sites-status-actions',
+                    $sites->count() < 2 ? 'hidden' : null,
+                ]),
+            ]);
+        }
+
+        return Html::beginTag('fieldset', ['class' => 'element-sites-fieldset'])
             .Html::tag('legend', t('Sites'), ['class' => 'h6'])
+            .$statusActions
             .Html::tag('div', $siteFields, [
                 'class' => ['meta', 'element-sites-pane'],
                 'data' => ['statuses' => $withStatuses],
@@ -1316,8 +1343,8 @@ JS, [
                     ->pluck('siteId')
                     ->all();
             $draftOnlySiteIds = $sites
-                ->map(fn (Site $site) => $site->id)
-                ->reject(fn (int $siteId) => $siteId === $this->siteId || in_array($siteId, $canonicalSiteIds))
+                ->map(fn (Site $site): ?int => $site->id)
+                ->reject(fn (int $siteId): bool => $siteId === $this->siteId || in_array($siteId, $canonicalSiteIds))
                 ->all();
         } else {
             $draftOnlySiteIds = [];
@@ -1325,7 +1352,7 @@ JS, [
 
         $newSiteIds = $draftOnlySiteIds && Gate::check('deleteForSite', $this) ? $draftOnlySiteIds : [];
 
-        $sites = $sites->sortBy(fn (Site $site) => $site->id === $this->siteId ? 0 : 1)->values();
+        $sites = $sites->sortBy(fn (Site $site): int => $site->id === $this->siteId ? 0 : 1)->values();
 
         $value = [];
         if ($withStatuses) {
@@ -1336,14 +1363,30 @@ JS, [
             }
         }
 
+        // Let authors enable or disable the element for all of its sites at once. ElementSitesControl.vue keeps the
+        // items up to date as statuses change and sites are added, and hides them until there are 2+ sites.
+        $statusActions = $withStatuses ? [
+            ActionMenu::make('element-sites:status-actions', array_map(fn (bool $enabled): array => [
+                'label' => $enabled ? t('Enable for all sites') : t('Disable for all sites'),
+                'action' => [
+                    'type' => 'event',
+                    'name' => 'craft:set-element-site-statuses',
+                    'detail' => ['enabled' => $enabled],
+                ],
+                'disabled' => ! in_array(! $enabled, $value, true),
+                'hidden' => count($value) < 2,
+            ], [true, false]))->label(t('Actions')),
+        ] : [];
+
         return [
             Field::make(t('Sites'))
                 ->fieldset()
+                ->actions(...$statusActions)
                 ->control(
                     ElementSites::make('enabledForSite')
                         ->value($value)
                         ->withStatuses($withStatuses)
-                        ->sites($sites->map(fn (Site $site) => [
+                        ->sites($sites->map(fn (Site $site): array => [
                             'id' => $site->id,
                             'name' => t($site->getName(), category: 'site'),
                             'url' => $cpEditUrl && $site->id !== $this->siteId
@@ -1356,7 +1399,7 @@ JS, [
                                 ? app(FieldChangeComparisons::class)->siteCompareUrl($this, $site->id)
                                 : null,
                         ])->all())
-                        ->additionalSites(array_map(fn (array $site) => [
+                        ->additionalSites(array_map(fn (array $site): array => [
                             'id' => $site['siteId'],
                             'name' => t(Sites::getSiteById($site['siteId'], true)?->getName() ?? '', category: 'site'),
                             'enabledByDefault' => (bool) ($site['enabledByDefault'] ?? true),
@@ -1383,12 +1426,12 @@ JS, [
         $supportedSites = collect(ElementHelper::supportedSitesForElement($this, true));
         $allEditableSiteIds = Sites::getEditableSiteIds()->all();
         // Only list the sites the user can edit
-        $propSites = $supportedSites->filter(fn (array $site) => (
+        $propSites = $supportedSites->filter(fn (array $site): bool => (
             $site['propagate'] &&
             in_array($site['siteId'], $allEditableSiteIds)
         ));
         $additionalSites = $supportedSites
-            ->filter(fn (array $site) => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds))
+            ->filter(fn (array $site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds))
             ->values()
             ->all();
 
@@ -1450,7 +1493,7 @@ JS, [
         $formatter = I18N::getFormatter();
 
         return array_merge([
-            t('ID') => fn () => $this->id ?? false,
+            t('ID') => fn (): int|false => $this->id ?? false,
             t('Status') => fn () => static::hasStatuses() || $this->getStatus() === static::STATUS_DRAFT
                 ? app(StatusHtml::class)->componentStatusLabelHtml($this)
                 : false,
@@ -1461,7 +1504,7 @@ JS, [
             t('Updated at') => $this->dateUpdated && ! $this->getIsUnpublishedDraft()
                 ? $formatter->asDatetime($this->dateUpdated, Formatter::FORMAT_WIDTH_SHORT, true)
                 : false,
-            t('Notes') => function () {
+            t('Notes') => function (): false|string {
                 if ($this->getIsRevision()) {
                     $revision = $this;
                 } elseif ($this->getIsCanonical() || $this->isProvisionalDraft) {

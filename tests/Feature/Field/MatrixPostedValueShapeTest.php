@@ -17,9 +17,12 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -252,6 +255,79 @@ it('only marks the nested fields whose posted values changed as dirty', function
         ->and($secondBlock->getDirtyFields())->toBe([]);
 });
 
+it('keeps a block edited in a draft when the canonical block’s identity is posted', function (bool $postUids) {
+    [$entry, $blockType] = matrixShapeFixture();
+    [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
+
+    saveMatrixShape($entry, [
+        'entries' => [
+            "uid:$first" => ['type' => $blockType->handle, 'title' => 'First', 'fields' => ['shapeInnerText' => 'One']],
+            "uid:$second" => ['type' => $blockType->handle, 'title' => 'Second', 'fields' => ['shapeInnerText' => 'Two']],
+        ],
+        'sortOrder' => ["uid:$first", "uid:$second"],
+    ]);
+    [$firstBlock, $secondBlock] = array_values(entryQuery()->id($entry->id)->one()->getFieldValue('shapeMatrix')->all());
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
+    saveMatrixShape($draft, [
+        'entries' => ["uid:$first" => ['fields' => ['shapeInnerText' => 'Edited']]],
+        'sortOrder' => ["uid:$first", "uid:$second"],
+    ]);
+
+    // Post the original order, which still names the canonical blocks rather than the draft’s copy
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    saveMatrixShape($draft, [
+        'sortOrder' => $postUids
+            ? ["uid:$firstBlock->uid", "uid:$secondBlock->uid"]
+            : [$firstBlock->id, $secondBlock->id],
+    ]);
+
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    $blocks = array_values($draft->getFieldValue('shapeMatrix')->status(null)->all());
+
+    expect(array_map(fn (EntryElement $block): array => [$block->title, $block->getFieldValue('shapeInnerText')], $blocks))
+        ->toBe([['First', 'Edited'], ['Second', 'Two']])
+        ->and($blocks[0]->getCanonicalId())->toBe($firstBlock->id);
+})->with([
+    'element IDs' => [false],
+    'UUIDs' => [true],
+]);
+
+it('reads a draft’s copy of a block from where its canonical identity was posted', function (bool $postUids) {
+    [$entry, $blockType] = matrixShapeFixture();
+    $uid = Str::uuid()->toString();
+
+    saveMatrixShape($entry, [
+        'entries' => ["uid:$uid" => ['type' => $blockType->handle, 'title' => 'First', 'fields' => ['shapeInnerText' => 'One']]],
+        'sortOrder' => ["uid:$uid"],
+    ]);
+    $block = entryQuery()->id($entry->id)->one()->getFieldValue('shapeMatrix')->one();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
+    saveMatrixShape($draft, [
+        'entries' => ["uid:$uid" => ['fields' => ['shapeInnerText' => 'Edited']]],
+        'sortOrder' => ["uid:$uid"],
+    ]);
+
+    // Uploads are looked up under the entry’s field param namespace, so it has to match the posted key
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    $draft->setFieldParamNamespace('fields');
+    $postedKey = $postUids ? "uid:$block->uid" : (string) $block->id;
+    $draft->setFieldValueFromRequest('shapeMatrix', [
+        'entries' => [$postedKey => ['fields' => ['shapeInnerText' => 'Edited again']]],
+        'sortOrder' => [$postedKey],
+    ]);
+    $draftBlock = $draft->getFieldValue('shapeMatrix')->getResultOverride()[0];
+
+    expect($draftBlock->getCanonicalId())->toBe($block->id)
+        ->and($draftBlock->getFieldParamNamespace())->toBe("fields.shapeMatrix.entries.$postedKey.fields");
+})->with([
+    'element IDs' => [false],
+    'UUIDs' => [true],
+]);
+
 it('saves only the blocks a delta posts, and keeps the rest', function () {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
@@ -466,4 +542,48 @@ it('renders each site’s own blocks for owners fetched across sites', function 
 
         expect(Json::encode($ui))->toContain("Block for site $owner->siteId");
     }
+});
+
+it('gives a new owner’s posted blocks each site’s own owner URI', function () {
+    $primarySite = Sites::getPrimarySite();
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    $blockType = EntryType::factory()->create(['handle' => 'uriBlock', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'uriMatrix',
+        'type' => Matrix::class,
+        'settings' => [
+            'entryTypes' => [$blockType->id],
+            'siteSettings' => [
+                $primarySite->uid => ['uriFormat' => '{owner.uri}/{slug}'],
+                $secondSite->uid => ['uriFormat' => '{owner.uri}/{slug}'],
+            ],
+        ],
+    ]);
+    Fields::refreshFields();
+    $ownerType = EntryType::factory()->withField($matrixField)->create();
+    EntryTypes::refreshEntryTypes();
+    $section = createSectionWithUriFormats(SectionType::Channel, $ownerType, [
+        $primarySite->id => 'first/{slug}',
+        $secondSite->id => 'second/{slug}',
+    ]);
+
+    $owner = new EntryElement([
+        'siteId' => $primarySite->id,
+        'sectionId' => $section->id,
+        'typeId' => $ownerType->id,
+        'title' => 'Group',
+        'slug' => 'group',
+    ]);
+    $owner->setFieldValueFromRequest('uriMatrix', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Block', 'slug' => 'block']],
+        'sortOrder' => ['new1'],
+    ]);
+    // The control panel validates a new owner in every site it's saved to
+    expect(Elements::saveElement($owner, crossSiteValidate: true))->toBeTrue();
+
+    $blockId = entryQuery()->ownerId($owner->id)->fieldId($matrixField->id)->status(null)->one()->id;
+
+    expect(elementUri($blockId, $primarySite->id))->toBe('first/group/block')
+        ->and(elementUri($blockId, $secondSite->id))->toBe('second/group/block');
 });

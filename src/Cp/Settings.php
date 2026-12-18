@@ -112,6 +112,12 @@ class Settings
             'label' => t('CP Navigation'),
         ];
 
+        $settings[$label]['dashboard'] = [
+            'url' => route('craft.cp.settings.dashboard.index'),
+            'iconName' => 'gauge',
+            'label' => t('Dashboard'),
+        ];
+
         if ($this->generalConfig->allowAdminChanges) {
             $settings[$label]['email'] = [
                 'url' => route('craft.cp.settings.email.index'),
@@ -223,7 +229,7 @@ class Settings
                 if (! is_array($setting) ||
                     ! isset($setting['label']) ||
                     ! is_string($setting['label']) ||
-                    array_any(['url', 'icon', 'iconName'], fn (string $key) => array_key_exists($key, $setting) && ! is_string($setting[$key]))
+                    array_any(['url', 'icon', 'iconName'], fn (string $key): bool => array_key_exists($key, $setting) && ! is_string($setting[$key]))
                 ) {
                     throw new InvalidArgumentException("Invalid CP setting [$section.$handle].");
                 }

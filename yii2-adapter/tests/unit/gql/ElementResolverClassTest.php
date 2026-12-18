@@ -58,12 +58,12 @@ class ElementResolverClassTest extends TestCase
      */
     public function testPrepareRootQueryReachesAProtectedPrepareQueryOverride(): void
     {
-        $resolverClass = get_class(new class() extends ElementResolver {
+        $resolverClass = (new class() extends ElementResolver {
             protected static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
             {
                 return ['source' => $source, 'arguments' => $arguments, 'fieldName' => $fieldName];
             }
-        });
+        })::class;
 
         $result = $resolverClass::prepareRootQuery(['orderBy' => 'id asc']);
 

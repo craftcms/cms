@@ -78,6 +78,7 @@
     inset-inline-end: var(--_offset);
   }
 
+  /* Forced colors would paint the line in the page color, so draw it in Highlight. */
   @media (forced-colors: active) {
     .drop-indicator {
       border-color: Highlight;

@@ -1,2 +1,3 @@
+CraftCms\Cms\Support\Facades\Deprecator::log('twig:expires', "The `{% expires %}` tag is deprecated. Use `{% do ResponseHeaders.cacheControl.setPublic().setMaxAge(seconds) %}` to cache the response or `{% do ResponseHeaders.cacheControl.setPrivate().setNoStore() %}` to prevent caching.", $this->getTemplateName(), 1);
 $duration = 3600;
 CraftCms\Cms\Support\Facades\ResponseHeaders::setCache($duration);

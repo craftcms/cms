@@ -7,6 +7,10 @@ namespace CraftCms\Cms\Queue\Listeners;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Queue\Contracts\DescribableJob;
 use CraftCms\Cms\Queue\JobProgress;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Queue;
 
 /**
@@ -21,9 +25,24 @@ abstract readonly class ProgressListener
 
     protected function shouldTrackQueue(?string $queueName): bool
     {
-        $defaultQueueName = Queue::getConfig()['queue'] ?? $this->generalConfig->queue->name;
+        return $this->generalConfig->queue->tracks($queueName ?? Queue::getConfig()['queue'] ?? $this->generalConfig->queue->name);
+    }
 
-        return in_array($queueName === 'sync' ? $defaultQueueName : $queueName ?? $defaultQueueName, $this->generalConfig->queue->trackedNames, true);
+    protected function trackedJobUuid(JobProcessing|JobProcessed|JobFailed $event): ?string
+    {
+        $job = $event->job;
+        if (! $job instanceof SyncJob) {
+            return $this->shouldTrackQueue($job->getQueue()) ? $this->jobUuid($job->payload()) : null;
+        }
+
+        // Sync jobs have no JobQueued event. Only setProgress() starts tracking them.
+        if ($event instanceof JobProcessing) {
+            return null;
+        }
+
+        $uuid = $this->jobUuid($job->payload());
+
+        return $uuid !== null && $this->progress->exists($uuid) ? $uuid : null;
     }
 
     /**

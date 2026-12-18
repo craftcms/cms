@@ -10,9 +10,11 @@ use CraftCms\Cms\Console\PromptTask;
 use CraftCms\Cms\Database\Commands\Concerns\BackupTrait;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Console\Command;
@@ -20,12 +22,16 @@ use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Foundation\Console\DownCommand;
 use Illuminate\Foundation\Console\UpCommand;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Concerns\Colors;
 use Laravel\Prompts\Support\Logger;
 use Laravel\Prompts\Themes\Default\Concerns\DrawsBoxes;
 use Override;
+use RuntimeException;
 use Throwable;
 
+use function CraftCms\Cms\t;
 use function Laravel\Prompts\confirm;
 
 /**
@@ -97,16 +103,30 @@ class MigrateCommand extends Command implements Isolatable
         ProjectConfig $projectConfig,
     ): int {
         if (! $this->confirmToProceed()) {
-            return self::SUCCESS;
+            return self::FAILURE;
         }
-
-        $this->prepareProjectConfig($projectConfig);
 
         $this->updates = $updates;
         $this->plugins = $plugins;
 
         try {
-            $this->runMigrations();
+            if ($this->option('pretend')) {
+                // Previews leave the project config as it was
+                $succeeded = $projectConfig->withoutSaving(function () use ($projectConfig): bool {
+                    $this->prepareProjectConfig($projectConfig);
+                    // Load the config now, as reads on a pretending connection return nothing
+                    $projectConfig->get();
+
+                    return $this->runMigrations();
+                });
+            } else {
+                $this->prepareProjectConfig($projectConfig);
+                $succeeded = $this->runMigrations();
+            }
+
+            if (! $succeeded) {
+                return $this->option('graceful') ? self::SUCCESS : self::FAILURE;
+            }
         } catch (Throwable $e) {
             if ($this->option('graceful')) {
                 $this->components->warn($e->getMessage());
@@ -148,9 +168,22 @@ class MigrateCommand extends Command implements Isolatable
             ->setOutput($this->output);
     }
 
-    private function runMigrations(): void
+    /**
+     * Returns `false` if the database is newer than the codebase, or if the database backup failed, after bringing the
+     * application back up.
+     */
+    private function runMigrations(): bool
     {
         $this->prepareDatabase();
+
+        // Running the older codebase’s migrations would record its migration info, making the database look compatible
+        if (! $this->updates->isCraftDatabaseCompatible()) {
+            $this->components->error(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
+                'version' => Info::fetch()->version,
+            ]));
+
+            return false;
+        }
 
         $migrationsByTrack = [];
         $plugins = [];
@@ -163,15 +196,25 @@ class MigrateCommand extends Command implements Isolatable
 
         $this->components->task(
             $message,
-            function () use (&$migrationsByTrack, &$plugins) {
+            function () use (&$migrationsByTrack, &$plugins): void {
                 $this->gatherMigrationsByTrack($migrationsByTrack, $plugins);
             },
         );
 
+        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed
+        if (
+            ! isset($migrationsByTrack['craft']) &&
+            in_array($this->option('track'), [null, 'craft'], true) &&
+            ! $this->option('pretend') &&
+            $this->updates->hasCraftVersionChanged()
+        ) {
+            $this->updates->updateCraftVersionInfo();
+        }
+
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
-            return;
+            return true;
         }
 
         $total = 0;
@@ -197,33 +240,52 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         if ($this->input->isInteractive() && ! confirm('Apply the above '.Str::plural('migration', $total).'?', true)) {
-            return;
+            return true;
+        }
+
+        // Only print the SQL; leave maintenance mode and the stored versions alone
+        if ($this->option('pretend')) {
+            foreach ($migrationsByTrack as $track => $migrations) {
+                $this->getMigrator($track)->run(options: ['pretend' => true]);
+            }
+
+            // Real runs save the project config changes migrations leave unsaved when the command finishes
+            $queries = DB::pretend(fn () => app(ProjectConfig::class)->saveModifiedConfigData());
+
+            if ($queries !== []) {
+                $this->components->twoColumnDetail('Project config changes');
+                $this->components->bulletList(array_column($queries, 'query'));
+            }
+
+            return true;
         }
 
         $this->call(DownCommand::class);
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
-        if (! $noBackup && ! $this->option('pretend') && ! $this->backup()) {
+        if (! $noBackup && ! $this->backup()) {
             $this->call(UpCommand::class);
 
-            return;
+            return false;
         }
 
         foreach ($migrationsByTrack as $track => $migrations) {
             $this->getMigrator($track)->run(options: [
-                'pretend' => $this->option('pretend'),
                 'step' => $this->option('step'),
             ]);
 
             // Update version info
             if ($track === 'craft') {
                 $this->updates->updateCraftVersionInfo();
+                $this->plugins->recordMissingMigrationsHashes();
             } elseif (str_starts_with($track, 'plugin')) {
                 $this->plugins->updatePluginVersionInfo($plugins[substr($track, 7)]);
             }
         }
 
         $this->call(UpCommand::class);
+
+        return true;
     }
 
     /**
@@ -296,6 +358,15 @@ class MigrateCommand extends Command implements Isolatable
      */
     private function prepareDatabase(): void
     {
+        // Previews can't create or convert the migrations table
+        if ($this->option('pretend')) {
+            if (! Schema::hasColumns(Table::MIGRATIONS, ['migration', 'track'])) {
+                throw new RuntimeException('Migrations can’t be previewed until the migrations table is created or upgraded, which happens when migrations run without `--pretend`.');
+            }
+
+            return;
+        }
+
         $laravelMigrations = app(LaravelMigrations::class);
         $laravelMigrations->ensureMigrationTableFormat();
         $laravelMigrations->ensureMigrationTableTrackColumn();
@@ -304,7 +375,7 @@ class MigrateCommand extends Command implements Isolatable
             return;
         }
 
-        PromptTask::run('Preparing database', function (Logger $logger) {
+        PromptTask::run('Preparing database', function (Logger $logger): void {
             $logger->subLabel('Creating migration table');
 
             // Use Craft's own repository, not `migrate:install`. They'er the same

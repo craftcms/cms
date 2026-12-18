@@ -2,13 +2,38 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
+use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\BaseRelationField;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Users;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\ArgumentManager;
+use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Typecast;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
+use CraftCms\Cms\User\Users as UsersService;
+use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
@@ -100,3 +125,402 @@ GRAPHQL);
 
     expect($conditions['with'][0]->siteIds)->toBe([]);
 });
+
+/**
+ * @param  array<string, array<string, FieldInterface>>  $layoutFieldsByEntryType
+ * @param  array<string, list<string>>  $generatedFieldsByEntryType
+ * @return list<EagerLoadPlan>
+ */
+function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryType, array $generatedFieldsByEntryType = [], array $fields = []): array
+{
+    $blocks = new class(['handle' => 'blocks', 'context' => 'global']) extends Matrix
+    {
+        public Closure $fragmentEntityResolver;
+
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+
+        public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
+        {
+            return ($this->fragmentEntityResolver)($fragmentName);
+        }
+    };
+    $entryTypes = [];
+    foreach ($layoutFieldsByEntryType as $handle => $layoutFields) {
+        $fieldLayout = Mockery::mock(FieldLayout::class);
+        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $fieldHandle) => $layoutFields[$fieldHandle] ?? null);
+        $fieldLayout->shouldReceive('getGeneratedFields')->andReturn(array_map(
+            fn (string $generatedHandle) => ['uid' => Str::uuid()->toString(), 'handle' => $generatedHandle, 'template' => ''],
+            $generatedFieldsByEntryType[$handle] ?? [],
+        ));
+
+        $entryType = new EntryType(['handle' => $handle]);
+        $entryType->setFieldLayout($fieldLayout);
+        $entryTypes[$handle] = $entryType;
+    }
+
+    $blocks->fragmentEntityResolver = fn (string $fragmentName): EntryType => $entryTypes[Str::chopEnd($fragmentName, '_Entry')]
+        ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+
+    // Root-level entry type fragments are resolved through all entry types
+    EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
+
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
+
+    $document = Parser::parse($query);
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entry'],
+        new Schema([]),
+        collect($document->definitions)
+            ->whereInstanceOf(FragmentDefinitionNode::class)
+            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->all(),
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    return $builder->extractQueryConditions()['with'];
+}
+
+/**
+ * @param  list<EagerLoadPlan>  $plans
+ * @return list<array{handle: string|null, alias: string|null, criteria: array<string, mixed>, nested: list<mixed>, count?: true}>
+ */
+function summarizeEagerLoadPlans(array $plans): array
+{
+    return array_map(fn (EagerLoadPlan $plan) => [
+        'handle' => $plan->handle,
+        'alias' => $plan->alias,
+        'criteria' => $plan->criteria,
+        'nested' => summarizeEagerLoadPlans($plan->nested),
+        ...($plan->count ? ['count' => true] : []),
+    ], $plans);
+}
+
+function draftsNamedEntriesField(int $id, string $handle): Entries
+{
+    return new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [5]];
+        }
+    };
+}
+
+it('eager-loads the drafts and revisions of nested entries without an entry type prefix', function (string $fragment) {
+    $plans = eagerLoadPlansForMatrixQuery(
+        "{ entry { blocks { ... on $fragment { drafts { id } revisions { id } } } } }",
+        ['block' => []],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([[
+        'handle' => 'blocks',
+        'alias' => 'blocks',
+        'criteria' => [],
+        'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+            ['handle' => 'revisions', 'alias' => 'revisions', 'criteria' => [], 'nested' => []],
+        ],
+    ]]);
+})->with([
+    'interface fragment' => 'EntryInterface',
+    'entry type fragment' => 'block_Entry',
+]);
+
+it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans) {
+    $draftsField = draftsNamedEntriesField(101, 'drafts');
+    $relatedField = draftsNamedEntriesField(102, 'related');
+    $overriddenField = clone $relatedField;
+    $overriddenField->handle = 'drafts';
+    $renamedField = clone $relatedField;
+    $renamedField->handle = 'relatedItems';
+
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'custom' => ['drafts' => $draftsField],
+        'override' => ['drafts' => $overriddenField],
+        'rename' => ['relatedItems' => $renamedField],
+        'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
+        'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
+        'plain' => [],
+        'generated' => [],
+    ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'aliased custom field' => [
+        '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'aliased custom field in a nested interface fragment' => [
+        '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'drafts attribute in an interface fragment beside a custom field elsewhere' => [
+        '{ entry { blocks { ... on EntryInterface { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+        ]]],
+    ],
+    'field with an overridden handle' => [
+        '{ entry { blocks { ... on override_Entry { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'override:drafts', 'alias' => 'override:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'field with an overridden handle in a root fragment' => [
+        '{ entry { ... on override_Entry { drafts { id } } } }',
+        [['handle' => 'override:drafts', 'alias' => 'override:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field with a layout handle that differs from its global handle in a root fragment' => [
+        '{ entry { ... on rename_Entry { relatedItems { id } } } }',
+        [['handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field in a named fragment nested in a root fragment on the same type' => [
+        '{ entry { ... on rename_Entry { ...RenameFields } } } fragment RenameFields on rename_Entry { relatedItems { id } }',
+        [['handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field with a layout handle that matches another field’s global handle in a root fragment' => [
+        '{ entry { ... on collision_Entry { blocks } } }',
+        [],
+    ],
+    'Link field in a root fragment' => [
+        '{ entry { ... on link_Entry { website { url } } } }',
+        [],
+    ],
+    'Link field in a Matrix fragment' => [
+        '{ entry { blocks { ... on link_Entry { website { url } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+    ],
+    'count of a field selected in a root fragment' => [
+        '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } } } }',
+        [
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
+    ],
+    'count of an attribute selected in fragments on different types' => [
+        '{ entry { _count(field: "drafts") ... on plain_Entry { drafts(id: 1) { id } } ... on link_Entry { drafts(id: 2) { id } } } }',
+        [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
+    ],
+    'count of a built-in handle in a root fragment' => [
+        '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
+        [['handle' => 'authors', 'alias' => 'authors', 'criteria' => [], 'nested' => [], 'count' => true]],
+    ],
+    'count of a built-in handle in a Matrix fragment' => [
+        '{ entry { blocks { ... on plain_Entry { _count(field: "owner") } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'owner', 'alias' => 'owner', 'criteria' => [], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+    'aliased drafts attribute beside a custom field elsewhere' => [
+        '{ entry { revisions: drafts { id } } }',
+        [['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'generated field' => [
+        '{ entry { blocks { ... on generated_Entry { drafts } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+    ],
+    'drafts attribute beside a custom field elsewhere' => [
+        '{ entry { blocks { ... on plain_Entry { drafts { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
+        ]]],
+    ],
+]);
+
+/**
+ * Returns the criteria of the eager-loading plan for a relation field queried with the given arguments.
+ *
+ * @param  class-string<BaseRelationField>  $fieldClass
+ * @param  array<string, mixed>  $schemaConditions
+ * @return array<string, mixed>
+ */
+function relationFieldPlanCriteria(string $fieldClass, string $arguments, array $schemaConditions): array
+{
+    $config = ['handle' => 'related', 'context' => 'global'];
+    $relationField = match ($fieldClass) {
+        Assets::class => new class($config) extends Assets
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+        Entries::class => new class($config) extends Entries
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+        Users::class => new class($config) extends Users
+        {
+            public array $schemaConditions;
+
+            public function getEagerLoadingGqlConditions(): array
+            {
+                return $this->schemaConditions;
+            }
+        },
+    };
+    $relationField->schemaConditions = $schemaConditions;
+
+    Fields::partialMock()->shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$relationField]));
+
+    $document = Parser::parse("{ entry { related($arguments) { id } } }");
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entry', 'type' => new ObjectType(['name' => 'EntryInterface', 'fields' => []])]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entry'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    return $builder->extractQueryConditions()['with'][0]->criteria;
+}
+
+it('narrows relation fields by their scoping arguments within what the schema allows', function (string $fieldClass, string $arguments, string $idParam, ?array $expectedHandles) {
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    app()->forgetInstance(Volumes::class);
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+        $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
+    ]);
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $ids = [...$volumes, ...$sections, ...$entryTypes->map->id];
+    $schemaConditions = $fieldClass === Assets::class
+        ? ['volumeId' => [$volumes['volume1']]]
+        : ['sectionId' => [$sections['section1']], 'typeId' => [$entryTypes['type1']->id]];
+
+    $query = Typecast::configure(
+        ($fieldClass::elementType())::find(),
+        relationFieldPlanCriteria($fieldClass, $arguments, $schemaConditions),
+    );
+
+    if ($expectedHandles === null) {
+        expect($query->id)->toBe(['and', 1, 2]);
+    } else {
+        expect($query->id)->toBeNull()
+            ->and($query->$idParam)->toEqual(array_map(fn (string $handle) => $ids[$handle], $expectedHandles));
+    }
+})->with([
+    'assets in an allowed volume' => [Assets::class, 'volume: "volume1"', 'volumeId', ['volume1']],
+    'assets in another volume' => [Assets::class, 'volume: "volume2"', 'volumeId', null],
+    'assets outside another volume' => [Assets::class, 'volume: ["not", "volume2"]', 'volumeId', ['volume1']],
+    'assets outside the allowed volume' => [Assets::class, 'volume: ["not", "volume1"]', 'volumeId', null],
+    'assets in two volumes at once' => [Assets::class, 'volume: ["and", "volume1", "volume2"]', 'volumeId', null],
+    'entries in an allowed section' => [Entries::class, 'section: "section1"', 'sectionId', ['section1']],
+    'entries in another section' => [Entries::class, 'section: "section2"', 'sectionId', null],
+    'entries of an allowed type' => [Entries::class, 'type: "type1"', 'typeId', ['type1']],
+    'entries of another type' => [Entries::class, 'type: "type2"', 'typeId', null],
+    'entries of a nonexistent type' => [Entries::class, 'type: "nonexistent"', 'typeId', null],
+]);
+
+it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments) {
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    app()->forgetInstance(Volumes::class);
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+        $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
+    ]);
+    $groups = collect(['group1', 'group2'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $ids = [...$volumes, ...$sections, ...$entryTypes->map->id, ...$groups];
+    $schemaConditions = match ($fieldClass) {
+        Assets::class => ['volumeId' => [$ids['volume1']]],
+        Users::class => ['groupId' => [$ids['group1']]],
+        default => ['sectionId' => [$ids['section1']], 'typeId' => [$ids['type1']]],
+    };
+    $arguments = preg_replace_callback('/\{(\w+)\}/', fn (array $match) => (string) $ids[$match[1]], $arguments);
+
+    $query = Typecast::configure(
+        ($fieldClass::elementType())::find(),
+        relationFieldPlanCriteria($fieldClass, $arguments, $schemaConditions),
+    );
+
+    if ($fieldClass === Users::class) {
+        // Users can belong to both groups, so the schema’s group is required alongside the requested one
+        expect($query->id)->toBeNull()
+            ->and($query->groupId)->toBe(['and', [$ids['group1']], ['or', $ids['group2']], ['or', $ids['group1']]]);
+    } else {
+        // Every other element has one volume, section, or type, so nothing can match
+        expect($query->id)->toBe(['and', 1, 2]);
+    }
+})->with([
+    'section after an allowed sectionId' => [Entries::class, 'sectionId: [{section1}], section: "section2"'],
+    'type after an allowed typeId' => [Entries::class, 'typeId: [{type1}], type: "type2", sectionId: [{section1}]'],
+    'volume after an allowed volumeId' => [Assets::class, 'volumeId: [{volume1}], volume: ["volume2"]'],
+    'group after an allowed groupId' => [Users::class, 'groupId: [{group1}], group: ["group2"]'],
+]);
+
+it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']) {
+    $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    $users = collect([
+        'user1' => ['group1', 'group2'],
+        'user2' => ['group1'],
+        'user3' => ['group2'],
+    ])->map(function (array $userGroups, string $username) use ($groups) {
+        $user = UserModel::factory()->active()->createElement(['username' => $username]);
+        app(UsersService::class)->assignUserToGroups($user->id, $groups->only($userGroups)->values()->all());
+
+        return $user->id;
+    });
+
+    $criteria = relationFieldPlanCriteria(Users::class, $arguments, [
+        'groupId' => $groups->only($allowedGroups)->values()->all(),
+    ]);
+
+    $usernames = collect(Typecast::configure(User::find()->status(null), $criteria)->all())
+        ->filter(fn (User $user) => $users->contains($user->id))
+        ->map(fn (User $user) => $user->username)
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($usernames)->toBe($expectedUsernames);
+})->with([
+    'users in a group' => ['group: "group1"', ['user1', 'user2']],
+    'users outside a group' => ['group: ["not", "group2"]', ['user2']],
+    'users in both groups' => ['group: ["and", "group1", "group2"]', ['user1']],
+    'users in another group' => ['group: "group3"', []],
+    'users in a nonexistent group' => ['group: "nonexistent"', []],
+    'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
+]);

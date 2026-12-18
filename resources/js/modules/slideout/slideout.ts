@@ -31,7 +31,7 @@ import {
   trapFocusWithin,
   type GarnishBaseSettings,
 } from '@craftcms/garnish';
-import {announce} from '@/common/announcer';
+import {createAnnouncementRegion} from '@/common/announcer';
 import {
   registerPanel,
   shadeElement,
@@ -71,9 +71,7 @@ export {uiLayerManager};
  * module scope would throw there and abort the whole CP bootstrap. Same
  * construction as the modern Garnish `Modal` port's live region.
  */
-const sharedLiveRegion = document.createElement('span');
-sharedLiveRegion.className = 'visually-hidden';
-sharedLiveRegion.setAttribute('role', 'status');
+const sharedLiveRegion = createAnnouncementRegion('visually-hidden');
 
 /**
  * Settings accepted by {@link Slideout}. Pass a `Partial<SlideoutSettings>` to
@@ -107,6 +105,17 @@ function contentNodes(contents: SlideoutContents | undefined): Node[] {
   if (typeof contents === 'string') {
     const template = document.createElement('template');
     template.innerHTML = contents;
+    // Scripts from parsed HTML don't run on their own, so replace them with
+    // fresh <script> elements that run once the slideout is added to the page,
+    // matching jQuery's behavior.
+    for (const parsed of template.content.querySelectorAll('script')) {
+      const script = document.createElement('script');
+      for (const {name, value} of parsed.attributes) {
+        script.setAttribute(name, value);
+      }
+      script.textContent = parsed.textContent;
+      parsed.replaceWith(script);
+    }
     return Array.from(template.content.childNodes);
   }
   if (contents instanceof Node) {

@@ -366,6 +366,8 @@ export type EditableTableCellType =
   | 'icon';
 
 /**
+ * Mirrors `CraftCms\Cms\Cp\Enums\TableSpacing`.
+ *
  * @TODO this could probably be a more generic `spacing` constant
  */
 export const TableSpacing = {
@@ -463,6 +465,17 @@ export interface UserGroup {
   uid: string;
   permissions?: Array<string>;
 }
+
+/** A GitHub security advisory that a Craft or plugin release patched. */
+export type SecurityAdvisory = {
+  ghsaId: string;
+  cveId: string | null;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  summary: string | null;
+  url: string | null;
+  /** Composer constraints joined with ` || `. */
+  affectedVersions: string;
+};
 
 /** Markup the server rendered, with the head and body HTML its assets need. */
 export interface HtmlFragment {

@@ -26,6 +26,7 @@ function field(name: string, label: string): UiNodePayload {
     type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
     component: 'craft:field',
     props: {label},
+    gridItem: true,
     control: {
       type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
       component: 'craft:text',
@@ -51,6 +52,7 @@ async function mount(unsupportedControl = false): Promise<HTMLElement> {
         type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
         component: 'craft:group',
         uid: 'asset-location',
+        gridItem: true,
         props: {
           asField: true,
           label: 'Asset Location',
@@ -151,7 +153,7 @@ it('prevents submission when the modal UI cannot render a control', async () => 
   await mount(true);
   await expect
     .element(page.getByRole('alert'))
-    .toHaveTextContent('component is not registered');
+    .toMatchTextContent('component is not registered');
 
   await page.getByRole('button', {name: 'Save', exact: true}).click();
 

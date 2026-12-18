@@ -2,7 +2,7 @@ import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
 import type {DragLocationHistory} from '@atlaskit/pragmatic-drag-and-drop/types';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';

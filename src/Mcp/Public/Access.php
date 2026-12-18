@@ -92,7 +92,7 @@ readonly class Access
     public function models(string $scope): array
     {
         return collect($this->handles($scope))
-            ->map(fn (string $handle) => $this->resolveHandle($scope, $handle))
+            ->map(fn (string $handle): Site|Section|ElementContainerFieldInterface|Volume|UserGroup => $this->resolveHandle($scope, $handle))
             ->all();
     }
 

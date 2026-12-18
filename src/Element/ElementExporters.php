@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementExporterInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
@@ -173,7 +174,7 @@ class ElementExporters
     {
         return match ($format) {
             'csv' => $this->binaryResponse(
-                content: $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Csv($spreadsheet)),
+                content: $data === [] ? '' : $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Csv($spreadsheet)),
                 filename: $filename,
                 contentType: 'text/csv; charset=UTF-8',
             ),
@@ -288,10 +289,6 @@ class ElementExporters
     {
         [$headers, $rows] = $this->spreadsheetRows($data);
 
-        if ($headers === [] && $rows === []) {
-            return '';
-        }
-
         $spreadsheet = new Spreadsheet;
         $worksheet = $spreadsheet->getActiveSheet();
 
@@ -318,7 +315,7 @@ class ElementExporters
         $writerFactory($spreadsheet)->save($handle);
         fclose($handle);
         $content = file_get_contents($path);
-        unlink($path);
+        File::delete($path);
 
         return $content;
     }

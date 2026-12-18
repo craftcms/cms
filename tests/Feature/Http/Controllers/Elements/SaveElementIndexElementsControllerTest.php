@@ -7,8 +7,10 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Auth\SessionAuth;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -28,6 +30,8 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\SaveElementIndexElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -161,6 +165,49 @@ it('aggregates validation errors when saving inline-edited elements', function (
     ])->assertOk()
         ->assertJsonPath("errors.$firstEntry->id.requiredField.0", fn (string $message) => $message !== '')
         ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message) => $message !== '');
+});
+
+it('keys validation errors for drafts to their own rows', function () {
+    $entry = EntryModel::factory()->createElement();
+    $firstDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'First draft');
+    $secondDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Second draft');
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$firstDraft->id" => ['title' => str_repeat('a', 256)],
+            "element-$secondDraft->id" => ['title' => str_repeat('b', 256)],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message) => $message !== '')
+        ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
+});
+
+it('returns save-time validation errors and rolls back the batch', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);
+    $canonical = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, auth()->id(), 'Draft');
+    DB::table(Table::ENTRIES)->where('id', $draft->id)->update([
+        'postDate' => '2026-01-01 00:00:00',
+        'expiryDate' => '2025-01-01 00:00:00',
+    ]);
+    // Entries save newest first, so the valid entry is saved before the draft fails
+    DB::table(Table::ENTRIES)->where('id', $entry->id)->update(['postDate' => '2026-06-01 00:00:00']);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => ['slug' => 'entry-after'],
+            "element-$draft->id" => ['slug' => 'draft-after'],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$draft->id.postDate.0", fn (string $message) => $message !== '');
+
+    expect(Entry::find()->id($entry->id)->status(null)->one()?->slug)->toBe('entry-before');
 });
 
 it('saves inline-edited elements in a batch', function () {
@@ -368,7 +415,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
-    $postedUid = (string) Str::uuid();
 
     ($this->postSaveElements)([
         ...$manager,
@@ -379,8 +425,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
         'elementindex-test' => [
             "element-{$fixture['nested']->id}" => [
                 'title' => 'Safely updated',
-                'uid' => $postedUid,
-                'canonicalId' => $unrelated['nested']->id,
                 'draftId' => $unrelated['draft']->draftId,
                 'revisionId' => 999999,
                 'fieldId' => $unrelated['field']->id,
@@ -399,7 +443,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
 
     expect($draftNested)->not->toBeNull()
         ->and($draftNested->title)->toBe('Safely updated')
-        ->and($draftNested->uid)->not->toBe($postedUid)
         ->and($draftNested->getCanonicalId())->toBe($fixture['nested']->id)
         ->and($draftNested->draftId)->toBeNull()
         ->and($draftNested->revisionId)->toBeNull()
@@ -525,15 +568,16 @@ it('rolls back prior saves when a later element fails', function () {
         'title' => 'Second Before Save',
     ]);
 
-    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), $secondEntry->id) extends Elements
+    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $secondEntry->id) extends Elements
     {
         public function __construct(
             ElementTypes $elementTypes,
             ElementCaches $elementCaches,
             Releases $releases,
+            CacheInvalidator $cacheInvalidator,
             private readonly int $failingElementId,
         ) {
-            parent::__construct($elementTypes, $elementCaches, $releases);
+            parent::__construct($elementTypes, $elementCaches, $releases, $cacheInvalidator);
         }
 
         public function saveElement(
@@ -600,3 +644,49 @@ it('preserves the legacy action route contract for save-elements', function () {
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
+
+it('rejects inline edits that post an element ID', function (string $attribute) {
+    Edition::set(Edition::Pro);
+    $allowedSection = Section::factory()->create();
+    $deniedSection = Section::factory()->create();
+    $editor = UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:$allowedSection->uid",
+        "saveEntries:$allowedSection->uid",
+        "viewPeerEntries:$allowedSection->uid",
+        "savePeerEntries:$allowedSection->uid",
+    ])->createElement();
+    app(Sections::class)->refreshSections();
+    $entry = EntryModel::factory()->forSection($allowedSection)->createElement(['title' => 'Editable entry']);
+    $target = EntryModel::factory()->forSection($deniedSection)->createElement(['title' => 'Protected entry']);
+    actingAs($editor);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$target->id" => ['title' => 'Changed'],
+        ],
+    ])->assertForbidden();
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => [
+                $attribute => $attribute === 'uid' ? $target->uid : $target->id,
+                'title' => 'Changed',
+            ],
+        ],
+    ])->assertBadRequest();
+
+    $savedEntry = Entry::find()->id($entry->id)->status(null)->one();
+    $savedTarget = Entry::find()->id($target->id)->status(null)->one();
+
+    expect($savedTarget->title)->toBe('Protected entry')
+        ->and($savedTarget->sectionId)->toBe($deniedSection->id)
+        ->and($savedTarget->uid)->toBe($target->uid)
+        ->and($savedEntry->title)->toBe('Editable entry')
+        ->and($savedEntry->uid)->toBe($entry->uid)
+        ->and($savedEntry->getCanonicalId())->toBe($entry->id);
+})->with(['id', 'uid', 'canonicalId']);

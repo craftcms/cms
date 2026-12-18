@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Site\Data\Site;
-use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
@@ -73,15 +75,29 @@ it('runs registered collectors', function () {
         ))->toBeTrue();
 });
 
+it('closes a template block even if a legacy collection was left open', function () {
+    $templates = app(TemplateCaches::class);
+    $collector = app(CacheDependencyCollector::class);
+    $templates->startTemplateCache(global: true);
+    $collector->addTags('block');
+    app(ElementCaches::class)->startCollectingCacheInfo();
+    $collector->addTags('child');
+    $templates->endTemplateCache('nested', true, null, null, 'cached body');
+    expect($collector->isCollecting())->toBeFalse();
+
+    $dependencies = $collector->start();
+    expect($templates->getTemplateCache('nested', true))->toBe('cached body');
+    $collector->stop($dependencies);
+    expect($dependencies->getTags())->toEqualCanonicalizing(['block', 'child', 'template']);
+});
+
 it('applies cached dependency info on cache hits', function (int $expiry) {
     $this->freezeSecond();
     Cache::put('template::dependency-cache::1', [
-        'body' => 'cached body',
-        'cacheInfo' => [
-            'tags' => ['cached-tag'],
-            'expiryDate' => DateTimeHelper::toIso8601(now()->addSeconds($expiry)),
-        ],
-        'collectors' => [],
+        'result' => 'cached body',
+        'tags' => ['cached-tag'],
+        'expiryTimestamp' => now()->getTimestamp() + $expiry,
+        'collectorPayloads' => [],
     ]);
 
     $dependencyCollector = app(DependencyCollector::class);
@@ -100,6 +116,17 @@ it('applies cached dependency info on cache hits', function (int $expiry) {
         ->and($duration)->toBe(max(0, $expiry - 10));
 })->with([30, -10]);
 
+it('keeps global control panel fragments out of site templates', function () {
+    $service = app(TemplateCaches::class);
+    request()->attributes->set('isCpRequest', true);
+    $service->startTemplateCache(global: true);
+    $service->endTemplateCache('shared', true, null, null, 'control panel');
+    expect($service->getTemplateCache('shared', true))->toBe('control panel');
+
+    request()->attributes->set('isCpRequest', false);
+    expect($service->getTemplateCache('shared', true))->toBeNull();
+});
+
 it('does not extend dependency deadlines when writing caches', function (int $elapsed) {
     $this->freezeSecond();
     $service = app(TemplateCaches::class);
@@ -113,6 +140,21 @@ it('does not extend dependency deadlines when writing caches', function (int $el
     $this->travel(30)->seconds();
     expect($service->getTemplateCache('expiry-cache', true))->toBeNull();
 })->with([10, 30, 40]);
+
+it('stores blocks that link to private transforms, but not blocks that expire as they render', function (bool $expiresNow) {
+    // A private transform's URL stays the same once it's generated, unlike a temporary one
+    $body = '<img src="https://example.test/actions/assets/generate-transform?transformToken=token">';
+    $service = app(TemplateCaches::class);
+    $service->startTemplateCache(global: true);
+
+    if ($expiresNow) {
+        app(CacheDependencyCollector::class)->expireNow();
+    }
+
+    $service->endTemplateCache('transform-cache', true, null, null, $body);
+
+    expect($service->getTemplateCache('transform-cache', true))->toBe($expiresNow ? null : $body);
+})->with(['private transform' => false, 'expires as it renders' => true]);
 
 it('scopes non-global caches by request type and page number', function () {
     setTemplateCacheConsoleState(false);
@@ -148,10 +190,10 @@ it('scopes non-global caches using the paginator current page resolver', functio
     expect(app(TemplateCaches::class)->getTemplateCache('resolved-page-cache', false))->toBe('cp-page-three');
 });
 
-it('does not read or write template caches when the original request had a token', function () {
+it('does not read or write template caches when the original request had a token', function (string $contextKey) {
     setTemplateCacheConsoleState(false);
     swapTemplateCacheRequest('/news');
-    Context::addHidden(HandleTokenRequest::HAD_TOKEN_KEY, true);
+    Context::addHidden($contextKey, true);
 
     $service = app(TemplateCaches::class);
 
@@ -159,7 +201,10 @@ it('does not read or write template caches when the original request had a token
     $service->endTemplateCache('preview-cache', false, null, null, 'preview body');
 
     expect($service->getTemplateCache('preview-cache', false))->toBeNull();
-});
+})->with([
+    'token' => HandleTokenRequest::HAD_TOKEN_KEY,
+    'site token' => ResolveSite::HAD_SITE_TOKEN_KEY,
+]);
 
 function swapTemplateCacheRequest(string $uri): void
 {
@@ -175,16 +220,16 @@ function setTemplateCacheConsoleState(bool $runningInConsole): void
 it('does not read or write template caches with pending invalidations', function () {
     $service = app(TemplateCaches::class);
     $elementCaches = app(ElementCaches::class);
-    $cacheWithElementTag = function (string $key, string $body) use ($service, $elementCaches): void {
+    $cacheWithElementTag = function (string $key, string $body) use ($service): void {
         $service->startTemplateCache(global: true);
-        $elementCaches->collectCacheTags(['element::'.Entry::class]);
+        app(CacheDependencyCollector::class)->addTags(['element::'.Entry::class]);
         $service->endTemplateCache($key, true, null, null, $body);
     };
 
     $cacheWithElementTag('element-cache', 'cached body');
     expect($service->getTemplateCache('element-cache', true))->toBe('cached body');
 
-    $elementCaches->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
         $elementCaches->invalidateForElementType(Entry::class);
 
         expect($service->getTemplateCache('element-cache', true))->toBeNull();

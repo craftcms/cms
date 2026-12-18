@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Shared\Models;
 
+use Carbon\CarbonInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\Shared\Concerns\HasUid;
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\Context;
 use PDOException;
 
 /**
+ * @property CarbonInterface|null $schedulerLastRanAt
+ * @property string|null $migrationsHash A hash of the Craft migrations that were on the file system when they last ran
+ * @property string|null $newestMigration The newest Craft migration that was on the file system when they last ran
+ *
  * @since 6.0.0
  */
 class Info extends BaseModel
@@ -27,14 +32,21 @@ class Info extends BaseModel
      */
     #[\Override]
     protected $attributes = [
-        'schemaVersion' => '0',
         'configVersion' => '000000000000',
     ];
 
     #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'schedulerLastRanAt' => 'datetime',
+        ];
+    }
+
+    #[\Override]
     protected static function booted(): void
     {
-        self::saved(function ($model) {
+        self::saved(function ($model): void {
             Context::addHidden('craft.info', $model);
         });
     }

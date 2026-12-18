@@ -118,9 +118,10 @@ readonly class ElementDuplicates
             }
             $mainClone->draftNotes = null;
             $mainClone->setCanonicalId($element->getCanonicalId());
+            $mainClone->draftCreatorId = currentUser()?->getCraftUserId();
             $mainClone->draftId = $this->drafts->insertDraftRow(
                 name: $mainClone->draftName,
-                creatorId: currentUser()?->getCraftUserId(),
+                creatorId: $mainClone->draftCreatorId,
                 canonicalId: $element->getCanonicalId(),
                 trackChanges: $mainClone->trackDraftChanges,
             );
@@ -130,9 +131,10 @@ readonly class ElementDuplicates
             $mainClone->draftName = t('First draft');
             $mainClone->draftNotes = null;
             $mainClone->setCanonicalId(null);
+            $mainClone->draftCreatorId = currentUser()?->getCraftUserId();
             $mainClone->draftId = $this->drafts->insertDraftRow(
                 name: $mainClone->draftName,
-                creatorId: currentUser()?->getCraftUserId(),
+                creatorId: $mainClone->draftCreatorId,
                 trackChanges: $mainClone->trackDraftChanges,
             );
         }
@@ -159,7 +161,7 @@ readonly class ElementDuplicates
             $newAttributes,
             $siteAttributes,
             $asUnpublishedDraft,
-        ) {
+        ): void {
             DB::beginTransaction();
             try {
                 $savedSiteElements = [$mainClone->siteId => $mainClone];

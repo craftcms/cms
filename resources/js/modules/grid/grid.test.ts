@@ -88,12 +88,26 @@ it('measures every item before sizing any when equalizing rows', () => {
   const items = Array.from(container.children) as HTMLElement[];
   items.forEach((item, i) => {
     let height = '';
-    Object.defineProperty(item.style, 'height', {
-      get: () => height,
-      set: (value: string) => {
-        log.push('write');
-        height = value;
-      },
+    // happy-dom's declaration refuses new properties, so wrap it instead.
+    const style = item.style;
+    Object.defineProperty(item, 'style', {
+      value: new Proxy(style, {
+        get(target, property) {
+          if (property === 'height') {
+            return height;
+          }
+          const value: unknown = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set(target, property, value: string) {
+          if (property !== 'height') {
+            return Reflect.set(target, property, value, target);
+          }
+          log.push('write');
+          height = value;
+          return true;
+        },
+      }),
     });
     Object.defineProperty(item, 'clientHeight', {
       get: () => {
@@ -113,4 +127,29 @@ it('measures every item before sizing any when equalizing rows', () => {
     '48px',
   ]);
   expect(log.join(' ')).toMatch(/^(write )+(read )+(write ?)+$/);
+});
+
+it('plans the layout again once an item that had no height gets one', async () => {
+  document.body.innerHTML = `<div id="grid">${'<div class="item" data-colspan="1"></div>'.repeat(3)}</div>`;
+  const container = document.getElementById('grid')!;
+  Object.defineProperty(container, 'scrollHeight', {value: 100});
+  Object.defineProperty(container, 'clientWidth', {value: 990});
+
+  const heights = [0, 200, 200];
+  const items = Array.from(container.children) as HTMLElement[];
+  items.forEach((item, i) =>
+    Object.defineProperty(item, 'offsetHeight', {get: () => heights[i]})
+  );
+
+  const grid = new Grid(container, {minColWidth: 320});
+  const columnOf = (item: HTMLElement) =>
+    grid.layout!.positions[items.indexOf(item)];
+
+  expect(items.map(columnOf)).toEqual([0, 0, 1]);
+
+  heights[0] = 600;
+  grid.onItemResize({stopPropagation() {}, currentTarget: items[0]});
+  await Promise.resolve();
+
+  expect(items.map(columnOf)).toEqual([0, 1, 2]);
 });

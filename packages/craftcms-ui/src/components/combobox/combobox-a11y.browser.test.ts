@@ -52,8 +52,16 @@ afterEach(async () => {
 });
 
 async function settle() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await new Promise((resolve) => setTimeout(resolve));
+  for (const control of document.querySelectorAll('craft-combobox')) {
+    await control.updateComplete;
+    await Promise.all(
+      [...control.querySelectorAll('craft-option, craft-combobox-token')].map(
+        (element) =>
+          (element as HTMLElement & {updateComplete: Promise<unknown>})
+            .updateComplete
+      )
+    );
+  }
 }
 
 async function fixture(
@@ -594,8 +602,8 @@ describe('multiple choice', () => {
     });
     const items = page.getByRole('list').getByRole('listitem');
 
-    await expect.element(items.nth(0)).toHaveTextContent('Cherry');
-    await expect.element(items.nth(1)).toHaveTextContent('Apple');
+    await expect.element(items.nth(0)).toMatchTextContent('Cherry');
+    await expect.element(items.nth(1)).toMatchTextContent('Apple');
     expect(items.elements()).toHaveLength(2);
   });
 

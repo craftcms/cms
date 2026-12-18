@@ -30,8 +30,14 @@ afterEach(async () => {
 });
 
 async function settle() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await new Promise((resolve) => setTimeout(resolve));
+  for (const control of document.querySelectorAll('craft-combobox')) {
+    await control.updateComplete;
+    await Promise.all(
+      [...control.querySelectorAll('craft-option')].map(
+        (option) => option.updateComplete
+      )
+    );
+  }
 }
 
 async function openCombobox(

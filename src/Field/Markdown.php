@@ -40,6 +40,7 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -124,6 +125,11 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
     public ?string $htmlSanitizer = null;
 
+    /**
+     * The maximum number of bytes of rendered HTML the HTML sanitizer reads, or `null` to use the sanitizer’s own limit.
+     */
+    public ?int $htmlSanitizerInputLimit = null;
+
     /** @var list<string> */
     public array $toolbarButtons = self::DEFAULT_TOOLBAR_BUTTONS;
 
@@ -171,6 +177,10 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
         if (($config['htmlSanitizer'] ?? null) === '') {
             $config['htmlSanitizer'] = null;
+        }
+
+        if (array_key_exists('htmlSanitizerInputLimit', $config)) {
+            $config['htmlSanitizerInputLimit'] = (int) $config['htmlSanitizerInputLimit'] ?: null;
         }
 
         unset(
@@ -227,12 +237,15 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             ->assetAnyUploader()
             ->uploadFolderId($this->uploadFolderId())
             ->uploadSiteId($context->element->siteId ?? app(RequestedSite::class)->get()->id ?? Sites::getCurrentSite()->id)
+            ->fieldId($this->id)
             ->value($context->value instanceof MarkdownData ? $context->value->getRaw() : $context->value);
     }
 
     #[Override]
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
+        $htmlSanitizerMissing = $this->htmlSanitizer !== null && ! HtmlSanitizers::has($this->htmlSanitizer);
+
         return Ui::make([
             UiField::make(t('Markdown Flavor'))
                 ->instructions(t('The Markdown flavor that should be used when rendering this field.'))
@@ -294,9 +307,16 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
                         ->warning(t('Disable this at your own risk!'))
                         ->control(Lightswitch::make('sanitizeHtml')->value($this->sanitizeHtml)),
                     UiField::make(t('HTML Sanitizer'))
+                        ->warning($htmlSanitizerMissing
+                            ? t('The “{name}” HTML sanitizer isn’t registered anymore, so the default sanitizer is used instead.', ['name' => $this->htmlSanitizer])
+                            : null)
                         ->control(Choice::make('htmlSanitizer')
                             ->options($this->htmlSanitizerOptions()->all())
-                            ->value($this->htmlSanitizer ?? 'default')),
+                            ->value($htmlSanitizerMissing ? 'default' : ($this->htmlSanitizer ?? 'default'))),
+                    UiField::make(t('HTML Sanitizer Input Limit'))
+                        ->instructions(t('The maximum number of bytes of rendered HTML the sanitizer reads. Values that render to more can’t be saved. Leave blank to use the sanitizer’s own limit, which is 20,000 bytes by default.'))
+                        ->warning(t('Higher limits take more time and memory to sanitize each value.'))
+                        ->control(Number::make('htmlSanitizerInputLimit')->min(1)->size(7)->value($this->htmlSanitizerInputLimit)),
                 ), 'markdown-advanced-settings');
     }
 
@@ -336,8 +356,8 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
         ];
 
         return collect(app(MarkdownService::class)->flavors())
-            ->reject(fn (string $flavor) => $flavor === MarkdownService::FLAVOR_PRE_ENCODED)
-            ->map(fn (string $flavor) => [
+            ->reject(fn (string $flavor): bool => $flavor === MarkdownService::FLAVOR_PRE_ENCODED)
+            ->map(fn (string $flavor): array => [
                 'label' => $labels[$flavor] ?? $flavor,
                 'value' => $flavor,
             ])
@@ -368,7 +388,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             'sanitizeHtml' => ['boolean'],
             'htmlSanitizer' => [
                 'nullable',
-                function ($attribute, mixed $value, Closure $fail) {
+                function ($attribute, mixed $value, Closure $fail): void {
                     if (! $this->sanitizeHtml || $value === null || in_array($value, $this->htmlSanitizerOptions()->pluck('value')->all(), true)) {
                         return;
                     }
@@ -378,7 +398,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             ],
             'toolbarButtons' => [
                 'array',
-                function ($attribute, mixed $value, Closure $fail) {
+                function ($attribute, mixed $value, Closure $fail): void {
                     foreach ($value as $button) {
                         if (! is_string($button) || ! in_array($button, Arr::pluck(self::toolbarButtonOptions(), 'value'), true)) {
                             $fail(t('Invalid toolbar button.'));
@@ -391,6 +411,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             'initialRows' => ['nullable', 'integer', 'min:1'],
             'charLimit' => ['nullable', 'integer', 'min:1'],
             'byteLimit' => ['nullable', 'integer', 'min:1'],
+            'htmlSanitizerInputLimit' => ['nullable', 'integer', 'min:1'],
         ], $this->assetSettingsRules(), $this->linkSettingsRules());
     }
 
@@ -401,6 +422,14 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             ...parent::attributeLabels(),
             ...$this->linkSettingsAttributeLabels(),
         ];
+    }
+
+    #[Override]
+    public function afterValidate(?Validator $validator = null): void
+    {
+        parent::afterValidate($validator);
+
+        $this->moveLinkSettingsErrorsToFormPaths($validator);
     }
 
     protected function linkSettingsNamespace(): ?string
@@ -418,7 +447,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     private function htmlSanitizerOptions(): Collection
     {
         return collect(HtmlSanitizers::names())
-            ->map(fn (string $name) => [
+            ->map(fn (string $name): array => [
                 'label' => $name === 'default' ? t('Default') : $name,
                 'value' => $name,
             ])
@@ -442,7 +471,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, mixed $value, Closure $fail) {
+            function ($attribute, mixed $value, Closure $fail): void {
                 $value = $this->rawValue($value);
 
                 if ($value === null) {
@@ -451,7 +480,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->byteLimit && mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->byteLimit,
                     ]));
 
@@ -460,8 +489,16 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->charLimit && mb_strlen($value) > $this->charLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->charLimit,
+                    ]));
+
+                    return;
+                }
+
+                if ($this->markdownData($value)->exceedsHtmlSanitizerInputLimit()) {
+                    $fail(t('{attribute} is too long to display in full. Shorten it, or ask an administrator to raise the field’s HTML sanitizer input limit.', [
+                        'attribute' => ':attribute',
                     ]));
                 }
             },
@@ -598,6 +635,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             inlineOnly: $this->inlineOnly,
             sanitizeHtml: $this->sanitizeHtml,
             htmlSanitizer: $this->htmlSanitizer,
+            htmlSanitizerInputLimit: $this->htmlSanitizerInputLimit,
         );
     }
 

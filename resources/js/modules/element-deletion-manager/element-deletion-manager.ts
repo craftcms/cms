@@ -1,10 +1,12 @@
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {elementTypeName} from '@/common/craft/element-types';
 import {showError, showSuccess} from '@/modules/messages/messages';
 import {
   Blocker,
   DeletionBlockersModal,
+  type DeletionBlockersResult,
 } from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
 
 const DEFAULTS = {
@@ -13,6 +15,7 @@ const DEFAULTS = {
   withDescendants: false,
   hardDelete: false,
   confirmationMessage: null,
+  checkOnly: false,
   onLoadBlockers: () => {},
   onSuccess: () => {},
   onCancel: () => {},
@@ -42,10 +45,37 @@ export class ElementDeletionManager extends DeletionBlockersModal {
     this.elementIds = elementIds;
     this.setSettings(settings, DEFAULTS);
     this.blockers = [];
-    void this.run();
+    if (!this.settings.checkOnly) {
+      void this.run();
+    }
+  }
+
+  /**
+   * Shows elements' deletion blockers without deleting them, for a caller
+   * that deletes them itself, such as the element index's Delete action.
+   * Resolves like {@link DeletionBlockersModal.confirm}.
+   */
+  static async confirmElements(
+    elementType: any,
+    elementIds: any,
+    settings: any = {}
+  ): Promise<DeletionBlockersResult> {
+    const manager = new ElementDeletionManager(elementType, elementIds, {
+      ...settings,
+      checkOnly: true,
+    });
+    if (!(await manager.run())) {
+      return false;
+    }
+
+    return manager.confirmed ? {confirmed: true} : true;
   }
 
   override async run(): Promise<boolean> {
+    if (this.settings.checkOnly) {
+      return super.run();
+    }
+
     const data = await this.loadBlockers();
 
     this.settings.onLoadBlockers();
@@ -88,6 +118,10 @@ export class ElementDeletionManager extends DeletionBlockersModal {
   }
 
   override async onSubmit(data: any): Promise<void> {
+    if (this.settings.checkOnly) {
+      return super.onSubmit(data);
+    }
+
     // The blockers modal already asked the user, so only confirm again for a
     // custom message or a permanent deletion
     await this.confirmAndDelete(
@@ -97,13 +131,22 @@ export class ElementDeletionManager extends DeletionBlockersModal {
   }
 
   override onHide(): void {
-    if (!this.succeeded) {
+    super.onHide();
+
+    if (!this.settings.checkOnly && !this.succeeded) {
       this.settings.onCancel();
     }
   }
 
   async confirmAndDelete(totalElements: any, confirmed = false): Promise<void> {
-    if (!confirmed && !confirm(this.getConfirmationMessage(totalElements))) {
+    if (
+      !confirmed &&
+      !(await confirmInDialog({
+        label: this.getSubmitLabel(),
+        message: this.getConfirmationMessage(totalElements),
+        confirmLabel: this.getSubmitLabel(),
+      }))
+    ) {
       this.settings.onCancel();
       return;
     }

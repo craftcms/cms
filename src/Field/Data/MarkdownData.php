@@ -25,6 +25,7 @@ readonly class MarkdownData implements Htmlable, SafeHtml, Serializable
         private bool $inlineOnly = false,
         private bool $sanitizeHtml = false,
         private ?string $htmlSanitizer = null,
+        private ?int $htmlSanitizerInputLimit = null,
     ) {}
 
     public function __toString(): string
@@ -53,21 +54,61 @@ readonly class MarkdownData implements Htmlable, SafeHtml, Serializable
     #[AllowedInSandbox]
     public function getHtml(): string
     {
+        $html = $this->renderMarkdown();
+
+        if (! $this->sanitizeHtml) {
+            return $html;
+        }
+
+        $sanitizer = $this->htmlSanitizerInputLimit !== null
+            ? HtmlSanitizers::withMaxInputLength($this->htmlSanitizerName(), $this->htmlSanitizerInputLimit)
+            : null;
+
+        return HtmlSanitizers::sanitize($html, $sanitizer ?? $this->htmlSanitizerName());
+    }
+
+    /**
+     * Returns whether the rendered HTML is longer than the HTML sanitizer reads, so sanitizing it would cut it short.
+     */
+    public function exceedsHtmlSanitizerInputLimit(): bool
+    {
+        if (! $this->sanitizeHtml) {
+            return false;
+        }
+
+        $config = HtmlSanitizers::config($this->htmlSanitizerName());
+
+        // Sanitizers registered as instances don't expose their limit.
+        if ($config === null) {
+            return false;
+        }
+
+        $limit = $this->htmlSanitizerInputLimit ?? $config->getMaxInputLength();
+
+        return $limit !== -1 && strlen($this->renderMarkdown()) > $limit;
+    }
+
+    private function renderMarkdown(): string
+    {
         $markdown = Elements::parseRefs($this->raw);
 
         if ($this->encode) {
             $markdown = Html::encode($markdown);
         }
 
-        $html = $this->inlineOnly
+        return $this->inlineOnly
             ? MarkdownFacade::parseParagraph($markdown, $this->flavor)
             : MarkdownFacade::parse($markdown, $this->flavor);
+    }
 
-        if (! $this->sanitizeHtml) {
-            return $html;
-        }
-
-        return HtmlSanitizers::sanitize($html, $this->htmlSanitizer);
+    /**
+     * Falls back to the default sanitizer if the configured one is no longer registered, such as after its plugin was removed.
+     */
+    private function htmlSanitizerName(): ?string
+    {
+        return $this->htmlSanitizer !== null && HtmlSanitizers::has($this->htmlSanitizer)
+            ? $this->htmlSanitizer
+            : null;
     }
 
     #[AllowedInSandbox]

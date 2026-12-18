@@ -2,7 +2,8 @@ import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {create, isHttpError, t} from '@craftcms/ui';
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {
@@ -317,7 +318,14 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
         return;
       }
 
-      if (!confirm(t('Are you sure you want to undo the move?'))) {
+      if (
+        !(await confirmInDialog({
+          label: t('Undo move'),
+          message: t('Are you sure you want to undo the move?'),
+          confirmLabel: t('Undo'),
+          variant: 'primary',
+        }))
+      ) {
         dismiss();
         return;
       }
@@ -360,7 +368,12 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
 
     if (
       largeMove &&
-      !confirm(t('Are you sure you want to move the selected items?'))
+      !(await confirmInDialog({
+        label: t('Move items'),
+        message: t('Are you sure you want to move the selected items?'),
+        confirmLabel: t('Move'),
+        variant: 'primary',
+      }))
     ) {
       return 0;
     }

@@ -87,6 +87,18 @@
   const visibleColumns = computed(() =>
     columns.value.filter(([, column]) => column.type !== 'hidden')
   );
+
+  function heading(key: string): string {
+    const column = props.control.props.columns[key]!;
+    return String(column.heading ?? column.label ?? key);
+  }
+
+  function cellLabel(heading: string, name: string, index: number): string {
+    return name
+      ? t('{heading}, {name}', {heading, name})
+      : t('{heading}, row {row}', {heading, row: index + 1});
+  }
+
   const canAdd = computed(
     () =>
       props.editable &&
@@ -316,12 +328,18 @@
       : row;
     if (!cell) return;
 
-    const field = cell.querySelector('craft-field');
+    const field = [...cell.querySelectorAll('craft-field')].find(
+      (field) => !field.closest('[hidden]')
+    );
     if (field && 'updateComplete' in field) await field.updateComplete;
-    const control = field?.querySelector('[slot="input"]');
+    const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;
 
-    firstFocusableWithin(cell)?.focus();
+    // Skip the help buttons in the field's label row
+    const target = control?.matches('input, textarea, select')
+      ? control
+      : control && firstFocusableWithin(control);
+    (target ?? firstFocusableWithin(cell))?.focus();
   }
 
   /**
@@ -458,6 +476,7 @@
       event.ctrlKey ||
       event.metaKey ||
       event.isComposing ||
+      (event.target as Element).closest('craft-info-icon') ||
       !compatible(key, 'enterNavigation') ||
       disabledCell(rows.value[index]!, key) ||
       props.control.props.columns[key]?.static
@@ -554,6 +573,7 @@
     <div class="table-control__scroller overflow-x-auto">
       <table
         class="editable cp-table cp-table--editable cp-table--ruled w-full"
+        :style="{'--cp-table-stacked-rows': visibleColumns.length}"
       >
         <thead>
           <tr>
@@ -566,9 +586,7 @@
               :style="{width: columnWidth(column.width)}"
             >
               <span v-if="column.headingHtml" v-html="column.headingHtml" />
-              <template v-else>{{
-                column.heading ?? column.label ?? key
-              }}</template>
+              <template v-else>{{ heading(key) }}</template>
               <span v-if="column.required">({{ t('Required') }})</span>
               <craft-info-icon v-if="column.infoHtml" .disabled="!editable">
                 <span v-html="column.infoHtml" />
@@ -637,6 +655,8 @@
               <TableCell
                 v-if="cells.has(key)"
                 :node="cells.get(key)!"
+                :heading="heading(key)"
+                :info-html="column.infoHtml as string | undefined"
                 :invalid="
                   Boolean(
                     !errorsCleared &&
@@ -644,16 +664,9 @@
                   )
                 "
                 :value="row.value[key]"
-                :label="
-                  name
-                    ? t('{heading}, {name}', {
-                        heading: column.heading ?? column.label ?? key,
-                        name,
-                      })
-                    : t('{heading}, row {row}', {
-                        heading: column.heading ?? column.label ?? key,
-                        row: index + 1,
-                      })
+                :label="cellLabel(heading(key), name, index)"
+                :narrow-label="
+                  heading(key) ? undefined : cellLabel(t('Value'), name, index)
                 "
                 :editable="
                   editable && !disabledCell(row, key) && !column.static
@@ -668,11 +681,32 @@
                 "
                 @change="commit($event.kind, $event.path)"
               />
-              <span
-                v-else-if="column.type === 'html' || column.html"
-                v-html="String(row.value[key] ?? '')"
-              />
-              <span v-else>{{ row.value[key] }}</span>
+              <template v-else>
+                <div class="cp-table-cell-heading">
+                  {{ heading(key) || t('Value') }}
+                  <craft-info-icon
+                    v-if="column.infoHtml"
+                    class="cp-table-cell-info"
+                    :label="
+                      t('More info about {name}', {
+                        name: cellLabel(
+                          heading(key) || t('Value'),
+                          name,
+                          index
+                        ),
+                      })
+                    "
+                    .disabled="!editable"
+                  >
+                    <span v-html="column.infoHtml" />
+                  </craft-info-icon>
+                </div>
+                <span
+                  v-if="column.type === 'html' || column.html"
+                  v-html="String(row.value[key] ?? '')"
+                />
+                <span v-else>{{ row.value[key] }}</span>
+              </template>
             </component>
             <td
               v-if="
@@ -721,7 +755,7 @@
                 <craft-button
                   v-if="editable && control.props.allowDelete"
                   type="button"
-                  icon="trash"
+                  icon="xmark"
                   variant="plain"
                   size="small"
                   .disabled="!canDelete"
@@ -755,6 +789,7 @@
 
 <style scoped>
   .table-control__scroller {
+    container: cp-editable-table / inline-size;
     margin-inline: calc(var(--cp-scroll-bleed, 0px) * -1);
     padding-inline: var(--cp-scroll-bleed, 0px);
     scroll-padding-inline: var(--cp-scroll-bleed, 0px);
@@ -763,5 +798,21 @@
   /* Row action buttons sit as close to the cell edge as the money input's clear button */
   .row-actions {
     padding-inline: var(--c-spacing-xs);
+  }
+
+  @container cp-editable-table (width < 25rem) {
+    .row-actions > div {
+      flex-direction: column;
+    }
+
+    :is(th, td):not(:nth-child(1 of :not([hidden])), .row-actions)
+      > .drop-indicator--top,
+    :is(th, td):not(
+        :nth-last-child(1 of :not([hidden], .row-actions)),
+        .row-actions
+      )
+      > .drop-indicator--bottom {
+      display: none;
+    }
   }
 </style>

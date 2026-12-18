@@ -36,6 +36,8 @@ Selection is a **property**, not slotted state. Read or set `selectedIndex` (`se
 
 Do not toggle `selected` on a tab — the strip owns that attribute and will overwrite it.
 
+Before a click, an arrow key, or the overflow menu selects another tab, the strip fires a cancelable `craft-before-tab-show` event with the tab's index in `detail.index`. To ask first, such as before leaving unsaved changes behind, prevent the event, then set `selectedIndex` once the person confirms. Setting `selectedIndex` yourself never fires it.
+
 ## Layout
 
 <Canvas of={TabsStories.Placements} sourceState="shown" />
@@ -43,6 +45,8 @@ Do not toggle `selected` on a tab — the strip owns that attribute and will ove
 <Canvas of={TabsStories.Appearances} sourceState="shown" />
 
 `appearance` is `line` by default, which rules the strip off from the panels and underlines the selected tab. `fill` sets the tabs on a quiet track and raises the selected one, for a short strip that sits among other controls, such as an edition picker beside a price. It's drawn for the block placements.
+
+A `line` strip along the block axis starts its first label at its leading edge, in line with the content above and below it. The first tab's hover fill hangs past that edge, so leave room for it rather than negating the tab's padding. Fill and `equal-width` tabs keep their padding.
 
 <Canvas of={TabsStories.Sizes} sourceState="shown" />
 

@@ -313,7 +313,7 @@ describe('Translate', () => {
             ' offset:1 =1{just you} other{you and # others}',
           ],
           {count: 1},
-          'you and 0 others',
+          'just you',
         ],
         [
           [
@@ -439,5 +439,56 @@ describe('numbers in the formatting locale', () => {
     };
 
     expect(formatMessage('{num, number}', {num: '1234.5'})).toBe('1.234,5');
+  });
+});
+
+// Plural keywords follow the language's plural rules, as in PHP's ICU formatter
+describe('plural categories in the control panel language', () => {
+  afterEach(() => {
+    delete (window as WindowWithCraft).Craft;
+  });
+
+  const setLanguage = (language: string) => {
+    (window as WindowWithCraft).Craft = {setCookie: () => {}, language};
+  };
+
+  const ru =
+    '{n, plural, one{# файл} few{# файла} many{# файлов} other{# файла}}';
+  const ar =
+    '{n, plural, zero{لا أيام} one{يوم} two{يومان} few{# أيام} many{# يومًا} other{# يوم}}';
+  const offset =
+    '{n, plural, offset:1 =1{only you} one{you and # other} other{you and # others}}';
+  const oneOther = '{n, plural, one{one} other{other}}';
+
+  test.for([
+    ['ru', ru, 1, '1 файл'],
+    ['ru', ru, 2, '2 файла'],
+    ['ru', ru, 5, '5 файлов'],
+    ['ru', ru, 22, '22 файла'],
+    ['ar', ar, 0, 'لا أيام'],
+    ['ar', ar, 2, 'يومان'],
+    ['ar', ar, 11, '11 يومًا'],
+    ['en-US', offset, 1, 'only you'],
+    ['en-US', offset, 2, 'you and 1 other'],
+    ['en-US', offset, 3, 'you and 2 others'],
+    // A missing category falls back to `other`
+    ['ru', oneOther, 2, 'other'],
+    // A language with an invalid region uses its base language
+    ['ru_XX!', ru, 5, '5 файлов'],
+    // An invalid language only treats 1 as singular
+    ['!!', oneOther, 1, 'one'],
+    ['!!', oneOther, 0, 'other'],
+  ])('%s, %s, %s -> %s', ([language, pattern, n, expected]) => {
+    setLanguage(language as string);
+    expect(formatMessage(pattern as string, {n})).toBe(expected);
+  });
+
+  test('changing the language changes the plural rules', () => {
+    const pattern = '{n, plural, one{one} many{many} other{other}}';
+    const results = ['ru', 'en-US'].map((language) => {
+      setLanguage(language);
+      return formatMessage(pattern, {n: 5});
+    });
+    expect(results).toEqual(['many', 'other']);
   });
 });

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Database\Table;
@@ -45,6 +46,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
+    app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -219,6 +221,17 @@ it('shows release item counts while restricting management to release managers',
     getJson(route('craft.cp.releases.scheduleModal', $release))->assertForbidden();
 });
 
+it('searches release names case-insensitively', function () {
+    $spring = $this->releases->create('Spring launch', null, $this->actor);
+    $this->releases->create('Summer launch', null, $this->actor);
+
+    get(route('craft.cp.releases.index', ['search' => 'spring']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.props.pagination.total', 1)
+            ->where('ui.nodes.0.props.rows.0.id', $spring->id));
+});
+
 it('filters, paginates, and sorts release rows through Ui reloads', function () {
     $alpha = $this->releases->create('Alpha launch', null, $this->actor);
     $beta = $this->releases->create('Beta launch', null, $this->actor);
@@ -366,6 +379,7 @@ it('attaches and edits the same draft, and explicitly removes it from the releas
         ->assertOk()
         ->assertJsonPath('props.ui.nodes.0.props.rows', [])
         ->assertJsonPath('props.readiness', null)
+        ->assertJsonPath('props.readOnly', false)
         ->assertJsonPath('props.release.canPublish', false);
 
     expect($this->releases->releaseForDraft($draft))->toBeNull()
@@ -762,6 +776,58 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('release.canPublish', true)
             ->where('release.canSchedule', false)
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
+});
+
+it('loads the releases index and a release page with the same number of queries however many drafts they have', function () {
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+    $queryCounts = (fn (): array => array_map(function (string $url): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        get($url)->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }, [route('craft.cp.releases.index'), route('craft.cp.releases.show', $release)]));
+    $queryCounts();
+    $counts = $queryCounts();
+
+    foreach (range(1, 3) as $i) {
+        $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+        $other = $this->releases->create("Other launch $i", null, $this->actor);
+        $this->releases->attach($other, releaseControllerDraft($this->actor), $this->actor);
+        $this->releases->attach($other, releaseControllerDraft($this->actor), $this->actor);
+    }
+
+    expect($queryCounts())->toBe($counts);
+});
+
+it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function () {
+    $release = $this->releases->create('Launch', null, $this->actor);
+    $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
+    $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canSchedule', true)
+        ->where('schedulerWarning', null));
+
+    Date::setTestNow(now()->addMinutes(4));
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canSchedule', false)
+        ->where('release.canPublish', true)
+        ->where('schedulerWarning', null));
+
+    $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => now()->addDay()]);
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.canUnschedule', true)
+        ->where('schedulerWarning', 'Scheduled releases can’t be published in this environment.'));
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
+
+    $page()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulerWarning', null));
 });
 
 it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status) {

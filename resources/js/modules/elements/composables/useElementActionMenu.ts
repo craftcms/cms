@@ -6,6 +6,10 @@ import {
   type BaseAction,
 } from '@craftcms/ui';
 import {runAction} from '@craftcms/ui/actions.mjs';
+import {
+  confirmationTitleFrom,
+  confirmInDialog,
+} from '@craftcms/ui/utilities/confirm-dialog';
 import {computed, type ComputedRef} from 'vue';
 import {openSlideout, type SlideoutController} from '@/common/slideouts';
 import type {ActionItem} from '@/common/types';
@@ -144,7 +148,8 @@ export function createElementActionDispatcher({
   function dispatch(
     behavior: ElementActionBehavior,
     destructive = false,
-    event?: Event
+    event?: Event,
+    label?: string
   ): void | Promise<void> {
     const trigger =
       event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
@@ -159,38 +164,8 @@ export function createElementActionDispatcher({
 
         return;
 
-      case 'submit': {
-        if (behavior.confirm && !window.confirm(behavior.confirm)) {
-          return;
-        }
-
-        const params = {...behavior.params};
-        if (behavior.redirect && !slideout) params.redirect = behavior.redirect;
-
-        const post = slideout
-          ? () =>
-              void submitInSlideout(
-                slideout,
-                behavior.actionUrl,
-                params,
-                destructive
-              )
-          : () => router.post(behavior.actionUrl, params);
-
-        if (behavior.requireElevatedSession) {
-          void elevatedSessionManager.require().then((confirmed) => {
-            if (confirmed) {
-              post();
-            }
-          });
-
-          return;
-        }
-
-        post();
-
-        return;
-      }
+      case 'submit':
+        return submit(behavior, destructive, label, trigger);
 
       case 'copy':
         copyElements(behavior.elements);
@@ -315,6 +290,51 @@ export function createElementActionDispatcher({
     }
   }
 
+  /** Posts a `submit` behavior, once its `confirm` question is confirmed. */
+  async function submit(
+    behavior: Extract<ElementActionBehavior, {type: 'submit'}>,
+    destructive: boolean,
+    label?: string,
+    trigger?: Element | null
+  ): Promise<void> {
+    if (
+      behavior.confirm &&
+      !(await confirmInDialog({
+        label: label || confirmationTitleFrom(trigger) || t('Confirm action'),
+        message: behavior.confirm,
+        confirmLabel: label || t('Continue'),
+        variant: destructive ? 'danger' : 'primary',
+      }))
+    ) {
+      return;
+    }
+
+    const params = {...behavior.params};
+    if (behavior.redirect && !slideout) params.redirect = behavior.redirect;
+
+    const post = slideout
+      ? () =>
+          void submitInSlideout(
+            slideout,
+            behavior.actionUrl,
+            params,
+            destructive
+          )
+      : () => router.post(behavior.actionUrl, params);
+
+    if (behavior.requireElevatedSession) {
+      void elevatedSessionManager.require().then((confirmed) => {
+        if (confirmed) {
+          post();
+        }
+      });
+
+      return;
+    }
+
+    post();
+  }
+
   /** Refreshes what's showing the element: its slideout, or the page. */
   function reload(): void {
     if (slideout) {
@@ -375,18 +395,17 @@ export function createElementActionMenu(options: Options = {}) {
   const dispatch = createElementActionDispatcher(options);
 
   return (items: Array<ElementActionMenuItem>): Array<ActionItem> =>
-    items.map(
-      (item): ActionItem =>
-        item.type === 'hr'
-          ? {type: 'hr'}
-          : {
-              label: item.label,
-              icon: item.icon,
-              iconColor: item.color,
-              variant: item.destructive ? 'danger' : undefined,
-              onClick: (event: Event) =>
-                dispatch(item.behavior, item.destructive, event),
-            }
+    items.map((item): ActionItem =>
+      item.type === 'hr'
+        ? {type: 'hr'}
+        : {
+            label: item.label,
+            icon: item.icon,
+            iconColor: item.color,
+            variant: item.destructive ? 'danger' : undefined,
+            onClick: (event: Event) =>
+              dispatch(item.behavior, item.destructive, event, item.label),
+          }
     );
 }
 

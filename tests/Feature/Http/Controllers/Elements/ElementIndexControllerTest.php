@@ -649,24 +649,29 @@ it('scopes a read-only embedded Matrix index without granting mutation access', 
         ->and(SessionAuth::checkAuthorization("reorderNestedElements::{$owner->id}::field:matrixField"))->toBeFalse();
 })->with(['canonical owner' => false, 'revision owner' => true]);
 
-it('uses grid directions for embedded Matrix card actions', function () {
-    $fixture = embeddedMatrixIndexFixture(titles: ['Nested entry']);
+it('uses grid directions on initial and reloaded embedded Matrix cards', function () {
+    $fixture = embeddedMatrixIndexFixture(['includeTableView' => false, 'defaultIndexViewMode' => 'cards']);
     $props = $fixture['field']->uiControl(new FieldContext(path: 'matrixField', element: $fixture['owner']))->props();
+    $initial = $props['index']['initial'];
 
     $response = postJson(action([ElementIndexController::class, 'getElements']), [
         ...$props['manager'],
-        ...$props['index'],
         'elementType' => Entry::class,
         'context' => ElementSources::CONTEXT_EMBEDDED_INDEX,
-        'source' => '*',
+        'source' => '__IMP__',
+        'per_page' => 1,
+        'allowedViewModes' => ['cards'],
         'viewMode' => 'cards',
         'showInGrid' => true,
-    ])->assertOk();
+    ])->assertOk()->assertJsonPath('data.0.id', $initial['data'][0]['id']);
 
-    $labels = array_column($response->json('data.0.actionMenuItems'), 'label');
-
-    expect($labels)->toContain('Move forward', 'Move backward', 'Paste entry before')
-        ->not()->toContain('Move up', 'Move down', 'Paste entry above');
+    foreach ([$initial, $response->json()] as $index) {
+        expect($index['viewState']['mode'])->toBe('cards')
+            ->and($index['data'][0]['ownerId'])->toBe($fixture['owner']->id)
+            ->and(array_column($index['data'][0]['actionMenuItems'], 'label'))
+            ->toContain('Move forward', 'Move backward', 'Paste entry before')
+            ->not->toContain('Move up', 'Move down', 'Paste entry above');
+    }
 });
 
 it('uses the validated owner site for embedded Matrix rows', function () {
@@ -747,3 +752,21 @@ it('uses the validated owner site for embedded Matrix rows', function () {
                 ! str_contains($titles, 'Primary site child');
         });
 });
+
+it('rejects element ID templates in filter hud conditions', function (bool $serialized) {
+    $config = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+        ],
+    ];
+
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        ...($serialized ? ['serialized' => http_build_query(['condition' => $config])] : ['conditionConfig' => $config]),
+    ])->assertJsonValidationErrorFor('conditionConfig');
+})->with([
+    'conditionConfig' => [false],
+    'serialized' => [true],
+]);

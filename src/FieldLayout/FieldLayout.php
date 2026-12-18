@@ -84,7 +84,7 @@ class FieldLayout extends Component
      */
     public array $thumbSources = [] {
         set(array $value) {
-            $this->thumbSources = array_values(array_unique(array_filter($value, fn (mixed $key) => is_string($key) && $key !== '')));
+            $this->thumbSources = array_values(array_unique(array_filter($value, fn (mixed $key): bool => is_string($key) && $key !== '')));
         }
     }
 
@@ -221,7 +221,7 @@ class FieldLayout extends Component
      */
     public function tab(string $name, ?Closure $configure = null): static
     {
-        $tab = array_find($this->getTabs(), fn (FieldLayoutTab $tab) => $tab->name === $name);
+        $tab = array_find($this->getTabs(), fn (FieldLayoutTab $tab): bool => $tab->name === $name);
 
         if ($tab === null) {
             $tab = new FieldLayoutTab([
@@ -239,7 +239,7 @@ class FieldLayout extends Component
 
     public function getTab(string $name): FieldLayoutTab
     {
-        return array_find($this->getTabs(), fn (FieldLayoutTab $tab) => $tab->name === $name)
+        return array_find($this->getTabs(), fn (FieldLayoutTab $tab): bool => $tab->name === $name)
             ?? throw new InvalidArgumentException(sprintf('Unknown tab: %s', $name));
     }
 
@@ -253,7 +253,7 @@ class FieldLayout extends Component
         foreach ($this->getTabs() as $tab) {
             $elements = array_filter(
                 $tab->getElements(),
-                fn (FieldLayoutElement $element) => ! $element instanceof CustomField || $element->getFieldUid() !== $field->uid,
+                fn (FieldLayoutElement $element): bool => ! $element instanceof CustomField || $element->getFieldUid() !== $field->uid,
             );
 
             if (count($elements) !== count($tab->getElements())) {
@@ -268,7 +268,7 @@ class FieldLayout extends Component
     {
         $tabs = array_values(array_filter(
             $this->getTabs(),
-            fn (FieldLayoutTab $tab) => $tab->name !== $name,
+            fn (FieldLayoutTab $tab): bool => $tab->name !== $name,
         ));
 
         if (count($tabs) !== count($this->getTabs())) {
@@ -289,7 +289,7 @@ class FieldLayout extends Component
 
         if (is_array($tabConfigs)) {
             $layout->setTabs(array_values(array_map(
-                fn (array $tabConfig) => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
+                fn (array $tabConfig): FieldLayoutTab => FieldLayoutTab::createFromConfig(['layout' => $layout] + $tabConfig),
                 $tabConfigs,
             )));
         } else {
@@ -304,7 +304,7 @@ class FieldLayout extends Component
     {
         return [
             'id' => ['nullable', 'integer'],
-            'customFields' => [function (string $attribute, array $value, Closure $fail) {
+            'customFields' => [function (string $attribute, array $value, Closure $fail): void {
                 $this->validateFields($value, $fail);
             }],
         ];
@@ -504,7 +504,7 @@ class FieldLayout extends Component
         }
 
         // Sidebar tabs always come after content tabs
-        usort($this->_tabs, fn (FieldLayoutTab $a, FieldLayoutTab $b) => ($a->type === TabType::Sidebar) <=> ($b->type === TabType::Sidebar));
+        usort($this->_tabs, fn (FieldLayoutTab $a, FieldLayoutTab $b): int => ($a->type === TabType::Sidebar) <=> ($b->type === TabType::Sidebar));
 
         foreach ($this->_tabs as $index => $tab) {
             $tab->sortOrder = $index + 1;
@@ -550,7 +550,7 @@ class FieldLayout extends Component
     /** @return GeneratedField|null */
     public function getGeneratedFieldByUid(string $uid): ?array
     {
-        return array_find($this->getGeneratedFields(), fn (array $field) => $field['uid'] === $uid);
+        return array_find($this->getGeneratedFields(), fn (array $field): bool => $field['uid'] === $uid);
     }
 
     /** @param list<GeneratedFieldConfig>|null $fields */
@@ -713,7 +713,7 @@ class FieldLayout extends Component
             return $this->_availableCustomFields;
         }
 
-        $customFields = Fields::getAllFields()->map(fn (FieldInterface $field) => new CustomField($field, [
+        $customFields = Fields::getAllFields()->map(fn (FieldInterface $field): CustomField => new CustomField($field, [
             'layout' => $this,
         ]))->all();
 
@@ -809,7 +809,7 @@ class FieldLayout extends Component
 
     public function isUiElementIncluded(callable $filter): bool
     {
-        $element = $this->_element(fn (FieldLayoutElement $layoutElement) => (
+        $element = $this->_element(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
@@ -830,11 +830,11 @@ class FieldLayout extends Component
     {
         if (is_string($filter)) {
             $attribute = $filter;
-            $filter = fn (BaseField $field) => $field->attribute() === $attribute;
+            $filter = fn (BaseField $field): bool => $field->attribute() === $attribute;
         }
 
         /** @var BaseField|null $field */
-        $field = $this->_element(fn (FieldLayoutElement $layoutElement) => (
+        $field = $this->_element(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         ));
@@ -855,7 +855,7 @@ class FieldLayout extends Component
      */
     public function getFields(callable $filter): array
     {
-        return iterator_to_array($this->_elements(fn (FieldLayoutElement $layoutElement) => (
+        return iterator_to_array($this->_elements(fn (FieldLayoutElement $layoutElement): bool => (
             $layoutElement instanceof BaseField &&
             $filter($layoutElement)
         )));
@@ -870,7 +870,7 @@ class FieldLayout extends Component
     public function getConfig(): ?array
     {
         $tabConfigs = array_map(
-            fn (FieldLayoutTab $tab) => $tab->getConfig(),
+            fn (FieldLayoutTab $tab): array => $tab->getConfig(),
             $this->getTabs(),
         );
 
@@ -921,7 +921,7 @@ class FieldLayout extends Component
 
     public function getElementByUid(string $uid): ?FieldLayoutElement
     {
-        $filter = fn (FieldLayoutElement $layoutElement) => $layoutElement->uid === $uid;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement->uid === $uid;
 
         return $this->_element($filter);
     }
@@ -982,7 +982,7 @@ class FieldLayout extends Component
      */
     public function getElementsByType(string $class): array
     {
-        $filter = fn (FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
 
         return iterator_to_array($this->_elements($filter));
     }
@@ -997,7 +997,7 @@ class FieldLayout extends Component
      */
     public function getVisibleElementsByType(string $class, ElementInterface $element): array
     {
-        $filter = fn (FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
 
         return iterator_to_array($this->_elements($filter, $element));
     }
@@ -1012,7 +1012,7 @@ class FieldLayout extends Component
      */
     public function getFirstElementByType(string $class): ?FieldLayoutElement
     {
-        $filter = fn (FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
 
         return $this->_element($filter);
     }
@@ -1027,7 +1027,7 @@ class FieldLayout extends Component
      */
     public function getFirstVisibleElementByType(string $class, ElementInterface $element): ?FieldLayoutElement
     {
-        $filter = fn (FieldLayoutElement $layoutElement) => $layoutElement instanceof $class;
+        $filter = fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof $class;
 
         return $this->_element($filter, $element);
     }
@@ -1040,7 +1040,7 @@ class FieldLayout extends Component
     public function getCustomFieldElements(): array
     {
         return Collection::make($this->getElementsByType(CustomField::class))
-            ->filter(function (CustomField $layoutElement) {
+            ->filter(function (CustomField $layoutElement): bool {
                 try {
                     $layoutElement->getField();
                 } catch (FieldNotFoundException) {
@@ -1060,7 +1060,7 @@ class FieldLayout extends Component
      */
     public function getVisibleCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement): bool {
             if (! $layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1082,7 +1082,7 @@ class FieldLayout extends Component
      */
     public function getEditableCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($element) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($element): bool {
             if (! $layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1153,7 +1153,7 @@ class FieldLayout extends Component
     public function getEditableCustomFields(ElementInterface $element): array
     {
         return $this->_customFields(
-            fn (CustomField $layoutElement) => $layoutElement->editable($element),
+            fn (CustomField $layoutElement): bool => $layoutElement->editable($element),
             $element,
         );
     }
@@ -1226,10 +1226,7 @@ class FieldLayout extends Component
             return null;
         }
 
-        return new Thumb(fn (): string => Html::tag('div', Icons::svg($entryType->icon), [
-            'class' => ['thumb', 'icon-thumb', 'w-[var(--c-thumb-icon-size,24px)] h-[var(--c-thumb-icon-size,24px)]'],
-            'data-color' => $entryType->color?->value,
-        ]));
+        return new Thumb(fn (): string => Icons::thumbHtml($entryType->icon, $entryType->color?->value));
     }
 
     /**
@@ -1419,8 +1416,8 @@ class FieldLayout extends Component
     private function _customFields(?callable $filter = null, ?ElementInterface $element = null): array
     {
         return array_map(
-            fn (CustomField $layoutElement) => $layoutElement->getField(),
-            iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($filter) {
+            fn (CustomField $layoutElement): FieldInterface => $layoutElement->getField(),
+            iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($filter): bool {
                 if (
                     ! $layoutElement instanceof CustomField ||
                     ($filter && ! $filter($layoutElement))
@@ -1442,19 +1439,19 @@ class FieldLayout extends Component
 
     public function getFieldById(int $id): ?FieldInterface
     {
-        return array_find($this->getCustomFields(), fn (FieldInterface $field) => $field->id === $id);
+        return array_find($this->getCustomFields(), fn (FieldInterface $field): bool => $field->id === $id);
 
     }
 
     public function getFieldByUid(string $uid): ?FieldInterface
     {
-        return array_find($this->getCustomFields(), fn (FieldInterface $field) => $field->uid === $uid);
+        return array_find($this->getCustomFields(), fn (FieldInterface $field): bool => $field->uid === $uid);
 
     }
 
     public function getFieldByHandle(string $handle): ?FieldInterface
     {
-        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn (FieldInterface $field) => $field->handle);
+        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
 
         return $this->_indexedCustomFields[$handle] ?? null;
     }

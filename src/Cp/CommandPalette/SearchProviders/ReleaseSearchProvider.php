@@ -58,7 +58,7 @@ readonly class ReleaseSearchProvider implements SearchProvider
             ->orderByDesc('dateCreated')
             ->limit(self::LIMIT)
             ->get()
-            ->map(fn (Release $release) => new CommandPaletteItem()
+            ->map(fn (Release $release): CommandPaletteItem => new CommandPaletteItem()
                 ->id("release-$release->id")
                 ->label($release->name)
                 ->hint($this->hint($release))

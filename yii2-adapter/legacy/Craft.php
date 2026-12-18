@@ -18,14 +18,13 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Yii2Adapter\LooseEnds\LegacyUsage;
 use GuzzleHttp\Client;
+use GuzzleHttp\Utils;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\VarDumper\Cloner\VarCloner;
 use yii\base\ExitException;
 use yii\base\InvalidConfigException;
 use yii\helpers\VarDumper;
 use yii\web\Request;
-
-use function GuzzleHttp\default_user_agent;
 
 /**
  * Craft is helper class serving common Craft and Yii framework functionality.
@@ -327,7 +326,7 @@ class Craft extends Yii
         // Set the Craft header by default.
         $defaultConfig = [
             'headers' => [
-                'User-Agent' => 'Craft/' . static::$app->getVersion() . ' ' . default_user_agent(),
+                'User-Agent' => 'Craft/' . static::$app->getVersion() . ' ' . Utils::defaultUserAgent(),
             ],
         ];
 

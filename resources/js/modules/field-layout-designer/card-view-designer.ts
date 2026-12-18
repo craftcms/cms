@@ -28,6 +28,8 @@ export class CardViewDesigner extends Base {
   $thumbSources: CraftCheckboxSelect | null = null;
   /** The thumb source for the owner's icon, offered while it has one. */
   iconThumbOption: {label: string; value: string} | null = null;
+  /** The thumb sources that are Icon fields, whose thumbnails never cover the card. */
+  iconSources = new Set<string>();
   alwaysShowThumbAlignmentBtns = false;
   hasThumbAlignment = false;
   abortController: AbortController | null = null;
@@ -71,6 +73,9 @@ export class CardViewDesigner extends Base {
     );
     const iconOption = this.$thumbManagementContainer.dataset.iconOption;
     this.iconThumbOption = iconOption ? JSON.parse(iconOption) : null;
+    this.iconSources = new Set(
+      JSON.parse(this.$thumbManagementContainer.dataset.iconSources ?? '[]')
+    );
     if (this.$thumbSources) {
       this.addListener(this.$thumbSources, 'change', (ev: any) => {
         if (
@@ -585,7 +590,7 @@ export class CardViewDesigner extends Base {
   /** The thumb sources a layout element provides, with its UID filled in. */
   elementThumbOptions(
     $container: HTMLElement
-  ): {value: string; label: string}[] {
+  ): {value: string; label: string; icon?: boolean}[] {
     const thumbOptions = $container.dataset.thumbOptions
       ? JSON.parse($container.dataset.thumbOptions)
       : [];
@@ -601,9 +606,14 @@ export class CardViewDesigner extends Base {
     }
 
     let checkedRemoved = false;
-    for (const option of this.elementThumbOptions(element.$container)) {
+    for (const {icon, ...option} of this.elementThumbOptions(
+      element.$container
+    )) {
       switch (action) {
         case 'add':
+          if (icon) {
+            this.iconSources.add(option.value);
+          }
           this.$thumbSources.addOption({checked: false, ...option});
           break;
         case 'remove':
@@ -626,14 +636,15 @@ export class CardViewDesigner extends Base {
 
   /**
    * Hides Thumb Alignment when there's no thumbnail, or it covers the card.
-   * Icon thumbnails never cover the card, so it stays while one is a source.
+   * Icon thumbnails never cover the card, so it stays while one is a source:
+   * the owner's icon or an Icon field.
    */
   toggleThumbFields(): void {
     const cover =
       this.designer.config.cardThumbStyle === 'cover' &&
-      !(
-        this.iconThumbOption &&
-        this.thumbSources().includes(this.iconThumbOption.value)
+      !this.thumbSources().some(
+        (source) =>
+          source === this.iconThumbOption?.value || this.iconSources.has(source)
       );
 
     this.$thumbManagementContainer

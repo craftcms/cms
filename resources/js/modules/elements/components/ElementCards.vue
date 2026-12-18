@@ -104,11 +104,19 @@
       .filter(Boolean);
   }
 
+  function hasErrors(element: CardElement | undefined): boolean {
+    return (
+      !!element &&
+      (props.itemBehavior?.hasErrors?.(element) ??
+        serverClasses(element).includes('error'))
+    );
+  }
+
   /** Per-card attributes the shared frame passes straight through. */
   function itemClass(id: string | number): unknown {
     const element = props.data.find((candidate) => candidate.id === id);
 
-    return {element: true, error: serverClasses(element).includes('error')};
+    return {element: true, error: hasErrors(element)};
   }
 
   function itemAttrs(id: string | number): Record<string, unknown> | undefined {
@@ -302,6 +310,11 @@
 
       <template #label="{index}">
         <DynamicHtmlRenderer :html="data[index]?.cardHeaderHtml ?? ''" />
+        <craft-icon
+          v-if="hasErrors(data[index])"
+          name="triangle-exclamation"
+          :label="t('Error')"
+        />
       </template>
 
       <template #actions="{index}">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {t, type ActionMenuItem} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {computed, watch} from 'vue';
   import controller from '@/actions/CraftCms/Cms/Http/Controllers/Workflows/WorkflowTransitionsController';
   import {useMessages} from '@/modules/messages/useMessages';
@@ -93,11 +94,14 @@
     }
 
     if (
-      !window.confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Override approval'),
+        message: t(
           'This will bypass the remaining workflow requirements and approve the draft. Are you sure?'
-        )
-      )
+        ),
+        confirmLabel: t('Override approval'),
+        variant: 'primary',
+      }))
     ) {
       return;
     }
@@ -120,11 +124,13 @@
     }
 
     if (
-      !window.confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Restart workflow'),
+        message: t(
           'This will discard all approvals and restart the workflow from its first stage. Are you sure?'
-        )
-      )
+        ),
+        confirmLabel: t('Restart'),
+      }))
     ) {
       return;
     }

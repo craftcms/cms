@@ -124,6 +124,7 @@ export default css`
     box-shadow: var(--_pane-shadow);
     max-block-size: var(--_pane-max-block-size);
     overflow: var(--_pane-overflow);
+    scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
   }
 

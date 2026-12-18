@@ -18,10 +18,14 @@ readonly class JsonExtract implements Expression
     use IdentifiesDriver;
     use StringizeExpression;
 
-    /** @param string|list<string> $path */
+    /**
+     * @param  string|list<string>  $path
+     * @param  bool  $asText  Whether SQLite should return numbers and booleans as JSON text, as MySQL and PostgreSQL do.
+     */
     public function __construct(
         private string|Expression $expression,
         private string|array $path,
+        private bool $asText = false,
     ) {}
 
     public function getValue(Grammar $grammar): string
@@ -32,6 +36,9 @@ readonly class JsonExtract implements Expression
         return match ($this->identify($grammar)) {
             'mariadb' => "JSON_UNQUOTE(JSON_EXTRACT($expression, $path))",
             'pgsql' => "($expression#>>$path)",
+            'sqlite' => $this->asText
+                ? "(case json_type($expression, $path) when 'text' then {$expression}->>{$path} when 'null' then null else {$expression}->{$path} end)"
+                : "($expression->>$path)",
             default => "($expression->>$path)",
         };
     }
@@ -41,8 +48,8 @@ readonly class JsonExtract implements Expression
         $path = Arr::wrap($this->path);
 
         return $grammar->quoteString(match ($this->identify($grammar)) {
-            'pgsql' => sprintf('{%s}', implode(',', array_map(fn (string $seg) => sprintf('"%s"', $seg), $path))),
-            default => sprintf('$.%s', implode('.', array_map(fn (string $seg) => sprintf('"%s"', $seg), $path))),
+            'pgsql' => sprintf('{%s}', implode(',', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path))),
+            default => sprintf('$.%s', implode('.', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path))),
         });
     }
 }

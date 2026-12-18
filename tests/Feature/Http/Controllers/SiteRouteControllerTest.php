@@ -26,9 +26,13 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\View\Enums\Position;
+use CraftCms\Cms\View\HtmlStack;
+use CraftCms\Cms\View\PageLifecycle;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
@@ -68,6 +72,24 @@ it('dispatches matched element invokable controller routes from the set route ev
         ->assertOk()
         ->assertJsonPath('elementId', $entry->id)
         ->assertJsonPath('path', 'invokable-controller-route-entry');
+});
+
+it('fills in the page lifecycle placeholders in views from matched element controller routes', function () {
+    view()->addLocation(dirname(__DIR__, 3).'/Support/templates');
+    createRoutableEntry('lifecycle-controller-route-entry', 'entries/show');
+
+    Event::listen(function (SetRoute $event) {
+        $event->route = new ControllerRoute(LifecycleMatchedElementRouteTestController::class);
+        $event->handled = true;
+    });
+
+    $this->get('/lifecycle-controller-route-entry')
+        ->assertOk()
+        ->assertSee('<head><meta name="controller-route-head"></head>', false)
+        ->assertSee('<script>controllerRouteBodyEnd()</script>', false)
+        ->assertDontSee(PageLifecycle::HEAD_PLACEHOLDER, false)
+        ->assertDontSee(PageLifecycle::BODY_BEGIN_PLACEHOLDER, false)
+        ->assertDontSee(PageLifecycle::BODY_END_PLACEHOLDER, false);
 });
 
 it('dispatches matched element controller routes through the site fallback', function (string $controller) {
@@ -288,7 +310,7 @@ it('allows matched element template routes with a site token during maintenance 
     $entry = createRoutableEntry('offline-site-token-entry', 'entries/show');
 
     $this->get('/offline-site-token-entry?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) $entry->siteId),
+        Cms::config()->routing->siteToken => Crypt::encrypt($entry->siteId.':'.time()),
     ]))
         ->assertOk()
         ->assertSeeText("entry-template:{$entry->id}:offline-site-token-entry", escape: false);
@@ -406,6 +428,17 @@ class InvokableMatchedElementRouteTestController
             'elementId' => $element->id,
             'path' => $request->path(),
         ]);
+    }
+}
+
+class LifecycleMatchedElementRouteTestController
+{
+    public function __invoke(ElementInterface $element, HtmlStack $htmlStack): View
+    {
+        $htmlStack->html('<meta name="controller-route-head">', Position::Head);
+        $htmlStack->html('<script>controllerRouteBodyEnd()</script>', Position::BodyEnd);
+
+        return view('entries.lifecycle', ['title' => $element->title]);
     }
 }
 

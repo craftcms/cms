@@ -110,8 +110,15 @@ trait ProvidesAssetSettings
     public function getAssetSelectionCondition(): ?ElementConditionInterface
     {
         if ($this->_assetSelectionCondition !== null && ! $this->_assetSelectionCondition instanceof ConditionInterface) {
+            $config = is_string($this->_assetSelectionCondition)
+                ? ['class' => $this->_assetSelectionCondition]
+                : $this->_assetSelectionCondition;
+
+            // Conditions saved without an element type, as the migration that added them saves them, are for assets too
+            $config['elementType'] ??= Asset::class;
+
             /** @var ElementConditionInterface $condition */
-            $condition = Conditions::createCondition($this->_assetSelectionCondition);
+            $condition = Conditions::createCondition($config);
             if (! empty($condition->getConditionRules()->getRules())) {
                 $this->_assetSelectionCondition = $condition;
             } else {
@@ -167,7 +174,7 @@ trait ProvidesAssetSettings
     protected function assetSourceKeys(): array
     {
         return $this->availableAssetVolumes()
-            ->map(fn (Volume $volume) => "volume:$volume->uid")
+            ->map(fn (Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 
@@ -195,7 +202,7 @@ trait ProvidesAssetSettings
         $volumes = Volumes::getAllVolumes();
 
         if ($this->availableVolumes !== '*') {
-            $volumes = $volumes->filter(fn (Volume $volume) => in_array($volume->uid, $this->availableVolumes, true));
+            $volumes = $volumes->filter(fn (Volume $volume): bool => in_array($volume->uid, $this->availableVolumes, true));
         }
 
         if (! $this->showUnpermittedVolumes) {
@@ -209,7 +216,7 @@ trait ProvidesAssetSettings
     public function volumeOptions(): array
     {
         return Volumes::getAllVolumes()
-            ->map(fn (Volume $volume) => [
+            ->map(fn (Volume $volume): array => [
                 'label' => $volume->name,
                 'value' => $volume->uid,
             ])
@@ -264,7 +271,7 @@ trait ProvidesAssetSettings
         return [
             'uploadVolume' => ['nullable', Rule::in($volumeUids())],
             'availableVolumes' => [
-                function ($attribute, mixed $value, Closure $fail) use ($volumeUids) {
+                function ($attribute, mixed $value, Closure $fail) use ($volumeUids): void {
                     if ($value === '*') {
                         return;
                     }
