@@ -26,7 +26,7 @@ use yii\mutex\MysqlMutex;
 class CommandTest extends TestCase
 {
     #[DataProvider('workerConnectionProvider')]
-    public function testWorkerConnections(bool $isolated, bool $inTransaction, bool $inAppTransaction, bool $closeDb, bool $closeMutexDb): void
+    public function testWorkerConnections(bool $isolated, bool $inTransaction, bool $inAppTransaction, bool $sharedDb, bool $closeDb, bool $closeMutexDb): void
     {
         $db = $this->createMock(Connection::class);
         $db->method('getTransaction')->willReturn($inTransaction ? new Transaction() : null);
@@ -35,7 +35,7 @@ class CommandTest extends TestCase
         $mutexDb = $this->createMock(Connection::class);
         $mutexDb->expects($closeMutexDb ? self::once() : self::never())->method('close');
         $dbMutex = $this->createMock(MysqlMutex::class);
-        $dbMutex->db = $mutexDb;
+        $dbMutex->db = $sharedDb ? $db : $mutexDb;
         $mutex = new Mutex(['mutex' => $dbMutex]);
 
         $queue = $this->createMock(Queue::class);
@@ -66,11 +66,12 @@ class CommandTest extends TestCase
     public static function workerConnectionProvider(): array
     {
         return [
-            'idle connections' => [false, false, false, true, true],
-            'command mutex' => [true, false, false, true, false],
-            'queue transaction' => [false, true, false, false, true],
+            'idle connections' => [false, false, false, false, true, true],
+            'command mutex' => [true, false, false, false, true, false],
+            'queue transaction' => [false, true, false, false, false, true],
             // Locks taken during the app's transaction are released once it commits
-            'app transaction' => [false, false, true, true, false],
+            'app transaction' => [false, false, true, false, true, false],
+            'app transaction, queue on mutex connection' => [false, false, true, true, false, false],
         ];
     }
 }

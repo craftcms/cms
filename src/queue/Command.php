@@ -67,10 +67,13 @@ class Command extends \yii\queue\cli\Command
         // The child process runs the job with its own connections, so close the parent's while it waits.
         // Keep any with an open transaction, and the one holding the --isolated lock. Craft's mutexes
         // release locks once the app's transaction commits, so keep the mutex's connection until then.
-        $lockDb = $this->isolated ? $this->mutexDb(Craft::$app->getMutex()) : null;
-        $mutexDb = Craft::$app->getDb()->getTransaction() === null ? $this->mutexDb($this->queue->mutex) : null;
+        $mutexDb = $this->mutexDb($this->queue->mutex);
+        $keep = [
+            $this->isolated ? $this->mutexDb(Craft::$app->getMutex()) : null,
+            Craft::$app->getDb()->getTransaction() !== null ? $mutexDb : null,
+        ];
         foreach ([$this->queue->db, $mutexDb] as $db) {
-            if ($db && $db !== $lockDb && $db->getTransaction() === null) {
+            if ($db && !in_array($db, $keep, true) && $db->getTransaction() === null) {
                 $db->close();
             }
         }
