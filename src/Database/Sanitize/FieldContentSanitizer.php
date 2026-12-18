@@ -12,12 +12,13 @@ use Illuminate\Database\Query\Expression;
 use Override;
 
 /**
- * Removes the values of fields that have “Sanitize this field’s values” turned on.
+ * Removes the values of fields that have “This field contains sensitive data” turned on.
  *
  * Values are removed from every element, draft, revision, and nested element. Values are found by
  * the layout elements that use the fields now, and those recorded in `changedfields`. A value stored
- * under a layout element that was removed before change tracking recorded it isn’t found. Fields
- * that store their values outside `elements_sites.content` aren’t affected.
+ * under a layout element that was removed before change tracking recorded it isn’t found. Relation
+ * fields also lose their links in the `relations` table. Fields that store their values anywhere
+ * else aren’t affected.
  *
  * @since 6.0.0
  */
@@ -54,6 +55,12 @@ class FieldContentSanitizer implements SanitizerInterface
             $context->connection->table(Table::ELEMENTS_SITES)
                 ->whereJsonContainsKey("content->$uid")
                 ->update(['content' => $this->contentWithoutKey($context, $uid)]);
+        }
+
+        if ($context->hasTable(Table::RELATIONS)) {
+            $context->connection->table(Table::RELATIONS)
+                ->whereIn('fieldId', array_column($fields, 'id'))
+                ->delete();
         }
     }
 
