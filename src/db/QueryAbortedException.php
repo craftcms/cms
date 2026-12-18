@@ -11,8 +11,6 @@ namespace craft\db;
 use yii\base\Exception;
 
 /**
- * Class Exception
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

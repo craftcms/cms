@@ -56,8 +56,6 @@ use yii\base\InvalidConfigException;
 use yii\validators\RequiredValidator;
 
 /**
- * Class Cp
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

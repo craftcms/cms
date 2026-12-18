@@ -25,8 +25,6 @@ use craft\helpers\Db;
 use yii\base\InvalidConfigException;
 
 /**
- * Class ArgumentManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

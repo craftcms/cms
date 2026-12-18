@@ -11,8 +11,6 @@ namespace craft\web\twig;
 use Twig\Error\LoaderError;
 
 /**
- * Class TemplateLoaderException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

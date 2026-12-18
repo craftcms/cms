@@ -13,8 +13,6 @@ use craft\gql\interfaces\elements\Tag as TagInterface;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Tag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

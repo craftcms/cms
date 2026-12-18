@@ -12,8 +12,6 @@ use craft\base\Event;
 use craft\elements\Asset;
 
 /**
- * Class DefineAssetThumbUrlEvent
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

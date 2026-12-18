@@ -12,8 +12,6 @@ use craft\errors\GqlException;
 use craft\gql\base\GqlTypeTrait;
 
 /**
- * Class Query
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

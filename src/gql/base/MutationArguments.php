@@ -11,8 +11,6 @@ namespace craft\gql\base;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class MutationArguments
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

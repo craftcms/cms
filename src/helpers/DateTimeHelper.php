@@ -21,8 +21,6 @@ use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class DateTimeHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

@@ -12,8 +12,6 @@ use craft\records\Section_SiteSettings;
 use craft\test\ActiveFixture;
 
 /**
- * Class SectionSettingFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

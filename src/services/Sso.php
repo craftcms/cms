@@ -87,9 +87,6 @@ class Sso extends Component
      */
     private ?MemoizableArray $_providers = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(array $config = [])
     {
         Craft::$app->requireEdition(CmsEdition::Enterprise);

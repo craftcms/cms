@@ -14,8 +14,6 @@ use Twig\Node\Node;
 use yii\web\NotFoundHttpException;
 
 /**
- * Class RequireEditionNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

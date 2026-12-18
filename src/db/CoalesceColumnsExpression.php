@@ -19,8 +19,6 @@ use yii\base\BaseObject;
 class CoalesceColumnsExpression extends BaseObject implements ExpressionInterface
 {
     /**
-     * Constructor
-     *
      * @param string[] $columns The columns that should be coalesced.
      */
     public function __construct(public array $columns = [], array $config = [])

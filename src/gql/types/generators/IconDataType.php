@@ -17,8 +17,6 @@ use craft\gql\types\IconData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class IconDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */

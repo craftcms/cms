@@ -11,16 +11,12 @@ namespace craft\errors;
 use craft\base\ElementInterface;
 
 /**
- * Class UnsupportedSiteException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.29
  */
 class UnsupportedSiteException extends ElementException
 {
     /**
-     * Constructor.
-     *
      * @param ElementInterface $element The element
      * @param int $siteId The site ID that the element doesn’t support
      * @param string|null $message The error message

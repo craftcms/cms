@@ -11,8 +11,6 @@ namespace craft\gql\base;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class StructureElementArguments
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

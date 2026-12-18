@@ -15,8 +15,6 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class DumpNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.4.0
  */

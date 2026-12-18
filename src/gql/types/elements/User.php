@@ -16,8 +16,6 @@ use craft\models\UserGroup;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

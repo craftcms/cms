@@ -14,8 +14,6 @@ use Twig\Compiler;
 use Twig\Node\Node;
 
 /**
- * Class TagNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */

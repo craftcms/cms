@@ -18,8 +18,6 @@ use yii\caching\ChainedDependency;
 use yii\caching\ExpressionDependency;
 
 /**
- * Class ProjectConfig
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  */

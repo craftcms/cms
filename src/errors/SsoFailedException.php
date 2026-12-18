@@ -19,9 +19,6 @@ use yii\base\Exception;
  */
 class SsoFailedException extends Exception
 {
-    /**
-     * Constructor
-     */
     public function __construct(public ProviderInterface $provider, public ?User $identity = null, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);

@@ -11,8 +11,6 @@ namespace craft\errors;
 use yii\base\Exception;
 
 /**
- * Class VolumeException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

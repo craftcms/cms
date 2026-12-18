@@ -9,8 +9,6 @@
 namespace craft\web\twig;
 
 /**
- * Interface AllowableInSandbox
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.7
  */

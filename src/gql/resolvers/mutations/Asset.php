@@ -35,8 +35,6 @@ use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

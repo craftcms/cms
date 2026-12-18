@@ -24,8 +24,6 @@ use craft\models\Site as SiteModel;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Settings
- *
  * Defines read-only queries for sites, sections, entry types, volumes, user groups, category groups, and tag groups.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

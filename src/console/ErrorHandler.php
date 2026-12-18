@@ -11,8 +11,6 @@ namespace craft\console;
 use craft\events\ExceptionEvent;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.18
  */

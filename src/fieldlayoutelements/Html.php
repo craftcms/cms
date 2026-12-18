@@ -21,9 +21,6 @@ use yii\base\NotSupportedException;
  */
 class Html extends FieldLayoutElement
 {
-    /**
-     * Constructor
-     */
     public function __construct(private readonly string $html, array $config = [])
     {
         parent::__construct($config);

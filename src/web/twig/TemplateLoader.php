@@ -21,9 +21,6 @@ use Twig\Source;
  */
 class TemplateLoader implements LoaderInterface
 {
-    /**
-     * Constructor
-     */
     public function __construct(protected ?View $view)
     {
     }

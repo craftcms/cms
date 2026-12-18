@@ -12,8 +12,6 @@ use craft\gql\base\ArgumentHandler;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class Site
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.2
  */

@@ -20,8 +20,6 @@ use yii\base\Exception;
 class ElementException extends Exception
 {
     /**
-     * Constructor.
-     *
      * @param ElementInterface $element The element
      * @param string|null $message The error message
      * @param int $code The error code

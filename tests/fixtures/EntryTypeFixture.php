@@ -13,8 +13,6 @@ use craft\records\EntryType;
 use craft\test\ActiveFixture;
 
 /**
- * Class EntryTypeFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

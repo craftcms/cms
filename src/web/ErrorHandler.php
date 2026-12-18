@@ -28,8 +28,6 @@ use yii\web\HttpException;
 use yii\web\NotFoundHttpException;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

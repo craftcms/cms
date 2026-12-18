@@ -21,8 +21,6 @@ use craft\elements\User;
 class AuthorizationCheckEvent extends Event
 {
     /**
-     * Constructor
-     *
      * @param User $user The user to be authorized.
      */
     public function __construct(public User $user, array $config = [])

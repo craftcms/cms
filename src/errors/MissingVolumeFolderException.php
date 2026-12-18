@@ -21,9 +21,6 @@ use yii\base\Exception;
  */
 class MissingVolumeFolderException extends Exception
 {
-    /**
-     * Constructor
-     */
     public function __construct(public AssetIndexData $indexEntry, public Volume $volume, public string $folderName, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);

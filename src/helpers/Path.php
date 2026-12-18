@@ -9,8 +9,6 @@
 namespace craft\helpers;
 
 /**
- * Class Path
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

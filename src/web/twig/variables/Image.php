@@ -22,9 +22,6 @@ class Image
 {
     protected ?array $size = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(protected ?string $path, protected ?string $url = '')
     {
     }

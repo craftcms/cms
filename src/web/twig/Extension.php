@@ -118,8 +118,6 @@ use yii\db\QueryInterface;
 use ZipArchive;
 
 /**
- * Class Extension
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -143,9 +141,6 @@ class Extension extends AbstractExtension implements GlobalsInterface
         return CoreExtension::arrayEvery($env, $array, $arrow, $isSandboxed);
     }
 
-    /**
-     * Constructor
-     */
     public function __construct(protected ?View $view, protected ?TwigEnvironment $environment)
     {
     }

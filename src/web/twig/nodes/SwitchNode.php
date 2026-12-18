@@ -14,7 +14,6 @@ use Twig\Node\Expression\Binary\OrBinary;
 use Twig\Node\Node;
 
 /**
- * Class SwitchNode
  * Based on the rejected Twig pull request: https://github.com/fabpot/Twig/pull/185
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

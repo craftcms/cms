@@ -21,9 +21,6 @@ class ToString implements Stringable
 {
     private readonly string $_string;
 
-    /**
-     * ToString constructor.
-     */
     public function __construct(string $string)
     {
         $this->_string = $string;

@@ -15,8 +15,6 @@ use Twig\Extension\CoreExtension;
 use Twig\Node\IncludeNode;
 
 /**
- * Class RenderNode
- *
  * Extends [[IncludeNode]] so Twig treats it like an `{% include %}` tag, e.g. by keeping the
  * `loop` variable available when it’s used within `{% for %}` loops.
  *

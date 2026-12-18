@@ -22,8 +22,6 @@ use yii\i18n\PhpMessageSource;
 use yii\web\HttpException;
 
 /**
- * Class MonologTarget
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @property-read string $contextMessage
  * @since 4.0.0

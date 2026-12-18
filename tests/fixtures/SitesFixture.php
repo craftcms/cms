@@ -13,8 +13,6 @@ use craft\records\Site;
 use craft\test\ActiveFixture;
 
 /**
- * Class SitesFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

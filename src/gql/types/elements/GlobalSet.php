@@ -11,8 +11,6 @@ namespace craft\gql\types\elements;
 use craft\gql\interfaces\elements\GlobalSet as GlobalSetInterface;
 
 /**
- * Class GlobalSet
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

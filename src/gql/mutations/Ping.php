@@ -12,8 +12,6 @@ use craft\gql\base\Mutation;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Ping
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

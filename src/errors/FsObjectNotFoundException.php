@@ -9,8 +9,6 @@
 namespace craft\errors;
 
 /**
- * Class FsObjectNotFoundException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */

@@ -23,8 +23,6 @@ class CustomLanguage implements LanguageInterface
     private readonly array $lastNamePrefixes;
 
     /**
-     * Constructor
-     *
      * @param string[] $suffixes
      * @param string[] $salutations
      * @param string[] $lastNamePrefixes

@@ -20,8 +20,6 @@ use craft\gql\types\elements\GlobalSet;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class GlobalSetType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

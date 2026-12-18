@@ -17,8 +17,6 @@ use craft\services\Entries;
 use craft\test\ActiveFixture;
 
 /**
- * Class SectionsFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

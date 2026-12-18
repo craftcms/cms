@@ -77,8 +77,6 @@ class NestedElementManager extends Component
     private static array $renderedPropagationFormats = [];
 
     /**
-     * Constructor
-     *
      * @param class-string<NestedElementInterface> $elementType The nested element type.
      * @param Closure(ElementInterface $owner): ElementQueryInterface $queryFactory A factory method which returns a
      * query for fetching nested elements

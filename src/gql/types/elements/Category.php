@@ -14,8 +14,6 @@ use craft\gql\resolvers\elements\Category as CategoryResolver;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

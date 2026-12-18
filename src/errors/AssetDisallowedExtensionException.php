@@ -9,8 +9,6 @@
 namespace craft\errors;
 
 /**
- * Class AssetDisallowedExtensionException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

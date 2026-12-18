@@ -397,9 +397,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      */
     private array $_valueSql;
 
-    /**
-     * Constructor
-     */
     public function __construct($config = [])
     {
         // remove unused settings

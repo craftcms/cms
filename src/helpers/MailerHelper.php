@@ -22,8 +22,6 @@ use yii\base\Event;
 use yii\base\Model;
 
 /**
- * Class MailerHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

@@ -12,8 +12,6 @@ use craft\web\Controller;
 use yii\web\Response;
 
 /**
- * Class WellKnownController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.11.0
  */

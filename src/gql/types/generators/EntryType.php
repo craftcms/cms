@@ -22,8 +22,6 @@ use craft\helpers\Gql as GqlHelper;
 use craft\models\EntryType as EntryTypeModel;
 
 /**
- * Class EntryType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

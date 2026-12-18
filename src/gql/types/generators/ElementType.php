@@ -17,8 +17,6 @@ use craft\gql\interfaces\Element as ElementInterface;
 use craft\gql\types\elements\Element;
 
 /**
- * Class ElementType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

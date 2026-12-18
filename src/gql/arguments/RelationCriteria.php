@@ -12,8 +12,6 @@ use craft\gql\base\Arguments;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class RelationCriteria
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.4.0
  */

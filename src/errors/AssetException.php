@@ -11,8 +11,6 @@ namespace craft\errors;
 use yii\base\UserException;
 
 /**
- * Class AssetException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

@@ -51,9 +51,6 @@ class UrlRule extends \yii\web\UrlRule
      */
     public array $params = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(array $config = [])
     {
         // Add support for a 'template' config option, which acts as a shortcut for templates/render?template=foo

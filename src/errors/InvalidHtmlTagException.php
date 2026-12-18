@@ -19,8 +19,6 @@ use yii\base\InvalidArgumentException;
 class InvalidHtmlTagException extends InvalidArgumentException
 {
     /**
-     * Constructor.
-     *
      * @param string $message The error message
      * @param string|null $type The tag type
      * @param array|null $attributes The tag attributes

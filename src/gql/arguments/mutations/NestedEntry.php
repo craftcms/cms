@@ -11,8 +11,6 @@ namespace craft\gql\arguments\mutations;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class NestedEntry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */

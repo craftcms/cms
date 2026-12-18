@@ -21,8 +21,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 
 /**
- * Class Transform
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */

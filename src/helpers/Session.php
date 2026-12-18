@@ -14,8 +14,6 @@ use Throwable;
 use yii\web\Session as YiiSession;
 
 /**
- * Class Session
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.9
  */
