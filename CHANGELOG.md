@@ -240,6 +240,7 @@
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21843](https://github.com/craftcms/cms/pull/21843))
 - Fixed an error that occurred when applying project config changes that install or uninstall plugins from the control panel. ([#21833](https://github.com/craftcms/cms/pull/21833))
 - Fixed an error that occurred when approving an OAuth authorization request. ([#21832](https://github.com/craftcms/cms/issues/21832), [#21852](https://github.com/craftcms/cms/pull/21852))
+- Fixed a bug where entries’ titles were required when the Title field was on a tab that wasn’t shown to the user. ([#21856](https://github.com/craftcms/cms/pull/21856))
 - Fixed a bug where the `savable` and `editable` entry query params and the Savable and Viewable entry condition rules excluded users’ own drafts unless they could also save or view the canonical entry. ([#21855](https://github.com/craftcms/cms/pull/21855))
 - Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21853](https://github.com/craftcms/cms/pull/21853))
 - Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21853](https://github.com/craftcms/cms/pull/21853))
@@ -248,10 +249,13 @@
 - Fixed a bug where the deprecated `sourceId` and `sourceUid` GraphQL entry fields returned `null` with errors. ([#21846](https://github.com/craftcms/cms/pull/21846))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21846](https://github.com/craftcms/cms/pull/21846))
 - Fixed a bug where entry type override settings’ slideout titles included the entry type’s description. ([#21861](https://github.com/craftcms/cms/pull/21861))
-- Fixed a bug where element indexes linked titles and thumbnails to edit pages the user wasn’t allowed to view ([#21869](https://github.com/craftcms/cms/pull/21869))
-- Fixed a bug where inline-editing inputs provided by `CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving` listeners weren’t saved ([#21869](https://github.com/craftcms/cms/pull/21869))
-- Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden ([#21869](https://github.com/craftcms/cms/pull/21869))
-- Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access ([#21869](https://github.com/craftcms/cms/pull/21869))
+- Fixed a bug where element indexes linked titles and thumbnails to edit pages the user wasn’t allowed to view. ([#21869](https://github.com/craftcms/cms/pull/21869))
+- Fixed a bug where inline-editing inputs provided by `CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving` listeners weren’t saved. ([#21869](https://github.com/craftcms/cms/pull/21869))
+- Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21869](https://github.com/craftcms/cms/pull/21869))
+- Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21869](https://github.com/craftcms/cms/pull/21869))
+- Fixed a bug where the current user’s account screens, other than My Account, showed the wrong Created at and Updated at dates. ([#21863](https://github.com/craftcms/cms/pull/21863))
+- Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21864](https://github.com/craftcms/cms/pull/21864))
+- Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

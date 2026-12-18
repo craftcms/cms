@@ -92,6 +92,10 @@ class AuthServiceProvider extends ServiceProvider
 
         $this->app->bind(SendQueuedNotifications::class, SendQueuedUserNotifications::class);
 
+        // Passport enables the device authorization grant by default, but Craft has no views for it. Apps that want it
+        // can set this back to `true` from a service provider's `register()` method, and register the device views.
+        Passport::$deviceCodeGrantEnabled = false;
+
         $this->registerPermissions();
         $this->registerEvents();
     }
