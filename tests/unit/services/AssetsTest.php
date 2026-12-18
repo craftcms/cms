@@ -206,6 +206,52 @@ class AssetsTest extends TestCase
         }
     }
 
+    public function testInterruptedFolderDeletionKeepsFilesOfRemainingAssets(): void
+    {
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $volume->createDirectory('Photos');
+        $folderId = $this->storeFolder(1000, 'Photos/');
+        $assets = [];
+
+        foreach (['a.txt', 'b.txt'] as $filename) {
+            $tempPath = Craft::$app->getPath()->getTempPath() . '/' . StringHelper::randomString(6) . '.txt';
+            file_put_contents($tempPath, $filename);
+            $asset = new Asset();
+            $asset->tempFilePath = $tempPath;
+            $asset->setFilename($filename);
+            $asset->newFolderId = $folderId;
+            $asset->setVolumeId(1000);
+            $asset->setScenario(Asset::SCENARIO_CREATE);
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $assets[] = $asset;
+        }
+
+        // Stand in for a request that dies partway through, such as at PHP's max execution time
+        $fail = fn(): never => throw new Exception('Interrupted');
+        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $fail);
+
+        try {
+            Craft::$app->getAssets()->deleteFoldersByIds($folderId);
+            self::fail('The folder deletion should have been interrupted.');
+        } catch (Exception $e) {
+            self::assertSame('Interrupted', $e->getMessage());
+        } finally {
+            Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $fail);
+        }
+
+        try {
+            foreach ($assets as $asset) {
+                self::assertNotNull(Asset::find()->id($asset->id)->one());
+                self::assertTrue($volume->fileExists($asset->getPath()), "{$asset->getPath()} was deleted");
+            }
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
     #[DataProvider('replaceAssetFileDataProvider')]
     public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
     {

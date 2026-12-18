@@ -350,6 +350,7 @@ class Assets extends Component
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
         $allFolderIds = [];
+        $folders = [];
 
         foreach ((array)$folderIds as $folderId) {
             $folder = $this->getFolderById((int)$folderId);
@@ -357,23 +358,14 @@ class Assets extends Component
                 continue;
             }
 
+            $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
             array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
-
-            // Delete the directory on the filesystem
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->deleteDirectory($folder->path);
-                } catch (VolumeException $exception) {
-                    Craft::$app->getErrorHandler()->logException($exception);
-                    // Carry on.
-                }
-            }
         }
 
-        // Delete the elements
+        // Delete the elements before the directories, so an interrupted request
+        // can't leave elements whose files are already gone
         $assetQuery = Asset::find()->folderId($allFolderIds)->site('*')->unique();
         $elementService = Craft::$app->getElements();
 
@@ -381,6 +373,20 @@ class Assets extends Component
             /** @var Asset $asset */
             $asset->keepFileOnDelete = !$deleteDir;
             $elementService->deleteElement($asset, true);
+        }
+
+        // Delete the directories on the filesystem
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if ($folder->path) {
+                    try {
+                        $folder->getVolume()->deleteDirectory($folder->path);
+                    } catch (VolumeException $exception) {
+                        Craft::$app->getErrorHandler()->logException($exception);
+                        // Carry on.
+                    }
+                }
+            }
         }
 
         // Delete the folder records
