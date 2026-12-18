@@ -896,6 +896,17 @@ JS;
             return parent::getContentGqlMutationArgumentType();
         }
 
+        return [
+            'name' => $this->handle,
+            'type' => self::linkDataInputType(),
+            'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
+        ];
+    }
+
+    private static function linkDataInputType(): InputObjectType
+    {
         $typeName = 'LinkDataInput';
         return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
@@ -904,6 +915,17 @@ JS;
                 'value' => Type::string(),
                 'label' => Type::string(),
                 'urlSuffix' => Type::string(),
+                'target' => [
+                    'type' => Type::string(),
+                    'description' => 'Set to `_blank` to open the link in a new tab.',
+                ],
+                'title' => Type::string(),
+                'class' => Type::string(),
+                'id' => Type::string(),
+                'rel' => Type::string(),
+                'ariaLabel' => Type::string(),
+                'download' => Type::boolean(),
+                'filename' => Type::string(),
             ],
         ]));
     }
@@ -925,6 +947,21 @@ JS;
      */
     public function getInputSchema(): array
     {
-        return GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+        if (!$this->fullGraphqlData) {
+            return GqlInputSchema::fromType(parent::getContentGqlMutationArgumentType());
+        }
+
+        $schema = GqlInputSchema::fromType(self::linkDataInputType());
+
+        // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+        $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+        if (in_array('download', $this->advancedFields)) {
+            $accepted[] = 'filename';
+        }
+        $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        // MCP merges link values with the current ones
+        $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
+
+        return $schema;
     }
 }
