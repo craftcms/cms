@@ -140,7 +140,8 @@ class FieldEditViewModel extends ViewModel
                 ->instructions(t('Turn this on for fields that hold personal or confidential data. `craft:db:sanitize` removes their values. Templates show the values as before.')),
         ];
 
-        if ($this->field->sensitive) {
+        // With only Remove to choose, there's nothing to ask.
+        if ($this->field->sensitive && count($this->field::exportMasks()) > 1) {
             $privacyNodes[] = Group::make('field-export-mask', [
                 UiField::make(t('On export'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
                     ->instructions(t('How exports sanitize this field’s values.')),
