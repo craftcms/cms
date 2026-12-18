@@ -3,6 +3,7 @@
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -77,7 +78,8 @@ test('editable/savable match the user’s own drafts of a peer’s entry', funct
         ->and(Gate::check($ability, $peerDraft))->toBeFalse()
         ->and(Gate::check($ability, $canonical))->toBeFalse()
         ->and(entryQuery()->drafts(null)->$method()->ids())->toBe([$ownDraft->id])
-        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id, $orphanDraft->id]);
+        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id, $orphanDraft->id])
+        ->and(entryQuery()->where(fn (EntryQuery $query) => $query->$method())->ids())->toBe([]);
 })->with([
     ['editable', 'view', ['viewEntries']],
     ['savable', 'save', ['viewEntries', 'createEntries']],
