@@ -39,11 +39,15 @@ it('serves originals from the source filesystem', function(): void {
     ]);
     $asset->getVolume()->sourceDisk()->put($asset->getPath(), 'original-bytes');
 
-    $this->get(action(FallbackTransformController::class, [
+    $response = $this->get(action(FallbackTransformController::class, [
         'transform' => Crypt::encrypt($asset->id . ',original'),
     ]))
         ->assertOk()
-        ->assertStreamedContent('original-bytes');
+        ->assertStreamedContent('original-bytes')
+        ->assertHeader('Cache-Control', 'max-age=31536000, public');
+
+    // A shared cache could replay a session cookie to other visitors.
+    expect($response->headers->getCookies())->toBe([]);
 });
 
 it('serves existing fallback transform files', function(): void {

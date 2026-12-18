@@ -5,9 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
+use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
-use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
@@ -16,36 +16,11 @@ use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
-
-it('prevents caching control panel responses on Craft’s routes', function () {
-    $uri = '/'.Cms::config()->routing->cpTrigger.'/test-page';
-
-    Route::middleware(['web', 'craft'])->get($uri, function () {
-        ResponseHeaders::setCache(3600);
-
-        return 'page';
-    });
-
-    expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
-});
-
-it('lets the browser cache control panel responses that only it may store', function (string $cacheControl, string $expected) {
-    $uri = '/'.Cms::config()->routing->cpTrigger.'/test-page';
-
-    Route::middleware(['web', 'craft'])->get($uri, fn () => response('page', headers: ['Cache-Control' => $cacheControl]));
-
-    expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe($expected);
-})->with([
-    'private' => ['private, max-age=3600', 'max-age=3600, private'],
-    'public' => ['public, max-age=3600', 'no-store, private'],
-    'private for a named field' => ['private="Set-Cookie", max-age=3600', 'no-store, private'],
-    'private without a lifetime' => ['private', 'no-store, private'],
-]);
 
 it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri) {
     $uri = str_replace('{actionTrigger}', Cms::config()->routing->actionTrigger, $uri);
@@ -62,6 +37,21 @@ it('keeps the cache headers of site and action responses on Craft’s routes', f
     'action' => '/{actionTrigger}/test/page',
 ]);
 
+it('keeps control panel responses out of caches unless they set their own cache headers', function (Closure $respond, string $expected) {
+    $uri = Cms::config()->routing->cpTrigger.'/test-page';
+    Route::middleware(['web', 'craft', 'craft.cp'])->get($uri, $respond);
+
+    $this->get("/$uri")->assertOk()->assertHeader('Cache-Control', $expected);
+})->with([
+    'none set' => [fn () => 'page', 'no-store, private'],
+    'private max-age' => [fn () => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
+    'public default' => [function () {
+        ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
+
+        return 'page';
+    }, 'no-store, public, s-maxage=3600'],
+]);
+
 it('prevents caching responses on routes that use PreventResponseCachingByDefault unless they set their own cache headers', function (Closure $respond, string $expected) {
     Route::middleware(['web', 'craft', PreventResponseCachingByDefault::class])->withLazySession()->get('default-page', $respond);
 
@@ -71,24 +61,27 @@ it('prevents caching responses on routes that use PreventResponseCachingByDefaul
     'own headers' => [fn () => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
 ]);
 
-it('prevents shared caching of actions that set a session cookie', function () {
-    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/session';
-    Route::middleware(['web', 'craft'])->get($uri, fn () => response('page')->setPublic()->setMaxAge(3600));
+it('prevents caching rebrand files, which Symfony would make public', function () {
+    $this->actingAs(UserFactory::new()->admin()->create());
+    Storage::fake('rebrand');
+    Storage::disk('rebrand')->put('logo/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
 
-    $this->get($uri)->assertOk()->assertCookie(config('session.cookie'))
+    $this->get('/'.Cms::config()->routing->cpTrigger.'/rebrand/logo/logo.svg')
+        ->assertOk()
         ->assertHeader('Cache-Control', 'no-store, private');
 });
 
-it('checks action cookies after Laravel attaches queued cookies', function () {
-    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/queued-cookie';
-    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () {
-        Cookie::queue('visitor', '123');
+it('caps the lifetimes of control panel responses at the earliest expiry', function () {
+    $this->travelTo(now()->startOfMinute());
+    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
+    $uri = Cms::config()->routing->cpTrigger.'/test-page';
+    Route::middleware(['web', 'craft', 'craft.cp'])->get($uri, function () use ($entry) {
+        Entry::find()->id($entry->id)->one();
 
-        return response('page')->setPublic()->setMaxAge(3600);
+        return response('page')->setPrivate()->setMaxAge(3600);
     });
 
-    $this->get($uri)->assertOk()->assertCookie('visitor', '123')->assertCookieMissing(config('session.cookie'))
-        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->get("/$uri")->assertOk()->assertHeader('Cache-Control', 'max-age=600, private');
 });
 
 it('prevents caching responses that contain the CSRF token', function (string $template) {
@@ -114,17 +107,6 @@ it('prevents caching responses that have already expired, whatever cache headers
 
     expect($this->get('/expired-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 });
-
-it('requires a lifetime for action downloads that Symfony makes public by default', function (bool $explicit) {
-    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/download';
-    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () use ($explicit) {
-        $response = response()->download(__FILE__);
-
-        return $explicit ? $response->setMaxAge(300) : $response;
-    });
-
-    $this->get($uri)->assertOk()->assertHeader('Cache-Control', $explicit ? 'max-age=300, public' : 'no-store, private');
-})->with([false, true]);
 
 it('keeps cache headers for responses without the CSRF token', function () {
     TemplateMode::set(TemplateMode::Site);
@@ -161,14 +143,6 @@ it('prevents caching token, site token and saved session responses on every rout
         ->and($response->headers->get('CDN-Cache-Control'))->toBe('public, max-age=600')
         ->and(app(ResponseCacheability::class)->isCacheable($response->baseResponse))->toBeFalse();
 })->with(['token', 'site token', 'saved session']);
-
-it('prevents caching control panel responses on Craft’s routes without SetHeaders', function () {
-    Route::middleware(['web', 'craft'])
-        ->withoutMiddleware(SetHeaders::class)
-        ->get(Cms::config()->routing->cpTrigger.'/test-page', fn () => response('page')->setPublic()->setMaxAge(3600));
-
-    expect($this->get('/'.Cms::config()->routing->cpTrigger.'/test-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
-});
 
 it('treats routes that use the craft group through another group as Craft’s', function () {
     Route::middlewareGroup('site-pages', ['web', 'craft']);

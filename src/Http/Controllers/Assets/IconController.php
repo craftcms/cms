@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Cp\Enums\Theme;
-use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -20,8 +19,7 @@ readonly class IconController
     use RespondsWithFlash;
 
     /**
-     * Only browsers may cache icons, as {@see SetHeaders} requires for control panel responses, since they’re sent
-     * with the session cookie.
+     * Only browsers may cache icons, since they’re sent with the session cookie.
      */
     private const array HEADERS = [
         'Content-Type' => 'image/svg+xml',

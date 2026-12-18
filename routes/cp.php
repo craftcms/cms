@@ -90,6 +90,7 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
@@ -570,7 +571,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
 
             abort_unless(file_exists($file), 404);
 
-            return response()->file($file);
+            return ResponseHeaders::preventCaching(response()->file($file));
         })->where('filename', '.*');
 
         // Routes
