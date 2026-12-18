@@ -277,7 +277,7 @@
 - Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-g33q-mxr8-pxr6)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-q578-wpmv-q265)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
 
