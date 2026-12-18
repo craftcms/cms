@@ -39,6 +39,7 @@
 - Fixed a bug where entries’ titles were required when the Title field was on a tab that wasn’t shown to the user. ([#21858](https://github.com/craftcms/cms/pull/21858))
 - Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21862](https://github.com/craftcms/cms/pull/21862))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21845](https://github.com/craftcms/cms/pull/21845))
+- Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21865](https://github.com/craftcms/cms/pull/21865))
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
 

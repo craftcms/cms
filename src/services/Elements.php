@@ -1271,6 +1271,20 @@ class Elements extends Component
     }
 
     /**
+     * Stops tracking element saves and deletes as part of a bulk operation in this request, without finishing it.
+     *
+     * A batched job calls this after queuing its next batch, so later jobs on the same worker aren’t tracked under
+     * the bulk operation. [[resumeBulkOp()]] resumes it.
+     *
+     * @param string $key The bulk operation key returned by [[beginBulkOp()]].
+     * @internal
+     */
+    public function suspendBulkOp(string $key): void
+    {
+        unset($this->bulkKeys[$key]);
+    }
+
+    /**
      * Finishes tracking element saves and deletes as part of a bulk operation.
      *
      * @param string $key The bulk operation key returned by [[beginBulkOp()]].
