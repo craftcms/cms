@@ -356,7 +356,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         return [
             ['label' => t('Remove'), 'info' => t('Leave the value out.'), 'value' => self::EXPORT_MASK_REMOVE],
             ...(is_subclass_of(static::class, MaskableFieldInterface::class) ? [
-                ['label' => t('Redact'), 'info' => t('Replace the value with <code>[redacted]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
+                ['label' => t('Redact'), 'info' => t('Replace the value with <code>[REDACTED]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
                 ['label' => t('Hash'), 'info' => t('Replace the value with a hash created using <code>APP_KEY</code>.'), 'value' => self::EXPORT_MASK_HASH],
             ] : []),
         ];

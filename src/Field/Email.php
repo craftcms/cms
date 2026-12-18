@@ -136,18 +136,20 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     /**
      * Returns an address on the reserved `example.invalid` domain, which can never receive email.
      */
-    public function redactValue(mixed $value, ?ElementInterface $element): string
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return 'redacted@example.invalid';
+        return in_array($value, [null, ''], true) ? $value : 'redacted@example.invalid';
     }
 
     /**
      * Returns the hash as an address on the reserved `example.invalid` domain, which can never receive email. The
      * hash is 64 characters, the most an address allows before the `@`.
      */
-    public function hashValue(mixed $value, ?ElementInterface $element): string
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return Security::exportHash((string) $value).'@example.invalid';
+        return in_array($value, [null, ''], true)
+            ? $value
+            : Security::exportHash($this->serializeValue($value, $element)).'@example.invalid';
     }
 
     public function getElementConditionRuleType(): string

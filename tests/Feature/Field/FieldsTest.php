@@ -429,23 +429,26 @@ it('only offers Redact and Hash for maskable fields', function () {
         ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
 });
 
-it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value) {
+it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value, string $redacted, string $hashed, ?int $hashLength, string $hashSuffix) {
     $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
     $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
-
-    $hash = $field->hashValue($value, null);
+    $appKey = app('encrypter')->getKey();
+    $hash = substr(hash_hmac('sha256', $hashed, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')), 0, $hashLength).$hashSuffix;
 
     expect($passes($value))->toBeTrue()
-        ->and($passes($field->redactValue($value, null)))->toBeTrue()
-        ->and($passes($hash))->toBeTrue()
-        ->and($hash)->not->toContain($value)
+        ->and($field->redactValue($value, null))->toBe($redacted)
+        ->and($passes($redacted))->toBeTrue()
         ->and($field->hashValue($value, null))->toBe($hash)
-        ->and($field->hashValue($value.'x', null))->not->toBe($hash);
+        ->and($passes($hash))->toBeTrue()
+        ->and($field->redactValue(null, null))->toBeNull()
+        ->and($field->hashValue('', null))->toBe('');
 })->with([
-    'Email' => [Email::class, [], 'jo@example.com'],
-    'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith'],
-    'Plain Text with a byte limit' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith'],
-    'Markdown with a character limit' => [Markdown::class, ['charLimit' => 20], '**Jo**'],
+    'Email' => [Email::class, [], 'jo@example.com', 'redacted@example.invalid', 'jo@example.com', null, '@example.invalid'],
+    'Email with a punycode domain' => [Email::class, [], 'jo@xn--bcher-kva.example', 'redacted@example.invalid', 'jo@bücher.example', null, '@example.invalid'],
+    'Plain Text' => [PlainText::class, [], 'Jo Smith', '[REDACTED]', 'Jo Smith', null, ''],
+    'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith', '[REDACTED]', 'Jo Smith', 20, ''],
+    'Plain Text with a byte limit shorter than [REDACTED]' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith', 'XXXXXXXX', 'Jo Smith', 8, ''],
+    'Markdown with character and byte limits' => [Markdown::class, ['charLimit' => 5, 'byteLimit' => 100], '*Jo*', 'XXXXX', '*Jo*', 5, ''],
 ]);
 
 it('rejects a field handle that another field in the same context uses', function () {
