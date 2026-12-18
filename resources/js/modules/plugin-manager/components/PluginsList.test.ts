@@ -1,4 +1,4 @@
-import {createApp, nextTick, reactive} from 'vue';
+import {createApp, h, nextTick, reactive} from 'vue';
 import {
   afterEach,
   beforeEach,
@@ -38,22 +38,31 @@ async function settle() {
   await nextTick();
 }
 
-async function mount() {
-  const pluginInfo = Object.fromEntries(
+function pluginInfo(installed: string[] = []) {
+  return Object.fromEntries(
     ['alpha', 'beta'].map((handle) => [
       handle,
       createPlugin({
         handle,
         name: handle,
         packageName: `craftcms/${handle}`,
-        isInstalled: false,
-        isEnabled: false,
+        isInstalled: installed.includes(handle),
+        isEnabled: installed.includes(handle),
       }),
     ])
   );
+}
+
+let props: {
+  pluginInfo: ReturnType<typeof pluginInfo>;
+  licenseInfo: Record<string, Record<string, unknown>>;
+};
+
+async function mount() {
+  props = reactive({pluginInfo: pluginInfo(), licenseInfo: {}});
   container = document.createElement('div');
   document.body.append(container);
-  app = createApp(PluginsList, {pluginInfo});
+  app = createApp({render: () => h(PluginsList, props as never)});
   app.mount(container);
   await settle();
 }
@@ -205,6 +214,44 @@ it('swaps the row’s menu for a spinner during a request, then updates the row 
   expect(labels).not.toContain('Install');
   expect(installItem('beta')).toBeDefined();
   expect(visit).not.toHaveBeenCalled();
+});
+
+it('keeps an action’s update over older license details, until the server sends newer rows', async () => {
+  await mount();
+  const labels = () =>
+    [
+      ...installItem('beta')
+        .closest('tbody, [role="rowgroup"]')!
+        .querySelectorAll('craft-action-item'),
+    ]
+      .filter((item) =>
+        item.closest('tr, [role="row"]')?.textContent?.includes('alpha')
+      )
+      .map((item) => item.textContent?.trim());
+  installItem().dispatchEvent(
+    new CustomEvent('craft-state-change', {
+      bubbles: true,
+      composed: true,
+      detail: {
+        state: 'success',
+        actionType: 'http',
+        data: {plugin: pluginInfo(['alpha']).alpha},
+      },
+    })
+  );
+  await settle();
+  expect(labels()).toContain('Uninstall');
+
+  props.licenseInfo = {
+    alpha: {isInstalled: false, isEnabled: false, licenseKey: 'KEY'},
+  };
+  await settle();
+  expect(labels()).toContain('Uninstall');
+
+  props.pluginInfo = pluginInfo();
+  await settle();
+  expect(labels()).toContain('Install');
+  expect(labels()).not.toContain('Uninstall');
 });
 
 it('uses a fallback when an error has no message', async () => {

@@ -1,4 +1,4 @@
-import {computed, type ComputedRef, shallowReactive, toValue} from 'vue';
+import {computed, type ComputedRef, shallowReactive, toValue, watch} from 'vue';
 import type {MaybeRefOrGetter} from 'vue';
 
 /**
@@ -11,6 +11,10 @@ import type {MaybeRefOrGetter} from 'vue';
  * `http` action's row replaces the fields it returns on the row with the same
  * key. Render the table from `rows`. Pair it with `RowActionMenu`, which
  * shows a spinner in the row while the request runs.
+ *
+ * `source` is the rows as the server last sent them, such as a page prop.
+ * When it changes, the server's rows are newer than any update, so the
+ * updates are dropped.
  */
 export function useRowActionUpdates<TRow extends object>(
   source: MaybeRefOrGetter<TRow[]>,
@@ -25,6 +29,11 @@ export function useRowActionUpdates<TRow extends object>(
   handleStateChange: (event: Event) => void;
 } {
   const updates = shallowReactive(new Map<PropertyKey, TRow>());
+
+  watch(
+    () => toValue(source),
+    () => updates.clear()
+  );
 
   const rows = computed(() =>
     toValue(source).map((row) => {

@@ -2,7 +2,10 @@
   import {t} from '@craftcms/ui';
   import {computed, h, shallowReactive} from 'vue';
   import AdminTable from '@/modules/admin-table/components/AdminTable.vue';
-  import type {PluginInfo} from '@/modules/plugin-manager/types/plugins';
+  import type {
+    PluginInfo,
+    PluginLicenseResponseData,
+  } from '@/modules/plugin-manager/types/plugins';
   import {createCraftColumnHelper} from '@/common/table/createCraftColumnHelper';
   import {useCraftTable} from '@/common/table/craftTable';
   import PluginDetails from '@/modules/plugin-manager/components/PluginDetails.vue';
@@ -11,16 +14,25 @@
   import {useRowActionUpdates} from '@/modules/admin-table/useRowActionUpdates';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
 
-  const props = defineProps<{
-    pluginInfo: Record<string, PluginInfo>;
-    readOnly?: boolean;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      pluginInfo: Record<string, PluginInfo>;
+      /**
+       * License details from Craft's API, fetched after the page loads. They
+       * add to each plugin's info, and its license key replaces the stored
+       * one, which may be an environment variable.
+       */
+      licenseInfo?: Record<string, PluginLicenseResponseData>;
+      readOnly?: boolean;
+    }>(),
+    {licenseInfo: () => ({})}
+  );
 
   const {announce} = useAnnouncer();
   const errors = shallowReactive<string[]>([]);
   const errorSummary = t('An error occurred.');
 
-  const {rows: plugins, handleStateChange: updateRow} = useRowActionUpdates(
+  const {rows, handleStateChange: updateRow} = useRowActionUpdates(
     computed(() =>
       Object.entries(props.pluginInfo).map(([handle, value]) => ({
         ...value,
@@ -31,6 +43,17 @@
       key: (plugin) => plugin.handle,
       fromResponse: (data) => data.plugin as PluginInfo | undefined,
     }
+  );
+
+  // A plugin's own info wins over its license details, which were fetched
+  // before any action changed it.
+  const plugins = computed(() =>
+    rows.value.map((plugin) => {
+      const license = props.licenseInfo[plugin.handle];
+      return license
+        ? {...license, ...plugin, licenseKey: license.licenseKey}
+        : plugin;
+    })
   );
 
   const columnHelper = createCraftColumnHelper<PluginInfo>();
