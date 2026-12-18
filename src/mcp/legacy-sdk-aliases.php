@@ -107,7 +107,13 @@
         'Mcp\\Server\\Stateless\\RequestMeta' => \Mcp\Schema\RequestMeta::class,
     ];
 
-    $eager = ['Mcp\\Server', 'Mcp\\Client', 'Mcp\\Capability\\Discovery\\DiscoveryState'];
+    $eager = [
+        'Mcp\\Server',
+        'Mcp\\Client',
+        'Mcp\\Capability\\Discovery\\DiscoveryState',
+        'Mcp\\Capability\\Registry',
+        'Mcp\\Capability\\RegistryInterface',
+    ];
     $lazy = [];
 
     foreach ($aliases as $alias => $class) {
