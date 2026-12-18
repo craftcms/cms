@@ -213,6 +213,32 @@ class CapabilityDiscoveryTest extends TestCase
         (new LegacyPluginTools())->fail();
     }
 
+    /**
+     * `catch` blocks and `instanceof` checks don't trigger autoloading, so they must work in a fresh process where
+     * nothing has used the mcp/sdk 0.9 names yet.
+     */
+    public function testMcpSdk09NamesWorkInCatchAndInstanceofOnFirstUse(): void
+    {
+        $code = <<<'PHP'
+            require $argv[1];
+            try {
+                throw new Mcp\Server\Exception\ToolCallException('x');
+            } catch (Mcp\Exception\ToolCallException) {
+                echo 'caught,';
+            }
+            try {
+                throw new Mcp\Client\Exception\ConnectionException('x');
+            } catch (Mcp\Exception\ExceptionInterface) {
+                echo 'caught,';
+            }
+            $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
+            echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn() => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof' : 'missed';
+            PHP;
+
+        $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
+        self::assertSame('caught,caught,instanceof', $output);
+    }
+
     private function toolNames(DiscoveryState $state): array
     {
         $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));

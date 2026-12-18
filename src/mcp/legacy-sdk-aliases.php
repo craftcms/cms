@@ -9,13 +9,15 @@
  * Keeps the class names that mcp/sdk 0.9 used working with mcp/sdk 0.10, which
  * moved them under the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces.
  *
- * Each alias is registered the first time its old name is used.
+ * Exception and capability reference aliases are registered right away, as code may only name them in `catch`
+ * blocks or `instanceof` checks, which don't trigger autoloading. The rest are registered the first time their old
+ * name is used.
  *
  * @since 5.13.0
  * @deprecated in 5.13.0. Import the mcp/sdk 0.10 class names instead.
  */
-spl_autoload_register(static function(string $alias): void {
-    $class = [
+(static function(): void {
+    $aliases = [
         'Mcp\\Capability\\Attribute\\CompletionProvider' => \Mcp\Server\Capability\Attribute\CompletionProvider::class,
         'Mcp\\Capability\\Attribute\\McpPrompt' => \Mcp\Server\Capability\Attribute\McpPrompt::class,
         'Mcp\\Capability\\Attribute\\McpResource' => \Mcp\Server\Capability\Attribute\McpResource::class,
@@ -74,7 +76,7 @@ spl_autoload_register(static function(string $alias): void {
         'Mcp\\Exception\\ContainerException' => \Mcp\Server\Exception\ContainerException::class,
         'Mcp\\Exception\\ElicitationException' => \Mcp\Client\Exception\ElicitationException::class,
         'Mcp\\Exception\\Exception' => \Mcp\Server\Exception\Exception::class,
-        'Mcp\\Exception\\ExceptionInterface' => \Mcp\Server\Exception\ExceptionInterface::class,
+        'Mcp\\Exception\\ExceptionInterface' => \Mcp\Schema\Exception\ExceptionInterface::class,
         'Mcp\\Exception\\InvalidArgumentException' => \Mcp\Server\Exception\InvalidArgumentException::class,
         'Mcp\\Exception\\InvalidCursorException' => \Mcp\Server\Exception\InvalidCursorException::class,
         'Mcp\\Exception\\InvalidInputMessageException' => \Mcp\Schema\Exception\InvalidInputMessageException::class,
@@ -100,12 +102,19 @@ spl_autoload_register(static function(string $alias): void {
         'Mcp\\Exception\\TimeoutException' => \Mcp\Client\Exception\TimeoutException::class,
         'Mcp\\Exception\\ToolCallException' => \Mcp\Server\Exception\ToolCallException::class,
         'Mcp\\Exception\\ToolNotFoundException' => \Mcp\Server\Exception\ToolNotFoundException::class,
-        'Mcp\\JsonRpc\\MessageFactory' => \Mcp\Schema\MessageFactory::class,
         'Mcp\\Server' => \Mcp\Server\Server::class,
         'Mcp\\Server\\Stateless\\RequestMeta' => \Mcp\Schema\RequestMeta::class,
-    ][$alias] ?? null;
+    ];
 
-    if ($class !== null) {
-        class_alias($class, $alias);
+    foreach ($aliases as $alias => $class) {
+        if (str_starts_with($alias, 'Mcp\\Exception\\') || str_starts_with($alias, 'Mcp\\Capability\\Registry\\')) {
+            class_alias($class, $alias);
+        }
     }
-});
+
+    spl_autoload_register(static function(string $alias) use ($aliases): void {
+        if (isset($aliases[$alias])) {
+            class_alias($aliases[$alias], $alias);
+        }
+    });
+})();
