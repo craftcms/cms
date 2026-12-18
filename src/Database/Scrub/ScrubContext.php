@@ -110,9 +110,9 @@ readonly class ScrubContext
     {
         $grammar = $this->connection->getQueryGrammar();
         $parts = array_filter([
-            $prefix !== '' ? $grammar->quoteString($prefix) : null,
+            $prefix !== '' ? $this->connection->escape($prefix) : null,
             $this->connection->isMysql() ? $grammar->wrap($column) : "CAST({$grammar->wrap($column)} AS TEXT)",
-            $suffix !== '' ? $grammar->quoteString($suffix) : null,
+            $suffix !== '' ? $this->connection->escape($suffix) : null,
         ]);
 
         return new Expression($this->connection->isMysql()

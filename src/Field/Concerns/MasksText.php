@@ -50,7 +50,7 @@ trait MasksText
     /**
      * Returns the smaller of the field’s character and byte limits. Masked values are ASCII, so the two are the same.
      */
-    private function maskLimit(): ?int
+    protected function maskLimit(): ?int
     {
         $limits = array_filter([$this->charLimit, $this->byteLimit]);
 

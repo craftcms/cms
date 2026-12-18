@@ -256,6 +256,12 @@ it('follows a field layout’s sensitive-data mark over the field’s setting', 
     $staff->setFieldValues(['phone' => '555-0111', 'bio' => 'Lives on Elm Street']);
     Elements::saveElement($staff);
 
+    $staffPhone = $staff->getFieldLayout()->getFieldByHandle('phone');
+
+    expect($staffPhone->sensitive)->toBeFalse()
+        ->and($staff->getFieldLayout()->getFieldByHandle('bio')->sensitive)->toBeTrue()
+        ->and($staffPhone->layoutElement->sensitiveByDefault())->toBeTrue();
+
     artisan('craft:db:scrub', ['--force' => true])
         ->expectsOutputToContain('Remove the values of the bio field')
         ->assertSuccessful();
@@ -293,6 +299,93 @@ it('keeps the links of relation fields only where a field layout unmarks them', 
 
     expect($links($entries[0]))->toBe([])
         ->and($links($entries[1]))->toBe([$this->contact->id]);
+});
+
+it('ignores field condition rules when deciding where a field is unmarked', function () {
+    $customer = Field::factory()->create(['handle' => 'customer', 'type' => Entries::class, 'sensitive' => true]);
+    $invoiceLayout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $customer->uid, 'sensitive' => false]),
+    ])->create();
+    $config = Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $invoiceLayout->id)->value('config'));
+    $config['cardCondition'] = [
+        'class' => 'CraftCms\\Cms\\Element\\Conditions\\ElementCondition',
+        'conditionRules' => [['class' => 'CraftCms\\Cms\\Field\\Conditions\\RelationalFieldConditionRule', 'uid' => (string) Str::uuid(), 'fieldUid' => $customer->uid]],
+    ];
+    DB::table(Table::FIELDLAYOUTS)->where('id', $invoiceLayout->id)->update(['config' => Json::encode($config)]);
+    Fields::refreshFields();
+
+    $invoice = EntryModel::factory()
+        ->forEntryType(EntryType::factory()->withFieldLayout($invoiceLayout)->create())
+        ->withFieldLayout($invoiceLayout)
+        ->createElement();
+    $invoice->setFieldValue('customer', [$this->contact->id]);
+    Elements::saveElement($invoice);
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    expect(DB::table(Table::RELATIONS)->where('sourceId', $invoice->id)->pluck('targetId')->all())->toBe([$this->contact->id]);
+});
+
+it('removes the field references of sensitive field instances', function () {
+    $layout = $this->profile->getFieldLayout();
+    $phone = $layout->getFieldByHandle('phone');
+    $bio = $layout->getFieldByHandle('bio');
+    $reference = fn (string $instanceUid, int $fieldId) => DB::table(Table::FIELDREFERENCES)->insert([
+        'fieldId' => $fieldId,
+        'fieldInstanceUid' => $instanceUid,
+        'sourceId' => $this->profile->id,
+        'sourceSiteId' => null,
+        'targetId' => $this->contact->id,
+    ]);
+    $reference($phone->layoutElement->uid, $phone->id);
+    $reference($bio->layoutElement->uid, $bio->id);
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    expect(DB::table(Table::FIELDREFERENCES)->pluck('fieldInstanceUid')->all())->toBe([$bio->layoutElement->uid]);
+});
+
+it('removes recorded activity but keeps the events workflow runs started from', function () {
+    $event = fn (?int $rootId = null) => DB::table(Table::ACTIVITYEVENTS)->insertGetId([
+        'eventType' => 'element.updated',
+        'source' => 'cp',
+        'actorType' => 'user',
+        'rootEventId' => $rootId,
+        'payload' => Json::encode([
+            'snapshots' => ['actor' => ['id' => 1, 'label' => 'Ada Lovelace']],
+            'changes' => [['field' => 'phone', 'old' => '555-0100', 'new' => '555-0101']],
+            'data' => ['markdown' => 'Call Ada', 'author' => ['id' => 1, 'label' => 'Ada Lovelace']],
+        ]),
+        'occurredAt' => now(),
+    ]);
+    $workflowRootId = $event();
+    $childId = $event($workflowRootId);
+    $otherId = $event();
+    DB::table(Table::WORKFLOWRUNS)->insert([
+        'draftId' => $this->draft->draftId,
+        'activityRootEventId' => $workflowRootId,
+        'status' => 'inReview',
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+    ]);
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    $payload = Json::decode(DB::table(Table::ACTIVITYEVENTS)->where('id', $childId)->value('payload'));
+
+    expect(DB::table(Table::ACTIVITYEVENTS)->pluck('id')->sort()->values()->all())->toBe([$workflowRootId, $childId])
+        ->and($otherId)->not->toBeIn(DB::table(Table::ACTIVITYEVENTS)->pluck('id')->all())
+        ->and(DB::table(Table::WORKFLOWRUNS)->where('activityRootEventId', $workflowRootId)->exists())->toBeTrue()
+        ->and($payload['changes'])->toBe([])
+        ->and($payload['snapshots']['actor'])->toBe(['id' => 1, 'label' => '[REDACTED]'])
+        ->and($payload['data'])->toEqual(['markdown' => '[REDACTED]', 'author' => ['id' => 1, 'label' => '[REDACTED]']]);
+});
+
+it('escapes quotes in the values withId() builds', function () {
+    $context = new ScrubContext(DB::connection(), 'hash', 'token');
+    DB::table(Table::USERS)->where('id', $this->user->id)->update(['fullName' => $context->withId("O'Brien ", " 'jr'")]);
+
+    expect(DB::table(Table::USERS)->where('id', $this->user->id)->value('fullName'))->toBe("O'Brien {$this->user->id} 'jr'");
 });
 
 it('names the handles a field layout gives a sensitive field', function () {

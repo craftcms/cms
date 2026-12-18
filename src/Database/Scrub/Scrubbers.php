@@ -30,6 +30,7 @@ class Scrubbers extends TypeRegistry
     protected const array DEFAULT_TYPES = [
         AuthDataScrubber::class,
         TransientDataScrubber::class,
+        ActivityScrubber::class,
         UsersScrubber::class,
         AddressesScrubber::class,
         AgentConversationsScrubber::class,

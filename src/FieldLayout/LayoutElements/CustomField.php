@@ -101,6 +101,8 @@ class CustomField extends BaseField
 
     private ?string $_originalWarning = null;
 
+    private bool $_originalSensitive = false;
+
     /**
      * @var UserCondition|class-string<UserCondition>|array|null
      *
@@ -506,6 +508,7 @@ class CustomField extends BaseField
         $this->_originalInstructions = $this->_field->instructions;
         $this->_originalTip = $this->_field->tip;
         $this->_originalWarning = $this->_field->warning;
+        $this->_originalSensitive = $this->_field instanceof FieldType && $this->_field->sensitive;
 
         // Set the instance overrides
         $this->_field->name = $this->label ?? $this->_field->name;
@@ -513,6 +516,10 @@ class CustomField extends BaseField
         $this->_field->instructions = $this->instructions ?? $this->_field->instructions;
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
+
+        if ($this->_field instanceof FieldType) {
+            $this->_field->sensitive = $this->sensitive ?? $this->_field->sensitive;
+        }
 
         $this->getLayout()?->reset();
     }
@@ -646,12 +653,13 @@ class CustomField extends BaseField
     public function sensitiveByDefault(): bool
     {
         try {
-            $field = $this->getField();
+            $this->getField();
         } catch (FieldNotFoundException) {
             return false;
         }
 
-        return $field instanceof FieldType && $field->sensitive;
+        // The field’s own setting, since the layout’s override is applied to the field this returns
+        return $this->_originalSensitive;
     }
 
     #[Override]

@@ -229,6 +229,19 @@ class FieldEditViewModel extends ViewModel
             ->all();
     }
 
+    /**
+     * Returns the “On export” values each field type offers, so changing the type can drop one the new type doesn’t.
+     *
+     * @return array<class-string<FieldInterface>, list<string>>
+     */
+    public function supportedExportMasks(): array
+    {
+        return $this->fieldsService->getAllFieldTypes()
+            ->filter(fn (string $class): bool => is_a($class, Field::class, true))
+            ->mapWithKeys(fn (string $class): array => [$class => array_column($class::exportMasks(), 'value')])
+            ->all();
+    }
+
     /** @return list<array{value: class-string<FieldInterface>, label: string}> */
     private function fieldTypeOptions(): array
     {

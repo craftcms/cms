@@ -84,6 +84,10 @@ function mount(details: string | null = null): void {
             NewField: ['none'],
           },
           sensitiveFieldTypes: ['NewField'],
+          supportedExportMasks: {
+            OldField: ['remove', 'redact', 'hash'],
+            NewField: ['remove'],
+          },
           details,
         })
       ),
@@ -107,17 +111,38 @@ it('selects a supported translation method when the field type changes', async (
   );
 });
 
+it('resets “On export” when the new field type doesn’t offer it', async () => {
+  mount();
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['type']},
+    {
+      fieldId: 1,
+      type: 'NewField',
+      translationMethod: 'none',
+      exportMask: 'hash',
+    }
+  );
+
+  expect(state.setValue).toHaveBeenCalledWith(
+    ['exportMask'],
+    'remove',
+    'discrete'
+  );
+});
+
 it('turns on the sensitive switch when a new field’s type is sensitive by default', async () => {
   mount();
   await nextTick();
 
   state.change!(
     {kind: 'discrete', path: ['type']},
-    {type: 'NewField', translationMethod: 'none'}
+    {type: 'NewField', translationMethod: 'none', exportMask: 'remove'}
   );
   state.change!(
     {kind: 'discrete', path: ['type']},
-    {type: 'OldField', translationMethod: 'none'}
+    {type: 'OldField', translationMethod: 'none', exportMask: 'remove'}
   );
 
   expect(state.setValue).toHaveBeenNthCalledWith(
