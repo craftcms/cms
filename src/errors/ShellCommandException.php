@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,8 +36,6 @@ final class ShellCommandException extends Exception
     }
 
     /**
-     * Constructor.
-     *
      * @param string $command The command that was executed
      * @param int $exitCode The command’s exit code
      * @param string|null $error The command’s error output

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
      */
     public string $escapeChar = "\\";
 
-    /**
-     * @inheritdoc
-     */
     public function format($response): void
     {
         parent::format($response);
@@ -56,9 +54,6 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createWriter(Spreadsheet $spreadsheet): BaseWriter
     {
         $writer = new Csv($spreadsheet);

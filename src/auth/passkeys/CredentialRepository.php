@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -97,7 +98,6 @@ class CredentialRepository
 
     /**
      * Find user by public key credential id
-     *
      */
     private function _findByCredentialId(string $publicKeyCredentialId): ?WebAuthn
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -122,24 +123,17 @@ abstract class BaseRelationField extends Field implements
         return Craft::t('app', 'Choose');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', ElementQueryInterface::class, ElementCollection::class, ElementInterface::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_JSON;
     }
 
     /**
-     * @inheritdoc
      * @param self[] $instances
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array|false
@@ -503,9 +497,6 @@ abstract class BaseRelationField extends Field implements
      */
     private array|null|ElementConditionInterface $_selectionCondition = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // limit => maxRelations
@@ -573,7 +564,6 @@ abstract class BaseRelationField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.9
      */
     protected function defineRules(): array
@@ -625,9 +615,6 @@ abstract class BaseRelationField extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function settingsAttributes(): array
     {
         $attributes = parent::settingsAttributes();
@@ -649,9 +636,6 @@ abstract class BaseRelationField extends Field implements
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -671,9 +655,6 @@ abstract class BaseRelationField extends Field implements
         return $settings;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         $variables = $this->settingsTemplateVariables();
@@ -697,9 +678,6 @@ JS, [
         return $view->renderTemplate($this->settingsTemplate, $variables);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         $rules = [
@@ -789,7 +767,6 @@ JS, [
 
     /**
      * Returns whether a related element validates.
-     *
      */
     private static function _validateRelatedElement(ElementInterface $source, ElementInterface $target): bool
     {
@@ -812,9 +789,6 @@ JS, [
         return $validates;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -825,9 +799,6 @@ JS, [
         return $value->isEmpty();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If we're propagating a value, and we don't show the site menu,
@@ -969,9 +940,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($this->maintainHierarchy) {
@@ -988,17 +956,11 @@ JS, [
         return $this->_all($value, $element)->ids();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return RelationalFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyElementIndexQuery(ElementQueryInterface $query): void
     {
         $criteria = [
@@ -1018,17 +980,11 @@ JS, [
         $query->andWith([$this->handle, $criteria]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, $element, $inline, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, $element, false, true);
@@ -1094,9 +1050,6 @@ JS, [
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         /** @var ElementQuery|ElementCollection $value */
@@ -1115,9 +1068,6 @@ JS, [
         return parent::searchKeywords($titles, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1135,9 +1085,6 @@ JS, [
         return $this->previewHtml($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $mockup = new (static::elementType());
@@ -1156,9 +1103,6 @@ JS, [
         return Cp::elementPreviewHtml($elements->all());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1170,9 +1114,6 @@ JS, [
         return $value->one()?->getThumbHtml($size);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
     {
         $sourceSiteId = $sourceElements[0]->siteId;
@@ -1235,7 +1176,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -1276,9 +1216,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         // If the propagation method just changed, resave all the elements
@@ -1294,25 +1231,16 @@ JS, [
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function localizeRelations(): bool
     {
         return $this->localizeRelations;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function forceUpdateRelations(ElementInterface $element): bool
     {
         return $this->maintainHierarchy;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         /** @var ElementQueryInterface|ElementCollection $value */
@@ -1369,9 +1297,6 @@ JS, [
         return $targetIds;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementSave(ElementInterface $element, bool $isNew): void
     {
         // Skip if nothing changed, or the element is just propagating and we're not localizing relations
@@ -1552,9 +1477,6 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
@@ -1719,7 +1641,6 @@ JS, [
 
     /**
      * Returns an array of the source keys the field should be able to select elements from.
-     *
      */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
@@ -1805,7 +1726,6 @@ JS, [
 
     /**
      * Returns the site ID that target elements should have.
-     *
      */
     protected function targetSiteId(?ElementInterface $element = null): int
     {
@@ -1881,7 +1801,6 @@ JS, [
 
     /**
      * Returns a clone of the element query value, prepped to include disabled and cross-site elements.
-     *
      */
     private function _all(ElementQueryInterface $query, ?ElementInterface $element = null): ElementQueryInterface
     {

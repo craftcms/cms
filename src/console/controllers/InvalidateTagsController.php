@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,9 +67,6 @@ class InvalidateTagsController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineActions(): array
     {
         $actions = parent::defineActions();

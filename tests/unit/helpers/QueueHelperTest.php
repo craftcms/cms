@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -148,23 +149,14 @@ class QueueHelperTest extends TestCase
  */
 class QueueHelperBatchedJob extends BaseBatchedJob
 {
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
-            /**
-             * @inheritdoc
-             */
             public function count(): int
             {
                 return 0;
             }
 
-            /**
-             * @inheritdoc
-             */
             public function getSlice(int $offset, int $limit): iterable
             {
                 return [];
@@ -172,9 +164,6 @@ class QueueHelperBatchedJob extends BaseBatchedJob
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
     }
@@ -185,17 +174,11 @@ class QueueHelperBatchedJob extends BaseBatchedJob
  */
 class QueueHelperRetryableJob extends QueueHelperBatchedJob implements RetryableJobInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getTtr(): int
     {
         return 90;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canRetry($attempt, $error): bool
     {
         return false;

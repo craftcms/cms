@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,29 +17,17 @@ use craft\web\assets\fileupload\FileUploadAsset;
  */
 class UserPhotoAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
         FileUploadAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/UserPhotoInput.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'UserPhotoInput.js',
     ];

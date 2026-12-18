@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use craft\gql\interfaces\Element as ElementInterface;
 use craft\gql\types\elements\Element;
 
 /**
- * Class ElementType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class ElementType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         // Base elements have no context
@@ -33,9 +29,6 @@ class ElementType implements GeneratorInterface, SingleGeneratorInterface
         return [$type->name => $type];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = 'Element';

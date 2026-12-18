@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -388,9 +389,6 @@ class ProjectConfig extends Component
      */
     private bool $_locked = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['maxBackups'])) {
@@ -401,9 +399,6 @@ class ProjectConfig extends Component
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         Craft::$app->on(Application::EVENT_AFTER_REQUEST, [$this, 'flush'], append: false);
@@ -1529,8 +1524,12 @@ class ProjectConfig extends Component
         $changedItems = array_unique($changedItems);
 
         uasort($newItems, $sorter);
-        uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
+
+        // Remove the deepest paths first, regardless of their group, so config nested
+        // deeper than a component it depends on (e.g. a plugin’s block types that
+        // belong to a field) is removed while that component still exists
+        uasort($removedItems, fn(string $a, string $b): int => ProjectConfigHelper::pathDepth($b) <=> ProjectConfigHelper::pathDepth($a));
 
         return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
@@ -1966,7 +1965,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns element source data.
-     *
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2121,7 +2119,6 @@ class ProjectConfig extends Component
 
     /**
      * Return plugin data config array
-     *
      */
     private function _getPluginData(array $currentPluginData): array
     {

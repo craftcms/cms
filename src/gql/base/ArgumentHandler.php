@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,8 +11,6 @@ namespace craft\gql\base;
 use craft\gql\ArgumentManager;
 
 /**
- * Class ArgumentHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -21,9 +20,6 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
 
     protected string $argumentName;
 
-    /**
-     * @inheritdoc
-     */
     public function setArgumentManager(ArgumentManager $argumentManager): void
     {
         $this->argumentManager = $argumentManager;
@@ -31,13 +27,9 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
 
     /**
      * Handle a single argument value
-     *
      */
     abstract protected function handleArgument(mixed $argumentValue): mixed;
 
-    /**
-     * @inheritdoc
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         $argumentList[$this->argumentName] = $this->handleArgument($argumentList[$this->argumentName]);

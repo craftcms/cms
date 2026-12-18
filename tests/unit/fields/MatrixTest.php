@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class MatrixTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [

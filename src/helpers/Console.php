@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,9 +67,6 @@ class Console extends \yii\helpers\Console
         return str_repeat('   ', self::$indent);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function output($string = null): int|bool
     {
         self::$outputCount++;
@@ -134,9 +132,6 @@ class Console extends \yii\helpers\Console
         return $controller instanceof Controller && $controller->isColorEnabled();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function markdownToAnsi($markdown)
     {
         $parser = new MarkdownParser();

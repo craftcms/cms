@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,8 +11,6 @@ namespace craft\htmlpurifier;
 use HTMLPurifier_AttrDef_HTML_LinkTypes;
 
 /**
- * Class VideoEmbedUrlDef
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.11
  */

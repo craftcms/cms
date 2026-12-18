@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m250531_183058_content_blocks extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->safeDown();
@@ -34,9 +31,6 @@ class m250531_183058_content_blocks extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::CONTENTBLOCKS);

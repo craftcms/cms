@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,17 +58,11 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testGetTotalSites(): void
     {
         self::assertEquals(4, Craft::$app->getSites()->getTotalSites());
     }
 
-    /**
-     *
-     */
     public function testGetTotalEditableSites(): void
     {
         $userSession = Craft::$app->getUser();

@@ -12,9 +12,6 @@ use craft\helpers\Db;
  */
 class m260610_065719_translatable_alt_text_content extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // Find assets that have globally-defined alt text and null/missing translated alt text,
@@ -55,9 +52,6 @@ class m260610_065719_translatable_alt_text_content extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m260610_065719_translatable_alt_text_content cannot be reverted.\n";

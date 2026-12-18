@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class UpdaterController extends BaseUpdaterController
     public const ACTION_RESTORE_DB = 'restore-db';
     public const ACTION_MIGRATE = 'migrate';
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -199,17 +197,11 @@ class UpdaterController extends BaseUpdaterController
         return $this->runMigrations($handles) ?? $this->sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Updater');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         // Set the things to install, if any
@@ -259,9 +251,6 @@ class UpdaterController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         // Is there anything to install/update?
@@ -300,9 +289,6 @@ class UpdaterController extends BaseUpdaterController
         return $this->actionState($nextAction);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         // Was this after a revert?
@@ -323,9 +309,6 @@ class UpdaterController extends BaseUpdaterController
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         return match ($action) {
@@ -338,9 +321,6 @@ class UpdaterController extends BaseUpdaterController
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function sendUpdateLicenseInfo(): Response
     {
         // The update is done, so don't keep the site in maintenance mode while the API request runs
@@ -348,9 +328,6 @@ class UpdaterController extends BaseUpdaterController
         return parent::sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function sendFinished(array $state = []): Response
     {
         // Disable maintenance mode

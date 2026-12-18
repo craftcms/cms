@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,16 +40,10 @@ class Command extends \yii\queue\cli\Command
      */
     public $defaultAction = 'info';
 
-    /**
-     * @inheritdoc
-     */
     public $verboseConfig = [
         'class' => VerboseBehavior::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID)
     {
         $options = parent::options($actionID);
@@ -58,17 +53,11 @@ class Command extends \yii\queue\cli\Command
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function isWorkerAction($actionID): bool
     {
         return in_array($actionID, ['run', 'listen'], true);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function handleMessage($id, $message, $ttr, $attempt)
     {
         // The child opens its own connection. Keep the parent's if it holds a transaction
@@ -81,9 +70,6 @@ class Command extends \yii\queue\cli\Command
         return parent::handleMessage($id, $message, $ttr, $attempt);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function actions(): array
     {
         return [

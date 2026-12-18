@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,17 +21,11 @@ use craft\web\assets\feed\FeedAsset;
  */
 class Feed extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Feed');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'rss';
@@ -51,9 +46,6 @@ class Feed extends Widget
      */
     public int $limit = 5;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -64,9 +56,6 @@ class Feed extends Widget
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -76,9 +65,6 @@ class Feed extends Widget
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_components/widgets/Feed/settings.twig',
@@ -87,17 +73,11 @@ class Feed extends Widget
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         // See if it's already cached

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,16 +21,11 @@ use craft\helpers\Gql as GqlHelper;
 use craft\models\Volume;
 
 /**
- * Class AssetType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class AssetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $volumes = Craft::$app->getVolumes()->getAllVolumes();
@@ -50,9 +46,6 @@ class AssetType extends Generator implements GeneratorInterface, SingleGenerator
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = AssetElement::gqlTypeName($context);

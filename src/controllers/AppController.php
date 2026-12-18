@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -62,9 +63,6 @@ use yii\web\ServerErrorHttpException;
  */
 class AppController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'migrate' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'broken-image' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -72,9 +70,6 @@ class AppController extends Controller
         'resource-js' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -87,9 +82,6 @@ class AppController extends Controller
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if ($action->id === 'migrate') {
@@ -627,7 +619,6 @@ class AppController extends Controller
 
     /**
      * Returns plugin license info.
-     *
      */
     private function _pluginLicenseInfo(?array $pluginLicenses = null): array
     {

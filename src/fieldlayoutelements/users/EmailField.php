@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,29 +23,14 @@ use yii\base\InvalidArgumentException;
  */
 class EmailField extends TextField
 {
-    /**
-     * @inheritdoc
-     */
     public bool $mandatory = true;
 
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'email';
 
-    /**
-     * @inheritdoc
-     */
     public ?int $maxlength = 255;
 
-    /**
-     * @inheritdoc
-     */
     public bool $autofocus = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -61,9 +47,6 @@ class EmailField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -79,17 +62,11 @@ class EmailField extends TextField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Email');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function warning(?ElementInterface $element = null, bool $static = false): ?string
     {
         /** @var User $element */
@@ -105,9 +82,6 @@ class EmailField extends TextField
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element) {
@@ -133,9 +107,6 @@ JS, [
         return parent::inputHtml($element, $static);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         if (!$element instanceof User) {
@@ -148,9 +119,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function errors(?ElementInterface $element = null): array
     {
         if (!$element) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ class SinglePreloader implements NodeVisitorInterface
      */
     private array $_foundVariables = [];
 
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         if ($this->isRelevant($node)) {
@@ -52,9 +50,6 @@ class SinglePreloader implements NodeVisitorInterface
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($this->isRelevant($node)) {
@@ -91,9 +86,6 @@ class SinglePreloader implements NodeVisitorInterface
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         return 0;

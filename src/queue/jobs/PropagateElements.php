@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class PropagateElements extends BaseBatchedElementJob
      */
     public bool $isNewSite = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -59,9 +57,6 @@ class PropagateElements extends BaseBatchedElementJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -79,9 +74,6 @@ class PropagateElements extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
@@ -110,9 +102,6 @@ class PropagateElements extends BaseBatchedElementJob
         $item->afterPropagate(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Propagating {type}', [

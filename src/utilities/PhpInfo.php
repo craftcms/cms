@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,41 +19,26 @@ use craft\base\Utility;
  */
 class PhpInfo extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'PHP Info');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'php-info';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         return function_exists('phpinfo');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'circle-info';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         return Craft::$app->getView()->renderTemplate('_components/utilities/PhpInfo.twig', [

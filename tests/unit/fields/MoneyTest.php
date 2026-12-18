@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ class MoneyTest extends TestCase
 {
     public Money $field;
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->field = new Money();

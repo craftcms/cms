@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,9 +28,6 @@ class HandleValidatorTest extends TestCase
 
     protected static array $reservedWords = ['bird', 'is', 'the', 'word'];
 
-    /**
-     *
-     */
     public function testStaticConstantsArentAllowed(): void
     {
         foreach (self::$reservedWords as $reservedWord) {
@@ -71,9 +69,6 @@ class HandleValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

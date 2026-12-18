@@ -32,17 +32,11 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     public string $unit = self::UNIT_B;
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'File Size');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $unitId = 'unit';
@@ -66,17 +60,11 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['size'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
@@ -111,9 +99,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         $query->size($size);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */
@@ -211,9 +196,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         return in_array($this->operator, [self::OPERATOR_NE, self::OPERATOR_NOT_IN], true);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -301,9 +283,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         return [$minBytes, $maxBytes];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [

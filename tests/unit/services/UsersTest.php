@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -62,9 +63,6 @@ class UsersTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testUserCreation(): void
     {
         self::assertSame(User::STATUS_ACTIVE, $this->lockedUser->getStatus());
@@ -189,9 +187,6 @@ class UsersTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUserGroupAssignment(): void
     {
         Craft::$app->edition = CmsEdition::Pro;
@@ -266,9 +261,6 @@ class UsersTest extends TestCase
         $this->tester->assertEqualDates($this, $user['lastInvalidLoginDate'], $dateTime->format('Y-m-d H:i:s'));
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginUserIpStore(): void
     {
         Craft::$app->getConfig()->getGeneral()->storeUserIps = true;
@@ -282,9 +274,6 @@ class UsersTest extends TestCase
         self::assertSame('127.0.0.1', $user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginWithoutLimit(): void
     {
         Craft::$app->getConfig()->getGeneral()->maxInvalidLogins = false;
@@ -388,9 +377,6 @@ class UsersTest extends TestCase
         self::assertNotNull($user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleValidLoginIpCollection(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -615,9 +601,6 @@ class UsersTest extends TestCase
             ->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -675,9 +658,6 @@ class UsersTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();
