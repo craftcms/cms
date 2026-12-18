@@ -29,6 +29,8 @@ use CraftCms\Cms\Console\Commands\Utils\PruneOrphanedEntriesCommand;
 use CraftCms\Cms\Console\Commands\Utils\PruneProvisionalDraftsCommand;
 use CraftCms\Cms\Console\Commands\Utils\PruneRevisionsCommand;
 use CraftCms\Cms\Console\Commands\Utils\UpdateUsernamesCommand;
+use CraftCms\Cms\Experiment\Commands\InstallCommand as ExperimentInstallCommand;
+use CraftCms\Cms\Experiment\Commands\UninstallCommand as ExperimentUninstallCommand;
 use CraftCms\Cms\GarbageCollection\Commands\RunCommand;
 use CraftCms\Cms\GarbageCollection\GarbageCollection;
 use CraftCms\Cms\GarbageCollection\Jobs\RunGarbageCollection;
@@ -63,6 +65,10 @@ class ConsoleServiceProvider extends ServiceProvider
         EnvShowCommand::class,
         EnvSetCommand::class,
         EnvRemoveCommand::class,
+
+        // Experiments
+        ExperimentInstallCommand::class,
+        ExperimentUninstallCommand::class,
 
         // Gc
         RunCommand::class,
