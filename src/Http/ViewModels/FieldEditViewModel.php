@@ -20,6 +20,7 @@ use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
@@ -141,7 +142,7 @@ class FieldEditViewModel extends ViewModel
 
         if ($this->field->sensitive) {
             $privacyNodes[] = Group::make('field-export-mask', [
-                UiField::make(t('On export'), Choice::make('exportMask')->options($this->field::exportMasks())->withoutPlaceholder())
+                UiField::make(t('On export'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
                     ->instructions(t('How exports sanitize this field’s values.')),
             ])->dependsOn('sensitive');
         }

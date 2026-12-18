@@ -761,7 +761,7 @@
           <template v-else>{{ option.label }}</template>
         </label>
         <div
-          v-if="option.info && control.props.multiple"
+          v-if="option.info && control.props.presentation !== 'buttons'"
           slot="help-text"
           v-html="option.info"
         ></div>

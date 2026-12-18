@@ -340,18 +340,30 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     }
 
     /**
+     * Returns whether exports can replace this field type’s values with a placeholder.
+     *
+     * Only text can hold one, so by default it’s fields stored as free text.
+     */
+    public static function isRedactable(): bool
+    {
+        return static::dbType() === Query::TYPE_TEXT;
+    }
+
+    /**
      * Returns the ways exports can sanitize this field type’s values when it contains sensitive data.
      *
      * Field types can add their own, such as one that keeps part of the value.
      *
-     * @return list<array{label: string, value: string}>
+     * @return list<array{label: string, info: string, value: string}>
      */
     public static function exportMasks(): array
     {
         return [
-            ['label' => t('Remove'), 'value' => self::EXPORT_MASK_REMOVE],
-            ['label' => t('Redact'), 'value' => self::EXPORT_MASK_REDACT],
-            ['label' => t('Hash'), 'value' => self::EXPORT_MASK_HASH],
+            ['label' => t('Remove'), 'info' => t('Leave the value out.'), 'value' => self::EXPORT_MASK_REMOVE],
+            ...(static::isRedactable() ? [
+                ['label' => t('Redact'), 'info' => t('Replace the value with <code>[redacted]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
+            ] : []),
+            ['label' => t('Hash'), 'info' => t('Replace the value with a hash, so rows with the same value still match.'), 'value' => self::EXPORT_MASK_HASH],
         ];
     }
 

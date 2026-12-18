@@ -691,7 +691,7 @@
 
 #### Console commands
 - Added `CraftCms\Cms\Database\Sanitize\Sanitizers`, `CraftCms\Cms\Database\Sanitize\SanitizeContext`, and `CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, `isRedactable()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Console\TerminalCommands`, which returns Craft, Artisan, and Composer commands as they should be run for the current environment, such as `ddev artisan craft:update:info` in DDEV. ([#20492](https://github.com/craftcms/cms/pull/20492), [#20677](https://github.com/craftcms/cms/pull/20677))
 - Added `php craft twig:cache` - Precompile Twig views
 - Added `php craft twig:clear` - Clear precompiled Twig views
