@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\BaseRelationField;
@@ -14,15 +15,19 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Gql\ArgumentManager;
 use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -322,6 +327,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         [
             ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
             ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
         ],
     ],
     'count of an attribute selected in fragments on different types' => [
@@ -331,6 +337,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => []],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
         ],
     ],
     'count of a field with a built-in handle in a root fragment' => [
@@ -603,3 +610,36 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a field by its provider-prefixed handle' => ['_count(field: "article:photos")', ['volumeId' => [5]]],
     'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
 ]);
+
+it('counts elements outside the fragment that selects the counted field', function () {
+    $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
+    $entryTypes = collect(['article', 'blog'])->mapWithKeys(fn (string $handle) => [
+        $handle => EntryTypeModel::factory()
+            ->withFieldLayout(FieldLayoutModel::factory()->withContentTab([new CustomField(config: ['fieldUid' => $related->uid])]))
+            ->create(['handle' => $handle]),
+    ]);
+    $news = SectionModel::factory()->withEntryTypes(...$entryTypes->values())->create(['handle' => 'news']);
+    $secret = SectionModel::factory()->withEntryTypes($entryTypes['article'])->create(['handle' => 'secret']);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $targets = [
+        EntryModel::factory()->forSection($news)->forEntryType($entryTypes['article'])->createElement(['title' => 'Allowed'])->id,
+        EntryModel::factory()->forSection($secret)->forEntryType($entryTypes['article'])->createElement(['title' => 'Excluded'])->id,
+    ];
+    foreach ($entryTypes as $handle => $entryType) {
+        $source = EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => ucfirst($handle)]);
+        $source->setFieldValue('related', $targets);
+        Elements::saveElement($source);
+    }
+
+    $gql = app(Gql::class);
+    $schema = new GqlSchema(['scope' => ["sections.$news->uid:read", 'sites.'.Sites::getPrimarySite()->uid.':read']]);
+    $result = $gql->executeQuery($schema, '{ entries(title: ["Article", "Blog"], orderBy: "title") { title _count(field: "related") ... on article_Entry { related { id } } } }');
+
+    // Blog entries aren’t covered by the fragment, and still only count what the schema allows
+    expect($result['data']['entries'])->toBe([
+        ['title' => 'Article', '_count' => 1, 'related' => [['id' => (string) $targets[0]]]],
+        ['title' => 'Blog', '_count' => 1],
+    ]);
+});
