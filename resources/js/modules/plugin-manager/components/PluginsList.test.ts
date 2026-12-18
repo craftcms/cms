@@ -216,16 +216,12 @@ it('swaps the row’s menu for a spinner during a request, then updates the row 
   expect(visit).not.toHaveBeenCalled();
 });
 
-it('keeps an action’s update over older license details, until the server sends newer rows', async () => {
+it('layers license details over page rows and an action’s update over both, until the server sends newer rows', async () => {
   await mount();
-  const labels = () =>
-    [
-      ...installItem('beta')
-        .closest('tbody, [role="rowgroup"]')!
-        .querySelectorAll('craft-action-item'),
-    ]
+  const labels = (handle = 'alpha') =>
+    [...container.querySelectorAll('craft-action-item')]
       .filter((item) =>
-        item.closest('tr, [role="row"]')?.textContent?.includes('alpha')
+        item.closest('tr, [role="row"]')?.textContent?.includes(handle)
       )
       .map((item) => item.textContent?.trim());
   installItem().dispatchEvent(
@@ -244,9 +240,11 @@ it('keeps an action’s update over older license details, until the server send
 
   props.licenseInfo = {
     alpha: {isInstalled: false, isEnabled: false, licenseKey: 'KEY'},
+    beta: {isInstalled: true, isEnabled: true, licenseKey: 'KEY'},
   };
   await settle();
   expect(labels()).toContain('Uninstall');
+  expect(labels('beta')).toContain('Uninstall');
 
   props.pluginInfo = pluginInfo();
   await settle();

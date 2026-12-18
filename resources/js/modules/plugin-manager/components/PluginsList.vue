@@ -32,27 +32,29 @@
   const errors = shallowReactive<string[]>([]);
   const errorSummary = t('An error occurred.');
 
-  const {rows, handleStateChange: updateRow} = useRowActionUpdates(
-    computed(() =>
-      Object.entries(props.pluginInfo).map(([handle, value]) => ({
-        ...value,
-        handle,
-      }))
-    ),
-    {
-      key: (plugin) => plugin.handle,
-      fromResponse: (data) => data.plugin as PluginInfo | undefined,
-    }
+  const pageRows = computed(() =>
+    Object.entries(props.pluginInfo).map(([handle, value]) => ({
+      ...value,
+      handle,
+    }))
   );
 
-  // A plugin's own info wins over its license details, which were fetched
-  // before any action changed it.
+  const {rows, handleStateChange: updateRow} = useRowActionUpdates(pageRows, {
+    key: (plugin) => plugin.handle,
+    fromResponse: (data) => data.plugin as PluginInfo | undefined,
+  });
+
+  // License details win over the page's info, but not over an action's
+  // response, which is newer than both. An updated row is a new object.
   const plugins = computed(() =>
-    rows.value.map((plugin) => {
+    rows.value.map((plugin, index) => {
       const license = props.licenseInfo[plugin.handle];
-      return license
-        ? {...license, ...plugin, licenseKey: license.licenseKey}
-        : plugin;
+      if (!license) {
+        return plugin;
+      }
+      return plugin === pageRows.value[index]
+        ? {...plugin, ...license}
+        : {...plugin, licenseKey: license.licenseKey};
     })
   );
 
