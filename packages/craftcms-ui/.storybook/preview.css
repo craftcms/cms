@@ -4,6 +4,13 @@
   --cp-container-padding: var(--c-spacing-lg);
 }
 
+/* Stories sit on the content surface, which follows the theme. */
+html,
+body,
+:root[data-theme] {
+  background-color: var(--c-surface-default);
+}
+
 .flex {
   display: flex;
 }

@@ -40,8 +40,28 @@ function syncPropertyAndAttributeArgs(
   return synced;
 }
 
+/** The CP's surfaces, as backgrounds that follow the theme. */
+const SURFACES = [
+  'default',
+  'raised',
+  'sunken',
+  'form',
+  'overlay',
+  'page',
+  'details',
+];
+
 const preview: Preview = {
   parameters: {
+    backgrounds: {
+      options: Object.fromEntries(
+        SURFACES.map((name) => [
+          name,
+          {name: `Surface: ${name}`, value: `var(--c-surface-${name})`},
+        ])
+      ),
+    },
+
     controls: {
       expanded: true,
       matchers: {
