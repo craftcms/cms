@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -130,17 +131,18 @@ abstract class BaseElementLinkType extends BaseLinkType
     }
 
     /**
-     * Returns the criteria the active GraphQL schema enforces for linked elements, or `null` if the schema can’t query
-     * any of them.
+     * Returns the [[ElementResolver]] class whose top-level query linked elements should run through in GraphQL, so
+     * links only resolve to elements the active schema can read.
      *
-     * @return array<string, mixed>|null
+     * Link types that don’t override this (the default) resolve to any element, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
      *
      * @since 5.12.7
      */
-    public function getGqlConditions(): ?array
+    public static function elementResolverClass(): ?string
     {
-        // No restrictions
-        return [];
+        return null;
     }
 
     /** @var list<string>|null The element sources elements can be linked from */

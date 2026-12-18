@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
@@ -32,7 +33,6 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
-use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Number;
@@ -516,10 +516,11 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
             return true;
         }
 
+        // Use the link's own type, which may no longer be one of the field's types
         $linkType = $link->getLinkType();
-        $conditions = $linkType instanceof BaseElementLinkType ? $linkType->getGqlConditions() : null;
-        if ($conditions === null) {
-            return false;
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
         }
 
         $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
@@ -527,20 +528,21 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
             return false;
         }
 
-        // Check the linked element itself, with the default status and without drafts or revisions, unless the
-        // schema can query them
-        $query = $element::find()
-            ->id($element->id)
-            ->siteId($element->siteId)
-            ->drafts(Gql::canQueryDrafts() ? null : false)
-            ->revisions(Gql::canQueryRevisions() ? null : false);
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
         if (Gql::canQueryInactiveElements()) {
-            $query->status(null);
+            $arguments['status'] = null;
         }
 
-        Typecast::configure($query, $conditions);
+        $query = $resolverClass::prepareRootQuery($arguments);
 
-        return $query->exists();
+        return $query instanceof ElementQueryInterface && $query->exists();
     }
 
     /** @return Type|array{name: string, type: Type, description: string|null} */

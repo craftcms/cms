@@ -188,14 +188,29 @@ class Element extends ObjectType
             }
         }
 
-        $fieldLayout = $source->getFieldLayout();
-
-        if ($fieldLayout === null || ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle)) {
+        $sourceLayout = $source->getFieldLayout();
+        if ($sourceLayout === null) {
             return null;
         }
 
-        $field = $fieldLayout->getFieldByHandle($fieldHandle);
+        // Match fields the way `eagerLoadingMap()` does: by handle (and provider) in any of the element type's layouts,
+        // as long as the element's own layout has the same field
+        foreach ($source::fieldLayouts(null) as $fieldLayout) {
+            if ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle) {
+                continue;
+            }
 
-        return $field instanceof Link ? $field : null;
+            $field = $fieldLayout->getFieldByHandle($fieldHandle);
+            if (! $field instanceof Link) {
+                continue;
+            }
+
+            $layoutField = $sourceLayout->getFieldByHandle((string) $field->handle);
+            if ($layoutField instanceof Link && $layoutField->id === $field->id) {
+                return $layoutField;
+            }
+        }
+
+        return null;
     }
 }
