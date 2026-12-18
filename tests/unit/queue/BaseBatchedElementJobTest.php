@@ -13,6 +13,7 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\events\BulkOpEvent;
+use craft\helpers\Db;
 use craft\queue\BaseBatchedElementJob;
 use craft\test\TestCase;
 use yii\base\Event;
@@ -23,39 +24,58 @@ use yii\queue\sync\Queue as SyncQueue;
 class BaseBatchedElementJobTest extends TestCase
 {
     /**
-     * Another worker can take the next batch and end the bulk operation, so the deferred events from this batch
-     * must be stored before the next batch is queued.
+     * Another worker can take the next batch and end the bulk operation, so a batch must store its deferred events
+     * before the next batch is queued. If the same worker runs the next batch, it must still replay them without
+     * reading them back, as the database may be a replica that hasn't caught up yet.
      */
-    public function testStoresDeferredBulkOpEventsBeforeQueuingTheNextBatch(): void
+    public function testStoresAndReplaysDeferredBulkOpEventsAcrossBatches(): void
     {
-        BulkOpEvent::defer(Entry::class, BaseBatchedElementJobTestJob::EVENT_NAME, function(): void {
+        $calls = 0;
+        BulkOpEvent::defer(Entry::class, BaseBatchedElementJobTestJob::EVENT_NAME, function() use (&$calls): void {
+            $calls++;
         });
 
+        $db = Craft::$app->getElements()->bulkOpDb;
         $queue = new SyncQueue();
-        $job = new BaseBatchedElementJobTestJob(['batchSize' => 1]);
+        $job = new BaseBatchedElementJobTestJob(['batchSize' => 1, 'triggerEvent' => [1]]);
         $storedEvents = null;
-        $handler = function(PushEvent $event) use ($job, &$storedEvents): void {
+        $nextJob = null;
+        $handler = function(PushEvent $event) use ($job, $db, &$storedEvents, &$nextJob): void {
             $event->handled = true;
+            $nextJob = $event->job;
             $storedEvents = (new Query())
                 ->select(['eventName'])
                 ->from(Table::BULKOPEVENTS)
                 ->where(['key' => $job->bulkOpKey])
-                ->column(Craft::$app->getElements()->bulkOpDb);
+                ->column($db);
         };
         $queue->on(YiiQueue::EVENT_BEFORE_PUSH, $handler);
 
         try {
             $job->execute($queue);
+            $queue->off(YiiQueue::EVENT_BEFORE_PUSH, $handler);
+
+            self::assertSame([BaseBatchedElementJobTestJob::EVENT_NAME], $storedEvents);
+            self::assertInstanceOf(BaseBatchedElementJobTestJob::class, $nextJob);
+
+            // Hide the stored rows, as a lagging replica would
+            Db::delete(Table::BULKOPEVENTS, ['key' => $job->bulkOpKey], db: $db);
+            $nextJob->execute($queue);
+
+            self::assertSame(1, $calls);
         } finally {
             $queue->off(YiiQueue::EVENT_BEFORE_PUSH, $handler);
+            // End the bulk operation if the test failed before it did, as its rows are on a connection the test
+            // doesn't roll back
+            if (in_array($job->bulkOpKey, Craft::$app->getElements()->getBulkOpKeys(), true)) {
+                Craft::$app->getElements()->endBulkOp($job->bulkOpKey);
+            }
         }
-
-        self::assertSame([BaseBatchedElementJobTestJob::EVENT_NAME], $storedEvents);
     }
 }
 
 /**
- * A two-item batched element job that triggers a deferred bulk operation event for each item.
+ * A two-item batched element job that triggers a deferred bulk operation event for the given items.
  */
 class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
 {
@@ -86,10 +106,17 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
     }
 
     /**
+     * @var int[]|null The items that trigger the event, or `null` for all of them
+     */
+    public ?array $triggerEvent = null;
+
+    /**
      * @inheritdoc
      */
     protected function processItem(mixed $item): void
     {
-        Event::trigger(Entry::class, self::EVENT_NAME);
+        if ($this->triggerEvent === null || in_array($item, $this->triggerEvent, true)) {
+            Event::trigger(Entry::class, self::EVENT_NAME);
+        }
     }
 }

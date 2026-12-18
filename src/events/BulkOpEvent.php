@@ -123,8 +123,6 @@ class BulkOpEvent extends ElementQueryEvent
                 }
             }
         }
-
-        self::$triggers = [];
     }
 
     /**
