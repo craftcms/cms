@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Orta',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} sürümünde {num, number} {num, plural, =1{güvenlik düzeltmesi} other{güvenlik düzeltmesi}}',
     'Affects {versions}' => 'Etkilenen sürümler: {versions}',
+    'Running “{action}” for {name}' => '{name} için “{action}” çalıştırılıyor',
 ];
