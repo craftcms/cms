@@ -1,17 +1,15 @@
 <script setup lang="ts">
   import {ButtonVariant, t} from '@craftcms/ui';
-  import {computed, shallowRef, useId} from 'vue';
-  import type {ElementIndexExportFormat} from '@/modules/elements/index/types/exporters';
-
-  interface Exporter {
-    type: string;
-    name: string;
-    formattable: boolean;
-  }
+  import {computed, nextTick, shallowRef, useId, useTemplateRef} from 'vue';
+  import {isRtl} from '@/common/craft/direction';
+  import type {
+    ElementIndexExporter,
+    ElementIndexExportFormat,
+  } from '@/modules/elements/index/types/exporters';
 
   const props = withDefaults(
     defineProps<{
-      exporters: Exporter[];
+      exporters: ElementIndexExporter[];
       maxLimit?: number;
       disabled?: boolean;
       /** Whether to offer saving the index as an export plan. */
@@ -25,29 +23,85 @@
     'save-plan': [];
   }>();
 
-  const formats: ElementIndexExportFormat[] = [
-    'csv',
-    'xlsx',
-    'json',
-    'xml',
-    'yaml',
-  ];
   const limit = shallowRef<number | undefined>();
   const limitId = useId();
+  const headingId = useId();
+  const popover = useTemplateRef<HTMLElement & {hide(): Promise<void>}>(
+    'popover'
+  );
+  const heading = useTemplateRef<HTMLElement>('heading');
+  const typeLists = useTemplateRef<HTMLElement>('typeLists');
+
+  /** The export type whose formats are showing, or null while the types are. */
+  const chosen = shallowRef<ElementIndexExporter | null>(null);
+
   /** Types the export pipeline handles, listed before the exporters. */
   const pipelineTypes = new Set(['visible', 'all']);
-  const choices = computed(() =>
-    props.exporters.flatMap((exporter) =>
-      (exporter.formattable ? formats : formats.slice(0, 1)).map((format) => ({
-        exporter,
-        format,
-      }))
-    )
+  const columnTypes = computed(() =>
+    props.exporters.filter((exporter) => pipelineTypes.has(exporter.type))
   );
+  const otherTypes = computed(() =>
+    props.exporters.filter((exporter) => !pipelineTypes.has(exporter.type))
+  );
+
+  const forwardIcon = isRtl() ? 'chevron-left' : 'chevron-right';
+  const backIcon = isRtl() ? 'arrow-right' : 'arrow-left';
+
+  /**
+   * Shows a type's formats, with focus on their heading, which names the type.
+   * An exporter that writes its own file has no formats, so it exports
+   * straight away.
+   */
+  async function choose(exporter: ElementIndexExporter): Promise<void> {
+    if (!exporter.formats?.length) {
+      exportAs(exporter, 'csv');
+
+      return;
+    }
+
+    chosen.value = exporter;
+    await nextTick();
+    heading.value?.focus();
+  }
+
+  /** Returns to the types, with focus on the one that was chosen. */
+  async function back(): Promise<void> {
+    const type = chosen.value?.type;
+    chosen.value = null;
+    await nextTick();
+    [...(typeLists.value?.querySelectorAll<HTMLElement>('[data-type]') ?? [])]
+      .find((button) => button.dataset.type === type)
+      ?.focus();
+  }
+
+  function exportAs(
+    exporter: ElementIndexExporter,
+    format: ElementIndexExportFormat
+  ): void {
+    emit('export', format, exporter.type, limit.value);
+    void popover.value?.hide();
+  }
+
+  /**
+   * Escape on the formats steps back to the types, as it does out of a
+   * command palette view. Canceling it keeps the popover open.
+   */
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !chosen.value || event.defaultPrevented) {
+      return;
+    }
+
+    event.preventDefault();
+    void back();
+  }
 </script>
 
 <template>
-  <craft-popover v-if="exporters.length">
+  <craft-popover
+    v-if="exporters.length"
+    ref="popover"
+    @craft-hide="chosen = null"
+  >
     <craft-button
       slot="invoker"
       type="button"
@@ -55,9 +109,44 @@
       .disabled="disabled"
       >{{ t('Export') }}</craft-button
     >
-    <div slot="content-body" class="flex flex-col gap-sm">
-      <fieldset class="flex flex-col gap-sm">
-        <legend class="sr-only">{{ t('Export Format') }}</legend>
+    <div
+      slot="content-body"
+      class="export-menu flex flex-col gap-sm"
+      @keydown="onKeydown"
+    >
+      <template v-if="chosen">
+        <craft-button
+          type="button"
+          size="small"
+          :icon="backIcon"
+          class="self-start"
+          :variant="ButtonVariant.Plain"
+          @click="back"
+          >{{ t('Back') }}</craft-button
+        >
+        <h2
+          :id="headingId"
+          ref="heading"
+          tabindex="-1"
+          class="export-menu__heading"
+        >
+          {{ chosen.name }}
+        </h2>
+        <ul :aria-labelledby="headingId" class="export-menu__list">
+          <li v-for="format in chosen.formats" :key="format.extension">
+            <craft-button
+              type="button"
+              align="start"
+              class="w-full"
+              :variant="ButtonVariant.Plain"
+              .disabled="disabled"
+              @click="exportAs(chosen, format.extension)"
+              >{{ format.name }}</craft-button
+            >
+          </li>
+        </ul>
+      </template>
+      <template v-else>
         <label :for="limitId" class="flex items-center gap-md">
           {{ t('Limit') }}
           <input
@@ -71,41 +160,74 @@
             @keydown.enter.stop.prevent
           />
         </label>
-        <template
-          v-for="(choice, index) in choices"
-          :key="`${choice.exporter.type}:${choice.format}`"
-        >
-          <!-- Separates the column choices from the exporters below them. -->
-          <hr
-            v-if="
-              index > 0 &&
-              pipelineTypes.has(choices[index - 1]!.exporter.type) &&
-              !pipelineTypes.has(choice.exporter.type)
-            "
-            class="m-0"
-          />
+        <div ref="typeLists" class="flex flex-col gap-sm">
+          <template
+            v-for="(types, index) in [columnTypes, otherTypes].filter(
+              (list) => list.length
+            )"
+            :key="index"
+          >
+            <hr v-if="index > 0" class="m-0" />
+            <ul class="export-menu__list">
+              <li v-for="exporter in types" :key="exporter.type">
+                <craft-button
+                  type="button"
+                  align="start"
+                  class="export-menu__type w-full"
+                  :data-type="exporter.type"
+                  :variant="ButtonVariant.Plain"
+                  .disabled="disabled"
+                  @click="choose(exporter)"
+                  >{{ exporter.name }}
+                  <craft-icon
+                    v-if="exporter.formats?.length"
+                    slot="suffix"
+                    :name="forwardIcon"
+                  ></craft-icon
+                ></craft-button>
+              </li>
+            </ul>
+          </template>
+        </div>
+        <template v-if="canSavePlan">
+          <hr class="m-0" />
           <craft-button
             type="button"
+            align="start"
+            class="w-full"
             :variant="ButtonVariant.Plain"
             .disabled="disabled"
-            @click="emit('export', choice.format, choice.exporter.type, limit)"
-            >{{ choice.exporter.name }}
-            <template v-if="choice.exporter.formattable">
-              ({{ choice.format.toUpperCase() }})
-            </template></craft-button
+            @click="emit('save-plan')"
+            >{{ t('Save as export plan') }}</craft-button
           >
         </template>
-      </fieldset>
-      <template v-if="canSavePlan">
-        <hr class="m-0" />
-        <craft-button
-          type="button"
-          :variant="ButtonVariant.Plain"
-          .disabled="disabled"
-          @click="emit('save-plan')"
-          >{{ t('Save as export plan') }}</craft-button
-        >
       </template>
     </div>
   </craft-popover>
 </template>
+
+<style scoped>
+  .export-menu {
+    min-inline-size: 14rem;
+  }
+
+  .export-menu__heading {
+    margin: 0;
+    padding-inline: var(--c-form-control-spacing-inline);
+    font-size: var(--c-text-md);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .export-menu__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .export-menu__type::part(label) {
+    flex-grow: 1;
+  }
+</style>

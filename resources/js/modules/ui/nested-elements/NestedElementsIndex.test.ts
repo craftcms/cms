@@ -29,7 +29,7 @@ import {
   waitForPage,
 } from './nested-index.fixture';
 
-const request = vi.hoisted(() => ({post: vi.fn()}));
+const request = vi.hoisted(() => ({post: vi.fn(), request: vi.fn()}));
 const actions = vi.hoisted(() => ({run: vi.fn()}));
 vi.mock('@craftcms/ui', async (original) => ({
   ...(await original<Record<string, unknown>>()),
@@ -366,9 +366,18 @@ describe('NestedElementsIndex', () => {
     expect(button(root, 'Export').disabled).toBe(false);
 
     let finishExport!: () => void;
-    actions.run.mockImplementationOnce(
-      () => new Promise<void>((resolve) => (finishExport = resolve))
+    request.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishExport = () =>
+            resolve({
+              data: new Blob(['{}']),
+              headers: {'content-type': 'application/json'},
+            });
+        })
     );
+    exportButton(root, 'Expanded').click();
+    await nextTick();
     exportButton(root, 'XLSX').click();
     await vi.waitFor(() => expect(previous().disabled).toBe(true));
     expect(button(root, 'Export').disabled).toBe(true);
@@ -607,20 +616,27 @@ describe('NestedElementsIndex', () => {
     expect(submitted!.get('inline[element-11][title]')).toBe('Edited');
   });
 
-  it('exports with the server-selected exporter and format', () => {
+  it('exports with the chosen exporter and format', async () => {
+    request.request.mockResolvedValueOnce({
+      data: new Blob(['{}']),
+      headers: {'content-type': 'application/json'},
+    });
     const {root} = mount();
+    exportButton(root, 'Expanded').click();
+    await nextTick();
     exportButton(root, 'XLSX').click();
 
-    expect(actions.run).toHaveBeenCalledWith({
-      type: 'download',
-      method: 'POST',
-      url: expect.stringContaining('export'),
-      body: expect.objectContaining({
-        type: 'Expanded',
-        format: 'xlsx',
-        criteria: {search: '', status: null},
-      }),
-    });
+    expect(request.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'POST',
+        url: expect.stringContaining('export'),
+        data: expect.objectContaining({
+          type: 'Expanded',
+          format: 'xlsx',
+          criteria: {search: '', status: null},
+        }),
+      })
+    );
   });
 
   it('scopes server bulk downloads to the nested owner and preserves plugin parameters', async () => {
@@ -866,12 +882,10 @@ function findActionItem(
   );
 }
 
-function exportButton(root: HTMLElement, format: string): HTMLElement {
-  return [...root.querySelectorAll<HTMLElement>('craft-button')].find(
-    (candidate) =>
-      candidate.textContent?.includes('Expanded') &&
-      candidate.textContent.includes(format)
-  )!;
+function exportButton(root: HTMLElement, label: string): HTMLElement {
+  return [
+    ...root.querySelectorAll<HTMLElement>('[slot="content-body"] craft-button'),
+  ].find((candidate) => candidate.textContent?.trim() === label)!;
 }
 
 async function waitForIdle(root: HTMLElement): Promise<void> {

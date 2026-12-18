@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementExporterInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Formats\Xlsx;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
@@ -41,6 +42,7 @@ class ElementExporters
 
     public function __construct(
         private readonly Export $export,
+        private readonly ExportFormats $exportFormats,
     ) {}
 
     /**
@@ -104,17 +106,30 @@ class ElementExporters
 
     /**
      * Serializes the choices an element index's export menu offers: its visible columns and all columns, then the
-     * exporters.
+     * exporters, each with the formats it can be written as. Visible and all columns can be written as any registered
+     * format; formattable exporters as the formats they've always supported; other exporters write their own file, so
+     * they list none.
      *
      * @param  iterable<array-key,ElementExporterInterface>  $exporters
      * @return array<array-key,mixed>
      */
     public function serializeIndexExporters(iterable $exporters): array
     {
+        $formats = $this->exportFormats->types()
+            ->map(fn (string $format): array => ['extension' => $format::extension(), 'name' => $format::displayName()])
+            ->all();
+        $exporterFormats = array_values(array_filter(
+            $formats,
+            fn (array $format): bool => in_array($format['extension'], self::FORMATTABLE_FORMATS, true),
+        ));
+
         return [
-            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true],
-            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true],
-            ...$this->serializeExporters($exporters),
+            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats],
+            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats],
+            ...array_map(
+                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : []],
+                $this->serializeExporters($exporters),
+            ),
         ];
     }
 

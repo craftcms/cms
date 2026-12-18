@@ -149,7 +149,17 @@ export function nestedIndexPayload(
     structure: null,
     drafts: false,
     trashed: false,
-    exporters: [{type: 'Expanded', name: 'Expanded', formattable: true}],
+    exporters: [
+      {
+        type: 'Expanded',
+        name: 'Expanded',
+        formattable: true,
+        formats: [
+          {extension: 'csv', name: 'CSV'},
+          {extension: 'xlsx', name: 'XLSX'},
+        ],
+      },
+    ],
     context: 'embeddedIndex',
     source: {type: 'native', key: '__IMP__', label: 'Entries'},
     sources: [],
