@@ -115,8 +115,18 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /** @var bool Whether the field's values should be registered as search keywords on the elements. */
     public bool $searchable = false;
 
-    /** @var bool Whether `craft:db:sanitize` should remove the field’s values. */
-    public bool $sanitizable = false;
+    /**
+     * @var bool Whether the field holds personal or confidential data.
+     *
+     * `craft:db:sanitize` removes the values of sensitive fields. The flag doesn’t change how values are output.
+     */
+    public bool $sensitive = false;
+
+    /**
+     * @var string How exports sanitize the field’s values when it’s sensitive. One of the values from
+     *             {@see Field::exportMasks()}. It doesn’t change how values are output anywhere else.
+     */
+    public string $exportMask = self::EXPORT_MASK_REMOVE;
 
     /**
      * @var string|null The `aria-describedby` attribute value that should be set on the focusable input(s).
@@ -173,6 +183,15 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
 
     /** @var bool Whether the field is being displayed statically. */
     public bool $static = false;
+
+    /** Exports leave the field’s values out. */
+    public const string EXPORT_MASK_REMOVE = 'remove';
+
+    /** Exports replace each of the field’s values with a placeholder. */
+    public const string EXPORT_MASK_REDACT = 'redact';
+
+    /** Exports replace each of the field’s values with a hash, so rows can still be matched up. */
+    public const string EXPORT_MASK_HASH = 'hash';
 
     public const array RESERVED_HANDLES = [
         'ancestors',
@@ -297,6 +316,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     {
         parent::__construct(Arr::except($config, ['fieldLimit', 'limitUnit']));
 
+        if (! isset($config['sensitive'])) {
+            $this->sensitive = static::isSensitiveByDefault();
+        }
+
         // Validate the translation method
         $supportedTranslationMethods = static::supportedTranslationMethods() ?: [TranslationMethod::None];
         if (! in_array($this->_translationMethod, $supportedTranslationMethods, true)) {
@@ -306,6 +329,30 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         if ($this->_translationMethod !== TranslationMethod::Custom) {
             $this->translationKeyFormat = null;
         }
+    }
+
+    /**
+     * Returns whether new fields of this type contain sensitive data by default.
+     */
+    public static function isSensitiveByDefault(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Returns the ways exports can sanitize this field type’s values when it contains sensitive data.
+     *
+     * Field types can add their own, such as one that keeps part of the value.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public static function exportMasks(): array
+    {
+        return [
+            ['label' => t('Remove'), 'value' => self::EXPORT_MASK_REMOVE],
+            ['label' => t('Redact'), 'value' => self::EXPORT_MASK_REDACT],
+            ['label' => t('Hash'), 'value' => self::EXPORT_MASK_HASH],
+        ];
     }
 
     public static function get(int|string $id): ?static
@@ -521,6 +568,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 'nullable',
                 'required_if:translationMethod,'.TranslationMethod::Custom->value,
             ],
+            'exportMask' => ['required', Rule::in(array_column(static::exportMasks(), 'value'))],
         ];
     }
 

@@ -81,6 +81,24 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
      */
     public ?int $pageSize = null;
 
+    /** Exports keep each address’s country and administrative area and leave out the rest. */
+    public const string EXPORT_MASK_KEEP_REGION = 'keepRegion';
+
+    #[Override]
+    public static function isSensitiveByDefault(): bool
+    {
+        return true;
+    }
+
+    #[Override]
+    public static function exportMasks(): array
+    {
+        return [
+            ...parent::exportMasks(),
+            ['label' => t('Keep country and region'), 'value' => self::EXPORT_MASK_KEEP_REGION],
+        ];
+    }
+
     #[Override]
     public static function displayName(): string
     {

@@ -74,7 +74,8 @@ use function CraftCms\Cms\t;
  *     tip?:string|null,
  *     warning?:string|null,
  *     searchable?:bool,
- *     sanitizable?:bool,
+ *     sensitive?:bool,
+ *     exportMask?:string,
  *     translationMethod:string,
  *     translationKeyFormat:string|null,
  *     type:string,
@@ -615,7 +616,8 @@ class Fields
             'warning' => $field->warning,
             'searchable' => $field->searchable,
             // Only written when enabled, so existing fields' project config doesn't change.
-            ...($field instanceof Field && $field->sanitizable ? ['sanitizable' => true] : []),
+            ...($field instanceof Field && $field->sensitive ? ['sensitive' => true] : []),
+            ...($field instanceof Field && $field->sensitive && $field->exportMask !== Field::EXPORT_MASK_REMOVE ? ['exportMask' => $field->exportMask] : []),
             'translationMethod' => $field->translationMethod,
             'translationKeyFormat' => $field->translationKeyFormat,
             'type' => $field instanceof MissingField ? $field->expectedType : $field::class,
@@ -1605,8 +1607,9 @@ class Fields
                 $fieldRecord->warning = $data['warning'] ?? null;
             }
             $fieldRecord->searchable = (bool) $searchable;
-            if ($this->hasSanitizableColumn()) {
-                $fieldRecord->sanitizable = (bool) ($data['sanitizable'] ?? false);
+            if ($this->hasSensitiveColumns()) {
+                $fieldRecord->sensitive = (bool) ($data['sensitive'] ?? false);
+                $fieldRecord->exportMask = $data['exportMask'] ?? Field::EXPORT_MASK_REMOVE;
             }
             $fieldRecord->translationMethod = $data['translationMethod'];
             $fieldRecord->translationKeyFormat = $data['translationKeyFormat'];
@@ -1806,17 +1809,17 @@ class Fields
                 'fields.tip',
                 'fields.warning',
             ]))
-            ->when($this->hasSanitizableColumn(), fn (Builder $query) => $query->addSelect('fields.sanitizable'));
+            ->when($this->hasSensitiveColumns(), fn (Builder $query) => $query->addSelect(['fields.sensitive', 'fields.exportMask']));
     }
 
     /**
-     * Returns whether the `fields` table has its `sanitizable` column yet.
+     * Returns whether the `fields` table has its `sensitive` and `exportMask` columns yet.
      *
      * @todo Remove after the next breakpoint.
      */
-    private function hasSanitizableColumn(): bool
+    private function hasSensitiveColumns(): bool
     {
-        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'sanitizable');
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'exportMask');
     }
 
     /**

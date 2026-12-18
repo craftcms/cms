@@ -14,10 +14,12 @@ use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Elements\ContentBlock as ContentBlockElement;
+use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Events\CompatibleFieldTypesResolving;
@@ -345,27 +347,67 @@ it('localizes a saved relation field’s relations only when it becomes translat
     Queue::assertPushed(LocalizeRelations::class, 1);
 });
 
-it('saves the sanitizable setting to project config and the fields table', function () {
+it('saves the sensitive setting to project config and the fields table', function () {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Phone',
         'handle' => 'phone',
-        'sanitizable' => true,
+        'sensitive' => true,
+        'exportMask' => Field::EXPORT_MASK_HASH,
     ]);
     $this->fields->saveField($field);
 
-    expect(ProjectConfig::get("fields.$field->uid.sanitizable"))->toBeTrue()
-        ->and(FieldModel::where('uid', $field->uid)->value('sanitizable'))->toBeTrue();
+    expect(ProjectConfig::get("fields.$field->uid.sensitive"))->toBeTrue()
+        ->and(ProjectConfig::get("fields.$field->uid.exportMask"))->toBe('hash')
+        ->and(FieldModel::where('uid', $field->uid)->value('sensitive'))->toBeTrue()
+        ->and(FieldModel::where('uid', $field->uid)->value('exportMask'))->toBe('hash');
 
     $this->fields->refreshFields();
     $field = $this->fields->getFieldByHandle('phone');
-    expect($field->sanitizable)->toBeTrue();
+    expect($field->sensitive)->toBeTrue()
+        ->and($field->exportMask)->toBe('hash');
 
-    $field->sanitizable = false;
+    $field->sensitive = false;
     $this->fields->saveField($field);
 
-    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('sanitizable')
-        ->and(FieldModel::where('uid', $field->uid)->value('sanitizable'))->toBeFalse();
+    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('sensitive')
+        ->and(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('exportMask')
+        ->and(FieldModel::where('uid', $field->uid)->value('sensitive'))->toBeFalse();
+});
+
+it('marks new Email fields as sensitive but keeps one that was turned off', function () {
+    $field = $this->fields->createField([
+        'type' => Email::class,
+        'name' => 'Contact Email',
+        'handle' => 'contactEmail',
+    ]);
+    expect($field->sensitive)->toBeTrue();
+
+    $field->sensitive = false;
+    $this->fields->saveField($field);
+    $this->fields->refreshFields();
+
+    expect($this->fields->getFieldByHandle('contactEmail')->sensitive)->toBeFalse();
+});
+
+it('only accepts export masks that the field type offers', function () {
+    $email = $this->fields->createField([
+        'type' => Email::class,
+        'name' => 'Contact Email',
+        'handle' => 'contactEmail',
+        'exportMask' => Addresses::EXPORT_MASK_KEEP_REGION,
+    ]);
+    $addresses = $this->fields->createField([
+        'type' => Addresses::class,
+        'name' => 'Addresses',
+        'handle' => 'addresses',
+        'exportMask' => Addresses::EXPORT_MASK_KEEP_REGION,
+    ]);
+
+    expect($this->fields->saveField($email))->toBeFalse()
+        ->and($email->errors()->has('exportMask'))->toBeTrue()
+        ->and($this->fields->saveField($addresses))->toBeTrue()
+        ->and($addresses->sensitive)->toBeTrue();
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
