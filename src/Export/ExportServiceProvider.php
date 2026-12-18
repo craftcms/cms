@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Export;
+
+use CraftCms\Cms\SystemMessage\Commands\ExportSystemMessagesCommand;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * @since 6.0.0
+ */
+class ExportServiceProvider extends ServiceProvider
+{
+    /**
+     * Registers the system messages export command; the other export commands are registered by their domains.
+     */
+    public function boot(): void
+    {
+        $this->commands([
+            ExportSystemMessagesCommand::class,
+        ]);
+    }
+}

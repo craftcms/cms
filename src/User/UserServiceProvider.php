@@ -7,6 +7,7 @@ namespace CraftCms\Cms\User;
 use CraftCms\Cms\User\Commands\ActivationUrlCommand;
 use CraftCms\Cms\User\Commands\CreateCommand;
 use CraftCms\Cms\User\Commands\DeleteCommand;
+use CraftCms\Cms\User\Commands\ExportUsersCommand;
 use CraftCms\Cms\User\Commands\ImpersonateCommand;
 use CraftCms\Cms\User\Commands\ListAdminsCommand;
 use CraftCms\Cms\User\Commands\LogoutAllCommand;
@@ -28,6 +29,7 @@ class UserServiceProvider extends ServiceProvider
             CreateCommand::class,
             DeleteCommand::class,
             ImpersonateCommand::class,
+            ExportUsersCommand::class,
             ListAdminsCommand::class,
             LogoutAllCommand::class,
             PasswordResetUrlCommand::class,

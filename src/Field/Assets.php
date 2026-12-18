@@ -1373,4 +1373,10 @@ class Assets extends BaseRelationField
 
         return $folders;
     }
+
+    #[Override]
+    protected function exportAsAttributes(): array
+    {
+        return [...parent::exportAsAttributes(), 'filename' => t('Filename')];
+    }
 }

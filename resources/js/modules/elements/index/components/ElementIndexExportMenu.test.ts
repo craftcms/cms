@@ -16,17 +16,21 @@ afterEach(() => {
   teardown = undefined;
 });
 
-function mount() {
+type Exporter = {type: string; name: string; formattable: boolean};
+
+function mount(
+  exporters: Exporter[] = [
+    {type: 'Expanded', name: 'Expanded', formattable: true},
+    {type: 'Raw', name: 'Raw', formattable: false},
+  ]
+) {
   const container = document.createElement('div');
   document.body.append(container);
   const onExport = vi.fn();
   const app = createApp({
     render: () =>
       h(ElementIndexExportMenu, {
-        exporters: [
-          {type: 'Expanded', name: 'Expanded', formattable: true},
-          {type: 'Raw', name: 'Raw', formattable: false},
-        ],
+        exporters,
         maxLimit: 40,
         onExport,
       }),
@@ -73,4 +77,31 @@ it('emits the chosen exporter, format, and limit', async () => {
     .click();
 
   expect(onExport).toHaveBeenCalledWith('json', 'Expanded', 25);
+});
+
+it('separates the column choices from the exporters below them', () => {
+  const {container} = mount([
+    {type: 'visible', name: 'Visible columns', formattable: true},
+    {type: 'all', name: 'All columns', formattable: true},
+    {type: 'Raw', name: 'Raw', formattable: false},
+  ]);
+  const items = [...container.querySelectorAll('craft-button, hr')]
+    .map((item) =>
+      item.tagName === 'HR'
+        ? '---'
+        : item.textContent?.replace(/\s+/g, ' ').trim()
+    )
+    .filter((label) => label !== 'Export');
+
+  expect(items.slice(4, 12)).toEqual([
+    'Visible columns (YAML)',
+    'All columns (CSV)',
+    'All columns (XLSX)',
+    'All columns (JSON)',
+    'All columns (XML)',
+    'All columns (YAML)',
+    '---',
+    'Raw',
+  ]);
+  expect(items.filter((item) => item === '---')).toHaveLength(1);
 });

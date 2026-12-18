@@ -30,6 +30,8 @@ use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\Data\ExportColumnSetting;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -1376,6 +1378,66 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         return true;
+    }
+
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): mixed
+    {
+        $exportAs = $settings['exportAs'] ?? 'id';
+
+        if (! is_string($exportAs) || ! array_key_exists($exportAs, $this->exportAsAttributes())) {
+            $exportAs = 'id';
+        }
+
+        /** @var ElementQueryInterface|ElementCollection<int, ElementInterface> $value */
+        $related = match (true) {
+            // Enforce the “Maintain hierarchy” and “Branch Limit” settings, as serializeValue() does
+            $this->maintainHierarchy => $this->normalizeValueForInput($value, $element),
+            $value instanceof ElementCollection => $value->all(),
+            default => $this->_all($value, $element)->all(),
+        };
+
+        return ElementExportSource::relatedValues($related, $exportAs);
+    }
+
+    /**
+     * Offers the attributes from `exportAsAttributes()`. Defaults to a readable one: title, or else username.
+     */
+    #[Override]
+    public function exportColumnSettings(): array
+    {
+        $attributes = $this->exportAsAttributes();
+        $default = match (true) {
+            isset($attributes['title']) => 'title',
+            isset($attributes['username']) => 'username',
+            default => 'id',
+        };
+
+        return [
+            new ExportColumnSetting(
+                name: 'exportAs',
+                label: t('Export related elements as'),
+                options: array_map(fn (string $attribute, string $label): array => ['value' => $attribute, 'label' => $label], array_keys($attributes), $attributes),
+                default: $default,
+            ),
+        ];
+    }
+
+    /**
+     * Returns the attributes an export can write related elements as, keyed by attribute, with their labels.
+     * `id` comes first.
+     *
+     * @return array<string, string>
+     */
+    protected function exportAsAttributes(): array
+    {
+        $attributes = ['id' => t('ID'), 'uid' => t('UID')];
+
+        if (static::elementType()::hasTitles()) {
+            $attributes['title'] = t('Title');
+        }
+
+        return $attributes;
     }
 
     #[Override]

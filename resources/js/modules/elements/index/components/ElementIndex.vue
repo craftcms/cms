@@ -113,6 +113,16 @@
   const rowReorder = props.view.rowReorder;
   const inlineEditing = props.view.inlineEditing;
   const exportElements = props.view.exportElements;
+
+  /** The keys of the columns the table shows, in order, pinned column first. */
+  function visibleColumnKeys(): string[] {
+    return [
+      ...columnOptions.value
+        .filter((option) => 'disabled' in option && option.disabled)
+        .map((option) => option.value),
+      ...tableColumns.value,
+    ];
+  }
   const activeSiteHandle = computed(
     () =>
       elementIndex.sites.find((site) => site.id === elementIndex.siteId)
@@ -411,7 +421,8 @@
                         ? ['not', ...selectAll.exceptIds.value]
                         : []
                       : selection.selectedIds.value,
-                    limit
+                    limit,
+                    visibleColumnKeys()
                   )
               "
             />

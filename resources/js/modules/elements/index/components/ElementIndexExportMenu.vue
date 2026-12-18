@@ -31,6 +31,8 @@
   ];
   const limit = shallowRef<number | undefined>();
   const limitId = useId();
+  /** Types the export pipeline handles, listed before the exporters. */
+  const pipelineTypes = new Set(['visible', 'all']);
   const choices = computed(() =>
     props.exporters.flatMap((exporter) =>
       (exporter.formattable ? formats : formats.slice(0, 1)).map((format) => ({
@@ -65,18 +67,30 @@
           @keydown.enter.stop.prevent
         />
       </label>
-      <craft-button
-        v-for="choice in choices"
+      <template
+        v-for="(choice, index) in choices"
         :key="`${choice.exporter.type}:${choice.format}`"
-        type="button"
-        :variant="ButtonVariant.Plain"
-        .disabled="disabled"
-        @click="emit('export', choice.format, choice.exporter.type, limit)"
-        >{{ choice.exporter.name }}
-        <template v-if="choice.exporter.formattable">
-          ({{ choice.format.toUpperCase() }})
-        </template></craft-button
       >
+        <!-- Separates the column choices from the exporters below them. -->
+        <hr
+          v-if="
+            index > 0 &&
+            pipelineTypes.has(choices[index - 1]!.exporter.type) &&
+            !pipelineTypes.has(choice.exporter.type)
+          "
+          class="m-0"
+        />
+        <craft-button
+          type="button"
+          :variant="ButtonVariant.Plain"
+          .disabled="disabled"
+          @click="emit('export', choice.format, choice.exporter.type, limit)"
+          >{{ choice.exporter.name }}
+          <template v-if="choice.exporter.formattable">
+            ({{ choice.format.toUpperCase() }})
+          </template></craft-button
+        >
+      </template>
     </fieldset>
   </craft-popover>
 </template>

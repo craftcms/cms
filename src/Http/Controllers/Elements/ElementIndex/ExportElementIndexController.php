@@ -12,10 +12,15 @@ use CraftCms\Cms\Element\ElementIndexSourceSettings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Typecast;
+use InvalidArgumentException;
+use OverflowException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -26,6 +31,9 @@ class ExportElementIndexController
     public function __construct(
         private readonly ElementExporters $elementExporters,
         private readonly ElementIndexes $elementIndexes,
+        private readonly ElementSources $elementSources,
+        private readonly ExportSourceTypes $exportSourceTypes,
+        private readonly Export $export,
     ) {}
 
     public function __invoke(ElementIndexRequest $request): Response
@@ -38,6 +46,8 @@ class ExportElementIndexController
             ],
             'type' => ['sometimes', 'string'],
             'format' => ['sometimes', 'string'],
+            'columns' => ['sometimes', 'array'],
+            'columns.*' => ['string'],
         ]);
 
         /** @var class-string<ElementInterface> $elementType */
@@ -82,12 +92,11 @@ class ExportElementIndexController
         $exporters = $request->isMobileBrowser()
             ? []
             : $this->elementExporters->availableExporters($elementType, $sourceKey);
-        $exporter = $this->elementExporters->resolveExporter(
-            $exporters,
-            $request->input('type', Raw::class),
-        );
+        $type = $request->input('type', Raw::class);
+        $usesPipeline = $exporters !== [] && in_array($type, [ElementExporters::VISIBLE_COLUMNS, ElementExporters::ALL_COLUMNS], true);
+        $exporter = $usesPipeline ? null : $this->elementExporters->resolveExporter($exporters, $type);
 
-        abort_if($exporter === null, 400, 'Element exporter is not supported by the element type');
+        abort_if(! $usesPipeline && $exporter === null, 400, 'Element exporter is not supported by the element type');
 
         if ($embedded && ! $nested) {
             $query = EmbeddedIndexViewModel::listedQuery($request);
@@ -131,10 +140,34 @@ class ExportElementIndexController
             Typecast::configure($query, ElementHelper::cleanseQueryCriteria($baseCriteria));
         }
 
-        return $this->elementExporters->export(
-            exporter: $exporter,
-            query: $query,
-            format: $request->input('format', 'csv'),
-        );
+        try {
+            if ($exporter !== null) {
+                return $this->elementExporters->export(
+                    exporter: $exporter,
+                    query: $query,
+                    format: $request->input('format', 'csv'),
+                );
+            }
+
+            // nested indexes list their own field layouts; other indexes those of their source
+            $fieldLayouts = match (true) {
+                $nested => $nestedSource->fieldLayouts ?: null,
+                $embedded => null,
+                default => $this->elementSources->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
+            };
+            $source = ElementExportSource::forQuery(
+                $query,
+                $this->exportSourceTypes->forElementType($elementType) ?? ElementExportSource::class,
+                $fieldLayouts,
+            );
+
+            return $this->export->response(
+                source: $source,
+                format: (string) $request->input('format', 'csv'),
+                columns: $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null,
+            );
+        } catch (InvalidArgumentException|OverflowException $e) {
+            abort(400, $e->getMessage());
+        }
     }
 }

@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Actions\Restore;
 use CraftCms\Cms\Element\Actions\SetStatus;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementActions;
+use CraftCms\Cms\Element\ElementExporters;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\ElementActionsResolving;
@@ -196,8 +197,10 @@ it('includes exporter metadata in the refreshed element response', function (str
         'elementIds' => [$entry->id],
     ])->assertOk()
         ->assertJsonStructure(['html'])
-        ->assertJsonPath('exporters.0.type', Raw::class)
-        ->assertJsonPath('exporters.0.formattable', true);
+        ->assertJsonPath('exporters.0.type', ElementExporters::VISIBLE_COLUMNS)
+        ->assertJsonPath('exporters.1.type', ElementExporters::ALL_COLUMNS)
+        ->assertJsonPath('exporters.2.type', Raw::class)
+        ->assertJsonPath('exporters.2.formattable', true);
 
     expect(Entry::find()->id($entry->id)->status(null)->one())->toBeNull();
 })->with([

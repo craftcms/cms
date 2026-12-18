@@ -31,7 +31,8 @@ export type ExportElementIndex = (
   format: ElementIndexExportFormat,
   type: string,
   selectedIds: ReadonlyArray<string | number>,
-  limit?: number
+  limit?: number,
+  columns?: ReadonlyArray<string>
 ) => void | Promise<void>;
 
 /**

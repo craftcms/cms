@@ -291,4 +291,10 @@ class Entries extends BaseRelationField
 
         return $this->sources;
     }
+
+    #[Override]
+    protected function exportAsAttributes(): array
+    {
+        return [...parent::exportAsAttributes(), 'slug' => t('Slug'), 'uri' => t('URI')];
+    }
 }

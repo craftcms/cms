@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Export;
+
+use BackedEnum;
+use Closure;
+use CraftCms\Cms\Export\Data\ExportColumnSetting;
+use CraftCms\Cms\Support\DateTimeHelper;
+use DateTimeInterface;
+use JsonSerializable;
+use Stringable;
+use UnitEnum;
+
+/**
+ * A column an export source offers: its key, header label, and how to read its value from an item.
+ *
+ * ```php
+ * ExportColumn::make('email', t('Email'), fn (User $user) => $user->email);
+ * ```
+ *
+ * @since 6.0.0
+ */
+class ExportColumn
+{
+    /**
+     * @var list<ExportColumnSetting> The settings the column offers, such as `exportAs` for related elements.
+     */
+    public private(set) array $settings = [];
+
+    /**
+     * @var list<string|array<string, mixed>> The eager-loading paths the column's value reads.
+     */
+    public private(set) array $with = [];
+
+    /**
+     * @var list<string> Other keys the column can be chosen by, such as the element index's `field:{uid}` keys.
+     */
+    public private(set) array $aliases = [];
+
+    /**
+     * @param  Closure(mixed $item, array<string, mixed> $settings): mixed  $value  Returns the column's value for an item.
+     */
+    public function __construct(
+        public readonly string $key,
+        public readonly string $label,
+        private readonly Closure $value,
+    ) {}
+
+    /**
+     * @param  Closure(mixed $item, array<string, mixed> $settings): mixed|null  $value  Returns the column's value for
+     *                                                                                   an item. Defaults to reading
+     *                                                                                   the item's `$key` attribute.
+     */
+    public static function make(string $key, ?string $label = null, ?Closure $value = null): self
+    {
+        return new self($key, $label ?? $key, $value ?? fn (mixed $item): mixed => data_get($item, $key));
+    }
+
+    /**
+     * @param  list<ExportColumnSetting>  $settings
+     */
+    public function settings(array $settings): self
+    {
+        $this->settings = $settings;
+
+        return $this;
+    }
+
+    /**
+     * @param  list<string|array<string, mixed>>  $with
+     */
+    public function with(array $with): self
+    {
+        $this->with = $with;
+
+        return $this;
+    }
+
+    public function aliases(string ...$aliases): self
+    {
+        $this->aliases = array_values($aliases);
+
+        return $this;
+    }
+
+    /**
+     * Returns whether the column can be chosen by a key.
+     */
+    public function matches(string $key): bool
+    {
+        return $key === $this->key || in_array($key, $this->aliases, true);
+    }
+
+    /**
+     * Returns the column's settings, with each setting's default filled in for any it isn't given.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    public function resolveSettings(array $settings): array
+    {
+        foreach ($this->settings as $setting) {
+            $options = array_map(fn (array $option): string => (string) $option['value'], $setting->options);
+
+            if (! in_array((string) ($settings[$setting->name] ?? ''), $options, true)) {
+                $settings[$setting->name] = $setting->default;
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Returns the column's value for an item, as a scalar, null, or array of them.
+     *
+     * @param  array<string, mixed>  $settings  The column's resolved settings.
+     */
+    public function value(mixed $item, array $settings = []): mixed
+    {
+        return self::normalize(($this->value)($item, $settings));
+    }
+
+    /**
+     * Returns a value as a scalar, null, or array of them: dates as ISO 8601 strings, enums as their values, and other
+     * objects as their JSON or string forms.
+     */
+    public static function normalize(mixed $value): mixed
+    {
+        return match (true) {
+            $value === null, is_scalar($value) => $value,
+            is_array($value) => array_map(self::normalize(...), $value),
+            $value instanceof DateTimeInterface => DateTimeHelper::toIso8601($value),
+            $value instanceof BackedEnum => $value->value,
+            $value instanceof UnitEnum => $value->name,
+            $value instanceof JsonSerializable => self::normalize($value->jsonSerialize()),
+            $value instanceof Stringable => (string) $value,
+            is_iterable($value) => self::normalize(iterator_to_array($value)),
+            default => null,
+        };
+    }
+}
