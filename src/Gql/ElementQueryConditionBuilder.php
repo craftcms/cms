@@ -666,7 +666,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         foreach ($layouts as $fieldLayout) {
-            if ($builtInFor !== null && is_string($fieldLayout->type) && is_a($fieldLayout->type, $builtInFor, true)) {
+            if ($builtInFor === ElementInterface::class || ($builtInFor !== null && is_string($fieldLayout->type) && is_a($fieldLayout->type, $builtInFor, true))) {
                 continue;
             }
             if ($providerHandle === null || $fieldLayout->provider?->getHandle() === $providerHandle) {
