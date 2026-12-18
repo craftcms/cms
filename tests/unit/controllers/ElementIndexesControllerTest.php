@@ -9,9 +9,18 @@ namespace crafttests\unit\controllers;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\Element;
 use craft\controllers\ElementIndexesController;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\PlainText;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\services\ElementSources;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use yii\web\BadRequestHttpException;
@@ -82,6 +91,61 @@ class ElementIndexesControllerTest extends TestCase
         ];
     }
 
+    public function testAllEntriesOffersOnlyTheFieldsOfEditableSections(): void
+    {
+        $summary = $this->sectionWithField('Summary');
+        $heading = $this->sectionWithField('Heading');
+        $elementSources = Craft::$app->getElementSources();
+        $request = Craft::$app->getRequest();
+        $isConsoleRequest = $request->getIsConsoleRequest();
+
+        try {
+            $user = new User([
+                'username' => 'postsEditor',
+                'email' => 'posts-editor@example.com',
+            ]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($user), json_encode($user->getErrors()));
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+                'accessCp',
+                "viewEntries:{$summary['section']->uid}",
+            ]);
+            Craft::$app->getUser()->setIdentity($user);
+            // Sources are memoized for the user who first asked for them
+            Element::forgetSources();
+            Craft::$app->set('elementSources', new ElementSources());
+
+            // Console requests can edit every section
+            $request->setIsConsoleRequest(false);
+            $request->setIsCpRequest(true);
+            $request->setBodyParams([
+                'elementType' => Entry::class,
+                'context' => 'index',
+                'source' => '*',
+            ]);
+            $request->getHeaders()->set('Accept', 'application/json');
+
+            $controller = new ElementIndexesController('element-indexes', Craft::$app);
+            self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
+            $data = $controller->actionSourceAttributeInfo()->data;
+
+            $labels = fn(array $options): array => array_values(array_intersect(array_column($options, 'label'), ['Summary', 'Heading']));
+            self::assertSame(['Summary'], $labels($data['sortOptions']));
+            self::assertSame(['Summary'], $labels($data['tableColumns']));
+        } finally {
+            $request->setIsConsoleRequest($isConsoleRequest);
+            Element::forgetSources();
+            Craft::$app->set('elementSources', $elementSources);
+            if (isset($user->id)) {
+                Craft::$app->getElements()->deleteElement($user, true);
+            }
+            foreach ([$summary, $heading] as $config) {
+                Craft::$app->getEntries()->deleteSection($config['section']);
+                Craft::$app->getEntries()->deleteEntryType($config['entryType']);
+                Craft::$app->getFields()->deleteField($config['field']);
+            }
+        }
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -123,5 +187,39 @@ class ElementIndexesControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save-elements')));
         return $controller->actionSaveElements();
+    }
+
+    /**
+     * Saves a section whose only entry type has a Plain Text field with the given name.
+     *
+     * @return array{field: PlainText, entryType: EntryType, section: Section}
+     */
+    private function sectionWithField(string $name): array
+    {
+        $handle = lcfirst($name);
+        $field = new PlainText(['name' => $name, 'handle' => "{$handle}Field"]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
+
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements([new CustomField($field)]);
+        $fieldLayout->setTabs([$tab]);
+
+        $entryType = new EntryType(['name' => $name, 'handle' => "{$handle}EntryType"]);
+        $entryType->setFieldLayout($fieldLayout);
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
+
+        $section = new Section(['name' => $name, 'handle' => "{$handle}Section", 'type' => Section::TYPE_CHANNEL]);
+        $section->setEntryTypes([$entryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => false,
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
+
+        return ['field' => $field, 'entryType' => $entryType, 'section' => $section];
     }
 }

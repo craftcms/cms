@@ -19,6 +19,7 @@ use craft\elements\actions\Restore;
 use craft\elements\conditions\ElementConditionInterface;
 use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\ElementQueryInterface;
+use craft\elements\Entry;
 use craft\elements\exporters\Raw;
 use craft\events\ElementActionEvent;
 use craft\helpers\ArrayHelper;
@@ -27,7 +28,9 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
+use craft\models\EntryType;
 use craft\models\FieldLayout;
+use craft\models\Section;
 use craft\services\ElementSources;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -163,7 +166,8 @@ class ElementIndexesController extends BaseElementsController
         $elementSources = Craft::$app->getElementSources();
 
         if ($this->sourceKey) {
-            $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
+            $sourceFieldLayouts = $this->sourceFieldLayouts();
+            $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey, $sourceFieldLayouts))
                 ->map(fn(array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
@@ -172,7 +176,7 @@ class ElementIndexesController extends BaseElementsController
                 ->values()
                 ->all();
 
-            $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
+            $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey, $sourceFieldLayouts))
                 ->map(fn(array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
@@ -183,7 +187,7 @@ class ElementIndexesController extends BaseElementsController
             $defaultTableColumns = Collection::make($elementSources->getTableAttributes(
                 elementType: $this->elementType,
                 sourceKey: $this->sourceKey,
-                fieldLayouts: $this->fieldLayouts
+                fieldLayouts: $this->fieldLayouts ?? $sourceFieldLayouts
             ))
                 ->map(fn(array $attribute) => $attribute[0])
                 ->filter(fn(string $attribute): bool => $attribute !== 'title')
@@ -673,6 +677,33 @@ class ElementIndexesController extends BaseElementsController
         }
 
         return $source;
+    }
+
+    /**
+     * Returns the field layouts whose fields the source offers as sort options and columns, or `null` for the ones
+     * the element type gives the source.
+     *
+     * All entries lists only the sections the user can edit, so it offers the fields of those sections’ entry types,
+     * not every section’s.
+     *
+     * @return FieldLayout[]|null
+     */
+    private function sourceFieldLayouts(): ?array
+    {
+        if ($this->elementType !== Entry::class || $this->sourceKey !== '*') {
+            return null;
+        }
+
+        $entriesService = Craft::$app->getEntries();
+
+        return Collection::make((array)($this->source['criteria']['sectionId'] ?? []))
+            ->map(fn($sectionId): ?Section => $entriesService->getSectionById((int)$sectionId))
+            ->filter()
+            ->flatMap(fn(Section $section): array => $section->getEntryTypes())
+            ->unique(fn(EntryType $entryType): int => $entryType->id)
+            ->map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout())
+            ->values()
+            ->all();
     }
 
     private function fieldLayouts(): ?array

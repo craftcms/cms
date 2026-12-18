@@ -40,6 +40,7 @@
 - Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21862](https://github.com/craftcms/cms/pull/21862))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21845](https://github.com/craftcms/cms/pull/21845))
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden.
+- Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access.
 
 ## 5.12.6 - 2026-12-10
 
