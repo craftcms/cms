@@ -27,6 +27,7 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Routing\CompiledRouteCollection;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\UrlGenerator;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
@@ -428,7 +429,7 @@ it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on
     try {
         $output = shell_exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($script), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
     } finally {
-        unlink($script);
+        File::delete($script);
     }
 
     expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,case');
