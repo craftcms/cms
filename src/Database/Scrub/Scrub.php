@@ -39,7 +39,8 @@ readonly class Scrub
             $operations = $scrubber->operations($context);
 
             if ($operations !== []) {
-                $plan[$scrubber::displayName()] = $operations;
+                // Scrubbers can share a display name, so their operations are combined
+                $plan[$scrubber::displayName()] = [...$plan[$scrubber::displayName()] ?? [], ...$operations];
             }
         }
 

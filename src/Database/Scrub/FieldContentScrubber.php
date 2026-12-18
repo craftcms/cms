@@ -119,7 +119,8 @@ class FieldContentScrubber implements ScrubberInterface
      * element content, with their fields’ UIDs and the handles the layouts give the fields.
      *
      * Layout elements that sensitive fields were removed from are found through `changedfields`, since element
-     * content keeps their values until the element is saved again. Their handles aren’t known.
+     * content keeps their values until the element is saved again. Their handles aren’t known. A layout element UID
+     * that several layouts share, as merging entry types leaves behind, is removed if any of them marks it.
      *
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
      * @return array<string, array{fieldUid: string, handle: string|null}>
@@ -142,7 +143,9 @@ class FieldContentScrubber implements ScrubberInterface
             array_filter($layoutElements, fn (array $layoutElement): bool => $layoutElement['sensitive']),
         );
 
-        $sensitiveFields = array_filter($fields, fn (array $field): bool => $field['sensitive']);
+        // Fields marked sensitive only in some layouts are included too, since a removed element's mark isn't known
+        $sensitiveFieldUids = array_column($uids, 'fieldUid', 'fieldUid');
+        $sensitiveFields = array_filter($fields, fn (array $field): bool => $field['sensitive'] || isset($sensitiveFieldUids[$field['uid']]));
 
         if ($sensitiveFields !== [] && $context->hasTable(Table::CHANGEDFIELDS)) {
             $fieldUidsById = array_column($sensitiveFields, 'uid', 'id');
@@ -211,9 +214,9 @@ class FieldContentScrubber implements ScrubberInterface
             $layoutElements[$config['uid']] = [
                 'fieldUid' => $config['fieldUid'],
                 'handle' => is_string($config['handle'] ?? null) && $config['handle'] !== '' ? $config['handle'] : null,
-                'sensitive' => is_bool($config['sensitive'] ?? null)
+                'sensitive' => ($layoutElements[$config['uid']]['sensitive'] ?? false) || (is_bool($config['sensitive'] ?? null)
                     ? $config['sensitive']
-                    : $fields[$config['fieldUid']]['sensitive'],
+                    : $fields[$config['fieldUid']]['sensitive']),
             ];
         }
 
