@@ -38,6 +38,7 @@ use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\ImportLog;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -1408,6 +1409,22 @@ class Assets extends BaseRelationField
     {
         // a volume or folder source lists only its own folder; an import relates assets from its subfolders too
         return [...parent::importLookupCriteria(), 'includeSubfolders' => true];
+    }
+
+    /**
+     * A reference matched by ID or file gives its file's URL to download, as the Craft export format writes it.
+     */
+    #[Override]
+    protected function importReferenceValue(array $reference, string $matchBy): mixed
+    {
+        if ($matchBy === 'id' && ! is_string($reference['url'] ?? null)) {
+            $filename = is_string($reference['filename'] ?? null) ? $reference['filename'] : '';
+            ImportLog::warning("The file “{$filename}” has no URL to download it from, so the “{$this->handle}” field skipped it.");
+
+            return null;
+        }
+
+        return parent::importReferenceValue($reference, $matchBy === 'id' ? 'url' : $matchBy);
     }
 
     #[Override]

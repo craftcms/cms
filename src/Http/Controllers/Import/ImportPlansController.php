@@ -412,6 +412,7 @@ class ImportPlansController
             return $this->mappingUnavailable(t('The data in “{source}” couldn’t be read.', ['source' => $importer->source]), 'source');
         }
 
+        $importer = $this->withCraftHeader($importer);
         $destinationCols = $importer->getDestinationCols();
 
         return new StepMappingPayload(
@@ -422,6 +423,39 @@ class ImportPlansController
             suggestions: ImportHelper::suggestMapValues($destinationCols, $sourceDataCols, $importer->map, $importer),
             templateTextExpanderTriggers: ImportHelper::templateTextExpanderTriggers($sourceDataCols),
         );
+    }
+
+    /**
+     * Returns the step to show the mapping of: as it is, or, while it maps nothing, with the map, match criteria and
+     * field settings that the header of a file Export wrote in the Craft format suggests, which the user can change.
+     */
+    private function withCraftHeader(BaseImporter $importer): BaseImporter
+    {
+        if ($importer->map !== []) {
+            return $importer;
+        }
+
+        try {
+            $header = $importer->withLocalFile(fn (string $filePath): ?array => $this->importService->getCraftHeader($filePath, $importer));
+        } catch (Exception) {
+            return $importer;
+        }
+
+        if (! is_array($header['map'] ?? null)) {
+            return $importer;
+        }
+
+        $importer = (clone $importer)->map($header['map']);
+
+        if (is_array($header['matchCriteria'] ?? null)) {
+            $importer->matchCriteria($header['matchCriteria']);
+        }
+
+        if ($importer instanceof ElementImporter && is_array($header['fieldSettings'] ?? null)) {
+            $importer->fieldSettings($header['fieldSettings']);
+        }
+
+        return $importer;
     }
 
     /**
