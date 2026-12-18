@@ -232,13 +232,13 @@ it('removes the links of sensitive relation fields', function () {
     $order->setFieldValues(['customer' => [$this->contact->id], 'related' => [$this->profile->id]]);
     Elements::saveElement($order);
 
-    $links = fn (Field $field) => DB::table(Table::RELATIONS)->where('fieldId', $field->id)->pluck('targetId')->all();
+    $links = fn (Field $field) => DB::table(Table::RELATIONS)->where('fieldId', $field->id)->where('sourceId', $order->id)->pluck('targetId')->all();
     expect($links($customer))->toBe([$this->contact->id])
         ->and($links($related))->toBe([$this->profile->id]);
 
     artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
 
-    expect($links($customer))->toBe([])
+    expect(DB::table(Table::RELATIONS)->where('fieldId', $customer->id)->exists())->toBeFalse()
         ->and($links($related))->toBe([$this->profile->id]);
 });
 
