@@ -113,6 +113,19 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'getEagerLoadingGqlConditions' => null,
                     ]),
                 ],
+                // Layouts that give fields handles other than their global ones
+                'getAllLayouts' => array_map(fn(array $layoutFields) => $this->make(FieldLayout::class, [
+                    'provider' => $this->make(EntryType::class, ['handle' => $layoutFields['provider']]),
+                    'getFieldByHandle' => fn(string $handle) => $layoutFields['fields'][$handle] ?? null,
+                ]), [
+                    ['provider' => 'rename', 'fields' => [
+                        'renamedImages' => $this->make(Assets::class, ['handle' => 'renamedImages', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [5, 7]]]),
+                        'mixed' => $this->make(Assets::class, ['handle' => 'mixed', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [5, 7]]]),
+                    ]],
+                    ['provider' => 'other', 'fields' => [
+                        'mixed' => $this->make(Entries::class, ['handle' => 'mixed', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5], 'typeId' => [2]]]),
+                    ]],
+                ]),
             ]
         );
     }
@@ -201,6 +214,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
+            'secret' => ['drafts' => $this->make(Entries::class, ['id' => 104, 'handle' => 'drafts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]])],
             'plain' => [],
             'generated' => [],
         ];
@@ -216,6 +230,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'getAllEntryTypes' => array_values($entryTypes),
         ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllLayouts' => array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), array_values($entryTypes)),
             'getAllFields' => [
                 $draftsField,
                 $relatedField,
@@ -468,6 +483,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                 ],
+            ],
+            'count of a field with a built-in handle in a root fragment' => [
+                '{ entry { ... on secret_Entry { _count(field: "drafts") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
             ],
             'count of a built-in handle in a root fragment' => [
                 '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
@@ -760,6 +780,51 @@ GQL;
                     new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
                     new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
                 ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'renamedImages', 'count' => true, 'alias' => 'renamedImages', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "rename:renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'rename:renamedImages', 'count' => true, 'alias' => 'rename:renamedImages', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "mixed") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'mixed', 'count' => true, 'alias' => 'mixed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "assetField") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "assetField") foo: assetField { filename }}}',
+                [],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'foo', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "entryField") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'entryField', 'count' => true, 'alias' => 'entryField', 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "neverAllowed") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'neverAllowed', 'count' => true, 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             [
