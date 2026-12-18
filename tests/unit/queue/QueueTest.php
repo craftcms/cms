@@ -41,7 +41,7 @@ class QueueTest extends TestCase
         $response->trigger(Response::EVENT_AFTER_PREPARE);
 
         self::assertStringStartsWith('<h1>Hello</h1>', $response->content);
-        self::assertStringContainsString('XMLHttpRequest', $response->content);
+        self::assertStringContainsString('XMLHttpRequest', (string) $response->content);
         self::assertSame((string)strlen($response->content), $response->getHeaders()->get('content-length'));
     }
 }
