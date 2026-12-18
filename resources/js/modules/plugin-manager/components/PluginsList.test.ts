@@ -231,7 +231,12 @@ it('layers license details over page rows and an action’s update over both, un
       detail: {
         state: 'success',
         actionType: 'http',
-        data: {plugin: pluginInfo(['alpha']).alpha},
+        data: {
+          plugin: {
+            ...pluginInfo(['alpha']).alpha,
+            isComposerInstalled: undefined,
+          },
+        },
       },
     })
   );
@@ -239,12 +244,34 @@ it('layers license details over page rows and an action’s update over both, un
   expect(labels()).toContain('Uninstall');
 
   props.licenseInfo = {
-    alpha: {isInstalled: false, isEnabled: false, licenseKey: 'KEY'},
+    alpha: {
+      isInstalled: false,
+      isEnabled: false,
+      isComposerInstalled: true,
+      licenseKey: 'KEY',
+    },
     beta: {isInstalled: true, isEnabled: true, licenseKey: 'KEY'},
   };
   await settle();
   expect(labels()).toContain('Uninstall');
   expect(labels('beta')).toContain('Uninstall');
+
+  container.querySelector('craft-action-item')!.dispatchEvent(
+    new CustomEvent('craft-state-change', {
+      bubbles: true,
+      composed: true,
+      detail: {
+        state: 'success',
+        actionType: 'http',
+        data: {plugin: {...pluginInfo(['alpha']).alpha, isEnabled: false}},
+      },
+    })
+  );
+  await settle();
+  const alphaRow = [...container.querySelectorAll('tr, [role="row"]')].find(
+    (row) => row.textContent?.includes('alpha')
+  );
+  expect(alphaRow?.textContent).toContain('Disabled');
 
   props.pluginInfo = pluginInfo();
   await settle();

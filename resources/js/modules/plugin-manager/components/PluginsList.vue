@@ -54,7 +54,7 @@
       }
       return plugin === pageRows.value[index]
         ? {...plugin, ...license}
-        : {...plugin, licenseKey: license.licenseKey};
+        : {...license, ...plugin, licenseKey: license.licenseKey};
     })
   );
 
