@@ -7,10 +7,15 @@ namespace CraftCms\Cms\Element;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementExporterInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Exporters\ElementExporter;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Formats\Xlsx;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
+use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
@@ -20,6 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnexpectedValueException;
 
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -43,6 +49,7 @@ class ElementExporters
     public function __construct(
         private readonly Export $export,
         private readonly ExportFormats $exportFormats,
+        private readonly ExportSourceTypes $exportSourceTypes,
     ) {}
 
     /**
@@ -123,11 +130,14 @@ class ElementExporters
             fn (array $format): bool => in_array($format['extension'], self::FORMATTABLE_FORMATS, true),
         ));
 
+        // every export removes personal data, unless someone who can export it asks for it
+        $canIncludePersonalData = (bool) currentUser()?->can('exportPersonalData');
+
         return [
-            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats],
-            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats],
+            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats, 'canIncludePersonalData' => $canIncludePersonalData],
+            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats, 'canIncludePersonalData' => $canIncludePersonalData],
             ...array_map(
-                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : []],
+                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : [], 'canIncludePersonalData' => $canIncludePersonalData],
                 $this->serializeExporters($exporters),
             ),
         ];
@@ -152,13 +162,41 @@ class ElementExporters
         return null;
     }
 
+    /**
+     * Exports an exporter's rows. Personal data is removed from them unless `$includePersonalData` is set and the
+     * user can export personal data: formattable exporters' rows by Craft, and rows an exporter writes to its own
+     * file by the exporter, through `ElementExporter::removePersonalData()`.
+     *
+     * @param  list<FieldLayout>|null  $fieldLayouts  The field layouts that decide which fields hold personal data, or
+     *                                                null for all of the element type's.
+     */
     public function export(
         ElementExporterInterface $exporter,
         ElementQueryInterface $query,
         string $format = 'csv',
+        bool $includePersonalData = false,
+        ?array $fieldLayouts = null,
     ): Response {
         $filename = $exporter->getFilename();
+        // personal data is removed unless the user asked for it and can export it
+        $source = $includePersonalData && currentUser()?->can('exportPersonalData')
+            ? null
+            : ElementExportSource::forQuery(
+                clone $query,
+                $this->exportSourceTypes->forElementType($query->elementType) ?? ElementExportSource::class,
+                $fieldLayouts,
+            );
+        $personalDataKeys = $source?->personalDataKeys() ?? [];
+
+        if ($exporter instanceof ElementExporter) {
+            $exporter->setPersonalDataKeys($personalDataKeys, $source?->nestedPersonalDataKeys() ?? []);
+        }
+
         $export = $exporter->export($query);
+        // an exporter can change the keys it removes as it exports, such as Expanded, which masks nested elements
+        $removePersonalData = $exporter instanceof ElementExporter
+            ? $exporter->removePersonalData(...)
+            : fn (array $row): array => self::removePersonalData($row, $personalDataKeys);
 
         if ($exporter::isFormattable()) {
             $format = $this->normalizeFormat($format);
@@ -172,7 +210,7 @@ class ElementExporters
             }
 
             // exporters' rows can have different keys, so the header row needs them all first
-            $rows = $this->normalizeRows($export);
+            $rows = array_map($removePersonalData, $this->normalizeRows($export));
             $headers = [];
 
             foreach ($rows as $row) {
@@ -196,6 +234,42 @@ class ElementExporters
         }
 
         return $this->rawResponse($export, $filename);
+    }
+
+    /**
+     * Empties the values of a row held under personal data keys, keeping the keys, including custom field values
+     * that raw rows hold in `content`, keyed by field layout element UID.
+     *
+     * @param  array<array-key, mixed>  $row
+     * @param  list<string>  $keys  Keys from `ElementExportSource::personalDataKeys()`.
+     * @return array<array-key, mixed>
+     */
+    public static function removePersonalData(array $row, array $keys): array
+    {
+        if ($keys === []) {
+            return $row;
+        }
+
+        $keys = array_flip($keys);
+
+        foreach (array_intersect_key($row, $keys) as $key => $value) {
+            $row[$key] = null;
+        }
+
+        $content = $row['content'] ?? null;
+        $decoded = is_string($content) ? Json::decodeIfJson($content) : $content;
+
+        if (is_array($decoded)) {
+            foreach ($decoded as $uid => $value) {
+                if (isset($keys["fieldInstance:$uid"])) {
+                    $decoded[$uid] = null;
+                }
+            }
+
+            $row['content'] = is_string($content) ? Json::encode($decoded) : $decoded;
+        }
+
+        return $row;
     }
 
     private function normalizeFormat(string $format): string

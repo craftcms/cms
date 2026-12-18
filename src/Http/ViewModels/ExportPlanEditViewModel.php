@@ -8,6 +8,7 @@ use CraftCms\Cms\Export\Data\ExportColumnSetting;
 use CraftCms\Cms\Export\Data\ExportPlan;
 use CraftCms\Cms\Export\Data\ExportStep;
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\Export\Formats\ExportFormats;
@@ -45,6 +46,7 @@ class ExportPlanEditViewModel extends ViewModel
         private readonly ExportPlan $plan,
         private readonly UiResolver $uiResolver,
         private readonly bool $readOnly = false,
+        private readonly bool $canExportPersonalData = false,
     ) {}
 
     public function ui(): UiPayload
@@ -81,7 +83,7 @@ class ExportPlanEditViewModel extends ViewModel
 
             if ($step->columnMode === ExportColumnMode::Chosen) {
                 $nodes[] = Field::make(t('Chosen Columns'), $this->columnsTable($step))
-                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name.'));
+                    ->instructions(t('Choose the columns to export, and the order to export them in. Leave a header label blank to use the column’s name. Personal data is removed unless you choose another way to mask it. In a column of nested elements, such as a Matrix field, the mask applies to each nested element’s personal data.'));
             }
 
             $nodes[] = Field::make(t('Transformer'), Text::make('transformer')->placeholder('App\\Export\\MyTransformer')->monospace())
@@ -149,7 +151,7 @@ class ExportPlanEditViewModel extends ViewModel
             'type' => $step !== null ? $step->source::class : null,
             'settings' => $step?->source->settings() ?? [],
             'columnMode' => $step?->columnMode->value ?? ExportColumnMode::All->value,
-            'columns' => $step !== null ? self::columnRows($step) : [],
+            'columns' => $step !== null ? self::columnRows($step, $this->canExportPersonalData) : [],
             'transformer' => $step?->transformer instanceof BaseExportTransformer
                 ? $step->transformer::class
                 : $step?->transformer,
@@ -163,12 +165,12 @@ class ExportPlanEditViewModel extends ViewModel
      * Returns a row for each column the source offers, keyed by column key: the chosen columns first, in order, then
      * the rest.
      *
-     * Each row holds the column's name, whether it's included, its header label and its `exportAs` setting. Phase 3
-     * adds the Mask choice to the same rows.
+     * Each row holds the column's name, whether it's included, its header label, its `exportAs` setting and how it's
+     * masked. Personal columns start on Remove.
      *
-     * @return array<string, array{column: string, include: bool, label: string, exportAs: string|null}>
+     * @return array<string, array{column: string, include: bool, label: string, exportAs: string|null, mask: string}>
      */
-    public static function columnRows(ExportStep $step): array
+    public static function columnRows(ExportStep $step, bool $allowUnmasked = true): array
     {
         $chosen = $step->columnMode === ExportColumnMode::Chosen
             ? array_column($step->columns, null, 'key')
@@ -188,12 +190,17 @@ class ExportPlanEditViewModel extends ViewModel
 
             $exportAs = self::exportAsSetting($column);
             $rows[$key] = [
-                'column' => $column->label,
+                'column' => match (true) {
+                    $column->masksNested => t('{label} (contains personal data)', ['label' => $column->label]),
+                    $column->personal => t('{label} (personal data)', ['label' => $column->label]),
+                    default => $column->label,
+                },
                 'include' => isset($chosen[$key]),
                 'label' => (string) ($chosen[$key]['label'] ?? ''),
                 'exportAs' => $exportAs !== null
                     ? (string) ($chosen[$key]['settings']['exportAs'] ?? $exportAs->default)
                     : null,
+                'mask' => ExportMask::resolve([$column], isset($chosen[$key]['mask']) ? [$key => $chosen[$key]['mask']] : [], $allowUnmasked)[$key]->value,
             ];
         }
 
@@ -225,6 +232,10 @@ class ExportPlanEditViewModel extends ViewModel
                 $column['settings'] = ['exportAs' => $row['exportAs']];
             }
 
+            if (is_string($row['mask'] ?? null) && ExportMask::tryFrom($row['mask']) !== null) {
+                $column['mask'] = $row['mask'];
+            }
+
             $columns[] = $column;
         }
 
@@ -242,6 +253,7 @@ class ExportPlanEditViewModel extends ViewModel
             $cellOptions[$column->key]['exportAs'] = $exportAs !== null
                 ? ['options' => array_map(fn (array $option): array => ['label' => $option['label'], 'value' => (string) $option['value']], $exportAs->options)]
                 : ['type' => 'heading'];
+            $cellOptions[$column->key]['mask'] = ['options' => $this->maskOptions($column)];
         }
 
         return Table::make('columns')
@@ -249,11 +261,27 @@ class ExportPlanEditViewModel extends ViewModel
             ->allowReorder()
             ->columns([
                 'column' => ['heading' => t('Column'), 'type' => 'heading'],
-                'include' => ['heading' => t('Include'), 'type' => 'checkbox', 'class' => 'thin', 'toggle' => ['label', 'exportAs']],
+                'include' => ['heading' => t('Include'), 'type' => 'checkbox', 'class' => 'thin', 'toggle' => ['label', 'exportAs', 'mask']],
                 'label' => ['heading' => t('Header Label'), 'type' => 'singleline'],
                 'exportAs' => ['heading' => t('Export As'), 'type' => 'select', 'options' => []],
+                'mask' => ['heading' => t('Mask'), 'type' => 'select', 'options' => [], 'width' => '9rem'],
             ])
             ->cellOptions($cellOptions);
+    }
+
+    /**
+     * Returns the masks a column can be given, the default first. Only people who can export personal data can leave
+     * a personal column unmasked.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private function maskOptions(ExportColumn $column): array
+    {
+        $masks = $column->personal
+            ? [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash, ...($this->canExportPersonalData ? [ExportMask::None] : [])]
+            : [ExportMask::None, ExportMask::Redact, ExportMask::Hash, ExportMask::Remove];
+
+        return array_map(fn (ExportMask $mask): array => ['label' => $mask->label(), 'value' => $mask->value], $masks);
     }
 
     private static function exportAsSetting(ExportColumn $column): ?ExportColumnSetting

@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\ContentBlockQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Elements\ContentBlock as ContentBlockElement;
@@ -728,7 +729,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             return null;
         }
 
-        return ['fields' => ElementExportSource::fieldValues($value)];
+        return ['fields' => ElementExportSource::fieldValues($value, ExportColumn::personalDataMask($settings))];
     }
 
     #[Override]

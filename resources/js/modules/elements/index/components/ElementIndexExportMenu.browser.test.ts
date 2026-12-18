@@ -32,6 +32,7 @@ const exporters: ElementIndexExporter[] = [
     name: 'Visible columns',
     formattable: true,
     formats: allFormats,
+    canIncludePersonalData: true,
   },
   {type: 'all', name: 'All columns', formattable: true, formats: allFormats},
   {
@@ -43,7 +44,7 @@ const exporters: ElementIndexExporter[] = [
   {type: 'Archive', name: 'Archive', formattable: false, formats: []},
 ];
 
-function mount(canSavePlan = false) {
+function mount(menuExporters = exporters, canSavePlan = false) {
   const container = document.createElement('div');
   container.style.padding = '2rem';
   document.body.append(container);
@@ -52,7 +53,7 @@ function mount(canSavePlan = false) {
   const app = createApp({
     render: () =>
       h(ElementIndexExportMenu, {
-        exporters,
+        exporters: menuExporters,
         maxLimit: 40,
         canSavePlan,
         onExport,
@@ -175,7 +176,7 @@ it('emits the chosen type, format and limit, then closes and starts over on the 
   await userEvent.keyboard('{Enter}');
   await popover.updateComplete;
 
-  expect(onExport).toHaveBeenCalledExactlyOnceWith('ods', 'visible', 25);
+  expect(onExport).toHaveBeenCalledExactlyOnceWith('ods', 'visible', 25, false);
   expect(popover.open).toBe(false);
   expect(document.activeElement).toBe(invoker);
 
@@ -190,7 +191,12 @@ it('exports straight away with an exporter that writes its own file', async () =
   button(container, 'Archive').click();
   await popover.updateComplete;
 
-  expect(onExport).toHaveBeenCalledExactlyOnceWith('csv', 'Archive', undefined);
+  expect(onExport).toHaveBeenCalledExactlyOnceWith(
+    'csv',
+    'Archive',
+    undefined,
+    false
+  );
   expect(popover.open).toBe(false);
 });
 
@@ -200,10 +206,76 @@ it('offers saving the index as an export plan only to those who can', async () =
   expect(button(first.container, 'Save as export plan')).toBeUndefined();
   teardown?.();
 
-  const {container, popover, onSavePlan, onExport} = mount(true);
+  const {container, popover, onSavePlan, onExport} = mount(exporters, true);
   await open(popover);
   button(container, 'Save as export plan').click();
 
   expect(onSavePlan).toHaveBeenCalledOnce();
   expect(onExport).not.toHaveBeenCalled();
+});
+
+it('offers to include personal data only where the user can, and forgets it once closed', async () => {
+  const {container, popover, onExport} = mount();
+  await open(popover);
+  button(container, 'All columns').click();
+  await nextTick();
+  expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+
+  button(container, 'Back').click();
+  await nextTick();
+  button(container, 'Visible columns').click();
+  await nextTick();
+  const checkbox = container.querySelector<HTMLInputElement>(
+    'input[type="checkbox"]'
+  )!;
+  expect(checkbox.labels?.[0]?.textContent?.trim()).toBe(
+    'Include personal data'
+  );
+  await userEvent.click(checkbox);
+  button(container, 'CSV').click();
+  await popover.updateComplete;
+
+  expect(onExport).toHaveBeenLastCalledWith('csv', 'visible', undefined, true);
+
+  await open(popover);
+  button(container, 'Visible columns').click();
+  await nextTick();
+  expect(
+    container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked
+  ).toBe(false);
+});
+
+it('opens a step with the personal data checkbox for an exporter that writes its own file, when the user can include personal data', async () => {
+  const {container, popover, onExport} = mount([
+    {
+      type: 'Archive',
+      name: 'Archive',
+      formattable: false,
+      formats: [],
+      canIncludePersonalData: true,
+    },
+  ]);
+  await open(popover);
+  button(container, 'Archive').click();
+  await nextTick();
+
+  expect(document.activeElement?.textContent?.trim()).toBe('Archive');
+  expect(onExport).not.toHaveBeenCalled();
+  await userEvent.click(container.querySelector('input[type="checkbox"]')!);
+  [
+    ...container.querySelectorAll<HTMLElement>(
+      '[slot="content-body"] craft-button'
+    ),
+  ]
+    .find((item) => item.textContent?.trim() === 'Export')!
+    .click();
+  await popover.updateComplete;
+
+  expect(onExport).toHaveBeenCalledExactlyOnceWith(
+    'csv',
+    'Archive',
+    undefined,
+    true
+  );
+  expect(popover.open).toBe(false);
 });

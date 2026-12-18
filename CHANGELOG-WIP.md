@@ -89,6 +89,7 @@
 - Added the Export section of the control panel, for creating export plans and running them in the background.
 - Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
 - Element index Export menus can now save the index as an export plan.
+- Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings. Element index exports leave out personal data unless the user includes it, and export plans can remove, redact, or hash each column.
 - Added Markdown comments to element activity timelines, with support for editing, removing, structured user mentions, syntax-highlighted code blocks, and email notifications.
 - Clicking anywhere on an element index table row or card (other than an interactive control) now selects it. ([#19351](https://github.com/craftcms/cms/pull/19351))
 - Element index table rows now have a light fill when hovered. ([#20645](https://github.com/craftcms/cms/pull/20645))
@@ -252,7 +253,7 @@
 #### General
 - GraphQL is now managed from Settings → GraphQL, which has the API’s status, its endpoint, the public schema’s settings, and the other schemas. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default. Upgraded sites keep it enabled if they have a private schema or an enabled public schema, unless `enableGql` was `false`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
-- Added the “View export plans”, “Save export plans”, “Delete export plans”, and “Run export plans” user permissions.
+- Added the “View export plans”, “Save export plans”, “Delete export plans”, “Run export plans”, and “Export personal data” user permissions.
 - Added the `exportDisk` config setting.
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
@@ -1106,6 +1107,7 @@ Craft 6 now uses [Laravel's authorization system](https://laravel.com/docs/12.x/
 #### Elements
 - Added `CraftCms\Cms\Export\Export`, `CraftCms\Cms\Export\ExportColumn`, `CraftCms\Cms\Export\Data\ExportColumnSetting`, `CraftCms\Cms\Export\ExportSourceTypes`, `CraftCms\Cms\Export\Formats\ExportFormats`, `CraftCms\Cms\Export\Sources\ElementExportSource`, `CraftCms\Cms\Export\Sources\ModelExportSource`, `CraftCms\Cms\Export\Sources\QueryExportSource`, `CraftCms\Cms\Export\Transformers\BaseExportTransformer`, `CraftCms\Cms\Export\Commands\ExportCommand`, and `CraftCms\Cms\Support\Facades\Export`. ([#12476](https://github.com/craftcms/cms/discussions/12476), [#10104](https://github.com/craftcms/cms/discussions/10104))
 - Added `CraftCms\Cms\Export\ExportPlans`, `CraftCms\Cms\Export\ExportRuns`, `CraftCms\Cms\Export\Data\ExportPlan`, `CraftCms\Cms\Export\Data\ExportStep`, and the events in `CraftCms\Cms\Export\Events`.
+- Added `CraftCms\Cms\Export\Enums\ExportMask`, `CraftCms\Cms\Export\ExportColumn::personal()`, `CraftCms\Cms\Element\ElementExporters::removePersonalData()`, and `CraftCms\Cms\Element\Exporters\ElementExporter::removePersonalData()`.
 - Added `CraftCms\Cms\Element\ElementCaches` and `CraftCms\Cms\Support\Facades\ElementCaches`.
   - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::isCollecting()` should be used instead.
   - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::start()` should be used instead.

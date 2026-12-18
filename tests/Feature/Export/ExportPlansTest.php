@@ -27,6 +27,7 @@ use CraftCms\Cms\Support\Facades\Export;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Export\UserExportSource;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -245,3 +246,67 @@ it('deletes runs’ files after 7 days, and the runs of element index exports al
 it('opens the new export plan screen', function () {
     get(route('craft.cp.export.create'))->assertOk();
 });
+
+it('exports personal data a plan leaves unmasked only when someone who can export personal data runs it', function (array $permissions, string $file) {
+    $user = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'triggerExportPlans', ...$permissions])->createElement();
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    $plan = new ExportPlan(['editable' => true])
+        ->name('People')
+        ->handle('people')
+        ->source(new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]), columns: [
+            ['key' => 'username'],
+            ['key' => 'email', 'mask' => 'none'],
+        ]);
+    expect(app(ExportPlans::class)->savePlan($plan))->toBeTrue();
+
+    $run = Export::dispatchExport(app(ExportPlans::class)->getPlanByHandle('people'), ExportRunTrigger::ControlPanel, $user->id)->refresh();
+
+    expect(ExportRuns::disk()->get($run->path))->toBe($file);
+})->with([
+    'can export personal data' => [['exportPersonalData'], "Username,Email\njo,jo@example.com\n"],
+    'can’t' => [[], "Username,Email\njo,\n"],
+]);
+
+it('includes personal data in an element index export only when someone who can export it asks', function (array $permissions, bool $include, string $file) {
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
+
+    $response = postJson(action(ExportElementIndexController::class), [
+        'context' => 'index',
+        'source' => '*',
+        'elementType' => User::class,
+        'type' => 'visible',
+        'format' => 'csv',
+        'columns' => ['username', 'email'],
+        'criteria' => ['status' => null, 'search' => 'jo@example.com'],
+        'includePersonalData' => $include,
+    ])->assertOk();
+
+    expect($response->streamedContent())->toBe($file);
+})->with([
+    'asked, and can' => [['exportPersonalData'], true, "Username,Email\njo,jo@example.com\n"],
+    'asked, but can’t' => [[], true, "Username,Email\njo,\n"],
+    'can, but didn’t ask' => [['exportPersonalData'], false, "Username,Email\njo,\n"],
+]);
+
+it('lets only those who can export personal data save a plan that leaves it unmasked', function (array $permissions, array $columns) {
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());
+
+    postJson(action([ExportPlansController::class, 'store']), [
+        'name' => 'People',
+        'handle' => 'people',
+        'type' => UserExportSource::class,
+        'columnMode' => 'chosen',
+        'columns' => [
+            'username' => ['include' => true, 'mask' => 'hash'],
+            'email' => ['include' => true, 'mask' => 'none'],
+            'fullName' => ['include' => true, 'mask' => 'remove'],
+        ],
+        'format' => 'csv',
+    ])->assertOk();
+
+    expect(app(ExportPlans::class)->getPlanByHandle('people')->step->columns)->toBe($columns);
+})->with([
+    'can export personal data' => [['exportPersonalData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
+    'can’t' => [[], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email'], ['key' => 'fullName']]],
+]);

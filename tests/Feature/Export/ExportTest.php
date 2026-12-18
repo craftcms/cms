@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementExporters;
+use CraftCms\Cms\Element\Exporters\Expanded;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Export\EntryExportSource;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -13,15 +15,25 @@ use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Sources\QueryExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Export;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Structures;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Export\UserExportSource;
+use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -104,14 +116,78 @@ it('exports unpublished drafts only when they are included', function () {
         ]);
 });
 
-it('exports only the user columns the source declares and the user field layout adds', function () {
-    $rows = exportJson(new UserExportSource);
-
-    expect(array_keys($rows[0]))->toBe([
+it('exports only the user columns the source declares and the user field layout adds, removing personal data unless it’s unmasked', function () {
+    $all = [
         'id', 'uid', 'status', 'enabled', 'dateCreated', 'dateUpdated',
         'username', 'email', 'firstName', 'lastName', 'groups', 'admin', 'lastLoginDate', 'addresses',
         'fullName',
-    ]);
+    ];
+
+    $source = fn () => new UserExportSource(['orderBy' => 'id asc', 'limit' => 1]);
+    $masked = exportJson($source())[0];
+    $unmasked = exportJson($source(), masks: array_fill_keys($all, 'none'))[0];
+    $notAllowed = exportJson($source(), masks: array_fill_keys($all, 'none'), allowUnmasked: false)[0];
+
+    expect(array_keys($masked))->toBe($all)
+        ->and($masked['email'])->toBeNull()
+        ->and($masked['username'])->toBe(User::findOne()->username)
+        ->and($unmasked['email'])->toBe(User::find()->orderBy('id asc')->one()->email)
+        ->and(array_keys($notAllowed))->toBe($all)
+        ->and($notAllowed['email'])->toBeNull();
+});
+
+it('empties a custom field that its field layout marks as personal data', function () {
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
+    Sections::refreshSections();
+    $entry = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($entryType)
+        ->withField('notes', PlainText::class, value: 'Ring the bell twice')
+        ->createElementWithFields(['title' => 'Order'])
+        ->element;
+    $source = fn () => new EntryExportSource(['section' => 'orders']);
+
+    expect(exportJson($source(), ['title', 'notes']))->toBe([['title' => 'Order', 'notes' => 'Ring the bell twice']]);
+
+    $fieldLayout = $entry->getFieldLayout();
+    $fieldLayout->getCustomFieldElements()[0]->sensitive = true;
+    expect(Fields::saveLayout($fieldLayout))->toBeTrue();
+    Fields::invalidateCaches();
+    EntryTypes::refreshEntryTypes();
+
+    expect(exportJson($source(), ['title', 'notes']))->toBe([['title' => 'Order', 'notes' => null]]);
+});
+
+it('masks columns before a transformer sees them, and hashes a value the same way in every export', function () {
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com', 'fullName' => 'Jo Bloggs']);
+    $seen = [];
+    $transformer = new class($seen) extends BaseExportTransformer
+    {
+        public function __construct(private array &$seen) {}
+
+        public function transform(array $row, mixed $item, ExportSource $source): array
+        {
+            $this->seen[] = $row;
+
+            // a transformer can rename keys, so masking by key after it would miss these
+            return ['contact' => $row['email'], 'name' => $row['fullName'], 'login' => $row['username']];
+        }
+    };
+    $export = fn () => exportJson(
+        new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]),
+        ['username', 'email', 'fullName', 'lastName'],
+        transformer: $transformer,
+        masks: ['email' => 'hash', 'fullName' => 'redact', 'username' => 'hash'],
+    );
+    $appKey = app(Encrypter::class)->getKey();
+    $hash = fn (string $value): string => hash_hmac('sha256', $value, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask'));
+
+    $first = $export();
+
+    expect($seen[0])->toBe(['username' => $hash('jo'), 'email' => $hash('jo@example.com'), 'fullName' => '[redacted]', 'lastName' => null])
+        ->and($first)->toBe([['contact' => $hash('jo@example.com'), 'name' => '[redacted]', 'login' => $hash('jo')]])
+        ->and($export())->toBe($first);
 });
 
 it('lets a transformer reshape rows, and takes the headers from its rows', function () {
@@ -169,4 +245,38 @@ it('exports the entries of a section to a file from the command line', function 
 
     expect(file_get_contents($path))->toBe("Title,Section\n\"\t=Breaking\",news\n");
     File::delete($path);
+});
+
+it('masks the personal fields of each nested entry, keeping the Matrix column and the rest of each entry', function () {
+    $phone = FieldModel::factory()->create(['handle' => 'phone', 'type' => PlainText::class]);
+    $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
+    $nestedType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $phone->uid, 'sensitive' => true]),
+        new CustomField(config: ['fieldUid' => $note->uid]),
+    ]))->create(['handle' => 'contact']);
+    $owner = EntryModel::factory()
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$nestedType->id]])
+        ->createElementWithFields(['title' => 'Owner'])
+        ->element;
+    $uid = 'uid:'.Str::uuid();
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => ['phone' => '555 0100', 'note' => 'Call after 5']]],
+        'sortOrder' => [$uid],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    $source = fn () => new EntryExportSource(['section' => $owner->getSection()->handle]);
+    $fields = fn (array $masks = []) => exportJson($source(), ['title', 'blocks'], masks: $masks)[0]['blocks'][0]['fields'];
+    $appKey = app(Encrypter::class)->getKey();
+
+    expect($fields())->toBe(['phone' => null, 'note' => 'Call after 5'])
+        ->and($fields(['blocks' => 'hash'])['phone'])->toBe(hash_hmac('sha256', '555 0100', hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')))
+        ->and($fields(['blocks' => 'hash'])['note'])->toBe('Call after 5')
+        ->and($fields(['blocks' => 'none']))->toBe(['phone' => '555 0100', 'note' => 'Call after 5']);
+
+    $response = app(ElementExporters::class)->export(app(ElementExporters::class)->createExporter(Expanded::class, Entry::class), Entry::find()->id($owner->id), 'json');
+    ob_start();
+    $response->sendContent();
+    $expanded = json_decode(ob_get_clean(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($expanded[0]['blocks'][0]['fields'])->toBe(['phone' => null, 'note' => 'Call after 5']);
 });

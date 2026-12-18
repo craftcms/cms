@@ -19,12 +19,20 @@
   );
 
   const emit = defineEmits<{
-    export: [format: ElementIndexExportFormat, type: string, limit?: number];
+    export: [
+      format: ElementIndexExportFormat,
+      type: string,
+      limit: number | undefined,
+      includePersonalData: boolean,
+    ];
     'save-plan': [];
   }>();
 
   const limit = shallowRef<number | undefined>();
   const limitId = useId();
+  const personalDataId = useId();
+  /** Whether to include personal data, which exports otherwise remove. */
+  const includePersonalData = shallowRef(false);
   const headingId = useId();
   const popover = useTemplateRef<HTMLElement & {hide(): Promise<void>}>(
     'popover'
@@ -50,10 +58,10 @@
   /**
    * Shows a type's formats, with focus on their heading, which names the type.
    * An exporter that writes its own file has no formats, so it exports
-   * straight away.
+   * straight away, unless the user can choose to include personal data.
    */
   async function choose(exporter: ElementIndexExporter): Promise<void> {
-    if (!exporter.formats?.length) {
+    if (!exporter.formats?.length && !exporter.canIncludePersonalData) {
       exportAs(exporter, 'csv');
 
       return;
@@ -78,7 +86,13 @@
     exporter: ElementIndexExporter,
     format: ElementIndexExportFormat
   ): void {
-    emit('export', format, exporter.type, limit.value);
+    emit(
+      'export',
+      format,
+      exporter.type,
+      limit.value,
+      Boolean(exporter.canIncludePersonalData && includePersonalData.value)
+    );
     void popover.value?.hide();
   }
 
@@ -100,7 +114,10 @@
   <craft-popover
     v-if="exporters.length"
     ref="popover"
-    @craft-hide="chosen = null"
+    @craft-hide="
+      chosen = null;
+      includePersonalData = false;
+    "
   >
     <craft-button
       slot="invoker"
@@ -132,7 +149,25 @@
         >
           {{ chosen.name }}
         </h2>
-        <ul :aria-labelledby="headingId" class="export-menu__list">
+        <label
+          v-if="chosen.canIncludePersonalData"
+          :for="personalDataId"
+          class="export-menu__option"
+        >
+          <input
+            :id="personalDataId"
+            v-model="includePersonalData"
+            type="checkbox"
+            :disabled="disabled"
+            @keydown.enter.stop.prevent
+          />
+          {{ t('Include personal data') }}
+        </label>
+        <ul
+          v-if="chosen.formats?.length"
+          :aria-labelledby="headingId"
+          class="export-menu__list"
+        >
           <li v-for="format in chosen.formats" :key="format.extension">
             <craft-button
               type="button"
@@ -145,6 +180,15 @@
             >
           </li>
         </ul>
+        <craft-button
+          v-else
+          type="button"
+          class="self-start"
+          :variant="ButtonVariant.Fill"
+          .disabled="disabled"
+          @click="exportAs(chosen, 'csv')"
+          >{{ t('Export') }}</craft-button
+        >
       </template>
       <template v-else>
         <label :for="limitId" class="flex items-center gap-md">
@@ -180,7 +224,10 @@
                   @click="choose(exporter)"
                   >{{ exporter.name }}
                   <craft-icon
-                    v-if="exporter.formats?.length"
+                    v-if="
+                      exporter.formats?.length ||
+                      exporter.canIncludePersonalData
+                    "
                     slot="suffix"
                     :name="forwardIcon"
                   ></craft-icon
@@ -217,6 +264,13 @@
     font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
+  }
+
+  .export-menu__option {
+    display: flex;
+    align-items: center;
+    gap: var(--c-spacing-sm, 0.5rem);
+    padding-inline: var(--c-form-control-spacing-inline);
   }
 
   .export-menu__list {

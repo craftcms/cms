@@ -417,7 +417,7 @@
               "
               @save-plan="saveExportPlan?.(visibleColumnKeys())"
               @export="
-                (format, type, limit) =>
+                (format, type, limit, includePersonalData) =>
                   exportElements?.(
                     format,
                     type,
@@ -427,7 +427,8 @@
                         : []
                       : selection.selectedIds.value,
                     limit,
-                    visibleColumnKeys()
+                    visibleColumnKeys(),
+                    includePersonalData
                   )
               "
             />

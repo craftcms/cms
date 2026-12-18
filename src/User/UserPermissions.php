@@ -986,6 +986,11 @@ class UserPermissions
                         ),
                     ]),
                 ),
+                new Permission(
+                    key: 'exportPersonalData',
+                    label: t('Export personal data'),
+                    info: t('Allows exporting fields that contain personal data without masking them, from export plans and element indexes.'),
+                ),
             ]),
         ));
     }

@@ -14,11 +14,13 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
@@ -364,6 +366,8 @@ it('exports the addresses an Addresses field index lists, with a column for each
         'source' => '*',
         'type' => 'all',
         'format' => 'json',
+        // address fields hold personal data
+        'includePersonalData' => true,
     ])->assertOk();
 
     $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -374,4 +378,69 @@ it('exports the addresses an Addresses field index lists, with a column for each
             'addressLine1' => 'ul. Długa 1',
             'locality' => 'Gdańsk',
         ]);
+});
+
+it('removes personal data from the legacy exporters’ rows, and from rows a plugin exporter writes itself, unless someone who can export it asks', function (string $type, array $permissions, bool $include, bool $expectEmail) {
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
+    $selfWriting = new class extends ElementExporter
+    {
+        public static function isFormattable(): bool
+        {
+            return false;
+        }
+
+        public function export(ElementQueryInterface $query): mixed
+        {
+            return json_encode(array_map($this->removePersonalData(...), $query->asArray()->all()));
+        }
+    };
+    Event::listen(function (ElementExportersResolving $event) use ($selfWriting) {
+        if ($event->elementType === User::class) {
+            $event->exporters[] = clone $selfWriting;
+        }
+    });
+
+    $response = ($this->export)([
+        'elementType' => User::class,
+        'type' => $type === 'self-writing' ? $selfWriting::class : $type,
+        'format' => 'json',
+        'criteria' => ['status' => null, 'search' => 'jo@example.com'],
+        'includePersonalData' => $include,
+    ])->assertOk();
+    $content = $type === 'self-writing' ? $response->getContent() : $response->streamedContent();
+    $rows = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['username'])->toBe('jo')
+        ->and($rows[0])->toHaveKey('email')
+        ->and($rows[0]['email'])->toBe($expectEmail ? 'jo@example.com' : null)
+        ->and(str_contains($content, 'jo@example.com'))->toBe($expectEmail);
+})->with([
+    'raw' => [Raw::class, [], false, false],
+    'raw, asked but can’t' => [Raw::class, [], true, false],
+    'raw, asked and can' => [Raw::class, ['exportPersonalData'], true, true],
+    'expanded' => [Expanded::class, [], false, false],
+    'expanded, asked and can' => [Expanded::class, ['exportPersonalData'], true, true],
+    'plugin exporter writing its own file' => ['self-writing', [], false, false],
+]);
+
+it('removes a custom field its layout marks as personal from the raw exporter’s content', function () {
+    $entry = EntryModel::factory()
+        ->withField('notes', PlainText::class, value: 'Ring the bell twice')
+        ->createElementWithFields(['title' => 'Order'])
+        ->element;
+    $fieldLayout = $entry->getFieldLayout();
+    $fieldLayout->getCustomFieldElements()[0]->sensitive = true;
+    expect(Fields::saveLayout($fieldLayout))->toBeTrue();
+    Fields::invalidateCaches();
+
+    $response = ($this->export)([
+        'type' => Raw::class,
+        'format' => 'json',
+        'criteria' => ['id' => [$entry->id], 'status' => null],
+    ])->assertOk();
+
+    expect($response->streamedContent())->not->toContain('Ring the bell twice')
+        ->toContain('Order');
 });

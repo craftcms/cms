@@ -18,6 +18,9 @@ abstract class BaseExportTransformer
      *
      * Formats that hold rows in columns, such as CSV, take their columns from the first row this returns.
      *
+     * `$row` is already masked, but `$item` isn't, so a transformer that reads personal data from `$item` exports it
+     * unmasked unless it masks it itself.
+     *
      * @param  array<string, mixed>  $row  The item's values, keyed by column key.
      * @param  mixed  $item  What the source read: an element, an Eloquent model, or a value a query source yielded.
      * @return array<string, mixed>
