@@ -190,7 +190,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /** Exports replace each of the field’s values with a placeholder. */
     public const string EXPORT_MASK_REDACT = 'redact';
 
-    /** Exports replace each of the field’s values with a hash, so rows can still be matched up. */
+    /**
+     * Exports replace each of the field’s values with a hash keyed by the app key, so rows match across exports.
+     * Anyone with the app key can match the hashes to values they guess.
+     */
     public const string EXPORT_MASK_HASH = 'hash';
 
     public const array RESERVED_HANDLES = [
@@ -363,7 +366,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             ['label' => t('Remove'), 'info' => t('Leave the value out.'), 'value' => self::EXPORT_MASK_REMOVE],
             ...(static::storesText() ? [
                 ['label' => t('Redact'), 'info' => t('Replace the value with <code>[redacted]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
-                ['label' => t('Hash'), 'info' => t('Replace the value with a hash, so rows with the same value still match.'), 'value' => self::EXPORT_MASK_HASH],
+                ['label' => t('Hash'), 'info' => t('Replace the value with a hash created using <code>APP_KEY</code>.'), 'value' => self::EXPORT_MASK_HASH],
             ] : []),
         ];
     }
