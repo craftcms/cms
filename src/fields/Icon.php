@@ -39,33 +39,21 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
      */
     private static array $_icons;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Icon');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'icons';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', IconData::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
@@ -107,9 +95,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
      */
     public bool $fullGraphqlData = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Default includeProIcons to true for existing Icon fields
@@ -133,25 +118,16 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -230,9 +206,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof IconData) {
@@ -256,9 +229,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         return new IconData($value, self::iconStyles($value));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var IconData|null $value */
@@ -272,9 +242,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         /** @var IconData|null $value */
@@ -284,27 +251,18 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var IconData|null $value */
         return $value ? Html::tag('div', Cp::iconSvg($value->serialize()), ['class' => 'cp-icon']) : '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         /** @var IconData|null $value */
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
         /** @var IconData|null $value */
@@ -312,7 +270,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     }
 
     /**
-     * @inheritdoc
      * @since 5.8.0
      */
     public function getContentGqlType(): Type|array

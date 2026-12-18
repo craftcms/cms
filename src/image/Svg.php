@@ -36,33 +36,21 @@ class Svg extends Image
 
     private ?int $_width = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getWidth(): int
     {
         return $this->_width;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHeight(): int
     {
         return $this->_height;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExtension(): string
     {
         return 'svg';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadImage(string $path): self
     {
         if (!is_file($path)) {
@@ -95,9 +83,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x1, int $x2, int $y1, int $y2): self
     {
         $width = $x2 - $x1;
@@ -135,9 +120,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -151,9 +133,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleAndCrop(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = true, array|string $cropPosition = 'center-center'): self
     {
         // SVGs don’t support focal points yet
@@ -193,9 +172,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resize(?int $targetWidth, ?int $targetHeight): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
@@ -224,9 +200,6 @@ class Svg extends Image
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function saveAs(string $targetPath, bool $autoQuality = false): bool
     {
         if (pathinfo($targetPath, PATHINFO_EXTENSION) === 'svg') {
@@ -247,9 +220,6 @@ class Svg extends Image
         return $this->_svgContent;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTransparent(): bool
     {
         return true;

@@ -26,40 +26,22 @@ use craft\helpers\Cp;
  */
 class Dropdown extends BaseOptionsField implements SortableFieldInterface, InlineEditableFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     protected static bool $optgroups = true;
 
-    /**
-     * @inheritdoc
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     * @inheritdoc
-     */
     protected static bool $optionColors = true;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Dropdown');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'ballot-check';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStatus(ElementInterface $element): ?array
     {
         // If the value is invalid and has a default value (which is going to be pulled in via inputHtml()),
@@ -77,17 +59,11 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
         return parent::getStatus($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -143,17 +119,11 @@ class Dropdown extends BaseOptionsField implements SortableFieldInterface, Inlin
         return $encValue === null || $encValue === '' ? '__blank__' : $encValue;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Dropdown Options');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
         // special case for blank options, when $value is null

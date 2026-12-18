@@ -19,9 +19,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class HookNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

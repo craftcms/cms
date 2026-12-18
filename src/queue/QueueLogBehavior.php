@@ -32,9 +32,6 @@ class QueueLogBehavior extends VerboseBehavior
      */
     private bool $_jobExecuted = false;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [
@@ -54,9 +51,6 @@ class QueueLogBehavior extends VerboseBehavior
         Craft::info(sprintf('%s - Started', parent::jobTitle($event)), __METHOD__);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterExec(ExecEvent $event): void
     {
         if (isset($this->_jobStartedAt)) {
@@ -66,9 +60,6 @@ class QueueLogBehavior extends VerboseBehavior
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterError(ExecEvent $event): void
     {
         $message = sprintf('%s - Error', parent::jobTitle($event));

@@ -28,7 +28,6 @@ class Json extends \yii\helpers\Json
     }
 
     /**
-     * @inheritdoc
      * @param int $options The encoding options. `JSON_UNESCAPED_UNICODE` is used by default.
      */
     public static function encode($value, $options = JSON_UNESCAPED_UNICODE)

@@ -20,9 +20,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class ExpiresNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $expiration = $this->hasNode('expiration') ? $this->getNode('expiration') : null;

@@ -17,13 +17,7 @@ use craft\test\fixtures\FieldLayoutFixture as BaseFieldLayoutFixture;
  */
 class NemFieldLayoutFixture extends BaseFieldLayoutFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/nem-field-layout.php';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [NemEntryTypeFixture::class];
 }

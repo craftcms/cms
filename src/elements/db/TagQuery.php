@@ -39,9 +39,6 @@ use craft\models\TagGroup;
  */
 class TagQuery extends ElementQuery
 {
-    /**
-     * @inheritdoc
-     */
     protected array $defaultOrderBy = ['elements_sites.title' => SORT_ASC];
 
     // General parameters
@@ -67,9 +64,6 @@ class TagQuery extends ElementQuery
      */
     public mixed $groupId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -170,9 +164,6 @@ class TagQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -219,7 +210,6 @@ class TagQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -234,9 +224,6 @@ class TagQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         if ($this->groupId) {

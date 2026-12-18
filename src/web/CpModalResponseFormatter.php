@@ -30,7 +30,6 @@ class CpModalResponseFormatter extends Component implements ResponseFormatterInt
     public const FORMAT = 'cp-modal';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function format($response)

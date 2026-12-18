@@ -73,9 +73,6 @@ class OptionData implements Serializable, Stringable
         return (string)$this->value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize(): mixed
     {
         return $this->value;

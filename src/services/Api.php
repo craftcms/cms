@@ -33,9 +33,6 @@ class Api extends Component
 {
     public Client $client;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

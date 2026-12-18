@@ -24,9 +24,6 @@ class ExplicitUserMapper extends Component implements UserMapInterface
 
     public mixed $value = null;
 
-    /**
-     * @inheritDoc
-     */
     public function __invoke(User $user, mixed $data): User
     {
         $this->setValue($user, $this->value);

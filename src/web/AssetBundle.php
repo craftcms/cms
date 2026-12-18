@@ -10,14 +10,8 @@ namespace craft\web;
 
 use Craft;
 
-/**
- * @inheritdoc
- */
 class AssetBundle extends \yii\web\AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();

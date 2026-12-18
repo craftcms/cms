@@ -22,9 +22,6 @@ abstract class TagFixture extends BaseElementFixture
 {
     protected array $groupIds = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -34,9 +31,6 @@ abstract class TagFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new Tag();

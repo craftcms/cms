@@ -44,9 +44,6 @@ abstract class BaseElementFixture extends DbFixture
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -56,9 +53,6 @@ abstract class BaseElementFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         $fieldsService = Craft::$app->getFields();
@@ -124,9 +118,6 @@ abstract class BaseElementFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         $this->checkIntegrity(true);

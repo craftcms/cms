@@ -33,16 +33,10 @@ use yii\web\ServerErrorHttpException;
  */
 class QueueController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['run'];
 
     private QueueInterface $queue;
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -55,7 +49,6 @@ class QueueController extends Controller
     }
 
     /**
-     * @inheritdoc
      * @throws ServerErrorHttpException
      */
     public function init(): void

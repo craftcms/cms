@@ -236,9 +236,6 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

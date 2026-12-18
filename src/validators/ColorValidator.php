@@ -50,9 +50,6 @@ class ColorValidator extends RegularExpressionValidator
         return $color;
     }
 
-    /**
-     * @inheritdoc
-     */
     public $pattern = '/^(?:#[0-9a-f]{6}|transparent)$/';
 
     /**
@@ -61,9 +58,6 @@ class ColorValidator extends RegularExpressionValidator
      */
     public bool $allowAlpha = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if ($this->allowAlpha) {
@@ -73,9 +67,6 @@ class ColorValidator extends RegularExpressionValidator
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         $original = $model->$attribute;

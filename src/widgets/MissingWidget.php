@@ -24,9 +24,6 @@ class MissingWidget extends Widget implements MissingComponentInterface
 {
     use MissingComponentTrait;
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         return null;

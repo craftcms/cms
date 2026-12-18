@@ -105,9 +105,6 @@ class Section_SiteSettings extends Model
         return $site;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         $labels = [
@@ -123,9 +120,6 @@ class Section_SiteSettings extends Model
         return $labels;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

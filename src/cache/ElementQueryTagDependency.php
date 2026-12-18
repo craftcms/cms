@@ -29,9 +29,6 @@ class ElementQueryTagDependency extends TagDependency
         return ['tags', 'data', 'reusable'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function generateDependencyData($cache)
     {
         if ($this->elementQuery) {

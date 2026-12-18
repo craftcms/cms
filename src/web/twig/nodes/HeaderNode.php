@@ -20,9 +20,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class HeaderNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

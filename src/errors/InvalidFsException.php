@@ -14,9 +14,6 @@ namespace craft\errors;
  */
 class InvalidFsException extends FsException
 {
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Invalid filesystem';

@@ -47,14 +47,8 @@ use yii\web\UnauthorizedHttpException;
  */
 class GraphqlController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['api'];
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'api';
 
     /**
@@ -63,7 +57,6 @@ class GraphqlController extends Controller
     private array $_oauthScopes;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException
      */
     public function beforeAction($action): bool

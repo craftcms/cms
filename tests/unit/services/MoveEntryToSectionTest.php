@@ -38,9 +38,6 @@ class MoveEntryToSectionTest extends TestCase
     /** @var Section[] */
     private array $sections = [];
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -50,9 +47,6 @@ class MoveEntryToSectionTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -65,9 +59,6 @@ class MoveEntryToSectionTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         foreach ($this->sections as $section) {

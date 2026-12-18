@@ -22,18 +22,12 @@ use Twig\Source;
  */
 class Environment extends TwigEnvironment
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(LoaderInterface $loader, array $options = [])
     {
         parent::__construct($loader, $options);
         $this->setDefaultEscaperStrategy();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compileSource(Source $source): string
     {
         Craft::beginProfile($source->getName(), __METHOD__);

@@ -17,9 +17,6 @@ use GraphQL\Type\Definition\Type;
  */
 abstract class Structure extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [
@@ -51,9 +48,6 @@ abstract class Structure extends Element
         ]), self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'StructureInterface';

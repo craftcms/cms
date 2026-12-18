@@ -37,25 +37,16 @@ class TOTP extends BaseAuthMethod
      */
     public string $secretParam;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Authenticator App');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function description(): string
     {
         return Craft::t('app', 'Use an authenticator app to verify your identity.');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -66,17 +57,11 @@ class TOTP extends BaseAuthMethod
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isActive(): bool
     {
         return self::secretFromDb($this->user->id) !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSetupHtml(string $containerId): string
     {
         $secret = $this->secret();
@@ -102,9 +87,6 @@ JS, [
         ], View::TEMPLATE_MODE_CP);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAuthFormHtml(): string
     {
         $view = Craft::$app->getView();
@@ -112,9 +94,6 @@ JS, [
         return $view->renderTemplate('_components/auth/methods/TOTP/form.twig');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function verify(mixed ...$args): bool
     {
         [$code] = $args;
@@ -151,9 +130,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function remove(): void
     {
         AuthenticatorRecord::deleteAll([

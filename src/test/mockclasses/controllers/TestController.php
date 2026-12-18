@@ -17,9 +17,6 @@ use craft\web\Controller;
  */
 class TestController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['allow-anonymous'];
 
     public function actionNotAllowAnonymous()

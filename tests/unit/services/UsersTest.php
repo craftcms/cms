@@ -601,9 +601,6 @@ class UsersTest extends TestCase
             ->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -661,9 +658,6 @@ class UsersTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

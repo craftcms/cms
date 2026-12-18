@@ -17,13 +17,7 @@ use craft\test\fixtures\elements\UserFixture as BaseUserFixture;
  */
 class UserFixture extends BaseUserFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/users.php';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [FieldLayoutFixture::class];
 }

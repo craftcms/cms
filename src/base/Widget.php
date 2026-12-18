@@ -20,9 +20,6 @@ abstract class Widget extends SavableComponent implements WidgetInterface
 {
     use WidgetTrait;
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         return (static::allowMultipleInstances() || !Craft::$app->getDashboard()->doesUserHaveWidget(static::class));
@@ -38,25 +35,16 @@ abstract class Widget extends SavableComponent implements WidgetInterface
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function maxColspan(): ?int
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -69,26 +57,17 @@ abstract class Widget extends SavableComponent implements WidgetInterface
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         // Default to the widget's display name
         return static::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSubtitle(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         $url = Craft::$app->getAssetManager()->getPublishedUrl('@app/web/assets/cp/dist', true, 'images/prg.jpg');

@@ -50,9 +50,6 @@ use yii\db\ActiveQueryInterface;
  */
 class User extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::USERS;

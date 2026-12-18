@@ -20,7 +20,6 @@ class Query
     use GqlTypeTrait;
 
     /**
-     * @inheritdoc
      * @throws GqlException if class called incorrectly.
      */
     public static function getFieldDefinitions(): array

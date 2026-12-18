@@ -32,17 +32,11 @@ class MoveDown extends ElementAction
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move backward'); //down
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(

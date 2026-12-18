@@ -50,9 +50,6 @@ class ElementSaveOptimizationsTest extends TestCase
     private EntryType $ownerEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -62,9 +59,6 @@ class ElementSaveOptimizationsTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -124,9 +118,6 @@ class ElementSaveOptimizationsTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);

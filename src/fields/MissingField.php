@@ -25,25 +25,16 @@ class MissingField extends Field implements MissingComponentInterface
 {
     use MissingComponentTrait;
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'question';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->getPlaceholderHtml();

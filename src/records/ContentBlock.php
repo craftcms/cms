@@ -24,9 +24,6 @@ use yii\db\ActiveQueryInterface;
  */
 class ContentBlock extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::CONTENTBLOCKS;

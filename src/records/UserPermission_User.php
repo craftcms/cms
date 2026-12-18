@@ -25,9 +25,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UserPermission_User extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -35,9 +32,6 @@ class UserPermission_User extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::USERPERMISSIONS_USERS;

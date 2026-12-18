@@ -552,9 +552,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

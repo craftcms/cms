@@ -31,7 +31,6 @@ class StructuresController extends Controller
     private ?ElementInterface $_element = null;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if the requested element cannot be found
      */
     public function beforeAction($action): bool

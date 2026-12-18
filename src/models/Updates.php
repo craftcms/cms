@@ -30,9 +30,6 @@ class Updates extends Model
      */
     public array $plugins;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization

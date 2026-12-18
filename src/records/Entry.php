@@ -32,9 +32,6 @@ use yii\db\ActiveQueryInterface;
  */
 class Entry extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::ENTRIES;

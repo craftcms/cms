@@ -16,21 +16,12 @@ use craft\web\assets\cp\CpAsset;
  */
 class FindReplaceAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'FindAndReplaceUtility.js',
     ];

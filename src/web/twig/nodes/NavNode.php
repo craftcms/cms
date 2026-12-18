@@ -34,9 +34,6 @@ class NavNode extends ForNode
         parent::__construct($keyTarget, $valueTarget, $seq, null, $body, null, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         // Remember what 'nav' was set to before

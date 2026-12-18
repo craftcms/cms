@@ -29,9 +29,6 @@ class NewSiblingBefore extends ElementAction
      */
     public ?string $newSiblingUrl = null;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
@@ -41,17 +38,11 @@ class NewSiblingBefore extends ElementAction
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type, $newSiblingUrl): string => <<<JS

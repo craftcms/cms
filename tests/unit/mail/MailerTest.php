@@ -238,9 +238,6 @@ class MailerTest extends TestCase
         self::assertSame($desiredLang, $this->tester->grabLastSentEmail()->language);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

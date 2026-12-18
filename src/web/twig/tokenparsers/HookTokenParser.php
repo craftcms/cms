@@ -18,17 +18,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class HookTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'hook';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): HookNode
     {
         $lineno = $token->getLine();

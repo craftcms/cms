@@ -19,9 +19,6 @@ use craft\behaviors\SessionBehavior;
  */
 class DbSession extends \yii\web\DbSession
 {
-    /**
-     * @inheritdoc
-     */
     public function has($key): bool
     {
         // don't open the session if the headers were already sent

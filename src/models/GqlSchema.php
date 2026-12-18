@@ -61,9 +61,6 @@ class GqlSchema extends Model implements Stringable
      */
     private array $_cachedPairs = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

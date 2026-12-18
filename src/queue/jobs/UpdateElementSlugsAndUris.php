@@ -62,9 +62,6 @@ class UpdateElementSlugsAndUris extends BaseJob
      */
     private int $_totalProcessed;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $this->_totalToProcess = 0;
@@ -76,9 +73,6 @@ class UpdateElementSlugsAndUris extends BaseJob
         $this->_processElements($queue, $query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Updating element slugs and URIs');

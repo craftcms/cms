@@ -26,17 +26,11 @@ use GraphQL\Type\Definition\Type;
  */
 class Element extends InterfaceType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getTypeGenerator(): string
     {
         return ElementType::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -55,9 +49,6 @@ class Element extends InterfaceType implements SingularTypeInterface
         return $type;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), GqlHelper::canSchema('settings.sites') ? [
@@ -202,9 +193,6 @@ class Element extends InterfaceType implements SingularTypeInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'ElementInterface';

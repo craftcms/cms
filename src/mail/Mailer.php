@@ -94,9 +94,6 @@ class Mailer extends \yii\symfonymailer\Mailer
         return $message;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function send($message): bool
     {
         // Fire a 'beforePrep' event

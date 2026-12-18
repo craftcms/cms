@@ -193,9 +193,6 @@ class Sites extends Component
         return $vars;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         // Load all the sites up front

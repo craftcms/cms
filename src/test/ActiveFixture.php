@@ -31,9 +31,6 @@ class ActiveFixture extends YiiActiveFixture
 {
     protected array $ids = [];
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         $tableSchema = $this->getTableSchema();
@@ -93,9 +90,6 @@ class ActiveFixture extends YiiActiveFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         foreach ($this->data as $arInstance) {

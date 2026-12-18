@@ -33,9 +33,6 @@ use yii\web\Response;
  */
 class AssetIndexesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -46,9 +43,6 @@ class AssetIndexesController extends Controller
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

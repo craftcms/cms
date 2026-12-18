@@ -62,9 +62,6 @@ class ArrayValidator extends Validator
      */
     public ?string $notEqual = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -96,9 +93,6 @@ class ArrayValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         if (!$value instanceof Countable && !is_array($value)) {

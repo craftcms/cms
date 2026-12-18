@@ -23,9 +23,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
      */
     abstract protected function options(): array;
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -33,9 +30,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $selectId = 'select';
@@ -50,9 +44,6 @@ abstract class BaseSelectConditionRule extends BaseConditionRule
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

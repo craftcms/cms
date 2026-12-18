@@ -25,14 +25,8 @@ class BasicHttpAuthLogin extends HttpBasicAuth
     use SiteFilterTrait;
     use BasicHttpAuthTrait;
 
-    /**
-     * @inheritdoc
-     */
     public $realm;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         parent::__construct($config + [

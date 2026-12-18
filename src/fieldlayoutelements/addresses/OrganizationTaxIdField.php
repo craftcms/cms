@@ -20,19 +20,10 @@ use craft\fieldlayoutelements\TextField;
  */
 class OrganizationTaxIdField extends TextField
 {
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'organizationTaxId';
 
-    /**
-     * @inheritdoc
-     */
     public bool $requirable = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset(
@@ -45,9 +36,6 @@ class OrganizationTaxIdField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -60,17 +48,11 @@ class OrganizationTaxIdField extends TextField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Organization Tax ID');

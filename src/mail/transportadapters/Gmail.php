@@ -21,9 +21,6 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
  */
 class Gmail extends BaseTransportAdapter
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'Gmail';
@@ -39,9 +36,6 @@ class Gmail extends BaseTransportAdapter
      */
     public ?string $password = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -55,9 +49,6 @@ class Gmail extends BaseTransportAdapter
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -66,9 +57,6 @@ class Gmail extends BaseTransportAdapter
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -77,17 +65,11 @@ class Gmail extends BaseTransportAdapter
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -101,9 +83,6 @@ class Gmail extends BaseTransportAdapter
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defineTransport(): array|AbstractTransport
     {
         return [

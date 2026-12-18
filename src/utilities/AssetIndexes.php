@@ -32,25 +32,16 @@ class AssetIndexes extends Utility
      */
     public const EVENT_LIST_VOLUMES = 'listVolumes';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Asset Indexes');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'asset-indexes';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'image';
@@ -76,9 +67,6 @@ class AssetIndexes extends Utility
         return $volumes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $volumeOptions = [];

@@ -34,9 +34,6 @@ class NavItem_Node extends Node
         ], [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

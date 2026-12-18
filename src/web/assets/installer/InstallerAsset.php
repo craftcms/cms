@@ -18,35 +18,20 @@ use craft\web\assets\cp\CpAsset;
  */
 class InstallerAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/install.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'install.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

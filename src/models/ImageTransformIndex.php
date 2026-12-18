@@ -96,9 +96,6 @@ class ImageTransformIndex extends Model implements Stringable
      */
     private ?ImageTransform $_transform = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -112,9 +109,6 @@ class ImageTransformIndex extends Model implements Stringable
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

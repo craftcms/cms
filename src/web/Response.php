@@ -20,7 +20,6 @@ use yii\web\CookieCollection;
 use yii\web\HttpException;
 
 /**
- * @inheritdoc
  * @mixin CpScreenResponseBehavior
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -204,7 +203,6 @@ class Response extends \yii\web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function sendCookies(): void
@@ -227,9 +225,6 @@ class Response extends \yii\web\Response
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function redirect($url, $statusCode = 302, $checkAjax = true): self
     {
         if (is_string($url)) {
@@ -344,7 +339,6 @@ class Response extends \yii\web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defaultFormatters(): array
@@ -361,9 +355,6 @@ class Response extends \yii\web\Response
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function prepare(): void
     {
         parent::prepare();

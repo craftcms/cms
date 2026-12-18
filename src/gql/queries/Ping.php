@@ -17,9 +17,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Ping extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         return [

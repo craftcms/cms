@@ -59,9 +59,6 @@ class CategoryQuery extends ElementQuery
      */
     public mixed $groupId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -71,9 +68,6 @@ class CategoryQuery extends ElementQuery
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -189,9 +183,6 @@ class CategoryQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -313,7 +304,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -328,9 +318,6 @@ class CategoryQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeGroupId();

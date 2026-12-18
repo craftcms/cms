@@ -34,54 +34,33 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 class Tags extends BaseRelationField
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Tags');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'tag';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function elementType(): string
     {
         return Tag::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add a tag');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', TagQuery::class, ElementCollection::class, Tag::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     * @inheritdoc
-     */
     public bool $allowLimit = false;
 
     /**
@@ -89,9 +68,6 @@ class Tags extends BaseRelationField
      */
     private string|false $_tagGroupUid;
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         $html = parent::getSettingsHtml();
@@ -105,9 +81,6 @@ class Tags extends BaseRelationField
         return $crawler->filter('body')->first()->html();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         if ($element !== null && $element->hasEagerLoadedElements($this->handle)) {
@@ -145,9 +118,6 @@ class Tags extends BaseRelationField
         return '<p class="error">' . Craft::t('app', 'This field is not set to a valid source.') . '</p>';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function supportedViewModes(): array
     {
         return [
@@ -155,16 +125,12 @@ class Tags extends BaseRelationField
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryTags($schema);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -179,7 +145,6 @@ class Tags extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array

@@ -23,17 +23,11 @@ use yii\db\ActiveQueryInterface;
  */
 class RecoveryCodes extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::RECOVERYCODES;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

@@ -19,9 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RedirectTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RedirectNode
     {
         $lineno = $token->getLine();
@@ -49,9 +46,6 @@ class RedirectTokenParser extends AbstractTokenParser
         return new RedirectNode($nodes, [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'redirect';

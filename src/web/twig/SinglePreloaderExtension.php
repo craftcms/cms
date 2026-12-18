@@ -20,7 +20,6 @@ use Twig\Extension\AbstractExtension;
 class SinglePreloaderExtension extends AbstractExtension
 {
     /**
-     * @inheritdoc
      * @return \craft\web\twig\nodevisitors\SinglePreloader[]
      */
     public function getNodeVisitors(): array

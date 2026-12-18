@@ -19,9 +19,6 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class Category extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         $config['interfaces'] = [
@@ -31,9 +28,6 @@ class Category extends Element
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var CategoryElement $source */
@@ -46,9 +40,6 @@ class Category extends Element
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function elementResolverClass(): ?string
     {
         return CategoryResolver::class;

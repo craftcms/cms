@@ -22,9 +22,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class PreloadSinglesNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         if (!$this->hasAttribute('handles')) {

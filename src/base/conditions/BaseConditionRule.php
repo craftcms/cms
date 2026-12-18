@@ -36,25 +36,16 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     protected const OPERATOR_EMPTY = 'empty';
     protected const OPERATOR_NOT_EMPTY = 'notempty';
 
-    /**
-     * @inheritdoc
-     */
     public static function supportsProjectConfig(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabelHint(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showLabelHint(): bool
     {
         return false;
@@ -83,9 +74,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
      */
     private bool $_autofocus = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -93,33 +81,21 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
         $this->uid ??= StringHelper::UUID();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCondition(): ConditionInterface
     {
         return $this->_condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setCondition(ConditionInterface $condition): void
     {
         $this->_condition = $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getGroupLabel(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         $config = [
@@ -173,9 +149,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHtml(): string
     {
         $operators = $this->operators();
@@ -205,9 +178,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             Html::endTag('div');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -219,17 +189,11 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAutofocus(): bool
     {
         return $this->_autofocus;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAutofocus(bool $autofocus = true): void
     {
         $this->_autofocus = $autofocus;

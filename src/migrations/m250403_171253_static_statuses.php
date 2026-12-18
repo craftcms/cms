@@ -13,9 +13,6 @@ use craft\helpers\Db;
  */
 class m250403_171253_static_statuses extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRIES, 'status', $this->enum('status', [
@@ -40,9 +37,6 @@ class m250403_171253_static_statuses extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::ENTRIES, 'status');

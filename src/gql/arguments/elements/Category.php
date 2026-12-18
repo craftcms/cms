@@ -20,9 +20,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Category extends StructureElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -44,26 +41,17 @@ class Category extends StructureElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $categoryGroupFieldArguments = Craft::$app->getGql()->getContentArguments(Craft::$app->getCategories()->getAllGroups(), CategoryElement::class);
         return array_merge(parent::getContentArguments(), $categoryGroupFieldArguments);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getRevisionArguments(): array
     {
         return [];

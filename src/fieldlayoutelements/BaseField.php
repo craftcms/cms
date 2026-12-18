@@ -72,9 +72,6 @@ abstract class BaseField extends FieldLayoutElement
      */
     public bool $includeInCards = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (ArrayHelper::remove($config, 'labelHidden')) {
@@ -84,9 +81,6 @@ abstract class BaseField extends FieldLayoutElement
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -216,9 +210,6 @@ abstract class BaseField extends FieldLayoutElement
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function selectorHtml(): string
     {
         return Html::tag('div', $this->selectorInnerHtml(), $this->selectorAttributes());
@@ -365,25 +356,16 @@ abstract class BaseField extends FieldLayoutElement
         return $indicators;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasCustomWidth(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/fld/field-settings.twig', [
@@ -396,9 +378,6 @@ abstract class BaseField extends FieldLayoutElement
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $inputHtml = $this->inputHtml($element, $static);
@@ -625,9 +604,6 @@ abstract class BaseField extends FieldLayoutElement
         return $ids !== [] ? implode(' ', $ids) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         return ArrayHelper::merge(parent::containerAttributes($element, $static), [

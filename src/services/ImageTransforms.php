@@ -110,9 +110,6 @@ class ImageTransforms extends Component
         return $vars;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

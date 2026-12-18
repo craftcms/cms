@@ -106,9 +106,6 @@ class Craft extends Yii2
         parent::__construct($moduleContainer, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _initialize(): void
     {
         parent::_initialize();
@@ -119,9 +116,6 @@ class Craft extends Yii2
         self::$instance = $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _beforeSuite($settings = []): void
     {
         parent::_beforeSuite($settings);
@@ -133,9 +127,6 @@ class Craft extends Yii2
         TestSetup::removeProjectConfigFolders(CRAFT_CONFIG_PATH . DIRECTORY_SEPARATOR . 'project');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _afterSuite(): void
     {
         parent::_afterSuite();

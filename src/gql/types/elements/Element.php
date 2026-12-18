@@ -26,9 +26,6 @@ use GraphQL\Type\Definition\ResolveInfo;
  */
 class Element extends ObjectType
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         if (!array_key_exists('interfaces', $config)) {
@@ -40,9 +37,6 @@ class Element extends ObjectType
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var BaseElementInterface $source */

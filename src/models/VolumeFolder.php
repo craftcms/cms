@@ -69,9 +69,6 @@ class VolumeFolder extends Model implements Stringable
 
     private bool $_hasChildren;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

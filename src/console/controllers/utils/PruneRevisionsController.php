@@ -43,9 +43,6 @@ class PruneRevisionsController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

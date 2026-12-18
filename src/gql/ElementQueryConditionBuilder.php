@@ -106,9 +106,6 @@ class ElementQueryConditionBuilder extends Component
     private WeakMap $_fragmentTypeNamesByPlan;
 
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         $this->_resolveInfo = $config['resolveInfo'] ?? null;

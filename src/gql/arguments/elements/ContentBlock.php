@@ -21,9 +21,6 @@ use GraphQL\Type\Definition\Type;
  */
 class ContentBlock extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [
@@ -50,9 +47,6 @@ class ContentBlock extends ElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();

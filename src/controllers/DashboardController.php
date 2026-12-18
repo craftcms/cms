@@ -40,9 +40,6 @@ use ZipArchive;
  */
 class DashboardController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

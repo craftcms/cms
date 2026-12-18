@@ -18,9 +18,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RequireLoginTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RequireLoginNode
     {
         $lineno = $token->getLine();
@@ -31,9 +28,6 @@ class RequireLoginTokenParser extends AbstractTokenParser
         return new RequireLoginNode([], [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'requireLogin';

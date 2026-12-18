@@ -76,9 +76,6 @@ class AssetIndexData extends Model implements Stringable
      */
     public bool $inProgress = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

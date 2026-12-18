@@ -24,9 +24,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class FieldTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [

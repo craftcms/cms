@@ -42,9 +42,6 @@ class Restore extends ElementAction
      */
     public bool $restorableElementsOnly = false;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
@@ -62,17 +59,11 @@ class Restore extends ElementAction
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Restore');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         // Only enable for restorable/savable elements
@@ -98,9 +89,6 @@ JS, [
         return '<div class="btn formsubmit">' . $this->getTriggerLabel() . '</div>';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         $anySuccess = false;

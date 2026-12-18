@@ -37,9 +37,6 @@ abstract class AssetFixture extends BaseElementFixture
 
     protected string $destinationAssetPath;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -67,9 +64,6 @@ abstract class AssetFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeLoad(): void
     {
         parent::beforeLoad();
@@ -79,9 +73,6 @@ abstract class AssetFixture extends BaseElementFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeUnload(): void
     {
         parent::beforeUnload();
@@ -89,9 +80,6 @@ abstract class AssetFixture extends BaseElementFixture
         FileHelper::clearDirectory($this->destinationAssetPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new Asset();

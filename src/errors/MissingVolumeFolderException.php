@@ -26,9 +26,6 @@ class MissingVolumeFolderException extends Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Missing folder';

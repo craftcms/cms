@@ -114,9 +114,6 @@ class Application extends \yii\web\Application
         $this->debugBootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -129,9 +126,6 @@ class Application extends \yii\web\Application
         \yii\base\Application::bootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setTimeZone($value): void
     {
         parent::setTimeZone($value);
@@ -356,7 +350,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -374,9 +367,6 @@ class Application extends \yii\web\Application
         return $response;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($id, $throwException = true): ?object
     {
         // Is this the first time the queue component is requested?
@@ -705,9 +695,6 @@ class Application extends \yii\web\Application
         throw new ServiceUnavailableHttpException();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function end($status = 0, $response = null)
     {
         // If we're already sending a template response, just throw an exception

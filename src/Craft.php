@@ -41,9 +41,6 @@ class Craft extends Yii
      */
     private static array $_baseCookieConfig;
 
-    /**
-     * @inheritdoc
-     */
     public static function getAlias($alias, $throwException = true)
     {
         // @app/icons/file.svg => @appicons/file.svg
@@ -55,7 +52,6 @@ class Craft extends Yii
     }
 
     /**
-     * @inheritdoc
      * @template T
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T $type
      * @return T

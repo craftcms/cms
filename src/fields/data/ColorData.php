@@ -69,9 +69,6 @@ class ColorData extends Model implements Serializable, Stringable
         return $this->_hex;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes()
     {
         $attributes = parent::attributes();
@@ -86,9 +83,6 @@ class ColorData extends Model implements Serializable, Stringable
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize(): mixed
     {
         return $this->_hex;

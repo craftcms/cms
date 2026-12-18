@@ -24,9 +24,6 @@ use Twig\Node\IncludeNode;
 #[YieldReady]
 class RenderNode extends IncludeNode
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler
@@ -52,9 +49,6 @@ class RenderNode extends IncludeNode
             ->raw(");\n");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStringCoercedChildNames(): array
     {
         // the objects get rendered via render(), not string-coerced

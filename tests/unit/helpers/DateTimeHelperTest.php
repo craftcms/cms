@@ -867,9 +867,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->setTimeZone('America/Los_Angeles');

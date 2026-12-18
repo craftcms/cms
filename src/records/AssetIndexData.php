@@ -31,9 +31,6 @@ use yii\db\ActiveQueryInterface;
  */
 class AssetIndexData extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -45,9 +42,6 @@ class AssetIndexData extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::ASSETINDEXDATA;

@@ -167,9 +167,6 @@ class UsersController extends Controller
      */
     public const EVENT_INVALID_USER_TOKEN = 'invalidUserToken';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'get-remaining-session-time' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'session-info' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -186,9 +183,6 @@ class UsersController extends Controller
         'verify-email' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -208,9 +202,6 @@ class UsersController extends Controller
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Don't enable CSRF validation for login requests if the user is already logged-in.
@@ -1054,7 +1045,6 @@ class UsersController extends Controller
     /**
      * Manually activates a user account. Only admins have access.
      *
-     * @return Response
      */
     public function actionActivateUser(): ?Response
     {

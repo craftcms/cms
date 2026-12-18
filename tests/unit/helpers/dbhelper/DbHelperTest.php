@@ -689,9 +689,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->systemTimezone = new DateTimeZone(Craft::$app->getTimeZone());

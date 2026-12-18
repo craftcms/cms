@@ -14,9 +14,6 @@ use yii\web\Response;
 
 class NotFoundController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = true;
 
     /**

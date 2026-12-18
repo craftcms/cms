@@ -18,9 +18,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class ExitTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): ExitNode
     {
         $lineno = $token->getLine();
@@ -41,9 +38,6 @@ class ExitTokenParser extends AbstractTokenParser
         return new ExitNode($nodes, [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'exit';

@@ -33,9 +33,6 @@ use yii\db\ActiveQueryInterface;
  */
 class StructureElement extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -45,17 +42,11 @@ class StructureElement extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::STRUCTUREELEMENTS;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function find(): StructuredElementQuery
     {
         return Craft::createObject(StructuredElementQuery::class, [static::class]);
@@ -82,9 +73,6 @@ class StructureElement extends ActiveRecord
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
@@ -98,9 +86,6 @@ class StructureElement extends ActiveRecord
         return $behaviors;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function transactions(): array
     {
         return [

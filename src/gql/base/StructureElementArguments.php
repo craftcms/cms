@@ -16,9 +16,6 @@ use GraphQL\Type\Definition\Type;
  */
 abstract class StructureElementArguments extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [

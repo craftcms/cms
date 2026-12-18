@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m250119_135304_entry_type_overrides extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (!$this->db->columnExists(Table::SECTIONS_ENTRYTYPES, 'name')) {
@@ -22,9 +19,6 @@ class m250119_135304_entry_type_overrides extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::SECTIONS_ENTRYTYPES, 'name');

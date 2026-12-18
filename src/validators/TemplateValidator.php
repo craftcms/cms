@@ -25,9 +25,6 @@ class TemplateValidator extends Validator
      */
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -35,9 +32,6 @@ class TemplateValidator extends Validator
         $this->message ??= str_replace('{template}', '{value}', Craft::t('app', 'Unable to find the template “{template}”.'));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         if (Craft::$app->getView()->resolveTemplate($value, $this->templateMode) === false) {

@@ -21,9 +21,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Address extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         if ($checkToken && !GqlHelper::canQueryUsers()) {

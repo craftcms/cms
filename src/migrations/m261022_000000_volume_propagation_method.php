@@ -14,9 +14,6 @@ use craft\services\ProjectConfig;
  */
 class m261022_000000_volume_propagation_method extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // Existing volumes on multi-site installs should keep saving assets to all sites.
@@ -52,9 +49,6 @@ class m261022_000000_volume_propagation_method extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::VOLUMES, 'propagationMethod');

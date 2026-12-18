@@ -31,17 +31,11 @@ use craft\db\Table;
  */
 class AssetIndexingSession extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::ASSETINDEXINGSESSIONS;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

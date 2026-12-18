@@ -14,7 +14,6 @@ use craft\helpers\StringHelper;
 use craft\validators\HandleValidator;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -77,9 +76,6 @@ class UrlRule extends \yii\web\UrlRule
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($manager, $request)
     {
         /** @var UrlManager $manager */

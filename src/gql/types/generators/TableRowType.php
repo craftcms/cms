@@ -22,9 +22,6 @@ use craft\gql\types\TableRow;
  */
 class TableRowType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -39,9 +36,6 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
         return $context->handle . '_TableRow';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName($context);

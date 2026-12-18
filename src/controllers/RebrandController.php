@@ -32,9 +32,6 @@ class RebrandController extends Controller
      */
     private array $_allowedTypes = ['logo', 'icon'];
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

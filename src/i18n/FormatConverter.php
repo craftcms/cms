@@ -9,15 +9,11 @@
 namespace craft\i18n;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.6
  */
 class FormatConverter extends \yii\helpers\FormatConverter
 {
-    /**
-     * @inheritdoc
-     */
     public static function convertDatePhpToIcu($pattern): string
     {
         // Special cases for standalone values

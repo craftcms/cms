@@ -206,17 +206,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public mixed $expiryDate = null;
 
-    /**
-     * @inheritdoc
-     */
     protected array $defaultOrderBy = [
         'entries.postDate' => SORT_DESC,
         'elements.id' => SORT_DESC,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($elementType, array $config = [])
     {
         // Default status
@@ -227,9 +221,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         parent::__construct($elementType, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -240,9 +231,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -818,9 +806,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return parent::status($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -968,9 +953,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusCondition(string $status): mixed
     {
         if (
@@ -1238,7 +1220,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1261,9 +1242,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeTypeId();

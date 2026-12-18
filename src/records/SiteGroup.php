@@ -28,9 +28,6 @@ class SiteGroup extends ActiveRecord
 {
     use SoftDeleteTrait;
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::SITEGROUPS;

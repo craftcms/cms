@@ -407,9 +407,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         if (!is_dir(__DIR__ . '/sandbox/copyInto')) {

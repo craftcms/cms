@@ -86,9 +86,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         parent::__construct();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -98,9 +95,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -115,9 +109,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         return $behaviors;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         $rules = $this->defineRules();
@@ -212,7 +203,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
     }
 
     /**
-     * @inheritdoc
      * @since 4.0.0
      */
     public function setAttributes($values, $safeOnly = true): void
@@ -230,9 +220,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         parent::setAttributes($values, $safeOnly);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -261,9 +248,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $fields = parent::extraFields();
@@ -297,9 +281,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasErrors($attribute = null): bool
     {
         $includeNested = $attribute !== null && StringHelper::endsWith($attribute, '.*');

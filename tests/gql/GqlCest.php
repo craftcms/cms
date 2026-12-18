@@ -35,9 +35,6 @@ class GqlCest
 
     private bool $tokenStatus;
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function _before(FunctionalTester $I)
     {
         $gql = Craft::$app->getGql();
@@ -49,9 +46,6 @@ class GqlCest
         $this->_setSchema(1000);
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function _after(FunctionalTester $I)
     {
         $gql = Craft::$app->getGql();
@@ -63,8 +57,6 @@ class GqlCest
     }
 
     /**
-     * @param int $schemaId
-     * @return GqlSchema|null
      * @throws Exception
      */
     public function _setSchema(int $schemaId): ?GqlSchema

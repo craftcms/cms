@@ -25,36 +25,21 @@ use Money\Currency;
  */
 class MoneyAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
         InputmaskAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'Money.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/Money.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view)
     {
         parent::registerAssetFiles($view);

@@ -60,25 +60,16 @@ class ContentBlock extends Field implements
     private const VIEW_MODE_PANE = 'pane';
     private const VIEW_MODE_INLINE = 'inline';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Content Block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'block';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -87,17 +78,11 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', ContentBlockElement::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
@@ -202,9 +187,6 @@ class ContentBlock extends Field implements
         return $this->_contentBlockManager;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $fieldLayout = $this->getFieldLayout();
@@ -216,9 +198,6 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -252,33 +231,21 @@ class ContentBlock extends Field implements
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayoutProviders(): array
     {
         return [$this];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         if (!isset($this->_fieldLayout)) {
@@ -363,9 +330,6 @@ class ContentBlock extends Field implements
         $this->_fieldLayout = $layout;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -381,18 +345,12 @@ class ContentBlock extends Field implements
         return $this->contentBlockManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -418,41 +376,26 @@ class ContentBlock extends Field implements
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -469,17 +412,11 @@ class ContentBlock extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -649,9 +586,6 @@ class ContentBlock extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var ContentBlockElement $value */
@@ -664,9 +598,6 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         /** @var ContentBlockElement $value */
@@ -679,41 +610,26 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->contentBlockManager()->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showStatus(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return $this->viewMode !== self::VIEW_MODE_INLINE;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         if (!$element?->id) {
@@ -727,9 +643,6 @@ class ContentBlock extends Field implements
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -792,9 +705,6 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -825,17 +735,11 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->contentBlockManager()->getSearchKeywords($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return [
@@ -846,9 +750,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return ContentBlockInputType::getType($this);
@@ -857,27 +758,18 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         Craft::$app->getFields()->saveLayout($this->getFieldLayout(), false);
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->contentBlockManager()->maintainNestedElements($element, $isNew);
         parent::afterElementPropagate($element, $isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -890,9 +782,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         $elementsService = Craft::$app->getElements();
@@ -910,9 +799,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any entries for this element

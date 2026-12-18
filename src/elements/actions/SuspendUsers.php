@@ -24,17 +24,11 @@ use Throwable;
  */
 class SuspendUsers extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Suspend');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type, $userId): string => <<<JS
@@ -66,9 +60,6 @@ JS, [
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         /** @var ElementQuery $query */

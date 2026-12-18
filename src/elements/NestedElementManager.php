@@ -144,9 +144,6 @@ class NestedElementManager extends Component
      */
     public ?string $propagationKeyFormat = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();

@@ -20,7 +20,6 @@ use craft\web\UrlRule as CraftUrlRule;
 use yii\web\UrlRule as YiiUrlRule;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -96,9 +95,6 @@ class UrlManager extends \yii\web\UrlManager
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($request)
     {
         // Now we can define the full list of rules
@@ -131,9 +127,6 @@ class UrlManager extends \yii\web\UrlManager
         return $route;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createUrl($params): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -150,9 +143,6 @@ class UrlManager extends \yii\web\UrlManager
         return UrlHelper::actionUrl($route, $params, null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAbsoluteUrl($params, $scheme = null): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -259,9 +249,6 @@ class UrlManager extends \yii\web\UrlManager
         $this->_matchedElementRoute = $element;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function buildRules($ruleDeclarations): array
     {
         // Add support for patterns in keys even if the value is an array

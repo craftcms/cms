@@ -20,9 +20,6 @@ use craft\web\View;
  */
 class D3Asset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
@@ -36,9 +33,6 @@ class D3Asset extends AssetBundle
         'fr' => 'fr-FR',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

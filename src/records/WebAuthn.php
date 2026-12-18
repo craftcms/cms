@@ -27,17 +27,11 @@ use yii\db\ActiveQueryInterface;
  */
 class WebAuthn extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::WEBAUTHN;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

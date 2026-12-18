@@ -631,9 +631,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -642,17 +639,11 @@ class ElementQuery extends Query implements ElementQueryInterface
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __toString(): string
     {
         return self::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function offsetExists(mixed $offset): bool
     {
         // Cached?
@@ -666,9 +657,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::offsetExists($offset);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
@@ -683,7 +671,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @uses $inReverse
      */
     public function inReverse(bool $value = true): static
@@ -693,7 +680,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $asArray
      */
     public function asArray(bool $value = true): static
@@ -703,7 +689,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $withProvisionalDrafts
      */
     public function withProvisionalDrafts(bool $value = true): static
@@ -713,7 +698,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $asArray
      */
     public function ignorePlaceholders(bool $value = true): static
@@ -723,7 +707,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $drafts
      */
     public function drafts(?bool $value = true): static
@@ -733,7 +716,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $draftId
      * @uses $drafts
      */
@@ -747,7 +729,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $draftOf
      * @uses $drafts
      */
@@ -783,7 +764,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $draftCreator
      * @uses $drafts
      */
@@ -803,7 +783,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $provisionalDrafts
      * @uses $drafts
      */
@@ -817,7 +796,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $canonicalsOnly
      */
     public function canonicalsOnly(bool $value = true): static
@@ -827,7 +805,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $savedDraftsOnly
      */
     public function savedDraftsOnly(bool $value = true): static
@@ -837,7 +814,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $revisions
      */
     public function revisions(?bool $value = true): static
@@ -847,7 +823,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $revisionId
      * @uses $revisions
      */
@@ -861,7 +836,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $revisionOf
      * @uses $revisions
      */
@@ -881,7 +855,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $revisionCreator
      * @uses $revisions
      */
@@ -901,7 +874,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $id
      */
     public function id($value): static
@@ -911,7 +883,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $uid
      */
     public function uid($value): static
@@ -921,7 +892,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $siteSettingsId
      */
     public function siteSettingsId($value): static
@@ -931,7 +901,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $fixedOrder
      */
     public function fixedOrder(bool $value = true): static
@@ -941,7 +910,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $orderBy
      */
     public function orderBy($columns): static
@@ -957,7 +925,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $orderBy
      */
     public function addOrderBy($columns): static
@@ -979,7 +946,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $status
      */
     public function status(array|string|null $value): static
@@ -989,7 +955,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $archived
      */
     public function archived(bool $value = true): static
@@ -999,7 +964,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $trashed
      */
     public function trashed(?bool $value = true): static
@@ -1009,7 +973,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $dateCreated
      */
     public function dateCreated(mixed $value): static
@@ -1019,7 +982,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $dateUpdated
      */
     public function dateUpdated(mixed $value): static
@@ -1029,7 +991,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidArgumentException if $value is invalid
      * @uses $siteId
      */
@@ -1066,7 +1027,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $siteId
      */
     public function siteId($value): static
@@ -1087,7 +1047,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $siteId
      * @return static
      */
@@ -1123,7 +1082,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $unique
      * @since 3.2.0
      */
@@ -1134,7 +1092,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $preferSites
      * @since 3.2.0
      */
@@ -1145,7 +1102,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $notRelatedTo
      * @since 5.4.0
      */
@@ -1156,7 +1112,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $notRelatedTo
      * @since 5.4.0
      */
@@ -1172,7 +1127,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $relatedTo
      */
     public function relatedTo($value): static
@@ -1182,7 +1136,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException
      * @uses $relatedTo
      */
@@ -1226,7 +1179,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $title
      */
     public function title($value): static
@@ -1236,7 +1188,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $slug
      */
     public function slug($value): static
@@ -1246,7 +1197,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $uri
      */
     public function uri($value): static
@@ -1256,7 +1206,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $search
      */
     public function search($value): static
@@ -1266,7 +1215,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $inBulkOp
      */
     public function inBulkOp(?string $value): static
@@ -1276,7 +1224,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $ref
      */
     public function ref($value): static
@@ -1286,7 +1233,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $with
      */
     public function with(array|string|null $value): static
@@ -1296,7 +1242,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $with
      */
     public function andWith(array|string|null $value): static
@@ -1312,9 +1257,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function eagerly(string|bool $value = true): static
     {
         $this->eagerly = $value !== false;
@@ -1323,7 +1265,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $withCustomFields
      */
     public function withCustomFields(bool $value = true): static
@@ -1333,7 +1274,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $withStructure
      */
     public function withStructure(bool $value = true): static
@@ -1343,7 +1283,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $structureId
      */
     public function structureId(?int $value = null): static
@@ -1353,7 +1292,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $level
      */
     public function level($value = null): static
@@ -1363,7 +1301,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $hasDescendants
      */
     public function hasDescendants(bool $value = true): static
@@ -1373,7 +1310,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $leaves
      */
     public function leaves(bool $value = true): static
@@ -1383,7 +1319,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $ancestorOf
      */
     public function ancestorOf(ElementInterface|int|null $value): static
@@ -1393,7 +1328,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $ancestorDist
      */
     public function ancestorDist(?int $value = null): static
@@ -1403,7 +1337,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $descendantOf
      */
     public function descendantOf(ElementInterface|int|null $value): static
@@ -1413,7 +1346,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $descendantDist
      */
     public function descendantDist(?int $value = null): static
@@ -1423,7 +1355,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $siblingOf
      */
     public function siblingOf(ElementInterface|int|null $value): static
@@ -1433,7 +1364,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $prevSiblingOf
      */
     public function prevSiblingOf(ElementInterface|int|null $value): static
@@ -1443,7 +1373,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $nextSiblingOf
      */
     public function nextSiblingOf(ElementInterface|int|null $value): static
@@ -1453,7 +1382,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $positionedBefore
      */
     public function positionedBefore(ElementInterface|int|null $value): static
@@ -1463,7 +1391,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @uses $positionedAfter
      */
     public function positionedAfter(ElementInterface|int|null $value): static
@@ -1488,9 +1415,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     // Query preparation/execution
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function prepForEagerLoading(string $handle, ElementInterface $sourceElement): static
     {
         // Prefix the handle with the provider's handle, if there is one
@@ -1505,9 +1429,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function wasEagerLoaded(?string $alias = null): bool
     {
         if (!isset($this->eagerLoadHandle, $this->eagerLoadSourceElement)) {
@@ -1525,9 +1446,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->eagerLoadSourceElement->hasEagerLoadedElements($planHandle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function wasCountEagerLoaded(?string $alias = null): bool
     {
         if (!isset($this->eagerLoadHandle, $this->eagerLoadSourceElement)) {
@@ -1545,9 +1463,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->eagerLoadSourceElement->getEagerLoadedElementCount($planHandle) !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function cache($duration = true, $dependency = null): \yii\db\Query|ElementQuery
     {
         $dependency ??= new ElementQueryTagDependency($this);
@@ -1556,7 +1471,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @throws QueryAbortedException if it can be determined that there won’t be any results
      */
     public function prepare($builder): Query
@@ -1793,7 +1707,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @return TElement[]|array The resulting elements.
      */
     public function populate($rows): array
@@ -1818,9 +1731,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->afterPopulate($elements);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterPopulate(array $elements): array
     {
         if (!$this->asArray) {
@@ -1851,9 +1761,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $elements;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function count($q = '*', $db = null): bool|int|string|null
     {
         // Cached?
@@ -1874,7 +1781,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @return TElement[]|array
      */
     public function all($db = null): array
@@ -1954,7 +1860,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @return TElement|array|null
      */
     public function one($db = null): mixed
@@ -1979,7 +1884,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.16.2
      */
     public function column($db = null): array
@@ -1999,9 +1903,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::column($db);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function exists($db = null): bool
     {
         $cachedResult = $this->getCachedResult();
@@ -2039,7 +1940,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @return TElement|array|null
      */
     public function nth(int $n, ?YiiConnection $db = null): mixed
@@ -2061,9 +1961,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return parent::nth($n, $db);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function ids(?YiiConnection $db = null): array
     {
         $select = $this->select;
@@ -2074,9 +1971,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $result;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function collectIds(?YiiConnection $db = null): Collection
     {
         return Collection::make($this->ids($db));
@@ -2208,9 +2102,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->prepare($builder)->from['subquery'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function queryScalar($selectExpression, $db): bool|string|null
     {
         // Mostly copied from yii\db\Query::queryScalar(),
@@ -2329,9 +2220,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     // Internal Methods
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function createElement(array $row): ElementInterface
     {
         // Do we have a placeholder for this element?
@@ -2603,9 +2491,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayouts(): array
     {
         return $this->fieldLayouts();
@@ -2683,9 +2568,6 @@ class ElementQuery extends Query implements ElementQueryInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function normalizeOrderBy($columns): array
     {
         // Special case for 'score' - that should be shorthand for SORT_DESC, not SORT_ASC

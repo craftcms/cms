@@ -76,9 +76,6 @@ class UniqueValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->uniqueValidator = new UniqueValidator();

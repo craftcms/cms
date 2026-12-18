@@ -39,9 +39,6 @@ use craft\db\Table;
  */
 class Address extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::ADDRESSES;

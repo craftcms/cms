@@ -26,9 +26,6 @@ use craft\models\Volume;
  */
 class AssetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $volumes = Craft::$app->getVolumes()->getAllVolumes();
@@ -49,9 +46,6 @@ class AssetType extends Generator implements GeneratorInterface, SingleGenerator
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = AssetElement::gqlTypeName($context);

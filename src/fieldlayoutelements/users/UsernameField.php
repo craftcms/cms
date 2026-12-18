@@ -22,29 +22,14 @@ use yii\base\InvalidArgumentException;
  */
 class UsernameField extends TextField
 {
-    /**
-     * @inheritdoc
-     */
     public bool $mandatory = true;
 
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'username';
 
-    /**
-     * @inheritdoc
-     */
     public ?int $maxlength = 255;
 
-    /**
-     * @inheritdoc
-     */
     public bool $autofocus = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -60,9 +45,6 @@ class UsernameField extends TextField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -77,9 +59,6 @@ class UsernameField extends TextField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Username');
@@ -93,9 +72,6 @@ class UsernameField extends TextField
         return parent::inputHtml($element, $static);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         if (!$element instanceof User) {

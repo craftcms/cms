@@ -24,17 +24,11 @@ use yii\db\ActiveQueryInterface;
  */
 class Authenticator extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::AUTHENTICATOR;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [

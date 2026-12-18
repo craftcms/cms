@@ -36,41 +36,26 @@ class Range extends Field implements
     MergeableFieldInterface,
     DefaultableFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Range');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'slider';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'int|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_INTEGER;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -112,9 +97,6 @@ class Range extends Field implements
      */
     public ?string $suffix = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset($config['numberInputSize']);
@@ -129,9 +111,6 @@ class Range extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -147,17 +126,11 @@ class Range extends Field implements
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -171,25 +144,16 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): int|float|null
     {
         return $this->defaultValue;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -225,9 +189,6 @@ class Range extends Field implements
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Cp::rangeHtml([
@@ -242,9 +203,6 @@ class Range extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -252,17 +210,11 @@ class Range extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return NumberFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -278,9 +230,6 @@ class Range extends Field implements
         return $formatted;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -297,17 +246,11 @@ class Range extends Field implements
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return NumberType::getType();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return [

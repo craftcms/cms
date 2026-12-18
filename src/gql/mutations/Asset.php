@@ -26,9 +26,6 @@ use yii\base\InvalidConfigException;
  */
 class Asset extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateAssets()) {

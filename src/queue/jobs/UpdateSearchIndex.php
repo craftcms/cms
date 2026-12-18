@@ -49,9 +49,6 @@ class UpdateSearchIndex extends BaseJob
      */
     public bool $queued = false;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $searchService = Craft::$app->getSearch();
@@ -79,9 +76,6 @@ class UpdateSearchIndex extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Updating search indexes');

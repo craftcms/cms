@@ -35,9 +35,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributes($values, $safeOnly = true): void
     {
         // Hold setting of the value attribute until we have all the info we need
@@ -69,9 +66,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $field = $this->field();
@@ -106,9 +100,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         return Cp::moneyInputHtml($this->inputOptions());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputOptions(): array
     {
         /** @var Money $field */
@@ -137,9 +128,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementQueryParam(): ?string
     {
         if (!$this->field() instanceof Money) {
@@ -149,9 +137,6 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         return $this->paramValue();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof Money) {

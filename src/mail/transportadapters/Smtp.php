@@ -21,9 +21,6 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
  */
 class Smtp extends BaseTransportAdapter
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'SMTP';
@@ -54,9 +51,6 @@ class Smtp extends BaseTransportAdapter
      */
     public ?string $password = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -67,9 +61,6 @@ class Smtp extends BaseTransportAdapter
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -86,9 +77,6 @@ class Smtp extends BaseTransportAdapter
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -100,9 +88,6 @@ class Smtp extends BaseTransportAdapter
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -118,17 +103,11 @@ class Smtp extends BaseTransportAdapter
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -142,9 +121,6 @@ class Smtp extends BaseTransportAdapter
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defineTransport(): array|AbstractTransport
     {
         $config = [

@@ -120,9 +120,6 @@ class Entry extends BaseElementLinkType
         return $criteria;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementSelectConfig(): array
     {
         $config = parent::elementSelectConfig();

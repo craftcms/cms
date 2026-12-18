@@ -24,9 +24,6 @@ class EditImage extends ElementAction
      */
     public string $label;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if (!isset($this->label)) {
@@ -34,17 +31,11 @@ class EditImage extends ElementAction
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS

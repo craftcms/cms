@@ -18,9 +18,6 @@ use craft\elements\User;
  */
 abstract class UserFixture extends BaseElementFixture
 {
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new User();

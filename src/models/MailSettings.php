@@ -61,9 +61,6 @@ class MailSettings extends Model
      */
     public ?array $transportSettings = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -79,9 +76,6 @@ class MailSettings extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -94,9 +88,6 @@ class MailSettings extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

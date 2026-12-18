@@ -65,9 +65,6 @@ class Paginate extends BaseObject
      */
     private string $_basePath;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();

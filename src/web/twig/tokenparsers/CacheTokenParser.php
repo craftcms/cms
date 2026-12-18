@@ -24,9 +24,6 @@ class CacheTokenParser extends AbstractTokenParser
         return 'cache';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): CacheNode
     {
         $lineno = $token->getLine();

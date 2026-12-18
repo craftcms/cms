@@ -160,9 +160,6 @@ class Html extends \yii\helpers\Html
         return static::tag('craft-csrf-input');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
         $options['accept-charset'] ??= 'UTF-8';
@@ -240,24 +237,17 @@ class Html extends \yii\helpers\Html
         return static::hiddenInput('successMessage', Craft::$app->getSecurity()->hashData($message), $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tag($name, $content = '', $options = [])
     {
         return parent::tag($name, $content, static::normalizeTagAttributes($options));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginTag($name, $options = [])
     {
         return parent::beginTag($name, static::normalizeTagAttributes($options));
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function a($text, $url = null, $options = []): string

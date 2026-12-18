@@ -49,7 +49,6 @@ class FieldLayoutBehavior extends Behavior
     private ?FieldLayout $_fieldLayout = null;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if the behavior was not configured properly
      */
     public function init(): void

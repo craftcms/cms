@@ -17,13 +17,7 @@ use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
  */
 class EntryFixture extends BaseEntryFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/entries.php';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [SectionsFixture::class, FieldLayoutFixture::class];
 }

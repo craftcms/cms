@@ -9,9 +9,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 
 class MockDirective extends Directive
 {
-    /**
-     * @inheritdoc
-     */
     public static function create(): GqlDirective
     {
         return new self([
@@ -22,17 +19,11 @@ class MockDirective extends Directive
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function name(): string
     {
         return 'mockDirective';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): string
     {
         $prefix = $arguments['prefix'] ?? 'mock';

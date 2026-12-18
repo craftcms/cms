@@ -18,7 +18,6 @@ use yii\console\ExitCode;
 use yii\helpers\Console;
 
 /**
- * @inheritdoc
  * @property ClearCachesController $controller
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.37

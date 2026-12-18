@@ -21,9 +21,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class PaginateNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

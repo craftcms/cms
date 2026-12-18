@@ -22,9 +22,6 @@ class MutexException extends Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getName()
     {
         return 'Mutex Exception';

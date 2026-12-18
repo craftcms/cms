@@ -29,41 +29,26 @@ use yii\db\Schema;
  */
 class Country extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Country');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'flag';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'string|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         if ($value instanceof CountryModel) {
@@ -81,9 +66,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $options = Craft::$app->getAddresses()->getCountryList(Craft::$app->language);
@@ -97,35 +79,23 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         /** @var CountryModel|null $value */
         return $value?->getCountryCode();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return CountryFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var CountryModel|null $value */
         return $value?->getName() ?? '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -141,7 +111,6 @@ class Country extends Field implements InlineEditableFieldInterface, MergeableFi
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

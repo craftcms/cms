@@ -64,9 +64,6 @@ class EnvAttributeParserBehavior extends Behavior
      */
     private array $_values;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [

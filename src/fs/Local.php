@@ -54,9 +54,6 @@ class Local extends Fs implements LocalFsInterface
         ],
     ];
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Local Folder');
@@ -67,9 +64,6 @@ class Local extends Fs implements LocalFsInterface
      */
     public ?string $path = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -83,9 +77,6 @@ class Local extends Fs implements LocalFsInterface
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -101,9 +92,6 @@ class Local extends Fs implements LocalFsInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return array_merge(parent::attributeLabels(), [
@@ -111,9 +99,6 @@ class Local extends Fs implements LocalFsInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -132,17 +117,11 @@ class Local extends Fs implements LocalFsInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -156,9 +135,6 @@ class Local extends Fs implements LocalFsInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         // If the folder doesn't exist yet, create it with a .gitignore file
@@ -172,9 +148,6 @@ class Local extends Fs implements LocalFsInterface
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRootPath(): string
     {
         $path = FileHelper::normalizePath(App::parseEnv($this->path) ?? '');
@@ -182,9 +155,6 @@ class Local extends Fs implements LocalFsInterface
         return realpath($path) ?: $path;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
         $targetDir = $this->prefixPath($directory);
@@ -215,9 +185,6 @@ class Local extends Fs implements LocalFsInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileSize(string $uri): int
     {
         $targetPath = $this->prefixPath($uri);
@@ -231,9 +198,6 @@ class Local extends Fs implements LocalFsInterface
         return $fileSize;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDateModified(string $uri): int
     {
         $targetPath = $this->prefixPath($uri);
@@ -247,9 +211,6 @@ class Local extends Fs implements LocalFsInterface
         return $dateModified;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
         $this->createDirectory(pathinfo($path, PATHINFO_DIRNAME));
@@ -270,9 +231,6 @@ class Local extends Fs implements LocalFsInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function read(string $path): string
     {
         $stream = $this->getFileStream($path);
@@ -282,9 +240,6 @@ class Local extends Fs implements LocalFsInterface
         return $contents;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function write(string $path, string $contents, array $config = []): void
     {
         $stream = tmpfile();
@@ -294,9 +249,6 @@ class Local extends Fs implements LocalFsInterface
         $this->writeFileFromStream($path, $stream, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fileExists(string $path): bool
     {
         try {
@@ -308,9 +260,6 @@ class Local extends Fs implements LocalFsInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteFile(string $path): void
     {
         if (!$this->fileExists($path)) {
@@ -322,27 +271,18 @@ class Local extends Fs implements LocalFsInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
         $this->createDirectory(pathinfo($newPath, PATHINFO_DIRNAME));
         @rename($this->prefixPath($path), $this->prefixPath($newPath));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
         $this->createDirectory(pathinfo($newPath, PATHINFO_DIRNAME));
         @copy($this->prefixPath($path), $this->prefixPath($newPath));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileStream(string $uriPath)
     {
         $path = $this->prefixPath($uriPath);
@@ -353,34 +293,22 @@ class Local extends Fs implements LocalFsInterface
         return $file;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function directoryExists(string $path): bool
     {
         return is_dir($this->prefixPath($path));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createDirectory(string $path, array $config = []): void
     {
         $dirPath = StringHelper::removeRight($this->prefixPath($path), '.');
         FileHelper::createDirectory($dirPath, $this->resolveVisibility(self::VISIBILITY_DIR, $config), true);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteDirectory(string $path): void
     {
         FileHelper::removeDirectory($this->prefixPath($path));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameDirectory(string $path, string $newName): void
     {
         $fullPath = $this->prefixPath($path);

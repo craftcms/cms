@@ -37,9 +37,6 @@ class DeleteForSite extends ElementAction
      */
     public ?string $successMessage = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         // Only enable for deletable elements, per canDelete()
@@ -63,25 +60,16 @@ JS, [static::class]);
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Delete for site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isDestructive(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfirmationMessage(): ?string
     {
         return $this->confirmationMessage ?? Craft::t('app', 'Are you sure you want to delete the selected {type} for this site?', [
@@ -89,9 +77,6 @@ JS, [static::class]);
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         $elementsService = Craft::$app->getElements();

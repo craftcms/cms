@@ -25,24 +25,12 @@ use yii\base\InvalidArgumentException;
  */
 class CountryCodeField extends BaseNativeField
 {
-    /**
-     * @inheritdoc
-     */
     public bool $mandatory = true;
 
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'countryCode';
 
-    /**
-     * @inheritdoc
-     */
     public bool $required = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset(
@@ -56,9 +44,6 @@ class CountryCodeField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -72,25 +57,16 @@ class CountryCodeField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Country');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -116,9 +92,6 @@ class CountryCodeField extends BaseNativeField
             Html::endTag('div');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -133,9 +106,6 @@ class CountryCodeField extends BaseNativeField
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

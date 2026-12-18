@@ -48,7 +48,6 @@ class Announcement extends BaseJob
     public bool $adminsOnly = false;
 
     /**
-     * @inheritdoc
      * @throws Exception
      */
     public function execute($queue): void
@@ -106,9 +105,6 @@ class Announcement extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Pushing announcement to control panel users');

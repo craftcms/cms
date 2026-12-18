@@ -42,9 +42,6 @@ class PruneRevisions extends BaseJob
      */
     public ?int $maxRevisions = null;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         if (!$this->maxRevisions) {
@@ -77,9 +74,6 @@ class PruneRevisions extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Pruning extra revisions');

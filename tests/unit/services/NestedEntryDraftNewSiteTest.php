@@ -56,9 +56,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
     private Section $section;
     private int $canonicalLookups = 0;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -68,9 +65,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -132,9 +126,6 @@ class NestedEntryDraftNewSiteTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Event::off(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, [$this, 'countCanonicalLookup']);

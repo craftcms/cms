@@ -19,7 +19,6 @@ use Craft;
 class DeleteAssets extends Delete
 {
     /**
-     * @inheritdoc
      * @since 3.5.15
      */
     public function getTriggerHtml(): ?string

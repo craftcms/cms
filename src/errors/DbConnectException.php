@@ -16,9 +16,6 @@ use yii\base\UserException;
  */
 class DbConnectException extends UserException
 {
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Database Connection Error';

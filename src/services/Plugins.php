@@ -144,9 +144,6 @@ class Plugins extends Component
      */
     private array $_classPluginHandles = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();

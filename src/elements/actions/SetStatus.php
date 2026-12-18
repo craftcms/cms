@@ -34,17 +34,11 @@ class SetStatus extends ElementAction
      */
     public ?string $status = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Set Status');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -53,9 +47,6 @@ class SetStatus extends ElementAction
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
@@ -78,9 +69,6 @@ JS, [static::class]);
         return Craft::$app->getView()->renderTemplate('_components/elementactions/SetStatus/trigger.twig');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         /** @var class-string<ElementInterface> $elementType */

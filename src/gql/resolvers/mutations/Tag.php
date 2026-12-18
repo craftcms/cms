@@ -24,7 +24,6 @@ use Throwable;
  */
 class Tag extends ElementMutationResolver
 {
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

@@ -19,9 +19,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class ExpiresTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): ExpiresNode
     {
         $lineno = $token->getLine();
@@ -48,9 +45,6 @@ class ExpiresTokenParser extends AbstractTokenParser
         return new ExpiresNode($nodes, $attributes, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'expires';

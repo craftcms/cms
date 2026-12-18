@@ -20,17 +20,11 @@ use GraphQL\Type\Definition\Type;
  */
 class UserGroup extends ObjectType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'UserGroup';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([

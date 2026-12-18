@@ -69,9 +69,6 @@ trait NestedElementQueryTrait
      */
     public ?bool $allowOwnerRevisions = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -84,7 +81,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $fieldId
      * @since 5.0.0
      */
@@ -105,7 +101,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $fieldId
      * @since 5.0.0
      */
@@ -116,7 +111,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $primaryOwnerId
      * @since 5.0.0
      */
@@ -128,7 +122,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $primaryOwnerId
      * @since 5.0.0
      */
@@ -143,7 +136,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $ownerId
      * @since 5.0.0
      */
@@ -180,7 +172,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $allowOwnerDrafts
      * @since 5.0.0
      */
@@ -191,7 +182,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $allowOwnerRevisions
      * @since 5.0.0
      */
@@ -354,7 +344,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @param array<string, mixed> $row
      */
     public function createElement(array $row): ElementInterface
@@ -383,7 +372,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @return string[]
      */
     protected function cacheTags(): array
@@ -411,9 +399,6 @@ trait NestedElementQueryTrait
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->normalizeFieldId();

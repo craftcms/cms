@@ -418,9 +418,6 @@ class UserElementTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -452,9 +449,6 @@ class UserElementTest extends TestCase
         $this->tester->saveElement($this->inactiveUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

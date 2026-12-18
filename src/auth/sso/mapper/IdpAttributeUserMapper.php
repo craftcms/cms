@@ -26,9 +26,6 @@ class IdpAttributeUserMapper extends Component implements UserMapInterface
 
     public string $idpProperty;
 
-    /**
-     * @inheritDoc
-     */
     public function __invoke(User $user, mixed $data): User
     {
         $value = ArrayHelper::getValue($data, $this->idpProperty);

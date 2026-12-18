@@ -17,9 +17,6 @@ use GraphQL\Type\Definition\Type;
  */
 class RelationCriteria extends Arguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return [

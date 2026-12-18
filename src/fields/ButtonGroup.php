@@ -22,22 +22,13 @@ use craft\helpers\Cp;
  */
 class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Button Group');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'hand-pointer';
@@ -48,9 +39,6 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
      */
     public bool $iconsOnly = false;
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return parent::getSettingsHtml() .
@@ -62,25 +50,16 @@ class ButtonGroup extends BaseOptionsField implements SortableFieldInterface
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, $element, true);

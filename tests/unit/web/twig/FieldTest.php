@@ -51,9 +51,6 @@ TWIG;
         self::assertStringContainsString('<input name="foo">', $html);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

@@ -37,7 +37,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     public const EVENT_DEFINE_BEHAVIORS = 'defineBehaviors';
 
     /**
-     * @inheritdoc
      * @return ActiveQuery the newly created [[ActiveQuery]] instance.
      */
     public static function find(): ActiveQuery
@@ -46,7 +45,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function __set($name, $value)
@@ -58,7 +56,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function behaviors(): array
@@ -74,7 +71,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function setAttribute($name, $value): void
@@ -83,9 +79,6 @@ abstract class ActiveRecord extends \yii\db\ActiveRecord
         parent::setAttribute($name, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave($insert): bool
     {
         $this->prepareForDb();

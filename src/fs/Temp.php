@@ -18,22 +18,13 @@ use Craft;
  */
 class Temp extends Local
 {
-    /**
-     * @inheritdoc
-     */
     public bool $hasUrls = false;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'Temp';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -43,9 +34,6 @@ class Temp extends Local
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return null;

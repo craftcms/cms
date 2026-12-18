@@ -306,9 +306,6 @@ trait ApplicationTrait
         return $this->env ? sprintf('%s--%s', $this->id, $this->env) : $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setVendorPath($path): void
     {
         parent::setVendorPath($path);
@@ -332,9 +329,6 @@ trait ApplicationTrait
         Craft::setAlias('@bower/yii2-pjax', $assetsPath . '/yii2pjax/dist');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRuntimePath(): string
     {
         if (!isset($this->_runtimePath)) {
@@ -347,9 +341,6 @@ trait ApplicationTrait
         return $this->_runtimePath;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setRuntimePath($path): void
     {
         $this->_runtimePath = Craft::getAlias($path);
@@ -539,9 +530,6 @@ trait ApplicationTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly

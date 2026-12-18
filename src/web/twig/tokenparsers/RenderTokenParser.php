@@ -18,17 +18,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class RenderTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'render';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): RenderNode
     {
         $lineno = $token->getLine();

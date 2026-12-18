@@ -32,9 +32,6 @@ use yii\web\Response;
  */
 class PluginStoreController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {

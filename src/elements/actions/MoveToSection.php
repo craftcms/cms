@@ -21,17 +21,11 @@ use yii\base\Exception;
  */
 class MoveToSection extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move to…');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         if ($this->elementType !== Entry::class) {

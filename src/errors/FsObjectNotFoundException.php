@@ -14,9 +14,6 @@ namespace craft\errors;
  */
 class FsObjectNotFoundException extends FsException
 {
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Filesystem object not found';

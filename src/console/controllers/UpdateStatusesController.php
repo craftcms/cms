@@ -26,9 +26,6 @@ use yii\console\ExitCode;
  */
 class UpdateStatusesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public bool $isolated = true;
 
     /**

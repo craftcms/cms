@@ -19,35 +19,20 @@ use craft\web\View;
  */
 class UpgradeAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/UpgradeUtility.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'UpgradeUtility.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view)
     {
         parent::registerAssetFiles($view);

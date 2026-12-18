@@ -21,9 +21,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class DumpNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

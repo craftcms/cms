@@ -25,17 +25,11 @@ use GraphQL\Type\Definition\Type;
  */
 class User extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function getTypeGenerator(): string
     {
         return UserType::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -54,17 +48,11 @@ class User extends Element
         return $type;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'UserInterface';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), self::getConditionalFields(), [
@@ -136,9 +124,6 @@ class User extends Element
         ]), self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function getConditionalFields(): array
     {
         $fields = [];

@@ -26,25 +26,16 @@ use yii\base\InvalidArgumentException;
  */
 class RecoveryCodes extends BaseAuthMethod
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Recovery Codes');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function description(): string
     {
         return Craft::t('app', 'Generate recovery codes that can be used as a backup.');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isActive(): bool
     {
         return RecoveryCodesRecord::find()
@@ -52,9 +43,6 @@ class RecoveryCodes extends BaseAuthMethod
             ->exists();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSetupHtml(string $containerId): string
     {
         $view = Craft::$app->getView();
@@ -66,9 +54,6 @@ JS, [$containerId]);
         return $view->renderTemplate('_components/auth/methods/RecoveryCodes/setup.twig');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAuthFormHtml(): string
     {
         $view = Craft::$app->getView();
@@ -76,9 +61,6 @@ JS, [$containerId]);
         return $view->renderTemplate('_components/auth/methods/RecoveryCodes/form.twig');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionMenuItems(): array
     {
         return [
@@ -91,9 +73,6 @@ JS, [$containerId]);
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function verify(mixed ...$args): bool
     {
         [$code] = $args;
@@ -120,9 +99,6 @@ JS, [$containerId]);
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function remove(): void
     {
         RecoveryCodesRecord::deleteAll([

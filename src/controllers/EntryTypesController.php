@@ -41,9 +41,6 @@ class EntryTypesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // All actions require an admin account (but not allowAdminChanges)

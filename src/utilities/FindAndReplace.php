@@ -20,33 +20,21 @@ use craft\web\assets\findreplace\FindReplaceAsset;
  */
 class FindAndReplace extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Find and Replace');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'find-replace';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'wand-magic-sparkles';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

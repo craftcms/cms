@@ -20,9 +20,6 @@ use yii\base\NotSupportedException;
  */
 class Pdf extends AssetPreviewHandler
 {
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(array $variables = []): string
     {
         $url = $this->asset->getUrl();

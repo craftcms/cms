@@ -59,12 +59,8 @@ class InstallController extends Controller
      */
     public ?string $language = null;
 
-    /** @inheritdoc */
     public $defaultAction = 'craft';
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

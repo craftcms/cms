@@ -20,9 +20,6 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
 
     protected string $argumentName;
 
-    /**
-     * @inheritdoc
-     */
     public function setArgumentManager(ArgumentManager $argumentManager): void
     {
         $this->argumentManager = $argumentManager;
@@ -33,9 +30,6 @@ abstract class ArgumentHandler implements ArgumentHandlerInterface
      */
     abstract protected function handleArgument(mixed $argumentValue): mixed;
 
-    /**
-     * @inheritdoc
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         $argumentList[$this->argumentName] = $this->handleArgument($argumentList[$this->argumentName]);

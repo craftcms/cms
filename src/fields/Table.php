@@ -48,25 +48,16 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
 {
     private static array $typeOptions;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Table');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'table';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'array|null';
@@ -97,9 +88,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return self::$typeOptions;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return Schema::TYPE_JSON;
@@ -142,9 +130,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      */
     public ?array $defaults = [[]];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -202,9 +187,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -217,9 +199,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -282,17 +261,11 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return (bool)$this->maxRows;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -416,9 +389,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave(bool $isNew): bool
     {
         if (!parent::beforeSave($isNew)) {
@@ -435,34 +405,22 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): ?array
     {
         return $this->defaults;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         Craft::$app->getView()->registerAssetBundle(TimepickerAsset::class);
         return $this->_getInputHtml($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return ['validateTableData'];
@@ -488,17 +446,11 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -618,9 +570,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if (!is_array($value) || $this->columns === []) {
@@ -654,9 +603,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         if (!is_array($value) || $this->columns === []) {
@@ -701,9 +647,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         if (!is_array($value) || $this->columns === []) {
@@ -723,16 +666,12 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return implode(' ', $keywords);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_getInputHtml($value, $element, true);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -742,7 +681,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -923,7 +861,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

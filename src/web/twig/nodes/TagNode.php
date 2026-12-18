@@ -20,9 +20,6 @@ use Twig\Node\Node;
 #[YieldReady]
 class TagNode extends Node
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $content = new CaptureNode($this->getNode('content'), $this->getTemplateLine());

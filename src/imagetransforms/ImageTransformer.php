@@ -71,9 +71,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     protected array $imageEditorData = [];
 
-    /**
-     * @inheritdoc
-     */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
         $fs = $asset->getVolume()->getTransformFs();
@@ -191,9 +188,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $url;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function invalidateAssetTransforms(Asset $asset): void
     {
         $transformIndexes = $this->getAllCreatedTransformsForAsset($asset);
@@ -227,9 +221,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function eagerLoadTransforms(array $transforms, array $assets): void
     {
         // Index the assets by ID
@@ -648,9 +639,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $result ? new ImageTransformIndex($result) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function startImageEditing(Asset $asset): void
     {
         $imageCopy = $asset->getCopyOfFile();
@@ -676,9 +664,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $this->imageEditorData['tempLocation'] = $imageCopy;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function flipImage(bool $flipX, bool $flipY): void
     {
         if ($flipX) {
@@ -689,49 +674,31 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleImage(int $width, int $height): void
     {
         $this->imageEditorData['image']->scaleToFit($width, $height);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rotateImage(float $degrees): void
     {
         $this->imageEditorData['image']->rotate($degrees);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEditedImageWidth(): int
     {
         return $this->imageEditorData['image']->getWidth();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEditedImageHeight(): int
     {
         return $this->imageEditorData['image']->getHeight();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x, int $y, int $width, int $height): void
     {
         $this->imageEditorData['image']->crop($x, $x + $width, $y, $y + $height);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function finishImageEditing(): string
     {
         $tempLocation = $this->imageEditorData['tempLocation'];
@@ -741,9 +708,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $tempLocation;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function cancelImageEditing(): string
     {
         $tempLocation = $this->imageEditorData['tempLocation'];

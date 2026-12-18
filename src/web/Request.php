@@ -31,7 +31,6 @@ use yii\web\NotFoundHttpException;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -59,9 +58,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_VERIFY_EMAIL = 'verify-email';
     public const CP_PATH_UPDATE = 'update';
 
-    /**
-     * @inheritdoc
-     */
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -180,9 +176,6 @@ class Request extends \yii\web\Request
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -838,9 +831,6 @@ class Request extends \yii\web\Request
         return $property;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyParams(): array
     {
         if ($this->_setBodyParams === false) {
@@ -859,9 +849,6 @@ class Request extends \yii\web\Request
         return parent::getBodyParams();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setBodyParams($values)
     {
         parent::setBodyParams($values);
@@ -979,9 +966,6 @@ class Request extends \yii\web\Request
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1183,7 +1167,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1226,7 +1209,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1316,9 +1298,6 @@ class Request extends \yii\web\Request
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolveRequestUri()
     {
         // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,
@@ -1526,7 +1505,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array

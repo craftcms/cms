@@ -59,9 +59,6 @@ class UpdateRelease extends Model
      */
     public array $securityAdvisories = [];
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();

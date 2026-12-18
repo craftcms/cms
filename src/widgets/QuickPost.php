@@ -25,17 +25,11 @@ use craft\models\Section;
  */
 class QuickPost extends Widget
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Quick Post');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'file-circle-plus';
@@ -72,9 +66,6 @@ class QuickPost extends Widget
      */
     private EntryType|false $_entryType;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // If we're saving the widget settings, all of the section-specific
@@ -98,9 +89,6 @@ class QuickPost extends Widget
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -109,9 +97,6 @@ class QuickPost extends Widget
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         // Find the sections the user has permission to create entries in
@@ -134,9 +119,6 @@ class QuickPost extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         if (isset($this->customTitle)) {
@@ -153,9 +135,6 @@ class QuickPost extends Widget
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         $section = $this->section();

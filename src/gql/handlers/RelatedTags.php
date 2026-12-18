@@ -19,9 +19,6 @@ class RelatedTags extends RelationArgumentHandler
 {
     protected string $argumentName = 'relatedToTags';
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $argumentValue = parent::handleArgument($argumentValue);

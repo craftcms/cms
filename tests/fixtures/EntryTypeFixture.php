@@ -19,27 +19,15 @@ use craft\test\ActiveFixture;
  */
 class EntryTypeFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/entry-types.php';
 
-    /**
-     * @inheritdoc
-     */
     public $modelClass = EntryType::class;
 
-    /**
-     * @inheritdoc
-     */
     public function afterLoad()
     {
         Craft::$app->getEntries()->refreshEntryTypes();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterUnload()
     {
         Craft::$app->getEntries()->refreshEntryTypes();
