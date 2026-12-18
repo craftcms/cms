@@ -107,10 +107,10 @@ test('plugin actions return the plugin’s updated info', function () {
         ->assertOk()
         ->assertJsonPath('plugin.handle', 'test-plugin');
 
-    $act('disable')->assertJsonPath('plugin.isInstalled', true)->assertJsonPath('plugin.isEnabled', false);
-    $act('enable')->assertJsonPath('plugin.isEnabled', true);
-    $act('uninstall')->assertJsonPath('plugin.isInstalled', false)->assertJsonPath('plugin.isEnabled', false);
-    $act('install')->assertJsonPath('plugin.isInstalled', true)->assertJsonPath('plugin.isEnabled', true);
+    $act('disable')->assertJsonPath('plugin.isInstalled', true)->assertJsonPath('plugin.isEnabled', false)->assertJsonPath('plugin.hasCpSettings', false);
+    $act('enable')->assertJsonPath('plugin.isEnabled', true)->assertJsonPath('plugin.hasCpSettings', true);
+    $act('uninstall')->assertJsonPath('plugin.isInstalled', false)->assertJsonPath('plugin.isEnabled', false)->assertJsonPath('plugin.hasCpSettings', false);
+    $act('install')->assertJsonPath('plugin.isInstalled', true)->assertJsonPath('plugin.isEnabled', true)->assertJsonPath('plugin.hasCpSettings', true);
 });
 
 test('plugin changes report to the Craft API once, after the response', function () {
