@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Export;
 
+use CraftCms\Cms\Export\Commands\RunExportPlanCommand;
 use CraftCms\Cms\SystemMessage\Commands\ExportSystemMessagesCommand;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,11 +14,12 @@ use Illuminate\Support\ServiceProvider;
 class ExportServiceProvider extends ServiceProvider
 {
     /**
-     * Registers the system messages export command; the other export commands are registered by their domains.
+     * Registers the run export plan and system messages export commands; the other export commands are registered by their domains.
      */
     public function boot(): void
     {
         $this->commands([
+            RunExportPlanCommand::class,
             ExportSystemMessagesCommand::class,
         ]);
     }

@@ -12,22 +12,32 @@ use CraftCms\Cms\Element\ElementIndexSourceSettings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Export\Data\ExportPlan;
+use CraftCms\Cms\Export\Data\ExportStep;
+use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Export;
 use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Formats\Xlsx;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
+use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Typecast;
 use InvalidArgumentException;
 use OverflowException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\t;
+
 /**
  * @since 6.0.0
  */
 class ExportElementIndexController
 {
+    use RespondsWithFlash;
+
     public function __construct(
         private readonly ElementExporters $elementExporters,
         private readonly ElementIndexes $elementIndexes,
@@ -161,11 +171,32 @@ class ExportElementIndexController
                 $fieldLayouts,
             );
 
-            return $this->export->response(
-                source: $source,
-                format: (string) $request->input('format', 'csv'),
-                columns: $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null,
-            );
+            $format = (string) $request->input('format', 'csv');
+            $columns = $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null;
+            $count = (int) $source->count();
+
+            if ($count <= Export::DIRECT_EXPORT_LIMIT) {
+                return $this->export->response(source: $source, format: $format, columns: $columns);
+            }
+
+            // too many to export within the request, so it's queued, and the user is told when it's ready
+            if (is_a($this->export->format($format), Xlsx::class, true) && $count > Xlsx::ROW_LIMIT) {
+                throw new OverflowException(Xlsx::rowLimitMessage());
+            }
+
+            $plan = new ExportPlan()
+                ->name(t('{type} export', ['type' => $elementType::pluralDisplayName()]))
+                ->format($format)
+                ->source(new ExportStep(
+                    $source,
+                    $columns !== null ? ExportColumnMode::Chosen : ExportColumnMode::All,
+                    array_map(fn (string $key): array => ['key' => $key], $columns ?? []),
+                ));
+            $this->export->dispatchExport($plan, ExportRunTrigger::ElementIndex, $request->craftUser()?->id);
+
+            return $this->asSuccess(t('There are too many {type} to download straight away, so they’re being exported in the background. You’ll get a notification when the file is ready to download.', [
+                'type' => $elementType::pluralLowerDisplayName(),
+            ]));
         } catch (InvalidArgumentException|OverflowException $e) {
             abort(400, $e->getMessage());
         }

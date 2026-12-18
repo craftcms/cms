@@ -587,6 +587,13 @@ readonly class Navigation
                     ->subnav($subNavItems->all());
         }
 
+        if (Gate::check('viewExportPlans')) {
+            $administrationItems[] = new NavItem()
+                ->label(t('Export'))
+                ->href('export')
+                ->icon('arrow-up-from-bracket');
+        }
+
         $utilities = $this->utilities->getAuthorizedUtilityTypes();
 
         if ($utilities->isNotEmpty()) {

@@ -15,25 +15,24 @@ import {useNestedElementsQuery} from './useNestedElementsQuery';
 
 const ui = vi.hoisted(() => ({
   post: vi.fn(),
+  request: vi.fn(),
   appendHeadHtml: vi.fn(async () => {}),
   appendBodyHtml: vi.fn(async () => {}),
 }));
-const actions = vi.hoisted(() => ({run: vi.fn()}));
 
 vi.mock('@craftcms/ui', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  actionClient: {post: ui.post},
+  actionClient: {post: ui.post, request: ui.request},
   appendHeadHtml: ui.appendHeadHtml,
   appendBodyHtml: ui.appendBodyHtml,
 }));
-vi.mock('@craftcms/ui/actions.mjs', () => ({runAction: actions.run}));
 
 describe('useNestedElementsQuery', () => {
   afterEach(() => {
     ui.post.mockReset();
+    ui.request.mockReset();
     ui.appendHeadHtml.mockClear();
     ui.appendBodyHtml.mockClear();
-    actions.run.mockReset();
     localStorage.clear();
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -298,10 +297,14 @@ describe('useNestedElementsQuery', () => {
       expect(ui.post.mock.lastCall![1]).toMatchObject({prevalidate: true})
     );
 
+    ui.request.mockResolvedValue({
+      data: new Blob(['{}']),
+      headers: {'content-type': 'application/json'},
+    });
     await state.model.view.exportElements!('csv', 'Expanded', []);
-    expect(actions.run).toHaveBeenCalledWith(
+    expect(ui.request).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: expect.objectContaining({
+        data: expect.objectContaining({
           ownerId: 73,
           per_page: 7,
           allowedViewModes: ['cards', 'table'],

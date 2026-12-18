@@ -21,6 +21,7 @@ use CraftCms\Cms\Element\ElementIndexState;
 use CraftCms\Cms\Element\ElementIndexViewStates;
 use CraftCms\Cms\Element\Enums\ElementIndexViewMode;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\ViewModels\Attributes\UnaffectedByFilters;
@@ -1068,6 +1069,17 @@ abstract class ContentIndexViewModel extends ViewModel
             : app(ElementIndexes::class)->availableExporters($this->elementType, $sourceKey, $this->request->isMobileBrowser());
 
         return $exporters ? ElementExporters::serializeIndexExporters($exporters) : [];
+    }
+
+    /**
+     * Whether the index's source, filters, sort and visible columns can be saved as an export plan.
+     */
+    #[UnaffectedByFilters]
+    public function canSaveExportPlan(): bool
+    {
+        return $this->sourceState()[0] !== null
+            && app(ExportSourceTypes::class)->forElementType($this->elementType) !== null
+            && (bool) $this->request->craftUser()?->can('saveExportPlans');
     }
 
     /**

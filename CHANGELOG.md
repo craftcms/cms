@@ -10,7 +10,12 @@
 - Most control panel confirmations and name prompts now appear in control panel dialogs, rather than the browser’s. ([#21704](https://github.com/craftcms/cms/pull/21704), [#21705](https://github.com/craftcms/cms/pull/21705), [#21706](https://github.com/craftcms/cms/pull/21706))
 - Element index Export menus now offer “Visible columns” and “All columns” exports. ([#9758](https://github.com/craftcms/cms/discussions/9758), [#12611](https://github.com/craftcms/cms/discussions/12611))
 - Element index exports are now streamed as they’re written, and their XLSX exports are limited to 10,000 rows.
-- Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, and `craft:export:system-messages` commands.
+- Added the Export section of the control panel, for creating export plans and running them in the background.
+- Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
+- Element index Export menus can now save the index as an export plan.
+- Added the “View export plans”, “Save export plans”, “Delete export plans”, and “Run export plans” user permissions.
+- Added the `exportDisk` config setting.
+- Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, `craft:export:system-messages`, and `craft:export:run` commands.
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Added the `craft:db:sanitize` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:sanitize` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
@@ -44,6 +49,7 @@
 - Added `CraftCms\Cms\Export\Export`, `CraftCms\Cms\Export\ExportColumn`, `CraftCms\Cms\Export\Data\ExportColumnSetting`, `CraftCms\Cms\Export\ExportSourceTypes`, `CraftCms\Cms\Export\Formats\ExportFormats`, `CraftCms\Cms\Export\Sources\ElementExportSource`, `CraftCms\Cms\Export\Sources\ModelExportSource`, `CraftCms\Cms\Export\Sources\QueryExportSource`, `CraftCms\Cms\Export\Transformers\BaseExportTransformer`, `CraftCms\Cms\Export\Commands\ExportCommand`, and `CraftCms\Cms\Support\Facades\Export`. ([#12476](https://github.com/craftcms/cms/discussions/12476), [#10104](https://github.com/craftcms/cms/discussions/10104))
 - Added `CraftCms\Cms\Field\Contracts\FieldInterface::serializeValueForExport()` and `exportColumnSettings()`.
 - Added `CraftCms\Cms\Element\ElementExporters::serializeIndexExporters()`.
+- Added `CraftCms\Cms\Export\ExportPlans`, `CraftCms\Cms\Export\ExportRuns`, `CraftCms\Cms\Export\Data\ExportPlan`, `CraftCms\Cms\Export\Data\ExportStep`, and the events in `CraftCms\Cms\Export\Events`.
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))

@@ -128,6 +128,7 @@ class UserPermissions
         $this->releasePermissions($permissions);
         $this->volumePermissions($permissions);
         $this->utilityPermissions($permissions);
+        $this->exportPermissions($permissions);
         $this->aiPermissions($permissions);
 
         return $this->permissionGroupCatalog->apply($permissions);
@@ -952,6 +953,40 @@ class UserPermissions
                     label: $class::displayName(),
                 );
             })->filter(),
+        ));
+    }
+
+    /** @param Collection<int, PermissionGroup> $permissions */
+    private function exportPermissions(Collection $permissions): void
+    {
+        $permissions->add(new PermissionGroup(
+            handle: 'export',
+            heading: t('Export'),
+            permissions: collect([
+                new Permission(
+                    key: 'viewExportPlans',
+                    label: t('View export plans'),
+                    info: t('Allows viewing existing export plans.'),
+                    nested: collect([
+                        new Permission(
+                            key: 'saveExportPlans',
+                            label: t('Save export plans'),
+                            info: t('Allows creating and saving export plans.'),
+                        ),
+                        new Permission(
+                            key: 'deleteExportPlans',
+                            label: t('Delete export plans'),
+                            info: t('Allows deleting export plans.'),
+                        ),
+                        new Permission(
+                            key: 'triggerExportPlans',
+                            label: t('Run export plans'),
+                            info: t('Allows running export plans and downloading their files.'),
+                            warning: t('People who can run plans can download all the data those plans export.'),
+                        ),
+                    ]),
+                ),
+            ]),
         ));
     }
 

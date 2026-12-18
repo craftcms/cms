@@ -12,6 +12,8 @@ use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Nodes\Field;
 use InvalidArgumentException;
 use Override;
 
@@ -84,6 +86,30 @@ class EntryExportSource extends ElementExportSource
             : (self::findModel($entryType, fn (int $id) => EntryTypes::getEntryTypeById($id), EntryTypes::getEntryTypeByUid(...), EntryTypes::getEntryTypeByHandle(...)) ?? throw new InvalidArgumentException("No entry type found for “{$entryType}”."))->uid;
 
         return $this;
+    }
+
+    #[Override]
+    protected function scopeSettingsUi(): array
+    {
+        $section = $this->section !== null ? Sections::getSectionByUid($this->section) : null;
+        $entryTypes = $section !== null ? $section->getEntryTypes() : EntryTypes::getAllEntryTypes();
+
+        return [
+            Field::make(t('Section'), Choice::make('section')
+                ->options(Sections::getAllSections()
+                    ->map(fn ($section): array => ['label' => t($section->name, category: 'site'), 'value' => $section->uid])
+                    ->values()
+                    ->all())
+                ->placeholder(t('All sections'))
+                ->reactive()),
+            Field::make(t('Entry Type'), Choice::make('entryType')
+                ->options(collect($entryTypes)
+                    ->map(fn ($entryType): array => ['label' => t($entryType->name, category: 'site'), 'value' => $entryType->uid])
+                    ->values()
+                    ->all())
+                ->placeholder(t('All entry types'))
+                ->reactive()),
+        ];
     }
 
     #[Override]

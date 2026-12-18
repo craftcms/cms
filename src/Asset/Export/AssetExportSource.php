@@ -10,6 +10,8 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Support\Facades\Volumes;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Nodes\Field;
 use InvalidArgumentException;
 use Override;
 
@@ -61,6 +63,20 @@ class AssetExportSource extends ElementExportSource
             : (self::findModel($volume, Volumes::getVolumeById(...), Volumes::getVolumeByUid(...), Volumes::getVolumeByHandle(...)) ?? throw new InvalidArgumentException("No volume found for “{$volume}”."))->uid;
 
         return $this;
+    }
+
+    #[Override]
+    protected function scopeSettingsUi(): array
+    {
+        return [
+            Field::make(t('Volume'), Choice::make('volume')
+                ->options(Volumes::getAllVolumes()
+                    ->map(fn ($volume): array => ['label' => t($volume->name, category: 'site'), 'value' => $volume->uid])
+                    ->values()
+                    ->all())
+                ->placeholder(t('All volumes'))
+                ->reactive()),
+        ];
     }
 
     #[Override]

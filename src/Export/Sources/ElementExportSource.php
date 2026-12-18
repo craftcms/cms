@@ -7,6 +7,8 @@ namespace CraftCms\Cms\Export\Sources;
 use Closure;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
@@ -24,6 +26,14 @@ use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Typecast;
+use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\ConditionBuilder;
+use CraftCms\Cms\Ui\Controls\Lightswitch;
+use CraftCms\Cms\Ui\Controls\Number;
+use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Nodes\Field;
 use InvalidArgumentException;
 use Override;
 use Throwable;
@@ -80,6 +90,13 @@ class ElementExportSource extends ExportSource
     public protected(set) bool $includeDrafts = false;
 
     /**
+     * @var string|null The key of an element index source, such as `section:{uid}` or a custom source's key. The
+     *                  elements must be listed by it, and the source's table columns are what the index columns
+     *                  export.
+     */
+    public protected(set) ?string $indexSource = null;
+
+    /**
      * @var list<FieldLayout>|null The field layouts to offer columns for; all of the element type's by default.
      */
     protected ?array $fieldLayouts = null;
@@ -93,7 +110,7 @@ class ElementExportSource extends ExportSource
      */
     public function __construct(array $settings = [], ?string $elementType = null)
     {
-        $elementType ??= static::targetClass();
+        $elementType ??= static::targetClass() ?? ($settings['elementType'] ?? null);
 
         if ($elementType === null || ! is_subclass_of($elementType, ElementInterface::class)) {
             throw new InvalidArgumentException('An element export source needs an element type.');
@@ -121,6 +138,65 @@ class ElementExportSource extends ExportSource
     }
 
     /**
+     * A source made for a query, such as an element index's, is carried to queued jobs as the IDs the query finds,
+     * in order, as the query itself can't be serialized.
+     *
+     * @return array<string, mixed>
+     */
+    #[Override]
+    public function __serialize(): array
+    {
+        if ($this->query === null) {
+            return parent::__serialize();
+        }
+
+        return [
+            'elementType' => $this->elementType,
+            'queryIds' => $this->query->ids(),
+            'siteId' => $this->siteId(),
+            'fieldLayoutIds' => $this->fieldLayouts === null ? null : array_values(array_filter(array_map(
+                fn (FieldLayout $layout): ?int => $layout->id,
+                $this->fieldLayouts,
+            ))),
+        ];
+    }
+
+    #[Override]
+    public function __unserialize(array $data): void
+    {
+        if (! array_key_exists('queryIds', $data)) {
+            parent::__unserialize($data);
+
+            return;
+        }
+
+        $this->__construct(elementType: $data['elementType']);
+        $this->query = $this->elementType::find()
+            ->id($data['queryIds'] ?: false)
+            ->fixedOrder()
+            ->siteId($data['siteId'])
+            ->status(null)
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->revisions(null);
+        $this->fieldLayouts = $data['fieldLayoutIds'] === null ? null : array_values(array_filter(array_map(
+            fn (int $id): ?FieldLayout => Fields::getLayoutById($id),
+            $data['fieldLayoutIds'],
+        )));
+    }
+
+    /**
+     * Keeps only what reading elements by ID needs, so the jobs after a queued run's first don't carry its query's
+     * IDs.
+     */
+    public function forgetQuery(): void
+    {
+        if ($this->query !== null) {
+            $this->query = $this->elementType::find()->id(false)->siteId($this->siteId());
+        }
+    }
+
+    /**
      * Returns the element type a subclass exports, or null for this class, which is given one.
      *
      * @return class-string<ElementInterface>|null
@@ -139,7 +215,23 @@ class ElementExportSource extends ExportSource
     #[Override]
     protected static function settingNames(): array
     {
-        return ['site', 'condition', 'status', 'orderBy', 'offset', 'limit', 'includeDrafts'];
+        return ['site', 'indexSource', 'condition', 'status', 'orderBy', 'offset', 'limit', 'includeDrafts'];
+    }
+
+    /**
+     * Returns the settings with the site as its handle. This class itself, which exports whichever element type it's
+     * given, adds the element type as `elementType`.
+     */
+    #[Override]
+    public function settings(): array
+    {
+        $settings = ['site' => $this->site?->handle] + parent::settings();
+
+        if (static::targetClass() === null) {
+            $settings['elementType'] = $this->elementType;
+        }
+
+        return $settings;
     }
 
     #[Override]
@@ -151,6 +243,7 @@ class ElementExportSource extends ExportSource
                     $fail(t('No site found for “{site}”.', ['site' => is_scalar($value) ? (string) $value : get_debug_type($value)]));
                 }
             }],
+            'indexSource' => ['nullable', 'string'],
             'condition' => ['nullable', 'array'],
             'status' => ['nullable', 'string'],
             'orderBy' => ['nullable', 'string', 'regex:/^[\w.]+(\s+(asc|desc))?$/i'],
@@ -163,6 +256,13 @@ class ElementExportSource extends ExportSource
     public function site(string|int|Site|null $site): self
     {
         $this->site = $site === null || $site instanceof Site ? $site : (self::findSite($site) ?? throw new InvalidArgumentException("No site found for “{$site}”."));
+
+        return $this;
+    }
+
+    public function indexSource(?string $indexSource): self
+    {
+        $this->indexSource = $indexSource === '' ? null : $indexSource;
 
         return $this;
     }
@@ -225,6 +325,78 @@ class ElementExportSource extends ExportSource
         return $this;
     }
 
+    /**
+     * Returns the site, then the subclass's scope (from `scopeSettingsUi()`), the index source, the condition, and how
+     * many elements to export in which order.
+     */
+    #[Override]
+    public function settingsUi(): array
+    {
+        $elementType = $this->elementType;
+        $nodes = [];
+
+        if ($elementType::isLocalized() && Sites::isMultiSite()) {
+            $nodes[] = Field::make(t('Site'), Choice::make('site')
+                ->options(Sites::getAllSites()->map(fn (Site $site): array => ['label' => t($site->name, category: 'site'), 'value' => $site->handle])->values()->all())
+                ->withoutPlaceholder())
+                ->instructions(t('Elements are exported as they are in this site.'));
+        }
+
+        array_push($nodes, ...$this->scopeSettingsUi());
+
+        $nodes[] = Field::make(t('Element Index Source'), Choice::make('indexSource')
+            ->options(app(ElementSources::class)->getSources($elementType)
+                ->reject(fn (array $source): bool => $source['type'] === ElementSources::TYPE_HEADING)
+                ->map(fn (array $source): array => ['label' => (string) $source['label'], 'value' => (string) $source['key']])
+                ->values()
+                ->all())
+            ->placeholder(t('None'))
+            ->reactive())
+            ->instructions(t('Export only what this source lists in the element index. Its table columns are the index columns.'));
+
+        $nodes[] = Field::make(t('{type} Criteria', ['type' => $elementType::displayName()]), ConditionBuilder::make('condition')
+            ->conditionClass($elementType::createCondition()::class)
+            ->elementType($elementType)
+            ->queryParams(['site', 'status'])
+            ->addRuleLabel(t('Add a filter')));
+
+        if ($elementType::hasStatuses()) {
+            $nodes[] = Field::make(t('Status'), Choice::make('status')
+                ->options([
+                    ['label' => t('Any'), 'value' => 'any'],
+                    ...array_map(
+                        fn (string $status, mixed $info): array => ['label' => (string) (is_array($info) ? $info['label'] : $info), 'value' => $status],
+                        array_keys($elementType::statuses()),
+                        $elementType::statuses(),
+                    ),
+                ])
+                ->placeholder(t('Default')));
+        }
+
+        if ($elementType::hasDrafts()) {
+            $nodes[] = Field::make(t('Include unpublished drafts'), Lightswitch::make('includeDrafts'))
+                ->instructions(t('A Draft column says which rows are drafts.'));
+        }
+
+        $nodes[] = Field::make(t('Order By'), Text::make('orderBy')->placeholder('dateCreated desc'))
+            ->instructions(t('An attribute to order the elements by, optionally followed by `asc` or `desc`.'));
+        $nodes[] = Field::make(t('Offset'), Number::make('offset')->min(0)->size(5));
+        $nodes[] = Field::make(t('Limit'), Number::make('limit')->min(1)->size(5));
+
+        return $nodes;
+    }
+
+    /**
+     * Returns the fields for the settings that narrow the elements to the subclass's own groups of them, such as an
+     * entry's section.
+     *
+     * @return list<Node>
+     */
+    protected function scopeSettingsUi(): array
+    {
+        return [];
+    }
+
     #[Override]
     public function filename(): string
     {
@@ -248,6 +420,10 @@ class ElementExportSource extends ExportSource
 
         $query = $this->scopeQuery($this->elementType::find());
         $query->site($this->site->handle ?? Sites::getPrimarySite()->handle);
+
+        if ($this->indexSource !== null) {
+            $this->applyIndexSource($query);
+        }
 
         if ($this->status !== null) {
             $query->status($this->status === 'any' ? null : $this->status);
@@ -274,6 +450,54 @@ class ElementExportSource extends ExportSource
     }
 
     /**
+     * Returns the keys of the columns that match the index source's table columns, in their order, or null without an
+     * index source. Table columns no export column matches, such as `icon`, are left out.
+     *
+     * @return list<string>|null
+     */
+    public function indexColumnKeys(): ?array
+    {
+        if ($this->indexSource === null) {
+            return null;
+        }
+
+        $attributes = app(ElementSources::class)
+            ->getTableAttributes($this->elementType, $this->indexSource)
+            ->map(fn (array $attribute): string => (string) $attribute[0])
+            ->all();
+
+        return array_map(fn (ExportColumn $column): string => $column->key, $this->columns($attributes));
+    }
+
+    /**
+     * Narrows the query to the elements the index source lists, as the element index does: by its condition for a
+     * custom source, or else by its criteria. An index source that no longer exists matches no elements.
+     */
+    private function applyIndexSource(ElementQueryInterface $query): void
+    {
+        $source = app(ElementSources::class)->findSource($this->elementType, $this->indexSource, withDisabled: true);
+
+        if ($source === null) {
+            $query->id(false);
+
+            return;
+        }
+
+        if ($source['type'] === ElementSources::TYPE_CUSTOM) {
+            $condition = Conditions::createCondition($source['condition']);
+
+            if ($condition instanceof ElementConditionInterface) {
+                $condition->forQuery = true;
+                $condition->modifyQuery($query);
+            }
+
+            return;
+        }
+
+        Typecast::configure($query, ElementHelper::cleanseQueryCriteria($source['criteria'] ?? []));
+    }
+
+    /**
      * Narrows the query to the elements the source's settings name, such as a section's entries.
      */
     protected function scopeQuery(ElementQueryInterface $query): ElementQueryInterface
@@ -292,6 +516,10 @@ class ElementExportSource extends ExportSource
             return $this->fieldLayouts;
         }
 
+        if ($this->indexSource !== null) {
+            return app(ElementSources::class)->getFieldLayoutsForSource($this->elementType, $this->indexSource)->values()->all();
+        }
+
         $fieldLayouts = Fields::getLayoutsByType($this->elementType)->values()->all();
 
         // an element type whose layout was never saved still has its default one
@@ -308,24 +536,61 @@ class ElementExportSource extends ExportSource
         $query = $this->query();
 
         foreach (array_chunk($query->ids(), self::BATCH_SIZE) as $ids) {
-            $batchQuery = (clone $query)->offset(null)->limit(null)->whereIn('elements.id', $ids);
-
-            foreach ($with as $path) {
-                $batchQuery->andWith($path);
-            }
-
-            $elements = [];
-
-            foreach ($batchQuery->all() as $element) {
-                $elements[$element->id] ??= $element;
-            }
-
-            foreach ($ids as $id) {
-                if (isset($elements[$id])) {
-                    yield $elements[$id];
-                }
-            }
+            yield from self::inOrder($ids, (clone $query)->offset(null)->limit(null)->whereIn('elements.id', $ids), $with);
         }
+    }
+
+    #[Override]
+    public function ids(): array
+    {
+        return $this->query()->ids();
+    }
+
+    #[Override]
+    public function itemsForIds(array $ids, array $with = []): iterable
+    {
+        $query = $this->elementType::find()
+            ->id($ids)
+            ->siteId($this->siteId())
+            ->status(null)
+            ->drafts(null)
+            ->provisionalDrafts(null)
+            ->revisions(null)
+            ->trashed(null);
+
+        return self::inOrder($ids, $query, $with);
+    }
+
+    /**
+     * Returns the ID of the site the elements are read from.
+     */
+    private function siteId(): int
+    {
+        $siteId = $this->query?->siteId;
+
+        return is_int($siteId) ? $siteId : ($this->site->id ?? Sites::getPrimarySite()->id);
+    }
+
+    /**
+     * Loads the elements a query finds, with the eager-loading paths, and returns them in the order of the IDs.
+     *
+     * @param  list<int|string>  $ids
+     * @param  list<string|array<string, mixed>>  $with
+     * @return list<ElementInterface>
+     */
+    private static function inOrder(array $ids, ElementQueryInterface $query, array $with): array
+    {
+        foreach ($with as $path) {
+            $query->andWith($path);
+        }
+
+        $elements = [];
+
+        foreach ($query->all() as $element) {
+            $elements[$element->id] ??= $element;
+        }
+
+        return array_values(array_filter(array_map(fn (int|string $id): ?ElementInterface => $elements[$id] ?? null, $ids)));
     }
 
     #[Override]

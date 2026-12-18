@@ -686,6 +686,28 @@ class GeneralConfig extends BaseConfig
     public string $ideHelperPath = 'vendor/_craft';
 
     /**
+     * @var string|null The Laravel filesystem disk that export runs store their files on: the IDs of the items to
+     *                  export, the rows each queue job writes, and the finished file people download.
+     *
+     *                  A local temp folder will be used by default. Set it to a shared disk if queue jobs can run on
+     *                  different servers, or if the control panel runs on a different server than the queue.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->exportDisk('$EXPORT_DISK')
+     * ```
+     * ```shell Environment Override
+     * CRAFT_EXPORT_DISK=exports
+     * ```
+     * :::
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public ?string $exportDisk = null;
+
+    /**
      * @var ImagesConfig Settings for how Craft cleanses and transforms images.
      *
      * Supported settings:
@@ -1741,6 +1763,29 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
+     * The Laravel filesystem disk that export runs store their files on: the IDs of the items to export, the rows
+     * each queue job writes, and the finished file people download.
+     *
+     * A local temp folder will be used by default. Set it to a shared disk if queue jobs can run on different servers,
+     * or if the control panel runs on a different server than the queue.
+     *
+     * ```php
+     * ->exportDisk('$EXPORT_DISK')
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $exportDisk
+     */
+    public function exportDisk(?string $value): self
+    {
+        $this->exportDisk = $value;
+
+        return $this;
+    }
+
+    /**
      * Settings for how Craft cleanses and transforms images.
      *
      * ```php
@@ -2139,6 +2184,18 @@ class GeneralConfig extends BaseConfig
         $this->users->merge($value);
 
         return $this;
+    }
+
+    /**
+     * Returns the export disk name.
+     *
+     * @since 6.0.0
+     */
+    public function getExportDisk(): string
+    {
+        $disk = Env::parse($this->exportDisk);
+
+        return is_string($disk) && $disk !== '' ? $disk : 'craft-tmp';
     }
 
     /**

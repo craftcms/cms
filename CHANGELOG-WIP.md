@@ -86,6 +86,9 @@
 ### Elements
 - Element index Export menus now offer “Visible columns” and “All columns” exports. ([#9758](https://github.com/craftcms/cms/discussions/9758), [#12611](https://github.com/craftcms/cms/discussions/12611))
 - Element index XLSX exports are limited to 10,000 rows.
+- Added the Export section of the control panel, for creating export plans and running them in the background.
+- Element index exports of more than 1,000 elements now run in the background, and send a notification with a download link when they’re done.
+- Element index Export menus can now save the index as an export plan.
 - Added Markdown comments to element activity timelines, with support for editing, removing, structured user mentions, syntax-highlighted code blocks, and email notifications.
 - Clicking anywhere on an element index table row or card (other than an interactive control) now selects it. ([#19351](https://github.com/craftcms/cms/pull/19351))
 - Element index table rows now have a light fill when hovered. ([#20645](https://github.com/craftcms/cms/pull/20645))
@@ -249,6 +252,8 @@
 #### General
 - GraphQL is now managed from Settings → GraphQL, which has the API’s status, its endpoint, the public schema’s settings, and the other schemas. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default. Upgraded sites keep it enabled if they have a private schema or an enabled public schema, unless `enableGql` was `false`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
+- Added the “View export plans”, “Save export plans”, “Delete export plans”, and “Run export plans” user permissions.
+- Added the `exportDisk` config setting.
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Added the `craft:db:sanitize` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
@@ -697,6 +702,7 @@
 - Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, `storesText()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `isSensitive()`, and `sensitiveByDefault()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, and `craft:export:system-messages` commands.
+- Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, `craft:export:system-messages`, and `craft:export:run` commands.
 - Added `CraftCms\Cms\Console\TerminalCommands`, which returns Craft, Artisan, and Composer commands as they should be run for the current environment, such as `ddev artisan craft:update:info` in DDEV. ([#20492](https://github.com/craftcms/cms/pull/20492), [#20677](https://github.com/craftcms/cms/pull/20677))
 - Added `php craft twig:cache` - Precompile Twig views
 - Added `php craft twig:clear` - Clear precompiled Twig views
@@ -1099,6 +1105,7 @@ Craft 6 now uses [Laravel's authorization system](https://laravel.com/docs/12.x/
 
 #### Elements
 - Added `CraftCms\Cms\Export\Export`, `CraftCms\Cms\Export\ExportColumn`, `CraftCms\Cms\Export\Data\ExportColumnSetting`, `CraftCms\Cms\Export\ExportSourceTypes`, `CraftCms\Cms\Export\Formats\ExportFormats`, `CraftCms\Cms\Export\Sources\ElementExportSource`, `CraftCms\Cms\Export\Sources\ModelExportSource`, `CraftCms\Cms\Export\Sources\QueryExportSource`, `CraftCms\Cms\Export\Transformers\BaseExportTransformer`, `CraftCms\Cms\Export\Commands\ExportCommand`, and `CraftCms\Cms\Support\Facades\Export`. ([#12476](https://github.com/craftcms/cms/discussions/12476), [#10104](https://github.com/craftcms/cms/discussions/10104))
+- Added `CraftCms\Cms\Export\ExportPlans`, `CraftCms\Cms\Export\ExportRuns`, `CraftCms\Cms\Export\Data\ExportPlan`, `CraftCms\Cms\Export\Data\ExportStep`, and the events in `CraftCms\Cms\Export\Events`.
 - Added `CraftCms\Cms\Element\ElementCaches` and `CraftCms\Cms\Support\Facades\ElementCaches`.
   - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::isCollecting()` should be used instead.
   - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Cache\CacheDependencyCollector::start()` should be used instead.
