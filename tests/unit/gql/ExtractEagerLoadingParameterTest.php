@@ -133,6 +133,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]],
                     ['type' => User::class, 'fields' => [
                         'photo' => $this->make(Assets::class, ['handle' => 'photo', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [9]]]),
+                        'owner' => $this->make(Entries::class, ['handle' => 'owner', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5], 'typeId' => [2]]]),
                     ]],
                 ]),
             ]
@@ -820,6 +821,18 @@ GQL;
                     new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'when' => function(): void {
                     }, 'siteIds' => []]),
                     new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'criteria' => ['volumeId' => [3]], 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "owner") }}',
+                [],
+                // Nested elements count their owners, and other elements count the custom field's entries
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'owner', 'count' => true, 'alias' => 'owner', 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'owner', 'count' => true, 'alias' => 'owner', 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'when' => function(): void {
                     }, 'siteIds' => []]),
                 ]],
                 '[EntryInterface]',

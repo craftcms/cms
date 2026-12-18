@@ -18,6 +18,7 @@ use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
+use craft\base\NestedElementInterface;
 use craft\db\QueryParam;
 use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
@@ -759,6 +760,7 @@ class ElementQueryConditionBuilder extends Component
             in_array($handle, ['photo', 'addresses'], true) => User::class,
             in_array($handle, ['author', 'authors'], true) => Entry::class,
             $handle === 'uploader' => Asset::class,
+            in_array($handle, ['owner', 'primaryOwner'], true) => NestedElementInterface::class,
             isset($this->_getKnownSpecialEagerLoadNodes()[$handle]) => ElementInterface::class,
             default => null,
         };
