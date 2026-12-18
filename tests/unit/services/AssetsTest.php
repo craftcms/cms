@@ -14,7 +14,9 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\errors\AssetDisallowedExtensionException;
+use craft\errors\AssetOperationException;
 use craft\errors\FsException;
+use craft\events\ModelEvent;
 use craft\fs\Local;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
@@ -23,6 +25,7 @@ use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
 use Exception;
+use RuntimeException;
 use yii\base\Event;
 
 class AssetsTest extends TestCase
@@ -206,7 +209,8 @@ class AssetsTest extends TestCase
         }
     }
 
-    public function testInterruptedFolderDeletionKeepsFilesOfRemainingAssets(): void
+    #[DataProvider('interruptedFolderDeletionDataProvider')]
+    public function testInterruptedFolderDeletionKeepsFilesOfRemainingAssets(callable $handler, string $exceptionClass): void
     {
         $elements = Craft::$app->getElements();
         $volume = Craft::$app->getVolumes()->getVolumeById(1000);
@@ -229,17 +233,15 @@ class AssetsTest extends TestCase
             $assets[] = $asset;
         }
 
-        // Stand in for a request that dies partway through, such as at PHP's max execution time
-        $fail = fn(): never => throw new Exception('Interrupted');
-        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $fail);
+        Event::on(Asset::class, Asset::EVENT_BEFORE_DELETE, $handler);
 
         try {
             Craft::$app->getAssets()->deleteFoldersByIds($folderId);
             self::fail('The folder deletion should have been interrupted.');
         } catch (Exception $e) {
-            self::assertSame('Interrupted', $e->getMessage());
+            self::assertInstanceOf($exceptionClass, $e);
         } finally {
-            Event::off(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, $fail);
+            Event::off(Asset::class, Asset::EVENT_BEFORE_DELETE, $handler);
         }
 
         try {
@@ -250,6 +252,16 @@ class AssetsTest extends TestCase
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
+    }
+
+    public static function interruptedFolderDeletionDataProvider(): array
+    {
+        return [
+            // A request that dies partway through, such as at PHP's max execution time
+            'interrupted' => [fn(): never => throw new RuntimeException('Interrupted'), RuntimeException::class],
+            // A listener that prevents an asset from being deleted
+            'vetoed' => [fn(ModelEvent $e) => $e->isValid = false, AssetOperationException::class],
+        ];
     }
 
     #[DataProvider('replaceAssetFileDataProvider')]

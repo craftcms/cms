@@ -346,6 +346,7 @@ class Assets extends Component
      *
      * @param bool $deleteDir Should the volume directory be deleted along the record, if applicable. Defaults to true.
      * @throws InvalidConfigException if the volume cannot be fetched from folder.
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept.
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
@@ -369,10 +370,19 @@ class Assets extends Component
         $assetQuery = Asset::find()->folderId($allFolderIds)->site('*')->unique();
         $elementService = Craft::$app->getElements();
 
+        $vetoed = false;
+
         foreach (Db::each($assetQuery) as $asset) {
             /** @var Asset $asset */
             $asset->keepFileOnDelete = !$deleteDir;
-            $elementService->deleteElement($asset, true);
+            if (!$elementService->deleteElement($asset, true)) {
+                $vetoed = true;
+            }
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException('Some assets in the folder couldn’t be deleted.');
         }
 
         // Delete the directories on the filesystem
