@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Override;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 
 use function Laravel\Prompts\select;
@@ -156,7 +157,7 @@ abstract class ExportCommand extends Command
             return Aliases::get($output);
         }
 
-        return str_starts_with($output, '/') ? $output : Aliases::get('@root/'.$output);
+        return new Filesystem()->isAbsolutePath($output) ? $output : Aliases::get('@root/'.$output);
     }
 
     /**

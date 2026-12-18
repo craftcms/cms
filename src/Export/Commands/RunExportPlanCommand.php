@@ -14,6 +14,7 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Override;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 
 /**
@@ -111,6 +112,6 @@ class RunExportPlanCommand extends Command implements PromptsForMissingInput
             return Aliases::get($output);
         }
 
-        return str_starts_with($output, '/') ? $output : Aliases::get('@root/'.$output);
+        return new Filesystem()->isAbsolutePath($output) ? $output : Aliases::get('@root/'.$output);
     }
 }
