@@ -12,9 +12,6 @@ use craft\elements\conditions\ElementCondition;
  */
 class TagCondition extends ElementCondition
 {
-    /**
-     * @inheritdoc
-     */
     protected function selectableConditionRules(): array
     {
         return array_merge(parent::selectableConditionRules(), [

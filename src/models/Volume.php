@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,9 +47,6 @@ class Volume extends Model implements
     CpEditable,
     FieldLayoutProviderInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function get(string|int $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -161,8 +159,6 @@ class Volume extends Model implements
     private ?string $_transformFsHandle = null;
 
     /**
-     * Constructor
-     *
      * @param array $config
      */
     public function __construct($config = [])
@@ -178,9 +174,6 @@ class Volume extends Model implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -191,25 +184,16 @@ class Volume extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -218,9 +202,6 @@ class Volume extends Model implements
         return UrlHelper::cpUrl("settings/assets/volumes/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();
@@ -229,9 +210,6 @@ class Volume extends Model implements
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -245,9 +223,6 @@ class Volume extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -350,17 +325,11 @@ class Volume extends Model implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -512,9 +481,6 @@ class Volume extends Model implements
         return $config;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRootUrl(): ?string
     {
         $rootUrl = $this->getFs()->getRootUrl() ?? '';
@@ -575,124 +541,79 @@ class Volume extends Model implements
         $this->_transformSubpath = $subpath ?? '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileList(string $directory = '', bool $recursive = true): Generator
     {
         return $this->getFs()->getFileList($this->getSubpath() . $directory, $recursive);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileSize(string $uri): int
     {
         return $this->getFs()->getFileSize($this->getSubpath() . $uri);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDateModified(string $uri): int
     {
         return $this->getFs()->getDateModified($this->getSubpath() . $uri);
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function write(string $path, string $contents, array $config = []): void
     {
         $this->getFs()->write($this->getSubpath() . $path, $contents, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function read(string $path): string
     {
         return $this->getFs()->read($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function writeFileFromStream(string $path, $stream, array $config = []): void
     {
         $this->getFs()->writeFileFromStream($this->getSubpath() . $path, $stream, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fileExists(string $path): bool
     {
         return $this->getFs()->fileExists($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteFile(string $path): void
     {
         $this->getFs()->deleteFile($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->renameFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyFile(string $path, string $newPath, array $config = []): void
     {
         $subpath = $this->getSubpath();
         $this->getFs()->copyFile($subpath . $path, $subpath . $newPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFileStream(string $uriPath)
     {
         return $this->getFs()->getFileStream($this->getSubpath() . $uriPath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function directoryExists(string $path): bool
     {
         return $this->getFs()->directoryExists($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createDirectory(string $path, array $config = []): void
     {
         $this->getFs()->createDirectory($this->getSubpath() . $path, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function deleteDirectory(string $path): void
     {
         $this->getFs()->deleteDirectory($this->getSubpath() . $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renameDirectory(string $path, string $newName): void
     {
         $this->getFs()->renameDirectory($this->getSubpath() . $path, $newName);

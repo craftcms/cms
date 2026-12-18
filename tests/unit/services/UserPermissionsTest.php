@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -67,9 +68,6 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     *
-     */
     public function testGetAllPermissions(): void
     {
         $permissions = [];
@@ -261,9 +259,6 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

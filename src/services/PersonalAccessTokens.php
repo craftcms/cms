@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,9 +53,6 @@ class PersonalAccessTokens extends Component
      */
     private array $factories = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ abstract class Fs extends SavableComponent implements FsInterface
     public const VISIBILITY_HIDDEN = 'hidden';
     public const VISIBILITY_PUBLIC = 'public';
 
-    /**
-     * @inheritdoc
-     */
     public function getRootUrl(): ?string
     {
         if (!$this->hasUrls) {
@@ -46,9 +44,6 @@ abstract class Fs extends SavableComponent implements FsInterface
         return $url ? "$url/" : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -58,25 +53,16 @@ abstract class Fs extends SavableComponent implements FsInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getShowHasUrlSetting(): bool
     {
         return static::$showHasUrlSetting;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getShowUrlSetting(): bool
     {
         return static::$showUrlSetting;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

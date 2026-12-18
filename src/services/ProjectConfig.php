@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -388,9 +389,6 @@ class ProjectConfig extends Component
      */
     private bool $_locked = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['maxBackups'])) {
@@ -401,9 +399,6 @@ class ProjectConfig extends Component
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         Craft::$app->on(Application::EVENT_AFTER_REQUEST, [$this, 'flush'], append: false);
@@ -1970,7 +1965,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns element source data.
-     *
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2125,7 +2119,6 @@ class ProjectConfig extends Component
 
     /**
      * Return plugin data config array
-     *
      */
     private function _getPluginData(array $currentPluginData): array
     {

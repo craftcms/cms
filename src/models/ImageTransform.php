@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -117,9 +118,6 @@ class ImageTransform extends Model implements Stringable
      */
     public ?int $indexId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['width']) && !$config['width']) {
@@ -135,9 +133,6 @@ class ImageTransform extends Model implements Stringable
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -145,9 +140,6 @@ class ImageTransform extends Model implements Stringable
         $this->upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -164,9 +156,6 @@ class ImageTransform extends Model implements Stringable
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

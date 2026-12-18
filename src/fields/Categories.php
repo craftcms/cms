@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,62 +36,38 @@ use GraphQL\Type\Definition\Type;
  */
 class Categories extends BaseRelationField
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Categories');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'sitemap';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function elementType(): string
     {
         return Category::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function canShowSiteMenu(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add a category');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', CategoryQuery::class, ElementCollection::class, Category::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public bool $allowMultipleSources = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // allow categories to limit selection if `maintainHierarchy` isn't checked
@@ -104,9 +81,6 @@ class Categories extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         $query = parent::normalizeValue($value, $element);
@@ -211,9 +185,6 @@ class Categories extends BaseRelationField
         return $map;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         // Make sure the field is set to a valid category group
@@ -228,16 +199,12 @@ class Categories extends BaseRelationField
         return parent::inputHtml($value, $element, $inline);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryCategories($schema);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -252,7 +219,6 @@ class Categories extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array

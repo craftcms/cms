@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,16 +12,12 @@ use Craft;
 use Throwable;
 
 /**
- * Class UploadFailedException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class UploadFailedException extends FileException
 {
     /**
-     * Constructor
-     *
      * @param int $errorCode Error code
      */
     public function __construct(public int $errorCode = 0, ?string $message = null, ?Throwable $previous = null)

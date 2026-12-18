@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,17 +23,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class SwitchTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'switch';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): SwitchNode
     {
         $lineno = $token->getLine();

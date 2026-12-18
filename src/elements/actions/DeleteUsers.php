@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,25 +35,16 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
      */
     public bool $hard = false;
 
-    /**
-     * @inheritdoc
-     */
     public function canHardDelete(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setHardDelete(): void
     {
         $this->hard = true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         if ($this->hard) {
@@ -62,17 +54,11 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
         return Craft::t('app', 'Delete…');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isDestructive(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         if ($this->hard) {
@@ -124,9 +110,6 @@ JS,
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfirmationMessage(): ?string
     {
         if ($this->hard) {
@@ -138,9 +121,6 @@ JS,
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
         /** @var User[] $users */

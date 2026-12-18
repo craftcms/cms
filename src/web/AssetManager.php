@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,7 +19,6 @@ use yii\caching\TagDependency;
 use yii\db\Exception as DbException;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -33,9 +33,6 @@ class AssetManager extends \yii\web\AssetManager
      */
     public bool $cacheSourcePaths = true;
 
-    /**
-     * @inheritdoc
-     */
     public function publish($path, $options = []): array
     {
         if (App::isEphemeral()) {
@@ -78,9 +75,6 @@ class AssetManager extends \yii\web\AssetManager
         return $url;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function hash($path): string
     {
         $hash = $this->hashInternal($path, $alias);
@@ -121,16 +115,12 @@ class AssetManager extends \yii\web\AssetManager
 
     /**
      * Get the cache key for a given asset hash
-     *
      */
     public function getCacheKeyForPathHash(string $hash): string
     {
         return implode(':', [self::CACHE_TAG, $hash]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function publishDirectory($src, $options): array
     {
         // If we're not publishing assets as symlinks, get a mutex lock to guard against
@@ -160,9 +150,6 @@ class AssetManager extends \yii\web\AssetManager
         return [$dir, $url];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function publishFile($src): array
     {
         [$file, $url] = parent::publishFile($src);

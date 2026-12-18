@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,16 +16,11 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 
 /**
- * Class ObjectType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 abstract class ObjectType extends GqlObjectType
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         $config['resolveField'] = $this->resolveWithDirectives(...);

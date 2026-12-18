@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,24 +15,16 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class CategoryGroup
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */
 class CategoryGroup extends ObjectType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'CategoryGroup';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([

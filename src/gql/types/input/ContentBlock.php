@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\InputObjectType;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
@@ -23,7 +22,6 @@ class ContentBlock extends InputObjectType
 {
     /**
      * Create the type for a Matrix field.
-     *
      */
     public static function getType(ContentBlockField $context): mixed
     {
@@ -49,7 +47,6 @@ class ContentBlock extends InputObjectType
 
     /**
      * Normalize Content Block GraphQL input data to what Craft expects.
-     *
      */
     public static function normalizeValue(mixed $value): mixed
     {

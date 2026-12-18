@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,7 +51,6 @@ use yii\base\NotSupportedException;
 use yii\web\AssetBundle as YiiAssetBundle;
 
 /**
- * @inheritdoc
  * @property string $templateMode the current template mode (either `site` or `cp`)
  * @property string $templatesPath the base path that templates should be found in
  * @property string|null $namespace the active namespace
@@ -337,9 +337,6 @@ class View extends \yii\web\View
      */
     private array $_registeredJsFiles = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -361,7 +358,6 @@ class View extends \yii\web\View
 
     /**
      * Returns the Twig environment.
-     *
      */
     public function getTwig(?string $templateMode = null): Environment
     {
@@ -851,7 +847,6 @@ class View extends \yii\web\View
 
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
-     *
      */
     public function normalizeObjectTemplate(string $template): string
     {
@@ -1109,9 +1104,6 @@ class View extends \yii\web\View
         return $this->_getTemplateRoots('site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
     {
         // Trim any whitespace and ensure it ends with a semicolon.
@@ -1472,9 +1464,6 @@ class View extends \yii\web\View
         return $bufferedJsImports;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerJsFile($url, $options = [], $key = null): void
     {
         // If the file lives within cpresources/, ignore it because it came from an asset bundle
@@ -1563,9 +1552,6 @@ class View extends \yii\web\View
         $this->_jsImports[$key] = $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function endBody(): void
     {
         $this->registerAssetFlashes();
@@ -2141,9 +2127,6 @@ JS;
         $this->_registeredAssetBundles = array_flip($names);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function endPage($ajaxMode = false): void
     {
         if (!$ajaxMode && $this->_templateMode === static::TEMPLATE_MODE_CP) {
@@ -2155,7 +2138,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException unless [[allowEval]] has been set to `true`.
      */
     public function evaluateDynamicContent($statements)
@@ -2292,9 +2274,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderHeadHtml(): string
     {
         $lines = [];
@@ -2317,9 +2296,6 @@ JS;
         return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderBodyBeginHtml(): string
     {
         $lines = [];
@@ -2335,9 +2311,6 @@ JS;
         return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderBodyEndHtml($ajaxMode): string
     {
         $lines = [];
@@ -2397,7 +2370,6 @@ JS;
      * Registers all files provided by all registered asset bundles, including depending bundles files.
      *
      * Removes a bundle from [[assetBundles]] once files are registered.
-     *
      */
     protected function registerAllAssetFiles(): void
     {
@@ -2406,9 +2378,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function registerAssetFiles($name): void
     {
         // Don't re-register bundles
@@ -2420,9 +2389,6 @@ JS;
         parent::registerAssetFiles($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetBundle($name, $position = null)
     {
         $bundle = parent::registerAssetBundle($name, $position);

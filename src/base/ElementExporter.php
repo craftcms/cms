@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,9 +16,6 @@ namespace craft\base;
  */
 abstract class ElementExporter extends Component implements ElementExporterInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function isFormattable(): bool
     {
         return true;
@@ -28,17 +26,11 @@ abstract class ElementExporter extends Component implements ElementExporterInter
      */
     protected string $elementType;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         $this->elementType = $elementType;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFilename(): string
     {
         /** @var class-string<ElementInterface> $elementType */

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,41 +28,26 @@ use yii\db\Schema;
  */
 class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return 'JSON';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'brackets-curly';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'array|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_JSON;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null || $value === '') {
@@ -75,9 +61,6 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
         return new JsonData($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null || $value === '') {
@@ -98,17 +81,11 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
         return new JsonData($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return $this->_inputHtml($value, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->_inputHtml($value, true);
@@ -162,9 +139,6 @@ JS, [
             Html::endTag('div');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -182,9 +156,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
@@ -194,9 +165,6 @@ JS, [
         return Html::tag('code', $value->getJson());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         return Html::tag('code', '{foo:"bar"}');

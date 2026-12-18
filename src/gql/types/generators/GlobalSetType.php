@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,16 +20,11 @@ use craft\gql\types\elements\GlobalSet;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class GlobalSetType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class GlobalSetType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $globalSets = Craft::$app->getGlobals()->getAllSets();
@@ -58,9 +54,6 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
         return $context->handle . '_GlobalSet';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName($context);

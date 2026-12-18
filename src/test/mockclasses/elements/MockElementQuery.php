@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ class MockElementQuery extends ElementQuery
      */
     protected array $properties = [];
 
-    /**
-     * MockElementQuery constructor.
-     */
     public function __construct()
     {
         parent::__construct(ExampleElement::class);
@@ -130,9 +128,6 @@ class MockElementQuery extends ElementQuery
         return $this->returnValues;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function one($db = null): mixed
     {
         return $this->returnValues !== [] ? reset($this->returnValues) : null;

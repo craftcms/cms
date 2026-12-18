@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use craft\elements\GlobalSet;
 use craft\records\GlobalSet as GlobalSetRecord;
 
 /**
- * Class GlobalSetFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Robuust digital | Bob Olde Hampsink <bob@robuust.digital>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
@@ -22,35 +21,23 @@ use craft\records\GlobalSet as GlobalSetRecord;
  */
 abstract class GlobalSetFixture extends BaseElementFixture
 {
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         parent::load();
         Craft::$app->getGlobals()->reset();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         parent::unload();
         Craft::$app->getGlobals()->reset();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new GlobalSet();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function saveElement(ElementInterface $element): bool
     {
         /** @var GlobalSet $element */

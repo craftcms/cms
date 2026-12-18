@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -103,9 +104,6 @@ class UsersController extends Controller
      */
     public ?string $method = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -607,7 +605,6 @@ class UsersController extends Controller
 
     /**
      * Removes auth method for a specific user.
-     *
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

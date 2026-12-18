@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -269,7 +270,6 @@ class TemplateCaches extends Component
     /**
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
-     *
      */
     private function _parseSelfClosingTags(array $tags): array
     {
