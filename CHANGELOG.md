@@ -118,6 +118,7 @@
 - `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
@@ -263,6 +264,7 @@
 - Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
 - Fixed a bug where settings screens didn’t warn about unsaved changes when leaving them, or when switching to a tab without a Save button. ([#21851](https://github.com/craftcms/cms/pull/21851))
 - Fixed a bug where the browser’s Back and Forward buttons discarded unsaved changes in element editors without warning. ([#21870](https://github.com/craftcms/cms/pull/21870))
+- Fixed a bug where loading buttons’ spinners weren’t vertically centered. ([#21872](https://github.com/craftcms/cms/pull/21872))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
@@ -576,7 +578,7 @@
 - Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
 - Fixed display bugs on the two-step verification setup screen and in its slideouts. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the dot grid behind control panel error pages wasn’t centered. ([#20960](https://github.com/craftcms/cms/pull/20960))
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-vr5f-x4ch-vcpx](https://github.com/craftcms/cms/security/advisories/GHSA-vr5f-x4ch-vcpx))
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-qxjg-58h2-wphv)
