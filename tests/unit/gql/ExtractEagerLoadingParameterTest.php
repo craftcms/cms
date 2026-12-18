@@ -115,7 +115,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 ],
                 // Layouts that give fields handles other than their global ones
                 'getAllLayouts' => array_map(fn(array $layoutFields) => $this->make(FieldLayout::class, [
-                    'provider' => $this->make(EntryType::class, ['handle' => $layoutFields['provider']]),
+                    'provider' => isset($layoutFields['provider']) ? $this->make(EntryType::class, ['handle' => $layoutFields['provider']]) : null,
+                    'type' => $layoutFields['type'] ?? Entry::class,
                     'getFieldByHandle' => fn(string $handle) => $layoutFields['fields'][$handle] ?? null,
                 ]), [
                     ['provider' => 'rename', 'fields' => [
@@ -124,6 +125,13 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]],
                     ['provider' => 'other', 'fields' => [
                         'mixed' => $this->make(Entries::class, ['handle' => 'mixed', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5], 'typeId' => [2]]]),
+                    ]],
+                    // Only users resolve `photo` before custom fields
+                    ['provider' => 'photos', 'fields' => [
+                        'photo' => $this->make(Assets::class, ['handle' => 'photo', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [3]]]),
+                    ]],
+                    ['type' => User::class, 'fields' => [
+                        'photo' => $this->make(Assets::class, ['handle' => 'photo', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [9]]]),
                     ]],
                 ]),
             ]
@@ -843,6 +851,18 @@ GQL;
                 '{ entries { _count(field: "rename:renamedImages") }}',
                 [],
                 ['with' => [new EagerLoadPlan(['handle' => 'rename:renamedImages', 'count' => true, 'alias' => 'rename:renamedImages', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "photo") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'criteria' => ['volumeId' => [3]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "unknown:renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'unknown:renamedImages', 'count' => true, 'alias' => 'unknown:renamedImages', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             [
