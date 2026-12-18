@@ -26,7 +26,7 @@ use yii\mutex\MysqlMutex;
 class CommandTest extends TestCase
 {
     #[DataProvider('workerConnectionProvider')]
-    public function testWorkerConnections(bool $isolated, bool $inTransaction, bool $closeDb, bool $closeMutexDb): void
+    public function testWorkerConnections(bool $isolated, bool $inTransaction, bool $inAppTransaction, bool $closeDb, bool $closeMutexDb): void
     {
         $db = $this->createMock(Connection::class);
         $db->method('getTransaction')->willReturn($inTransaction ? new Transaction() : null);
@@ -45,25 +45,32 @@ class CommandTest extends TestCase
         $queue->method('getWorkerPid')->willThrowException(new RuntimeException('Preparing child process'));
         $command = new Command('queue', Craft::$app, ['queue' => $queue, 'isolated' => $isolated]);
 
+        $appDb = $this->createMock(Connection::class);
+        $appDb->method('getTransaction')->willReturn($inAppTransaction ? new Transaction() : null);
+
         // The --isolated lock is held by the app's mutex
-        $appMutex = Craft::$app->getMutex();
+        $appComponents = [Craft::$app->getMutex(), Craft::$app->getDb()];
         Craft::$app->set('mutex', $mutex);
+        Craft::$app->set('db', $appDb);
 
         try {
             $this->expectException(RuntimeException::class);
             $this->expectExceptionMessage('Preparing child process');
             (new ReflectionMethod($command, 'handleMessage'))->invoke($command, '1', 'job', 300, 1);
         } finally {
-            Craft::$app->set('mutex', $appMutex);
+            Craft::$app->set('mutex', $appComponents[0]);
+            Craft::$app->set('db', $appComponents[1]);
         }
     }
 
     public static function workerConnectionProvider(): array
     {
         return [
-            'idle connections' => [false, false, true, true],
-            'command mutex' => [true, false, true, false],
-            'active transaction' => [false, true, false, true],
+            'idle connections' => [false, false, false, true, true],
+            'command mutex' => [true, false, false, true, false],
+            'queue transaction' => [false, true, false, false, true],
+            // Locks taken during the app's transaction are released once it commits
+            'app transaction' => [false, false, true, true, false],
         ];
     }
 }
