@@ -201,9 +201,6 @@ class LinkFieldScopeTest extends TestCase
         ])['linkScopeTestFull']['elementTitle']);
     }
 
-    /**
-     * @param array<string, mixed> $article
-     */
     public function testLinksToNestedEntriesNeedTheirFieldScope(): void
     {
         $nested = new Entry([
