@@ -64,3 +64,25 @@ it('serves existing fallback transform files', function(): void {
         ->assertOk()
         ->assertStreamedContent('transform-bytes');
 });
+
+it('picks the transform from the query string, not the request body', function(): void {
+    $create = function(string $filename, string $bytes): \CraftCms\Cms\Asset\Elements\Asset {
+        $asset = Asset::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => $filename,
+            'kind' => 'image',
+        ]);
+        $asset->getVolume()->sourceDisk()->put($asset->getPath(), $bytes);
+
+        return $asset;
+    };
+    $requested = $create('requested.jpg', 'requested-bytes');
+    $other = $create('other.jpg', 'other-bytes');
+
+    $this->json('GET', action(FallbackTransformController::class, [
+        'transform' => Crypt::encrypt($requested->id . ',original'),
+    ]), ['transform' => Crypt::encrypt($other->id . ',original')])
+        ->assertOk()
+        ->assertStreamedContent('requested-bytes');
+});

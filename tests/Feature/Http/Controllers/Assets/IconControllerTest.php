@@ -63,6 +63,12 @@ it('returns a blank icon for files without an extension', function () {
     expect($response->getContent())->toMatch('/<text[^>]*><\/text>/');
 });
 
+it('picks the icon from the URL, not the request body', function () {
+    $response = $this->json('GET', action(IconController::class), ['extension' => 'pdf'])->assertOk();
+
+    expect($response->getContent())->toMatch('/<text[^>]*><\/text>/');
+});
+
 it('returns a blank icon with a 400 for invalid extensions', function (array $query) {
     $response = get(action(IconController::class).'?'.http_build_query($query))
         ->assertBadRequest()
