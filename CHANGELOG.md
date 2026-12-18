@@ -19,6 +19,10 @@
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
 - Added `craft\elements\User::canChangeUsername()`.
+- Added `craft\services\Conditions::createConditionFromRequest()`.
+- Added `craft\services\Conditions::requireNoElementIdTemplates()`.
+- Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
+- Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
@@ -65,7 +69,7 @@
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
 
 ## 5.12.6 - 2026-12-10
