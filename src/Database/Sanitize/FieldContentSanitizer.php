@@ -36,13 +36,19 @@ class FieldContentSanitizer implements SanitizerInterface
     public function operations(SanitizeContext $context): array
     {
         $fields = $this->fieldRows($context);
-        $handles = array_unique(array_values(array_intersect_key(
-            array_column($fields, 'handle', 'uid'),
-            array_flip(array_values($this->layoutElementUids($context, $fields))),
-        )));
-        sort($handles);
+        $operations = [];
 
-        return array_map(fn (string $handle): string => "Remove the values of the $handle field", $handles);
+        foreach ($this->layoutElementUids($context, $fields) as ['fieldUid' => $fieldUid, 'handle' => $handle]) {
+            $fieldHandle = $fields[$fieldUid]['handle'];
+            $operations[] = $handle !== null && $handle !== $fieldHandle
+                ? "Remove the values of the $fieldHandle field (as $handle)"
+                : "Remove the values of the $fieldHandle field";
+        }
+
+        $operations = array_values(array_unique($operations));
+        sort($operations);
+
+        return $operations;
     }
 
     #[Override]
@@ -64,7 +70,7 @@ class FieldContentSanitizer implements SanitizerInterface
         // Links don’t record their layout element, so they’re kept by their source elements’ field layouts
         $unmarkedLayoutIds = $this->unmarkedLayoutIds($context, $fields);
 
-        foreach (array_unique(array_values($uids)) as $fieldUid) {
+        foreach (array_unique(array_column($uids, 'fieldUid')) as $fieldUid) {
             $context->connection->table(Table::RELATIONS)
                 ->where('fieldId', $fields[$fieldUid]['id'])
                 ->when(isset($unmarkedLayoutIds[$fieldUid]), fn (Builder $query): Builder => $query->whereNotIn(
@@ -102,14 +108,14 @@ class FieldContentSanitizer implements SanitizerInterface
     }
 
     /**
-     * Returns the UIDs of the layout elements whose values should be removed, which key their values in element
-     * content, mapped to their fields’ UIDs.
+     * Returns the layout elements whose values should be removed, indexed by their UIDs, which key their values in
+     * element content, with their fields’ UIDs and the handles the layouts give the fields.
      *
      * Layout elements that sensitive fields were removed from are found through `changedfields`, since element
-     * content keeps their values until the element is saved again.
+     * content keeps their values until the element is saved again. Their handles aren’t known.
      *
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
-     * @return array<string, string>
+     * @return array<string, array{fieldUid: string, handle: string|null}>
      */
     private function layoutElementUids(SanitizeContext $context, array $fields): array
     {
@@ -117,7 +123,7 @@ class FieldContentSanitizer implements SanitizerInterface
             return [];
         }
 
-        /** @var array<string, array{fieldUid: string, sensitive: bool}> $layoutElements */
+        /** @var array<string, array{fieldUid: string, handle: string|null, sensitive: bool}> $layoutElements */
         $layoutElements = [];
 
         foreach ($context->connection->table(Table::FIELDLAYOUTS)->pluck('config') as $config) {
@@ -125,7 +131,7 @@ class FieldContentSanitizer implements SanitizerInterface
         }
 
         $uids = array_map(
-            fn (array $layoutElement): string => $layoutElement['fieldUid'],
+            fn (array $layoutElement): array => ['fieldUid' => $layoutElement['fieldUid'], 'handle' => $layoutElement['handle']],
             array_filter($layoutElements, fn (array $layoutElement): bool => $layoutElement['sensitive']),
         );
 
@@ -143,7 +149,7 @@ class FieldContentSanitizer implements SanitizerInterface
 
                 // a layout that still has the element decides for itself
                 if (is_string($uid) && $uid !== '0' && ! isset($layoutElements[$uid])) {
-                    $uids[$uid] = $fieldUidsById[(int) $row->fieldId];
+                    $uids[$uid] = ['fieldUid' => $fieldUidsById[(int) $row->fieldId], 'handle' => null];
                 }
             }
         }
@@ -180,7 +186,7 @@ class FieldContentSanitizer implements SanitizerInterface
 
     /**
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
-     * @param  array<string, array{fieldUid: string, sensitive: bool}>  $layoutElements
+     * @param  array<string, array{fieldUid: string, handle: string|null, sensitive: bool}>  $layoutElements
      */
     private function collectLayoutElements(mixed $config, array $fields, array &$layoutElements): void
     {
@@ -196,6 +202,7 @@ class FieldContentSanitizer implements SanitizerInterface
         ) {
             $layoutElements[$config['uid']] = [
                 'fieldUid' => $config['fieldUid'],
+                'handle' => is_string($config['handle'] ?? null) && $config['handle'] !== '' ? $config['handle'] : null,
                 'sensitive' => is_bool($config['sensitive'] ?? null)
                     ? $config['sensitive']
                     : $fields[$config['fieldUid']]['sensitive'],
