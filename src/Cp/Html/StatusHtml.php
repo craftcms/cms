@@ -114,6 +114,10 @@ readonly class StatusHtml
     {
         $status = $component->getStatus();
 
+        if ($status === null) {
+            return null;
+        }
+
         if ($status === 'draft') {
             return $this->statusIndicatorHtml('draft');
         }
