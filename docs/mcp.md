@@ -18,7 +18,7 @@ When an endpoint is under the control panel, such as `/admin/mcp`, Craft treats 
 
 ## How a request is handled
 
-Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. A `DELETE` request with those headers ends the session. Clients using the stateless protocol send protocol metadata with each request instead of opening a session.
+Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Send one message per request: JSON-RPC batches are rejected with a `400` response, including on protocol version `2025-03-26`. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. A `DELETE` request with those headers ends the session. Clients using the stateless protocol send protocol metadata with each request instead of opening a session.
 
 Handshake sessions use Laravel's default cache store, with a one-hour sliding expiration. Configure a persistent store such as Redis or the database, not `array` or `null`. Deployments with more than one instance must share that store, or use session affinity with persistent local storage. Public sessions are separate from authenticated sessions, which are bound to the user's ID and granted MCP scopes. Sessions never replace authentication or preserve capability approvals: permissions, scopes, and public approvals are checked on every request.
 
