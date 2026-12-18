@@ -87,9 +87,11 @@ it('builds a field layout with a new tab', function () {
         ->keys('.fld-library >> role=textbox[name="Search"]', 'Escape')
         ->assertMissing('.fld-library');
 
-    $page->script('window.prompt = () => "Details"');
-
+    // The name dialog's field and buttons are slotted into `craft-dialog`, outside the shadow `<dialog>` that
+    // `role=dialog` matches.
     $page->click('#main >> role=button[name="New tab"] >> nth=0')
+        ->type('craft-dialog[label="New tab"] >> role=textbox[name=/^Name/]', 'Details')
+        ->click('craft-dialog[label="New tab"] >> role=button[name="Add"]')
         ->assertSeeIn('#main .fld-tab >> nth=1', 'Details')
         ->drag('#main .fld-tab .fld-field[data-attribute="summary"]', '#main .fld-tab >> nth=1 >> .fld-tabcontent')
         ->assertPresent('#main .fld-tab >> nth=1 >> .fld-field[data-attribute="summary"]')

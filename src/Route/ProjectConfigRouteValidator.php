@@ -22,8 +22,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 class ProjectConfigRouteValidator implements ValidatorInterface
 {
-    /** Route defaults that mark endpoint routes, such as the MCP server's and its OAuth routes. */
-    public const array ENDPOINT_MARKERS = ['mcp', 'oauthResource'];
+    /** Route defaults that mark endpoint routes: the MCP server's, the GraphQL API's, and their OAuth routes. */
+    public const array ENDPOINT_MARKERS = ['mcp', 'graphql', 'oauthResource'];
 
     public function matches(Route $route, Request $request): bool
     {

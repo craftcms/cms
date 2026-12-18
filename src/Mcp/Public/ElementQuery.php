@@ -16,7 +16,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0

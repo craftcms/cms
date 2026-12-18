@@ -13,6 +13,7 @@ use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template as TemplateLayoutElement;
+use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\RouteRegistrar as McpRouteRegistrar;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
@@ -94,7 +95,8 @@ class PrepareCraftForNextOperation
         $app->make(SiteGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
-        // After MCP's, since Settings → Routes routes yield to the endpoints it registers
+        // Before the Settings → Routes routes, which yield to the endpoints these register
+        $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();
         $app->make(ProjectConfigRoutes::class)->refresh();
 

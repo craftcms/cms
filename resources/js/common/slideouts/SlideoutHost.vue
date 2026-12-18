@@ -11,7 +11,7 @@
    * `panel-stack.ts`, and each `SlideoutPanel` registers itself there. This
    * component only decides which panels exist.
    */
-  import {watch} from 'vue';
+  import {computed, watch} from 'vue';
   import {usePage} from '@inertiajs/vue3';
   import SlideoutPanel from './SlideoutPanel.vue';
   import {leavingSlideoutPanels, slideoutPanels} from './store';
@@ -21,8 +21,10 @@
     assetVersion?: string;
   }>();
 
-  const panels = slideoutPanels();
+  const open = slideoutPanels();
   const leaving = leavingSlideoutPanels();
+  /** The open panels, then any still sliding away after closing. */
+  const panels = computed(() => [...open, ...leaving]);
   const page = props.assetVersion === undefined ? usePage() : null;
 
   // Keep the version a slideout fetch sends in step with the loaded page.
@@ -36,7 +38,7 @@
 <template>
   <!-- One teleport per panel, so each is appended to `<body>` as it opens and
     lands above a legacy slideout opened before it. -->
-  <Teleport v-for="panel in [...panels, ...leaving]" :key="panel.id" to="body">
-    <SlideoutPanel :instance="panel" />
+  <Teleport v-for="panel in panels" :key="panel.id" to="body">
+    <SlideoutPanel :instance="panel" :leaving="leaving.includes(panel)" />
   </Teleport>
 </template>

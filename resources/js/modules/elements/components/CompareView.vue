@@ -9,6 +9,7 @@
    * value of a field can be copied into the other's.
    */
   import '@craftcms/ui/components/empty/empty';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import '@craftcms/ui/components/indicator/indicator';
   import {useElementSize, useEventListener} from '@vueuse/core';
   import {ButtonVariant, create, t} from '@craftcms/ui';
@@ -615,7 +616,11 @@
       side,
       async () =>
         (await (editors[otherSide(side)]?.settleChanges() ?? true)) ||
-        window.confirm(t('Any changes will be lost if you leave this page.')),
+        confirmInDialog({
+          label: t('Discard changes'),
+          message: t('Any changes will be lost if you leave this page.'),
+          confirmLabel: t('Discard'),
+        }),
     ])
   ) as Record<CompareSide, () => Promise<boolean>>;
 

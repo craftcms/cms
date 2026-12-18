@@ -6,9 +6,13 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Gate;
 
@@ -60,6 +64,19 @@ describe('Required field validation', function () {
         expect($entry->errors()->has('fieldId'))->toBeTrue();
         expect($entry->errors()->first('fieldId'))->toContain('sectionId');
         expect($entry->errors()->first('fieldId'))->toContain('fieldId');
+    });
+
+    test('custom fields are only validated when listed by name', function () {
+        $field = Field::factory()->create(['handle' => 'requiredSummary', 'type' => PlainText::class]);
+        $entryType = EntryType::factory()->withField($field, required: true)->create();
+        Fields::refreshFields();
+        EntryTypes::refreshEntryTypes();
+        $entry = EntryModel::factory()->forEntryType($entryType)->createElement(['title' => 'Summary pending']);
+        $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+
+        expect($entry->validate(['title']))->toBeTrue()
+            ->and($entry->validate(['field:requiredSummary']))->toBeFalse()
+            ->and($entry->errors()->has('requiredSummary'))->toBeTrue();
     });
 
     test('typeId is required and cannot be empty', function () {

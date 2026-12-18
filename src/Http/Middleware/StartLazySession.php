@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Http\BufferedSessionHandler;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
-use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Cookie\QueueingFactory;
 use Illuminate\Http\Request;
@@ -149,7 +148,7 @@ readonly class StartLazySession
             $response = $startSession->handle($request, $next, ...$parameters);
 
             if ($response instanceof Response) {
-                ResponseHeaders::applyNoCache($response);
+                $response->headers->set('Cache-Control', 'no-store, private');
             }
 
             return $response;
@@ -186,7 +185,7 @@ readonly class StartLazySession
             $bufferedHandler->flush();
 
             if ($response instanceof Response) {
-                ResponseHeaders::applyNoCache($response);
+                $response->headers->set('Cache-Control', 'no-store, private');
             }
 
             $this->report($request, $keys, $regenerated, $tokenLocation);

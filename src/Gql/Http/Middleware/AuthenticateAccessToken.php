@@ -64,15 +64,21 @@ readonly class AuthenticateAccessToken
         $user = $request->user(Gql::AUTH_GUARD);
         $resource = $this->oauthResources->get('graphql');
 
+        // Registered only while the API accepts access tokens
+        if (! $resource) {
+            throw new HttpException(401, 'The GraphQL API doesn’t accept access tokens.', headers: [
+                'WWW-Authenticate' => 'Bearer error="invalid_token"',
+            ]);
+        }
+
         if (
             ! $user instanceof OAuthUser ||
             $user->asElement()->getStatus() !== UserElement::STATUS_ACTIVE ||
-            ! $resource ||
             ! $resource->allows($user) ||
             ! array_any($resource->scopes(), $user->tokenCan(...))
         ) {
             throw new HttpException(401, 'Invalid access token.', headers: [
-                'WWW-Authenticate' => $resource?->challenge('invalid_token') ?? 'Bearer error="invalid_token"',
+                'WWW-Authenticate' => $resource->challenge('invalid_token'),
             ]);
         }
 

@@ -256,11 +256,11 @@ it('applies default cache directives only when nothing else sets a cache policy'
         fn () => null,
         function () {
             $response = new Response;
-            ResponseHeaderAccumulator::applyNoCache($response);
+            $response->setCache(['private' => true, 'no_store' => true]);
 
             return $response;
         },
-        'must-revalidate, no-cache, no-store, private',
+        'no-store, private',
     ],
 ]);
 

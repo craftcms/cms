@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
-use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,7 +45,7 @@ readonly class CollectCacheDependencies
             ($request->isActionRequest() && $this->needsActionRestriction($request, $response)) ||
             $this->containsCsrfToken($request, $response)
         ) {
-            ResponseHeaders::applyNoCache($response);
+            $response->headers->set('Cache-Control', 'no-store, private');
         } else {
             $this->restrictLifetime($response);
         }
@@ -124,7 +123,7 @@ readonly class CollectCacheDependencies
         $ttl = $expiryDate->getTimestamp() - now()->getTimestamp();
         if ($ttl <= 0) {
             // With max-age=0, caches could still serve stale content under stale-while-revalidate.
-            ResponseHeaders::applyNoCache($response);
+            $response->headers->set('Cache-Control', 'no-store, private');
 
             return;
         }

@@ -45,15 +45,17 @@
   } from './panel-stack';
   import {
     closeSlideout,
-    finishLeaving,
     notifySlideoutSaved,
     reloadSlideout,
+    slideoutLeft,
   } from './store';
   import type {SlideoutInstance} from './types';
   import {slideoutTitleId} from './useSlideout';
 
   const props = defineProps<{
     instance: SlideoutInstance;
+    /** Whether it has closed, and is sliding away before it goes. */
+    leaving?: boolean;
   }>();
 
   const SLIDEOUT_MIN_WIDTH = 400;
@@ -204,15 +206,11 @@
     },
   };
 
-  /** Whether it's let go of the stack, its layer and its focus trap. */
-  let tornDown = false;
-
   onMounted(() => {
-    // a closed panel rendered afresh has nothing to slide off from
-    if (props.instance.leaving) {
-      tornDown = true;
-      finishLeaving(props.instance.id);
-
+    // Closed before it was ever shown, so there's nothing to slide away.
+    if (props.leaving) {
+      released = true;
+      slideoutLeft(props.instance.id);
       return;
     }
 
@@ -280,13 +278,12 @@
         }
   );
 
-  /** Takes the panel out of the stack, its layer and its focus trap, as though it were gone. */
-  function tearDown(): void {
-    if (tornDown) {
-      return;
-    }
+  let released = false;
 
-    tornDown = true;
+  /** Takes the panel out of the stack, its layer and its focus trap. */
+  function release() {
+    if (released) return;
+    released = true;
 
     if (previewEditor) {
       activePreview!.editorCovers.value--;
@@ -302,34 +299,31 @@
     releaseFocusWithin(el);
   }
 
-  // Once closed, it's gone as far as the stack and focus are concerned, then it slides back off the
-  // way it came in. Synchronously, as focus moves back to the page as soon as it's closed.
+  onBeforeUnmount(release);
+
+  // A closed panel goes back the way it came in, then stops being rendered.
   watch(
-    () => props.instance.leaving,
+    () => props.leaving,
     async (leaving) => {
-      if (!leaving) {
-        return;
-      }
+      if (!leaving) return;
 
-      tearDown();
-
-      const el = panelEl.value!;
-      el.inert = true;
+      release();
       offset.value = '100vw';
-
-      // with the offset applied, the transition it starts can be waited on;
-      // there's none with reduced motion, or where the panel is a full-width sheet
       await nextTick();
+
+      const el = panelEl.value;
+      const slides = el?.getAnimations?.().filter((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+
+        return effect?.target === el && !effect?.pseudoElement;
+      });
+
       await Promise.allSettled(
-        (el.getAnimations?.() ?? []).map((animation) => animation.finished)
+        (slides ?? []).map((animation) => animation.finished)
       );
-
-      finishLeaving(props.instance.id);
-    },
-    {flush: 'sync'}
+      slideoutLeft(props.instance.id);
+    }
   );
-
-  onBeforeUnmount(tearDown);
 
   // The screen arrives a request after the panel does, so focus can't be
   // placed until there's something in it to focus. After the render, which
@@ -355,6 +349,7 @@
     class="slideout-panel"
     :class="{
       'slideout-panel--resizing': resizer.isResizing.value,
+      'slideout-panel--leaving': leaving,
       'slideout-panel--in-preview': previewEditor,
       'slideout-panel--start':
         !previewEditor && positionProp === 'inset-inline-end',
@@ -364,6 +359,7 @@
     :data-slideout-id="instance.id"
     :data-focus-scope="instance.id"
     :style="panelStyle"
+    :inert="leaving || undefined"
   >
     <!-- `prevent-autofocus`: it comes first in the panel, and opening the panel
       shouldn't land focus on it instead of the screen's first field. -->
@@ -445,7 +441,7 @@
     /* Without this the outer panel would jump aside rather than visibly slide
        out from behind the new one. */
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition: translate var(--ease-out) 300ms;
+      transition: translate var(--ease-out) 200ms;
     }
   }
 
@@ -474,7 +470,7 @@
     translate: none;
 
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition: inset-inline-start linear 250ms;
+      transition: inset-inline-start linear 200ms;
     }
   }
 
@@ -515,6 +511,11 @@
     inset-inline: auto 0;
     justify-content: flex-end;
     border-radius: 0;
+  }
+
+  /* Out the way it came in, speeding up as it goes. */
+  .slideout-panel--leaving {
+    transition-timing-function: var(--ease-in);
   }
 
   /* The offset follows the width, so let it keep up with the pointer. */

@@ -9,6 +9,9 @@ import {
   type InlineEditingSaveResult,
 } from './useInlineEditing';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
 const messages = vi.hoisted(() => ({
   showError: vi.fn(),
   showNotice: vi.fn(),
@@ -138,18 +141,14 @@ describe('useInlineEditing', () => {
     const {state, input} = setup();
     await state.start();
     input.value = 'Edited';
-    const confirm = vi
-      .fn()
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
-    vi.stubGlobal('confirm', confirm);
+    confirmInDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
-    state.cancel();
+    await state.cancel();
     expect(state.editingIds.value).toEqual([11]);
 
-    state.cancel();
+    await state.cancel();
     expect(state.editingIds.value).toEqual([]);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirmInDialog).toHaveBeenCalledTimes(2);
   });
 
   it('saves with Enter and Ctrl+S but leaves plain textarea Enter alone', async () => {

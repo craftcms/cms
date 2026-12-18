@@ -2,6 +2,7 @@ import {
   createApp,
   defineComponent,
   h,
+  inject,
   nextTick,
   onMounted,
   reactive,
@@ -9,13 +10,19 @@ import {
   type ComponentPublicInstance,
 } from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
-import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
+import type {
+  UiChange,
+  UiNodePayload,
+  UiPayload,
+  UiValue,
+} from '@/modules/ui/types';
 import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
 import {ScreenContextKey} from '@/common/composables/screen';
 import {SlideoutControllerKey} from '@/common/slideouts/types';
 import {http} from '@craftcms/ui/utilities/api/http';
 import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
 import ErrorSummary from '@/common/form/ErrorSummary.vue';
+import {UiActiveTab} from '@/modules/ui/runtime';
 import UiPage from './Ui.vue';
 
 const state = vi.hoisted<{
@@ -37,6 +44,9 @@ const state = vi.hoisted<{
   change?: (change: UiChange, values: UiPayload['values']) => void;
   currentValues: UiPayload['values'];
   confirmElevation: ReturnType<typeof vi.fn>;
+  activeTab?: {value: string | null} | null;
+  /** Reports a payload the renderer refreshed on its own, as `UiRenderer` does. */
+  updatePayload?: (payload: UiPayload) => void;
 }>(() => ({
   layout: vi.fn(),
   post: vi.fn(),
@@ -96,6 +106,9 @@ vi.mock('@inertiajs/vue3', () => ({
   },
 }));
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
 vi.mock('@/modules/auth/elevated-session', () => ({
   elevatedSessionManager: {require: state.confirmElevation},
 }));
@@ -103,10 +116,12 @@ vi.mock('@/modules/auth/elevated-session', () => ({
 vi.mock('@/modules/ui/UiRenderer.vue', () => ({
   default: defineComponent({
     props: ['payload', 'refresh'],
-    emits: ['change', 'update:mutation'],
+    emits: ['change', 'update:mutation', 'update:payload'],
     setup: (props, {emit, expose, slots}) => {
       state.refresh = props.refresh;
+      state.activeTab = inject(UiActiveTab, null);
       state.change = (change, values) => emit('change', change, values);
+      state.updatePayload = (payload) => emit('update:payload', payload);
       expose({
         advanceBaseline: vi.fn(),
         currentValues: () => structuredClone(state.currentValues),
@@ -223,6 +238,92 @@ it('passes screen layout options through to the app layout', () => {
   );
 });
 
+it('hides the footer and the save shortcut while a tab with nothing to save is selected', async () => {
+  const tab = (uid: string, hideFooter?: boolean) => ({
+    type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+    component: 'craft:tab',
+    props: hideFooter ? {label: uid, hideFooter} : {label: uid},
+    uid,
+    children: [],
+  });
+  app = createApp(UiPage, {
+    // Tabs in a scope join the tab strip around it
+    ui: {
+      ...payload,
+      nodes: [
+        tab('settings'),
+        {
+          type: 'CraftCms\\Cms\\Ui\\Nodes\\Scope',
+          component: 'craft:scope',
+          props: {},
+          children: [tab('listing', true)],
+        },
+      ],
+    },
+    submit: {method: 'post', url: '/settings/graphql'},
+  });
+  app.mount(container);
+  const hideFooter = () => state.layout.mock.lastCall?.[0].hideFooter;
+  const pressSave = () =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 's', ctrlKey: true, bubbles: true})
+    );
+
+  expect(hideFooter()).toBe(false);
+
+  state.activeTab!.value = 'listing';
+  await nextTick();
+  expect(hideFooter()).toBe(true);
+  pressSave();
+  expect(state.submit).not.toHaveBeenCalled();
+
+  state.activeTab!.value = 'settings';
+  await nextTick();
+  expect(hideFooter()).toBe(false);
+});
+
+it('hides the footer for a tab that a refresh adds', async () => {
+  const tab = (uid: string, hideFooter?: boolean): UiNodePayload => ({
+    type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+    component: 'craft:tab',
+    props: hideFooter ? {label: uid, hideFooter} : {label: uid},
+    uid,
+    children: [],
+  });
+  app = createApp(UiPage, {
+    ui: {...payload, nodes: [tab('settings')]},
+    submit: {method: 'post', url: '/settings/graphql'},
+  });
+  app.mount(container);
+
+  // Such as turning the GraphQL API on, which adds its Schemas tab
+  state.updatePayload!({
+    ...payload,
+    nodes: [tab('settings'), tab('listing', true)],
+  });
+  state.activeTab!.value = 'listing';
+  await nextTick();
+
+  expect(state.layout.mock.lastCall?.[0].hideFooter).toBe(true);
+});
+
+it('keeps the save shortcut when the page hides the footer', async () => {
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/graphql'},
+    hideFooter: true,
+  });
+  app.mount(container);
+
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {key: 's', ctrlKey: true, bubbles: true})
+  );
+  await nextTick();
+
+  expect(state.layout.mock.lastCall?.[0].hideFooter).toBe(true);
+  expect(state.submit).toHaveBeenCalled();
+});
+
 it.each([
   ['page', []],
   ['slideout', undefined],
@@ -244,8 +345,7 @@ it.each([
 );
 
 it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a slideout', async () => {
-  const confirm = vi.fn(() => true);
-  vi.stubGlobal('confirm', confirm);
+  confirmInDialog.mockResolvedValue(true);
   app = createApp(UiPage, {
     ui: payload,
     submit: {method: 'post', url: '/settings/assets/volumes'},
@@ -267,14 +367,20 @@ it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a
   if (!layoutCall) throw new Error('Expected the layout registration.');
   layoutCall[0].onSave({redirect: false});
 
-  expect(confirm).toHaveBeenCalledWith('Are you sure?');
-  expect(state.submit).toHaveBeenCalledWith(
-    expect.objectContaining({
-      url: '/actions/plugin/save-volume',
-    }),
-    expect.anything()
+  expect(confirmInDialog).toHaveBeenCalledWith({
+    label: 'Save and continue editing',
+    message: 'Are you sure?',
+    confirmLabel: 'Save and continue editing',
+    variant: 'primary',
+  });
+  await vi.waitFor(() =>
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/actions/plugin/save-volume',
+      }),
+      expect.anything()
+    )
   );
-  vi.unstubAllGlobals();
 });
 
 it('downloads the file a slideout save sends back', async () => {
@@ -308,8 +414,7 @@ it('downloads the file a slideout save sends back', async () => {
 });
 
 it('asks before a nested reload control discards unsaved edits to its siblings', async () => {
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+  confirmInDialog.mockReset().mockResolvedValue(false);
   const reload = vi.fn().mockResolvedValue(undefined);
   app = createApp(UiPage, {
     ui: {...payload, values: {settings: {language: 'en', subject: 'Hi'}}},
@@ -328,10 +433,9 @@ it('asks before a nested reload control discards unsaved edits to its siblings',
     {settings: {language: 'fr', subject: 'Edited'}}
   );
 
-  expect(confirm).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(confirmInDialog).toHaveBeenCalledOnce());
+  await nextTick();
   expect(reload).not.toHaveBeenCalled();
-
-  vi.unstubAllGlobals();
 });
 
 it.each([
@@ -389,6 +493,28 @@ it('confirms elevated field changes once per saved baseline', async () => {
 
   expect(state.confirmElevation).toHaveBeenCalledTimes(1);
   expect(state.submit).toHaveBeenCalledTimes(2);
+});
+
+it('doesn’t confirm an elevated field that a refresh reveals unchanged', async () => {
+  // Such as the public schema's scope, shown once the GraphQL API is turned on
+  state.currentValues = {...payload.values, permissions: ['accessCp']};
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/graphql'},
+    elevatedFields: ['permissions'],
+  });
+  app.mount(container);
+  await nextTick();
+
+  state.updatePayload!({
+    ...payload,
+    values: {...payload.values, permissions: ['accessCp']},
+  });
+  await nextTick();
+  state.layout.mock.lastCall?.[0].onSave();
+
+  await vi.waitFor(() => expect(state.submit).toHaveBeenCalledTimes(1));
+  expect(state.confirmElevation).not.toHaveBeenCalled();
 });
 
 it('refreshes the ui through the configured endpoint', async () => {

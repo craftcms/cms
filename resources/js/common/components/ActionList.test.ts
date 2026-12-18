@@ -335,6 +335,31 @@ describe('ActionList', () => {
     }
   );
 
+  it('draws a menu item’s own SVG in its icon slot', async () => {
+    const svg = '<svg viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></svg>';
+    const container = mount({
+      actions: [
+        {label: 'Feed', iconSvg: svg, onClick: () => {}},
+        {type: 'link', href: '/news', label: 'News', iconSvg: svg},
+        {label: 'Plain', status: 'blue', onClick: () => {}},
+      ],
+      as: 'craft-action-item',
+    });
+    await nextTick();
+
+    const [feed, news, plain] = [
+      ...container.querySelectorAll('craft-action-item'),
+    ];
+
+    for (const item of [feed!, news!]) {
+      expect(
+        item.querySelector('craft-icon[slot="icon"] > svg')
+      ).not.toBeNull();
+    }
+    expect(plain!.querySelector('craft-icon')).toBeNull();
+    expect(plain!.querySelector('craft-indicator[slot="icon"]')).not.toBeNull();
+  });
+
   it('marks a menu item with a badge beside its label', async () => {
     const container = mount({
       actions: [

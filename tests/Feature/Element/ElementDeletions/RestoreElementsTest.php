@@ -154,6 +154,37 @@ it('indexes the nested entries an owner restores with it, including ones restore
             ->value('keywords'))->toBe(' alpha bravo ');
 });
 
+it('keeps an owner in the trash when its nested entries can’t be restored with it', function () {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $field = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => [
+            'entryTypes' => [$blockType->id],
+            'siteSettings' => [Sites::getPrimarySite()->uid => ['uriFormat' => '{owner.title}/{id}']],
+        ],
+    ]);
+    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($field))->createElement(['title' => 'Light']);
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Alpha']],
+        'sortOrder' => ['new1'],
+    ]);
+
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+
+    $blockId = $owner->getFieldValue('blocks')->status(null)->ids()[0];
+
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    // A URI can't contain spaces, so the block fails essential validation once it takes the owner's new title.
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $owner->id)->update(['title' => 'Invalid owner']);
+
+    expect(fn () => app(Elements::class)->restoreElements([EntryElement::find()->id($owner->id)->trashed()->one()]))
+        ->toThrow(RuntimeException::class, "Unable to restore the nested elements of element {$owner->id}")
+        ->and(ElementModel::withTrashed()->findOrFail($owner->id)->dateDeleted)->not->toBeNull()
+        ->and(ElementModel::withTrashed()->findOrFail($blockId)->dateDeleted)->not->toBeNull();
+});
+
 it('indexes the content blocks owners restore with them', function (int $ownerCount) {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $ownerIds = [$owner->id];

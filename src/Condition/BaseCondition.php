@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Condition;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Condition\Concerns\LegacyConstants;
 use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
@@ -24,7 +25,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-abstract class BaseCondition extends Component implements ConditionInterface
+abstract class BaseCondition extends Component implements ConditionInterface, ProjectConfigCompatible
 {
     use LegacyConstants;
 
