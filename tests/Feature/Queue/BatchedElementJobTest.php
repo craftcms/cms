@@ -181,16 +181,19 @@ it('stores the bulk operation’s watched events before queuing the next batch',
 
     app(BulkOpDeferrals::class)->defer('test.batched-element-job', fn () => null);
 
-    Queue::fake();
-
     $job = new TestBatchedElementJob(EntryElement::class);
     $job->batchSize = 1;
     $job->event = 'test.batched-element-job';
+
+    // Read what's stored when the next batch is queued, as another worker could take it right away
+    $storedEvents = null;
+    Queue::fake()->beforePushing(function () use ($job, &$storedEvents) {
+        $storedEvents = DB::connection('db2')->table(Table::BULKOPEVENTS)->where('key', $job->bulkOpKey)->pluck('eventName')->all();
+    });
 
     $job->handle();
 
     Queue::assertPushed(TestBatchedElementJob::class);
 
-    expect(DB::connection('db2')->table(Table::BULKOPEVENTS)->where('key', $job->bulkOpKey)->pluck('eventName')->all())
-        ->toBe(['test.batched-element-job']);
+    expect($storedEvents)->toBe(['test.batched-element-job']);
 });
