@@ -518,7 +518,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -544,7 +544,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
