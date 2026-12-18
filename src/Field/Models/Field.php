@@ -33,7 +33,7 @@ class Field extends BaseModel
         return [
             'settings' => 'json',
             'searchable' => 'boolean',
-            'sanitizable' => 'boolean',
+            'sensitive' => 'boolean',
         ];
     }
 

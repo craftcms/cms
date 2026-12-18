@@ -32,7 +32,7 @@ class FieldContentSanitizer implements SanitizerInterface
     #[Override]
     public function operations(SanitizeContext $context): array
     {
-        $handles = $this->sanitizableFields($context);
+        $handles = $this->sensitiveFields($context);
 
         if ($handles === []) {
             return [];
@@ -44,7 +44,7 @@ class FieldContentSanitizer implements SanitizerInterface
     #[Override]
     public function sanitize(SanitizeContext $context): void
     {
-        $fields = $this->sanitizableFieldRows($context);
+        $fields = $this->sensitiveFieldRows($context);
 
         if ($fields === []) {
             return;
@@ -64,22 +64,22 @@ class FieldContentSanitizer implements SanitizerInterface
      *
      * @return array<string, string>
      */
-    private function sanitizableFields(SanitizeContext $context): array
+    private function sensitiveFields(SanitizeContext $context): array
     {
-        return array_column($this->sanitizableFieldRows($context), 'handle', 'uid');
+        return array_column($this->sensitiveFieldRows($context), 'handle', 'uid');
     }
 
     /**
      * @return list<array{id: int, uid: string, handle: string}>
      */
-    private function sanitizableFieldRows(SanitizeContext $context): array
+    private function sensitiveFieldRows(SanitizeContext $context): array
     {
-        if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'sanitizable')) {
+        if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'sensitive')) {
             return [];
         }
 
         return $context->connection->table(Table::FIELDS)
-            ->where('sanitizable', true)
+            ->where('sensitive', true)
             ->orderBy('handle')
             ->get(['id', 'uid', 'handle'])
             ->map(fn (object $row): array => ['id' => (int) $row->id, 'uid' => (string) $row->uid, 'handle' => (string) $row->handle])

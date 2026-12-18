@@ -134,10 +134,19 @@ class FieldEditViewModel extends ViewModel
         }
 
         $nodes[] = Separator::make('field-privacy-separator');
-        $nodes[] = Group::make('field-privacy-settings', [
-            UiField::make(t('Sanitize this field’s values'), Lightswitch::make('sanitizable'))
-                ->instructions(t('Remove this field’s values when `craft:db:sanitize` runs. Turn this on for fields that hold personal or confidential data.')),
-        ])->label(t('Privacy'));
+        $privacyNodes = [
+            UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
+                ->instructions(t('Turn this on for fields that hold personal or confidential data. `craft:db:sanitize` removes their values. Templates show the values as before.')),
+        ];
+
+        if ($this->field->sensitive) {
+            $privacyNodes[] = Group::make('field-export-mask', [
+                UiField::make(t('On export'), Choice::make('exportMask')->options($this->field::exportMasks())->withoutPlaceholder())
+                    ->instructions(t('How exports sanitize this field’s values.')),
+            ])->dependsOn('sensitive');
+        }
+
+        $nodes[] = Group::make('field-privacy-settings', $privacyNodes)->label(t('Privacy'));
 
         return app(UiResolver::class)->resolve(Ui::make($nodes), new UiContext(
             values: [
@@ -150,7 +159,8 @@ class FieldEditViewModel extends ViewModel
                 'tip' => $this->field->tip ?? '',
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
-                'sanitizable' => $this->field->sanitizable,
+                'sensitive' => $this->field->sensitive,
+                'exportMask' => $this->field->exportMask,
                 'translationMethod' => $translationMethod,
                 'translationKeyFormat' => $this->field->translationKeyFormat ?? '',
             ],
@@ -188,6 +198,19 @@ class FieldEditViewModel extends ViewModel
             [FieldsController::class, 'renderUi'],
             $this->multiInstanceTypesOnly ? ['multiInstanceTypesOnly' => 1] : [],
         );
+    }
+
+    /**
+     * Returns the field types whose new fields contain sensitive data by default.
+     *
+     * @return list<class-string<FieldInterface>>
+     */
+    public function sensitiveFieldTypes(): array
+    {
+        return $this->fieldsService->getAllFieldTypes()
+            ->filter(fn (string $class): bool => is_a($class, Field::class, true) && $class::isSensitiveByDefault())
+            ->values()
+            ->all();
     }
 
     /** @return array<class-string<FieldInterface>, string[]> */

@@ -83,6 +83,7 @@ function mount(details: string | null = null): void {
             OldField: ['none', 'custom'],
             NewField: ['none'],
           },
+          sensitiveFieldTypes: ['NewField'],
           details,
         })
       ),
@@ -103,6 +104,49 @@ it('selects a supported translation method when the field type changes', async (
     ['translationMethod'],
     'none',
     'discrete'
+  );
+});
+
+it('turns on the sensitive switch when a new field’s type is sensitive by default', async () => {
+  mount();
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['type']},
+    {type: 'NewField', translationMethod: 'none'}
+  );
+  state.change!(
+    {kind: 'discrete', path: ['type']},
+    {type: 'OldField', translationMethod: 'none'}
+  );
+
+  expect(state.setValue).toHaveBeenNthCalledWith(
+    1,
+    ['sensitive'],
+    true,
+    'discrete'
+  );
+  expect(state.setValue).toHaveBeenNthCalledWith(
+    2,
+    ['sensitive'],
+    false,
+    'discrete'
+  );
+});
+
+it('keeps an existing field’s sensitive switch when its type changes', async () => {
+  mount();
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['type']},
+    {fieldId: 1, type: 'NewField', translationMethod: 'none'}
+  );
+
+  expect(state.setValue).not.toHaveBeenCalledWith(
+    ['sensitive'],
+    expect.anything(),
+    expect.anything()
   );
 });
 
