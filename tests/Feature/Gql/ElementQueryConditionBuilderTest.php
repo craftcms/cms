@@ -348,6 +348,10 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         '{ entry { ... on secret_Entry { _count(field: "authors") } } }',
         [['handle' => 'secret:authors', 'alias' => 'secret:authors', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
     ],
+    'count of a built-in handle that a global field also has' => [
+        '{ entry { _count(field: "drafts") } }',
+        [['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => [], 'count' => true]],
+    ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
         [['handle' => 'authors', 'alias' => 'authors', 'criteria' => [], 'nested' => [], 'count' => true]],
