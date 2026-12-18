@@ -419,6 +419,9 @@ it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on
         $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
         $takesRegistry = fn (Mcp\Capability\RegistryInterface $registry): string => 'registry,';
         echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
+        $logger = (new ReflectionClass(Mcp\Server\Capability\Logger\ClientLogger::class))->newInstanceWithoutConstructor();
+        $takesLogger = fn (Mcp\Capability\Logger\ClientLogger $logger): string => 'logger,';
+        echo $logger instanceof Mcp\Capability\Logger\ClientLogger ? $takesLogger($logger) : 'missed,';
         echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
         PHP;
 
@@ -432,7 +435,7 @@ it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on
         File::delete($script);
     }
 
-    expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,case');
+    expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,logger,case');
 });
 
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
