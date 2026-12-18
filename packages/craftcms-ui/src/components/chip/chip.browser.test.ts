@@ -847,13 +847,14 @@ it.each([['data-color="white"'], ['']])(
   }
 );
 
-it('gives an uncolored chip or card no fill of its own, taking a colored card’s colors', async () => {
+it('gives an uncolored chip no fill of its own, taking a colored card’s colors, and an uncolored card a white card’s', async () => {
   await import('../../styles/cp.css');
   await import('../card/card.js');
   document.body.innerHTML = `
     <craft-card data-color="violet">
       <craft-chip id="chip" appearance="outline-fill">Chip</craft-chip>
       <craft-card id="card">Card</craft-card>
+      <craft-card id="card-white" data-color="white">Card</craft-card>
     </craft-card>
     <craft-chip id="chip-violet" data-color="violet" appearance="outline-fill">Chip</craft-chip>`;
   const elements = [
@@ -878,8 +879,12 @@ it('gives an uncolored chip or card no fill of its own, taking a colored card’
   expect(surface('chip', '.cp-chip').borderTopColor).toBe(
     surface('chip-violet', '.cp-chip').borderTopColor
   );
-  expect(surface('card', '.card').backgroundColor).toBe('rgba(0, 0, 0, 0)');
-  expect(surface('card', '.card').color).toBe(outer.color);
+  expect(surface('card', '.card').backgroundColor).toBe(
+    surface('card-white', '.card').backgroundColor
+  );
+  expect(surface('card', '.card').color).toBe(
+    surface('card-white', '.card').color
+  );
 });
 
 it('gives a selectable chip’s label the default cursor, rather than a text one', async () => {

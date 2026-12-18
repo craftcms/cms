@@ -51,12 +51,17 @@ export const BLACK_CONTENTS_SELECTOR = `:where(
 )`;
 
 /**
- * A white, gray, or slate card, which takes the page's colors rather than a
+ * A white, gray, slate, or uncolored card, which takes the page's colors rather than a
  * tint. Tinted cards recolor what's in them through inherited custom
  * properties, so these re-resolve the tokens on themselves, or a neutral card
  * nested in a tinted one would take the tint. Zero specificity, like the
  * selector above. tokens.css re-resolves its text tokens for the same cards.
  */
 export const NEUTRAL_CARD_SELECTOR = `:where(
-  craft-card:is([data-color='white'], [data-color='gray'], [data-color='slate'])
+  craft-card:is(
+    [data-color='white'],
+    [data-color='gray'],
+    [data-color='slate'],
+    :not([data-color])
+  )
 )`;

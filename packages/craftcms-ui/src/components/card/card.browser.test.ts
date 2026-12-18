@@ -171,39 +171,71 @@ it('divides a white card’s header and footer with the table border color', asy
   expect(part('.card').borderTopColor).not.toBe(expected);
 });
 
-it('styles a selected white card like a selected chip', async () => {
+it.each([[''], ['white'], ['red'], ['black']])(
+  'keeps a selected card’s body and footer as they are (color: “%s”)',
+  async (color) => {
+    const attr = color ? `data-color="${color}"` : '';
+    document.body.innerHTML = ['active', '']
+      .map(
+        (active) => `
+          <craft-card ${attr} ${active}>
+            <span slot="label">Header</span>
+            Body
+            <span slot="footer">Footer</span>
+          </craft-card>`
+      )
+      .join('');
+    const [selected, unselected] = [
+      ...document.querySelectorAll<CraftCard>('craft-card'),
+    ];
+    await Promise.all([selected!.updateComplete, unselected!.updateComplete]);
+
+    const look = (card: CraftCard, selector: string) => {
+      const style = getComputedStyle(card.shadowRoot!.querySelector(selector)!);
+      return [style.backgroundColor, style.borderTopColor, style.color];
+    };
+
+    expect(look(selected!, '.card-body')).toEqual(
+      look(unselected!, '.card-body')
+    );
+    expect(
+      getComputedStyle(selected!.shadowRoot!.querySelector('.card')!)
+        .backgroundColor
+    ).toBe(
+      getComputedStyle(unselected!.shadowRoot!.querySelector('.card')!)
+        .backgroundColor
+    );
+    expect(look(selected!, '.card__footer')).toEqual(
+      look(unselected!, '.card__footer')
+    );
+    expect(look(selected!, '.card__header')).not.toEqual(
+      look(unselected!, '.card__header')
+    );
+  }
+);
+
+it('gives a selected white card the selected card tokens', async () => {
   document.body.innerHTML = `
     <craft-card data-color="white" active>
       <span slot="label">Header</span>
       Body
-      <span slot="footer">Footer</span>
     </craft-card>
-    <craft-chip data-color="white" selected>Chip</craft-chip>
-    <span class="divider" style="border: 1px solid var(--c-color-accent-border-quiet)"></span>`;
+    <span class="probe" style="background-color: var(--c-card-fill-selected); border: 1px solid var(--c-card-border-selected); color: var(--c-card-text-selected)"></span>`;
   const card = document.querySelector<CraftCard>('craft-card')!;
-  const chip = document.querySelector('craft-chip')!;
-  await Promise.all([card.updateComplete, chip.updateComplete]);
+  await card.updateComplete;
 
   const part = (selector: string) =>
     getComputedStyle(card.shadowRoot!.querySelector(selector)!);
-  const chipStyle = getComputedStyle(
-    chip.shadowRoot!.querySelector('.cp-chip')!
-  );
-  const divider = getComputedStyle(
-    document.querySelector('.divider')!
-  ).borderTopColor;
+  const probe = getComputedStyle(document.querySelector('.probe')!);
 
-  expect(part('.card').backgroundColor).toBe(chipStyle.backgroundColor);
-  expect(part('.card').borderTopColor).toBe(chipStyle.borderTopColor);
-  expect(part('.card__header').backgroundColor).toBe('rgba(0, 0, 0, 0)');
-  expect(part('.card__header').borderBottomColor).toBe(divider);
-  expect(part('.card__footer').borderTopColor).toBe(divider);
+  expect(part('.card').borderTopColor).toBe(probe.borderTopColor);
+  expect(part('.card__header').backgroundColor).toBe(probe.backgroundColor);
+  expect(part('.card__header').color).toBe(probe.color);
 });
-
-it('gives a white card the white surface and text of the dark theme', async () => {
+it('gives a white card the raised surface and text of the dark theme', async () => {
   document.body.innerHTML = `
     <div data-theme="dark">
-      <span class="probe" style="background-color: var(--c-surface-white); color: var(--c-text-default)"></span>
+      <span class="probe" style="background-color: var(--c-surface-raised); color: var(--c-text-default)"></span>
       <craft-card data-color="white">
         <span slot="label">Header</span>
         Body
@@ -269,10 +301,10 @@ it.each([['data-color="white"'], ['']])(
 it.each([
   ['dark', 'rgba(2, 6, 20, 0.15)'],
   ['light', 'rgba(34, 44, 82, 0.1)'],
-])('gives a card the %s theme’s shadow', async (theme, color) => {
+])('gives a colored card the %s theme’s shadow', async (theme, color) => {
   document.body.innerHTML = `
     <div data-theme="${theme}">
-      <craft-card>Body</craft-card>
+      <craft-card data-color="blue">Body</craft-card>
     </div>`;
   const card = document.querySelector<CraftCard>('craft-card')!;
   await card.updateComplete;
@@ -284,28 +316,39 @@ it.each([
   expect(shadow).toContain(color);
 });
 
-it('gives a selected uncolored card a dark header in the dark theme', async () => {
-  document.body.innerHTML = `
-    <div data-theme="dark">
-      <span class="probe" style="background-color: var(--c-surface-default); color: var(--c-text-default)"></span>
-      <craft-card active>
-        <span slot="label">Header</span>
-        Body
-      </craft-card>
-    </div>`;
-  const card = document.querySelector<CraftCard>('craft-card')!;
-  await card.updateComplete;
+it.each([['dark'], ['light']])(
+  'gives a card without a color a white card’s look in the %s theme',
+  async (theme) => {
+    document.body.innerHTML = `
+      <div data-theme="${theme}">
+        ${['', 'active']
+          .flatMap((active) => [
+            `<craft-card ${active}><span slot="label">Header</span>Body<span slot="footer">Footer</span></craft-card>`,
+            `<craft-card data-color="white" ${active}><span slot="label">Header</span>Body<span slot="footer">Footer</span></craft-card>`,
+          ])
+          .join('')}
+      </div>`;
+    const cards = [...document.querySelectorAll<CraftCard>('craft-card')];
+    await Promise.all(cards.map((card) => card.updateComplete));
 
-  const probe = getComputedStyle(document.querySelector('.probe')!);
-  const header = getComputedStyle(
-    card.shadowRoot!.querySelector('.card__header')!
-  );
+    const look = (card: CraftCard) =>
+      ['.card', '.card__header', '.card__footer'].map((selector) => {
+        const style = getComputedStyle(
+          card.shadowRoot!.querySelector(selector)!
+        );
+        return [
+          style.backgroundColor,
+          style.borderTopColor,
+          style.borderBottomColor,
+          style.boxShadow,
+          style.color,
+        ];
+      });
 
-  expect(header.color).toBe(probe.color);
-  expect(
-    luminanceOver(header.backgroundColor, probe.backgroundColor)
-  ).toBeLessThan(luminanceOver(probe.color, probe.backgroundColor) / 4);
-});
+    expect(look(cards[0]!)).toEqual(look(cards[1]!));
+    expect(look(cards[2]!)).toEqual(look(cards[3]!));
+  }
+);
 
 it.each([['dark'], ['light']])(
   'gives a white card the same shadow as a white chip in the %s theme',
@@ -848,7 +891,7 @@ async function coverCard(label = ''): Promise<CraftCard> {
   return card;
 }
 
-it('drops a card’s header bar when it has no label, keeping its controls in place', async () => {
+it('keeps a card’s header bar and controls in place when it has no label', async () => {
   document.body.innerHTML = `
     <craft-card data-color="indigo">
       <div slot="header" style="display: flex; gap: 8px; align-items: center">
@@ -877,39 +920,15 @@ it('drops a card’s header bar when it has no label, keeping its controls in pl
   };
 
   const bar = positions();
-  expect(chrome()).not.toContain('rgba(0, 0, 0, 0)');
+  const filled = chrome();
+  expect(filled).not.toContain('rgba(0, 0, 0, 0)');
 
   label.removeAttribute('data-card-label');
   card.requestUpdate();
   await card.updateComplete;
 
   expect(positions()).toEqual(bar);
-  expect(chrome()).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
-});
-
-it('keeps a selected card’s bare header controls legible against its body', async () => {
-  document.body.innerHTML = `
-    <craft-card data-color="indigo" active>
-      <div slot="header">
-        <craft-checkbox label-sr-only><label slot="label">Select</label></craft-checkbox>
-      </div>
-      Body
-    </craft-card>`;
-  const card = document.querySelector<CraftCard>('craft-card')!;
-  await card.updateComplete;
-  const input = card.querySelector<HTMLInputElement>('craft-checkbox > input')!;
-  const body = getComputedStyle(card.shadowRoot!.querySelector('.card')!);
-
-  expect(getComputedStyle(input).borderTopColor).toBe(body.color);
-
-  input.checked = true;
-  expect(getComputedStyle(input).backgroundColor).toBe(body.color);
-  expect(
-    contrast(
-      getComputedStyle(input, '::before').backgroundColor,
-      getComputedStyle(input).backgroundColor
-    )
-  ).toBeGreaterThanOrEqual(3);
+  expect(chrome()).toEqual(filled);
 });
 
 it('leaves out a header with nothing to show, so the body starts at the card’s top', async () => {

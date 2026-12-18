@@ -60,9 +60,6 @@ const rule = (theme: CoverTheme) =>
  * otherwise. When no `header`
  * slot is provided, the header falls back to showing the `label`, `badge`, and
  * `actions` slots (with the `label` attribute as the default label content).
- * A header without a label (see `_hasLabel()`) has no fill or rule of its own,
- * so its controls float over the card, as a cover card's do. Its controls stay
- * where they'd be with a label.
  * The footer region is only rendered when the `footer` slot is filled.
  *
  * The card renders its own chrome, so attributes set on the host are left
@@ -97,17 +94,19 @@ const rule = (theme: CoverTheme) =>
  * @attr collapsed - Collapses the card to its header.
  * @attr cover-src - Makes this a cover card: the image fills the card, and the
  *   header and body are laid over it. See `luminance`.
+ * @attr modified - Marks the card as modified, with a bar down its
+ *   inline-start edge, as a modified field has.
  *
  * @cssproperty --c-card-border-width - Border width. Defaults to `1px`.
  * @cssproperty --c-card-radius - Corner radius. Defaults to `--c-radius-md`.
  * @cssproperty --c-card-shadow - Box shadow. Defaults to the theme's
  *   `--c-shadow-sm`, or `--c-shadow-xs` for a white card.
  * @cssproperty --c-card-fill-selected - Header and footer fill of a selected
- *   card without a color. Defaults to the neutral loud fill.
- * @cssproperty --c-card-border-selected - Border color of a selected card
- *   without a color. Defaults to the neutral loud border.
+ *   white card or one without a color. Defaults to the neutral loud fill.
+ * @cssproperty --c-card-border-selected - Border color of a selected white
+ *   card or one without a color. Defaults to the neutral loud border.
  * @cssproperty --c-card-text-selected - Header and footer text color of a
- *   selected card without a color. Defaults to the neutral loud text color.
+ *   selected white card or one without a color. Defaults to the neutral loud text color.
  * @cssproperty --c-card-padding-inline - Inline (horizontal) padding of the
  *   header, body, and footer. Defaults to `--c-spacing-md` for the
  *   header/footer, and for the body 16px, growing to 24px as the card widens
@@ -148,6 +147,10 @@ export default class CraftCard extends Paddable(LitElement, {
    */
   @property({type: Boolean, reflect: true})
   collapsed = false;
+
+  /** Whether the card is marked as modified, as a modified field is. */
+  @property({type: Boolean, reflect: true})
+  modified = false;
 
   /** Whether the thumbnail region renders at all, even with slotted content. */
   @property({attribute: 'show-thumb', type: Boolean}) showThumb: boolean = true;
@@ -336,7 +339,6 @@ export default class CraftCard extends Paddable(LitElement, {
     const cover = this._cover();
     const showThumbnail =
       !cover && this.showThumb && hasSlotted(this, 'thumbnail');
-    const bareHeader = !cover && hasSlottedHeader && !this._hasLabel();
 
     return html`
       <div
@@ -346,7 +348,6 @@ export default class CraftCard extends Paddable(LitElement, {
           'card--has-thumbnail': showThumbnail,
           'card--cover': !!cover,
           'card--cover-bar': cover?.header.treatment === 'bar',
-          'card--bare-header': bareHeader,
         })}"
         style="${styleMap({
           ...this.paddingStyles,

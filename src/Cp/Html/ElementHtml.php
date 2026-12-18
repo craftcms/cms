@@ -1098,6 +1098,7 @@ readonly class ElementHtml
             $this->baseElementAttributes($element, $config),
             [
                 'class' => $classes,
+                'modified' => $this->nestedElementIsNew($element) !== null,
                 'cover-src' => $coverUrl,
                 'luminance' => $luminance ?: null,
                 'style' => array_filter([
@@ -1177,6 +1178,12 @@ readonly class ElementHtml
      * it.) Nothing is changed in an owner's first revision.
      */
     private function nestedElementIsNew(ElementInterface $element): ?bool
+    {
+        // Both a card's attributes and its label ask, and the answer can take queries.
+        return once(fn (): ?bool => $this->resolveNestedElementIsNew($element));
+    }
+
+    private function resolveNestedElementIsNew(ElementInterface $element): ?bool
     {
         if (
             ! $element instanceof NestedElementInterface ||

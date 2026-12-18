@@ -154,14 +154,13 @@ function buildColorableTokens(paletteColors, theme, brightColors) {
 
 /**
  * White in the dark theme: filled like a white card, with gray's other colors.
- * `--c-surface-white` is set in `shared/tokens.css`.
  */
 function darkWhiteScale() {
   const gray = (part) => `var(--c-color-gray-${part})`;
 
   return {
-    fillQuiet: 'var(--c-surface-white)',
-    fillNormal: 'var(--c-surface-white)',
+    fillQuiet: 'var(--c-surface-raised)',
+    fillNormal: 'var(--c-surface-raised)',
     fillLoud: gray('fill-loud'),
     borderQuiet: gray('border-quiet'),
     borderNormal: gray('border-normal'),

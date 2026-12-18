@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html, nothing} from 'lit';
+import {ifDefined} from 'lit/directives/if-defined.js';
 import {Color} from '../../constants/colors';
 
 import type CraftCard from './card.js';
@@ -369,23 +370,26 @@ export const Active: Story = {
 };
 
 /**
- * `data-color` tints the card with a palette color. On a colored card, links
- * take the card's text color and are underlined, losing the underline on
- * hover.
+ * `data-color` tints the card with a palette color, shown beside its `active`
+ * state. On a colored card, links take the card's text color and are
+ * underlined, losing the underline on hover.
  */
 export const Colors: Story = {
   parameters: {controls: {disable: true}},
   render: () => html`
     <div
-      style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem"
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
     >
-      ${Object.entries(Color).map(
+      ${[['None', undefined] as const, ...Object.entries(Color)].map(
         ([name, value]) =>
-          html`<craft-card data-color="${value}">
-            <a slot="label" href="#">${name}</a>
-            Body text with <a href="#">a link</a>.
-            <span slot="footer">Footer <a href="#">link</a></span>
-          </craft-card>`
+          [false, true].map(
+            (active) =>
+              html`<craft-card data-color=${ifDefined(value)} ?active=${active}>
+                <a slot="label" href="#">${name}${active ? ', active' : ''}</a>
+                Body text with <a href="#">a link</a>.
+                <span slot="footer">Footer <a href="#">link</a></span>
+              </craft-card>`
+          )
       )}
     </div>
   `,

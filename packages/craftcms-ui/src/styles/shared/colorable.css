@@ -913,8 +913,8 @@
   --c-color-rose-on-loud: var(--color-rose-50);
 
   /* white */
-  --c-color-white-fill-quiet: var(--c-surface-white);
-  --c-color-white-fill-normal: var(--c-surface-white);
+  --c-color-white-fill-quiet: var(--c-surface-raised);
+  --c-color-white-fill-normal: var(--c-surface-raised);
   --c-color-white-fill-loud: var(--c-color-gray-fill-loud);
   --c-color-white-border-quiet: var(--c-color-gray-border-quiet);
   --c-color-white-border-normal: var(--c-color-gray-border-normal);
@@ -991,7 +991,12 @@
   craft-info-icon > *
 ),
 :where(
-  craft-card:is([data-color='white'], [data-color='gray'], [data-color='slate'])
+  craft-card:is(
+    [data-color='white'],
+    [data-color='gray'],
+    [data-color='slate'],
+    :not([data-color])
+  )
 ) {
   /* neutral */
   --c-color-neutral-fill-quiet: var(--c-color-slate-fill-quiet);
