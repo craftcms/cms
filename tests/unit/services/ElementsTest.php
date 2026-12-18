@@ -494,6 +494,19 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testDeleteConfirmationForProvisionalDraft(): void
+    {
+        $admin = User::findOne(1);
+        Craft::$app->getUser()->setIdentity($admin);
+        $draft = Craft::$app->getDrafts()->createDraft($this->_createOwnerEntry(), $admin->id, provisional: true);
+
+        // Deleting the entry from its edit page while it has unsaved changes deletes the entry, not a draft
+        self::assertContains('Delete entry', array_column($draft->getActionMenuItems(), 'label'));
+        $js = implode("\n", array_merge(...array_values(Craft::$app->getView()->js)));
+        self::assertStringContainsString('"Are you sure you want to delete this entry?"', $js);
+        self::assertStringNotContainsString('delete this draft', $js);
+    }
+
     #[DataProvider('archivedOrTrashedEntryUpdateDataProvider')]
     public function testUpdatesOtherSiteCopyOfArchivedOrTrashedEntry(Closure $leaveEntry, Closure $updateOtherSite): void
     {

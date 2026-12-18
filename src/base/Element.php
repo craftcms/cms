@@ -4331,7 +4331,7 @@ JS,
                         $this->siteId,
                         $this instanceof NestedElementInterface ? $this->getOwnerId() : null,
                         Craft::t('app', 'Are you sure you want to delete this {type}?', [
-                            'type' => $isDraft ? Craft::t('app', 'draft') : static::lowerDisplayName(),
+                            'type' => $isUnpublishedDraft ? Craft::t('app', 'draft') : static::lowerDisplayName(),
                         ]),
                         "$redirectUrl#",
                     ]);
