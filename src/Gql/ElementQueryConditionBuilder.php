@@ -722,12 +722,12 @@ class ElementQueryConditionBuilder extends Component
             $fieldHandle = $handle;
         }
 
-        $fields = [];
-        if ($providerHandle === null && isset($this->_eagerLoadableFieldsByContext[$context][$handle])) {
-            $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
-        }
         // Element types resolve their own handles, such as `drafts` or users’ `photo`, before custom fields
         $builtInFor = $this->_builtInHandleElementType($handle);
+        $fields = [];
+        if ($providerHandle === null && $builtInFor !== ElementInterface::class && isset($this->_eagerLoadableFieldsByContext[$context][$handle])) {
+            $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
+        }
         $layouts = Fields::getAllLayouts()->all();
 
         // Include the layouts element types define in code, which also gives layouts their providers, the way
