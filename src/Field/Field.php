@@ -20,6 +20,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Field\Concerns\LegacyFieldConstants;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\RelationalFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
@@ -343,20 +344,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     }
 
     /**
-     * Returns whether this field type’s values are free text, which exports can redact or hash.
-     *
-     * Other values would lose their type, and hashes of a few possible values, such as dates or booleans, are easy to
-     * match back to them.
-     */
-    public static function storesText(): bool
-    {
-        return static::dbType() === Query::TYPE_TEXT;
-    }
-
-    /**
      * Returns the ways exports can sanitize this field type’s values when it contains sensitive data.
      *
-     * Field types can add their own, such as one that keeps part of the value.
+     * Field types that implement {@see MaskableFieldInterface} can also be redacted and hashed. Field types can add
+     * their own, such as one that keeps part of the value.
      *
      * @return list<array{label: string, info: string, value: string}>
      */
@@ -364,7 +355,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     {
         return [
             ['label' => t('Remove'), 'info' => t('Leave the value out.'), 'value' => self::EXPORT_MASK_REMOVE],
-            ...(static::storesText() ? [
+            ...(is_subclass_of(static::class, MaskableFieldInterface::class) ? [
                 ['label' => t('Redact'), 'info' => t('Replace the value with <code>[redacted]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
                 ['label' => t('Hash'), 'info' => t('Replace the value with a hash created using <code>APP_KEY</code>.'), 'value' => self::EXPORT_MASK_HASH],
             ] : []),

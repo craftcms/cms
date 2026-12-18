@@ -27,6 +27,7 @@ use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
@@ -50,6 +51,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
@@ -411,7 +413,7 @@ it('only accepts export masks that the field type offers', function () {
         ->and($addresses->sensitive)->toBeTrue();
 });
 
-it('only offers Redact and Hash for fields that hold text', function () {
+it('only offers Redact and Hash for maskable fields', function () {
     $saved = fn (string $type, string $handle, string $mask) => $this->fields->saveField($this->fields->createField([
         'type' => $type,
         'name' => $handle,
@@ -426,6 +428,25 @@ it('only offers Redact and Hash for fields that hold text', function () {
         ->and($saved(Number::class, 'age', Field::EXPORT_MASK_HASH))->toBeFalse()
         ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
 });
+
+it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value) {
+    $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
+    $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
+
+    $hash = $field->hashValue($value, null);
+
+    expect($passes($value))->toBeTrue()
+        ->and($passes($field->redactValue($value, null)))->toBeTrue()
+        ->and($passes($hash))->toBeTrue()
+        ->and($hash)->not->toContain($value)
+        ->and($field->hashValue($value, null))->toBe($hash)
+        ->and($field->hashValue($value.'x', null))->not->toBe($hash);
+})->with([
+    'Email' => [Email::class, [], 'jo@example.com'],
+    'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith'],
+    'Plain Text with a byte limit' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith'],
+    'Markdown with a character limit' => [Markdown::class, ['charLimit' => 20], '**Jo**'],
+]);
 
 it('rejects a field handle that another field in the same context uses', function () {
     $this->fields->saveField($existing = $this->fields->createField([

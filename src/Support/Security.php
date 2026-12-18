@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Support\Facades\Path;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Support\Facades\Request;
 use SensitiveParameter;
 
@@ -65,6 +66,21 @@ class Security
         }
 
         return $value;
+    }
+
+    /**
+     * Returns an HMAC-SHA256 hex hash of a value for an export, keyed from the app key.
+     *
+     * The same value hashes the same way in every export until the app key changes. Anyone with the app key can match
+     * hashes to values they guess. The key is derived for exports only, so a hash never matches a signature Craft
+     * makes with the app key elsewhere.
+     */
+    public function exportHash(#[SensitiveParameter] mixed $value): string
+    {
+        $appKey = app(Encrypter::class)->getKey();
+        $key = hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask');
+
+        return hash_hmac('sha256', is_scalar($value) ? (string) $value : Json::encode($value), $key);
     }
 
     /**
