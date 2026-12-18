@@ -460,6 +460,7 @@
 - Added `CraftCms\Cms\Cache\CacheDependencyCollector` for collecting cache dependencies and `CraftCms\Cms\Cache\CacheInvalidator` for invalidating caches by tag. Custom tags, such as `my-plugin:nav`, added inside `{% cache %}` blocks are added again on cache hits. Craft doesn’t send tags itself; cache integrations such as `craftcms/http-cache` do. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Http\ResponseCacheability`, for reading the response’s cache tags and expiry date and checking whether a shared cache may store it. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault`. ([#21841](https://github.com/craftcms/cms/pull/21841))
 - Added `CraftCms\Cms\Http\Middleware\CollectCacheDependencies`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - The base `CraftCms\Cms\Plugin\Plugin` class is now a [Laravel ServiceProvider](https://laravel.com/docs/12.x/providers) which provides a new way to register components for your plugins.
 

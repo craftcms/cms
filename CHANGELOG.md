@@ -106,6 +106,7 @@
 - Responses that Craft keeps out of caches, such as those that save the session or contain the CSRF token, now get `Cache-Control: no-store, private` instead of `must-revalidate, no-cache, no-store, private`. ([#21848](https://github.com/craftcms/cms/pull/21848))
 - Moved the no-cache checks for control panel responses and responses containing the CSRF token from `CraftCms\Cms\Http\Middleware\SetHeaders` to `CraftCms\Cms\Http\Middleware\CollectCacheDependencies`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Cache\CacheDependencyCollector`, `CraftCms\Cms\Cache\CacheDependencies`, `CraftCms\Cms\Cache\CacheInvalidator`, and `CraftCms\Cms\Http\ResponseCacheability`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault`. ([#21841](https://github.com/craftcms/cms/pull/21841))
 - Removed the `CraftCms\Cms\Element\ElementCaches` parameter from the `CraftCms\Cms\Gql\Gql` constructor. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`, which fires whenever Craft invalidates cache tags. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Http\Middleware\CollectCacheDependencies` to the `craft` middleware group. ([#21032](https://github.com/craftcms/cms/pull/21032))
