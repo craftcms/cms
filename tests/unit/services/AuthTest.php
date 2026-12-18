@@ -153,7 +153,7 @@ class AuthTest extends TestCase
             ->select('userId')
             ->where(['credentialId' => Base64UrlSafe::encodeUnpadded($credentialId)])
             ->column();
-        self::assertSame([$this->user->id], array_map('intval', $userIds));
+        self::assertSame([$this->user->id], array_map(intval(...), $userIds));
 
         $userHandle = $this->userHandle($this->user, false);
         self::assertFalse($this->verifyPasskey($this->user, $credentialId, $userHandle));

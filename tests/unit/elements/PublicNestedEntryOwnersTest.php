@@ -152,7 +152,7 @@ class PublicNestedEntryOwnersTest extends TestCase
             Craft::$app->getElements(),
         );
 
-        return array_map('intval', array_column($query->query('entry', ['limit' => 100])['elements'], 'id'));
+        return array_map(intval(...), array_column($query->query('entry', ['limit' => 100])['elements'], 'id'));
     }
 
     /**
@@ -173,7 +173,7 @@ class PublicNestedEntryOwnersTest extends TestCase
             ],
         ]));
 
-        return array_map('intval', EntryResolver::prepareRootQuery($arguments)->ids());
+        return array_map(intval(...), EntryResolver::prepareRootQuery($arguments)->ids());
     }
 
     private function makeOwner(string $text, array $attributes = [], bool $inner = false): Entry
