@@ -190,6 +190,32 @@ describe('ChoiceControl', () => {
     ]);
   });
 
+  it('shows each radio’s description, but not on buttons', async () => {
+    const described = [
+      {label: 'Remove', info: 'Leave the value out.', value: 'remove'},
+      {label: 'Hash', value: 'hash'},
+    ];
+
+    await mount(
+      {presentation: 'radios', multiple: false, options: described},
+      'remove'
+    );
+    expect(
+      [...container!.querySelectorAll('craft-radio')].map(
+        (radio) =>
+          radio.querySelector('[slot="help-text"]')?.textContent?.trim() || null
+      )
+    ).toEqual(['Leave the value out.', null]);
+
+    app!.unmount();
+    container!.remove();
+    await mount(
+      {presentation: 'buttons', multiple: false, options: described},
+      'remove'
+    );
+    expect(container!.textContent).not.toContain('Leave the value out.');
+  });
+
   it('renders single-choice buttons as radios drawn as buttons', async () => {
     await mount(
       {

@@ -21,7 +21,7 @@
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Added `CraftCms\Cms\Database\Sanitize\Sanitizers`, `CraftCms\Cms\Database\Sanitize\SanitizeContext`, and `CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, `isRedactable()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - GraphQL Schemas have moved to Settings → GraphQL, which also has the GraphQL API’s status and endpoint. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default, and is only enabled for upgraded sites with a private schema or an enabled public schema. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now served from its endpoint, `/graphql` by default, rather than `actions/graphql/api`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))

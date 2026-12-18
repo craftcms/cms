@@ -37,6 +37,12 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     }
 
     #[Override]
+    public static function isRedactable(): bool
+    {
+        return true;
+    }
+
+    #[Override]
     public static function displayName(): string
     {
         return t('Email');
