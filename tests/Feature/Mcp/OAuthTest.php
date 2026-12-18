@@ -7,12 +7,15 @@ use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions;
 use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
@@ -591,6 +594,24 @@ it('grants the access level chosen on the consent screen', function (bool $admin
     'admin' => [true, ['access' => 'mcp:admin'], ['mcp:read', 'mcp:write', 'mcp:admin'], ['mcp:read', 'mcp:write', 'mcp:admin']],
     'admin for a non-admin' => [false, ['access' => 'mcp:admin'], ['mcp:read', 'mcp:write'], ['mcp:read']],
 ]);
+
+it('accepts the consent screen’s auth token after its deferred props load', function (): void {
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'showBadgeCount' => true],
+    ]);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps('default', fn (AssertableInertia $reload) => $reload->has('navSourceBadges')));
+
+    $location = $this->post(route('craft.mcp.oauth.approve'), [
+        'auth_token' => $consent->inertiaProps('authToken'),
+    ])->assertRedirect()->headers->get('Location');
+    mcpExchangeAuthorizationCode($this, $clientId, $location);
+});
 
 it('reuses the earlier access level when a client authorizes again', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
