@@ -48,6 +48,8 @@ class BaseBatchedElementJobTest extends TestCase
         $handler = function(PushEvent $event) use ($job, $db, &$storedEvents, &$nextJob): void {
             $event->handled = true;
             $nextJob = $event->job;
+            // Push handlers aren't part of the batch
+            Event::trigger(Entry::class, 'testUnrelatedEvent');
             $storedEvents = (new Query())
                 ->select(['eventName'])
                 ->from(Table::BULKOPEVENTS)
