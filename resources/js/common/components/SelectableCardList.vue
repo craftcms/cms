@@ -59,7 +59,7 @@
        * `draggees`; the consumer moves them on `reorder`.
        */
       draggees?: (id: Id) => Id[];
-      /** The opacity of the dragged cards' copies. Defaults to 1. */
+      /** The opacity of the dragged cards' copies. Defaults to `--c-drag-helper-opacity`. */
       helperOpacity?: number;
     }>(),
     {

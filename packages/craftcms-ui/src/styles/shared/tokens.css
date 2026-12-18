@@ -382,6 +382,7 @@
   --c-drop-shadow-radius: var(--c-radius-md);
   --c-drop-target-fill: var(--c-color-accent-fill-quiet);
   --c-drag-source-opacity: 0.4;
+  --c-drag-helper-opacity: 0.7;
 
   /* Callouts */
   --c-callout-radius: var(--c-pane-radius);

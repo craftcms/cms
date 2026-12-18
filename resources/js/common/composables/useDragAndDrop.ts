@@ -87,7 +87,7 @@ export interface UseDragAndDropOptions {
    * one's as a stack. The list moves them itself, from `onReorder`.
    */
   getDraggeeIds?: (id: string | number) => Array<string | number>;
-  /** The opacity of the dragged items' copies. Defaults to 1. */
+  /** The opacity of the dragged items' copies. Defaults to `--c-drag-helper-opacity`. */
   helperOpacity?: number;
   /** Tags this list's drags, so another list's `dropInto` can tell them apart. */
   type?: string;

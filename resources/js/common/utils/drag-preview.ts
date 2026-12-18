@@ -257,13 +257,6 @@ function shadowFor(element: HTMLElement): Element | null {
 }
 
 /**
- * How far a helper sits from the pointer, down and along, where there's no
- * shadow to draw it toward, as pragmatic drag-and-drop's guidelines place a
- * drag preview: clear of the pointer, so the drop line beside it shows.
- */
-const POINTER_OFFSET = {x: 16, y: 8};
-
-/**
  * How much more the copies after the first lag in all, as Garnish's
  * `helperLagIncrementDividend`.
  */
@@ -290,8 +283,8 @@ function stackSpacing(container: Element): number {
  * can't be moved once it's set, easing toward its target each frame as
  * Garnish's helpers did, and settling into the item once it's let go. In a
  * list that draws a shadow, it's drawn toward the shadow, following the
- * pointer part of the way ({@link MAGNET_STRENGTH}). Otherwise it sits just
- * past the pointer ({@link POINTER_OFFSET}), clear of the drop line.
+ * pointer part of the way ({@link MAGNET_STRENGTH}). Otherwise it stays
+ * where it was grabbed, relative to the pointer.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
  * behind it, each a little further down and along, and a little slower.
@@ -300,7 +293,7 @@ function startMagneticHelper(
   element: HTMLElement,
   input: Input,
   stack: HTMLElement[] = [],
-  opacity = 1
+  opacity?: number
 ): void {
   const rect = element.getBoundingClientRect();
   const offsetX = input.clientX - rect.left;
@@ -323,7 +316,8 @@ function startMagneticHelper(
     helper.inert = true;
     // In the top layer, above any popover or dialog the item is in.
     helper.popover = 'manual';
-    if (opacity !== 1) {
+    // Otherwise `--c-drag-helper-opacity`.
+    if (opacity !== undefined) {
       helper.style.opacity = String(opacity);
     }
     helper.append(
@@ -352,21 +346,14 @@ function startMagneticHelper(
     }
   };
 
-  const rtl = getComputedStyle(element).direction === 'rtl';
-
   const tick = () => {
+    let targetX = pointerX - offsetX;
+    let targetY = pointerY - offsetY;
     const slot = shadowFor(element)?.getBoundingClientRect();
-    let targetX: number;
-    let targetY: number;
 
     if (slot) {
-      targetX = slot.left + (pointerX - offsetX - slot.left) / MAGNET_STRENGTH;
-      targetY = slot.top + (pointerY - offsetY - slot.top) / MAGNET_STRENGTH;
-    } else {
-      targetX = rtl
-        ? pointerX - POINTER_OFFSET.x - rect.width
-        : pointerX + POINTER_OFFSET.x;
-      targetY = pointerY + POINTER_OFFSET.y;
+      targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
+      targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
     }
 
     for (const helper of helpers) {
@@ -430,8 +417,7 @@ function startMagneticHelper(
  * drops onto targets rather than into a slot, such as moving assets into a
  * folder, to use the browser's drag image instead. Pass the other items a
  * magnetic drag carries, such as the rest of a selection, as `stack`, and an
- * `opacity` below 1 to let the list show through its copies, as Garnish's
- * `helperOpacity` did.
+ * `opacity` for its copies, in place of `--c-drag-helper-opacity`.
  */
 export function setDragPreview(
   element: HTMLElement,

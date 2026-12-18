@@ -126,6 +126,7 @@
   color: inherit;
   list-style: none;
   pointer-events: none;
+  opacity: var(--c-drag-helper-opacity);
 }
 
 /* Its left edge, where a right-to-left page's inline end is. */

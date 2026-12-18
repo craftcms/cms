@@ -59,7 +59,7 @@
        * rest.
        */
       draggees?: (item: T) => T[];
-      /** The opacity of the dragged items' copies. Defaults to 1. */
+      /** The opacity of the dragged items' copies. Defaults to `--c-drag-helper-opacity`. */
       helperOpacity?: number;
       /** The item's name, for keyboard move announcements. */
       itemLabel?: (item: T) => string | undefined;
