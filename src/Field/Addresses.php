@@ -715,7 +715,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
         /** @var AddressQuery|ElementCollection<int, Address> $value */
-        return self::exportAddresses($value->all(), ExportColumn::personalDataMask($settings), ExportColumn::isCraftFormat($settings));
+        return self::exportAddresses($value->all(), ExportColumn::sensitiveDataMask($settings), ExportColumn::isCraftFormat($settings));
     }
 
     /**
@@ -742,14 +742,14 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
     /**
      * Returns addresses as a list in the shape Import reads: their attributes, with custom field values under
-     * `fields`. Users export their own addresses with this too. With a mask, the personal data the address field
+     * `fields`. Users export their own addresses with this too. With a mask, the sensitive data the address field
      * layout marks is masked.
      *
      * @param  iterable<Address>  $addresses
      * @param  bool  $craftFormat  Whether the addresses are exported in the Craft format.
      * @return list<array<string, mixed>>
      */
-    public static function exportAddresses(iterable $addresses, ?ExportMask $personalDataMask = null, bool $craftFormat = false): array
+    public static function exportAddresses(iterable $addresses, ?ExportMask $sensitiveDataMask = null, bool $craftFormat = false): array
     {
         $exported = [];
 
@@ -760,8 +760,8 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $values[$attribute] = $address->{$attribute};
             }
 
-            $values['fields'] = ElementExportSource::fieldValues($address, $personalDataMask, $craftFormat);
-            $exported[] = ElementExportSource::maskAttributes($address, $values, $personalDataMask);
+            $values['fields'] = ElementExportSource::fieldValues($address, $sensitiveDataMask, $craftFormat);
+            $exported[] = ElementExportSource::maskAttributes($address, $values, $sensitiveDataMask);
         }
 
         return $exported;

@@ -643,17 +643,17 @@ class ElementExportSource extends ExportSource
 
         $layoutColumns = $this->fieldLayoutColumns();
         $columns = [...$columns, ...$this->typeColumns(), ...$layoutColumns];
-        $personal = [];
+        $sensitive = [];
 
         foreach ($layoutColumns as $column) {
-            $personal[$column->key] = ($personal[$column->key] ?? false) || $column->personal;
+            $sensitive[$column->key] = ($sensitive[$column->key] ?? false) || $column->sensitive;
         }
 
-        // field layouts decide whether the attributes they edit hold personal data, such as a user's email, and a
+        // field layouts decide whether the attributes they edit hold sensitive data, such as a user's email, and a
         // field holds it if any layout says so
         foreach ($columns as $column) {
-            if (isset($personal[$column->key])) {
-                $column->personal($personal[$column->key]);
+            if (isset($sensitive[$column->key])) {
+                $column->sensitive($sensitive[$column->key]);
             }
         }
 
@@ -735,7 +735,7 @@ class ElementExportSource extends ExportSource
         return array_map(
             fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label)
                 ->importAs($attribute)
-                ->personal($layoutElement->isSensitive()),
+                ->sensitive($layoutElement->isSensitive()),
             array_keys($parts),
             $parts,
         );
@@ -754,10 +754,10 @@ class ElementExportSource extends ExportSource
             ->aliases("field:$field->uid", "fieldInstance:$layoutElement->uid")
             ->field($field)
             ->settings($field->exportColumnSettings())
-            ->personal($layoutElement->isSensitive());
+            ->sensitive($layoutElement->isSensitive());
 
-        // nested elements' personal data is marked in their own layouts, and masked within each of them
-        if (! $layoutElement->isSensitive() && $field instanceof ElementContainerFieldInterface && self::containerHasPersonalData($field)) {
+        // nested elements' sensitive data is marked in their own layouts, and masked within each of them
+        if (! $layoutElement->isSensitive() && $field instanceof ElementContainerFieldInterface && self::containerHasSensitiveData($field)) {
             $column->masksNested();
         }
 
@@ -770,17 +770,17 @@ class ElementExportSource extends ExportSource
     }
 
     /**
-     * Returns the keys rows can hold personal data under: the keys and aliases of the columns marked as personal
+     * Returns the keys rows can hold sensitive data under: the keys and aliases of the columns marked as sensitive
      * data, such as `email` and `fieldInstance:{uid}`. Element exporters that shape their own rows remove these.
      *
      * @return list<string>
      */
-    public function personalDataKeys(): array
+    public function sensitiveDataKeys(): array
     {
         $keys = [];
 
         foreach ($this->columns() as $column) {
-            if ($column->personal) {
+            if ($column->sensitive) {
                 array_push($keys, $column->key, ...$column->aliases);
             }
         }
@@ -789,13 +789,13 @@ class ElementExportSource extends ExportSource
     }
 
     /**
-     * Returns the keys of the columns whose nested elements hold personal data, such as a Matrix field whose entry
-     * types mark fields as personal. `personalDataKeys()` includes them too, so an exporter that can't mask nested
+     * Returns the keys of the columns whose nested elements hold sensitive data, such as a Matrix field whose entry
+     * types mark fields as sensitive. `sensitiveDataKeys()` includes them too, so an exporter that can't mask nested
      * elements removes them; an exporter that can, such as Expanded, masks them instead.
      *
      * @return list<string>
      */
-    public function nestedPersonalDataKeys(): array
+    public function nestedSensitiveDataKeys(): array
     {
         $keys = [];
 
@@ -809,12 +809,12 @@ class ElementExportSource extends ExportSource
     }
 
     /**
-     * Returns whether a field layout marks any of its fields as personal data, including the fields of elements
+     * Returns whether a field layout marks any of its fields as sensitive data, including the fields of elements
      * nested in it, such as a Matrix field's entries.
      *
      * @param  array<string, true>  $seen  The layouts already checked, keyed by UID, as nested layouts can recur.
      */
-    public static function layoutHasPersonalData(FieldLayout $fieldLayout, array &$seen = []): bool
+    public static function layoutHasSensitiveData(FieldLayout $fieldLayout, array &$seen = []): bool
     {
         foreach ($fieldLayout->getTabs() as $tab) {
             foreach ($tab->getElements() as $layoutElement) {
@@ -836,7 +836,7 @@ class ElementExportSource extends ExportSource
                     continue;
                 }
 
-                if ($field instanceof ElementContainerFieldInterface && self::containerHasPersonalData($field, $seen)) {
+                if ($field instanceof ElementContainerFieldInterface && self::containerHasSensitiveData($field, $seen)) {
                     return true;
                 }
             }
@@ -848,7 +848,7 @@ class ElementExportSource extends ExportSource
     /**
      * @param  array<string, true>  $seen
      */
-    private static function containerHasPersonalData(ElementContainerFieldInterface $field, array &$seen = []): bool
+    private static function containerHasSensitiveData(ElementContainerFieldInterface $field, array &$seen = []): bool
     {
         foreach ($field->getFieldLayoutProviders() as $provider) {
             $fieldLayout = $provider->getFieldLayout();
@@ -860,7 +860,7 @@ class ElementExportSource extends ExportSource
 
             $seen[$key] = true;
 
-            if (self::layoutHasPersonalData($fieldLayout, $seen)) {
+            if (self::layoutHasSensitiveData($fieldLayout, $seen)) {
                 return true;
             }
         }
@@ -872,14 +872,14 @@ class ElementExportSource extends ExportSource
      * Returns the values of an element's custom fields, keyed by handle, as `serializeValueForExport()` gives them
      * with each field's default export settings. Container fields export their nested elements' values with this.
      *
-     * With a mask, the values of the fields the element's layout marks as personal data are masked (emptied, for
-     * Remove), and container fields mask the personal data of the elements nested in them the same way.
+     * With a mask, the values of the fields the element's layout marks as sensitive data are masked (emptied, for
+     * Remove), and container fields mask the sensitive data of the elements nested in them the same way.
      *
      * With `$craftFormat`, the values are for the Craft format, as `ExportColumn::CRAFT_FORMAT` describes.
      *
      * @return array<string, mixed>
      */
-    public static function fieldValues(ElementInterface $element, ?ExportMask $personalDataMask = null, bool $craftFormat = false): array
+    public static function fieldValues(ElementInterface $element, ?ExportMask $sensitiveDataMask = null, bool $craftFormat = false): array
     {
         $values = [];
 
@@ -893,12 +893,12 @@ class ElementExportSource extends ExportSource
             $column = self::customFieldColumn($field, $layoutElement);
             $value = $column->value($element, [
                 ...$column->resolveSettings([]),
-                ExportColumn::PERSONAL_DATA_MASK => $personalDataMask,
+                ExportColumn::SENSITIVE_DATA_MASK => $sensitiveDataMask,
                 ExportColumn::CRAFT_FORMAT => $craftFormat,
             ]);
 
-            if ($personalDataMask !== null && $column->personal && ! $column->masksNested) {
-                $value = $personalDataMask->apply($value);
+            if ($sensitiveDataMask !== null && $column->sensitive && ! $column->masksNested) {
+                $value = $sensitiveDataMask->apply($value);
             }
 
             $values[$column->key] = $value;
@@ -908,15 +908,15 @@ class ElementExportSource extends ExportSource
     }
 
     /**
-     * Masks the attributes of a nested element's exported values that its field layout marks as personal data, such
+     * Masks the attributes of a nested element's exported values that its field layout marks as sensitive data, such
      * as an address's lines or a Matrix entry's title. Custom field values are masked by `fieldValues()`.
      *
      * @param  array<string, mixed>  $values  The element's exported values, keyed by attribute.
      * @return array<string, mixed>
      */
-    public static function maskAttributes(ElementInterface $element, array $values, ?ExportMask $personalDataMask): array
+    public static function maskAttributes(ElementInterface $element, array $values, ?ExportMask $sensitiveDataMask): array
     {
-        if ($personalDataMask === null) {
+        if ($sensitiveDataMask === null) {
             return $values;
         }
 
@@ -927,11 +927,11 @@ class ElementExportSource extends ExportSource
                 }
 
                 foreach (self::layoutElementColumns($layoutElement) as $column) {
-                    if (! $column->personal || ! array_key_exists($column->key, $values)) {
+                    if (! $column->sensitive || ! array_key_exists($column->key, $values)) {
                         continue;
                     }
 
-                    $values[$column->key] = $personalDataMask->apply($values[$column->key]);
+                    $values[$column->key] = $sensitiveDataMask->apply($values[$column->key]);
                 }
             }
         }

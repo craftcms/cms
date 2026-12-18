@@ -61,8 +61,8 @@ class Export
      *                                                               column key.
      * @param  array<string, mixed>  $formatSettings  The format's settings, such as a CSV delimiter.
      * @param  array<string, ExportMask|string>  $masks  How to mask columns, keyed by column key. Columns marked as
-     *                                                   personal data are removed unless this says otherwise.
-     * @param  bool  $allowUnmasked  Whether personal data can be exported unmasked.
+     *                                                   sensitive data are removed unless this says otherwise.
+     * @param  bool  $allowUnmasked  Whether sensitive data can be exported unmasked.
      */
     public function write(
         ExportSource $source,
@@ -151,8 +151,8 @@ class Export
             throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
         }
 
-        // personal data chosen to be exported unmasked is removed when someone who can't export it runs the plan
-        if ($userId !== null && ! User::find()->id($userId)->status(null)->one()?->can('exportPersonalData')) {
+        // sensitive data chosen to be exported unmasked is removed when someone who can't export it runs the plan
+        if ($userId !== null && ! User::find()->id($userId)->status(null)->one()?->can('exportSensitiveData')) {
             $plan = clone $plan;
             $plan->step = clone $plan->step;
             $plan->step->allowUnmasked = false;
@@ -339,9 +339,9 @@ class Export
             $settings[$column->key] = $column->resolveSettings($columnSettings[$column->key] ?? []);
             $settings[$column->key][ExportColumn::CRAFT_FORMAT] = $craftFormat;
 
-            // nested elements' personal data is masked as their values are built
+            // nested elements' sensitive data is masked as their values are built
             if ($column->masksNested) {
-                $settings[$column->key][ExportColumn::PERSONAL_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
+                $settings[$column->key][ExportColumn::SENSITIVE_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
             }
         }
 

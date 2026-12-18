@@ -247,7 +247,7 @@ it('opens the new export plan screen', function () {
     get(route('craft.cp.export.create'))->assertOk();
 });
 
-it('exports personal data a plan leaves unmasked only when someone who can export personal data runs it', function (array $permissions, string $file) {
+it('exports sensitive data a plan leaves unmasked only when someone who can export sensitive data runs it', function (array $permissions, string $file) {
     $user = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'triggerExportPlans', ...$permissions])->createElement();
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
     $plan = new ExportPlan(['editable' => true])
@@ -263,11 +263,11 @@ it('exports personal data a plan leaves unmasked only when someone who can expor
 
     expect(ExportRuns::disk()->get($run->path))->toBe($file);
 })->with([
-    'can export personal data' => [['exportPersonalData'], "Username,Email\njo,jo@example.com\n"],
+    'can export sensitive data' => [['exportSensitiveData'], "Username,Email\njo,jo@example.com\n"],
     'can’t' => [[], "Username,Email\njo,\n"],
 ]);
 
-it('includes personal data in an element index export only when someone who can export it asks', function (array $permissions, bool $include, string $file) {
+it('includes sensitive data in an element index export only when someone who can export it asks', function (array $permissions, bool $include, string $file) {
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
 
@@ -279,17 +279,17 @@ it('includes personal data in an element index export only when someone who can 
         'format' => 'csv',
         'columns' => ['username', 'email'],
         'criteria' => ['status' => null, 'search' => 'jo@example.com'],
-        'includePersonalData' => $include,
+        'includeSensitiveData' => $include,
     ])->assertOk();
 
     expect($response->streamedContent())->toBe($file);
 })->with([
-    'asked, and can' => [['exportPersonalData'], true, "Username,Email\njo,jo@example.com\n"],
+    'asked, and can' => [['exportSensitiveData'], true, "Username,Email\njo,jo@example.com\n"],
     'asked, but can’t' => [[], true, "Username,Email\njo,\n"],
-    'can, but didn’t ask' => [['exportPersonalData'], false, "Username,Email\njo,\n"],
+    'can, but didn’t ask' => [['exportSensitiveData'], false, "Username,Email\njo,\n"],
 ]);
 
-it('lets only those who can export personal data save a plan that leaves it unmasked', function (array $permissions, array $columns) {
+it('lets only those who can export sensitive data save a plan that leaves it unmasked', function (array $permissions, array $columns) {
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());
 
     postJson(action([ExportPlansController::class, 'store']), [
@@ -307,6 +307,6 @@ it('lets only those who can export personal data save a plan that leaves it unma
 
     expect(app(ExportPlans::class)->getPlanByHandle('people')->step->columns)->toBe($columns);
 })->with([
-    'can export personal data' => [['exportPersonalData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
+    'can export sensitive data' => [['exportSensitiveData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
     'can’t' => [[], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email'], ['key' => 'fullName']]],
 ]);

@@ -11,7 +11,7 @@ use Illuminate\Contracts\Encryption\Encrypter;
 use function CraftCms\Cms\t;
 
 /**
- * How an export masks a column's values. Columns marked as personal data are removed unless a plan says otherwise.
+ * How an export masks a column's values. Columns marked as sensitive data are removed unless a plan says otherwise.
  *
  * @since 6.0.0
  */
@@ -47,11 +47,11 @@ enum ExportMask: string
 
     /**
      * Returns how each column is masked, keyed by column key: the mask chosen for it, or else Remove for a column
-     * marked as personal data and None for any other.
+     * marked as sensitive data and None for any other.
      *
      * @param  list<ExportColumn>  $columns
      * @param  array<string, self|string>  $masks  The masks chosen, keyed by column key.
-     * @param  bool  $allowUnmasked  Whether personal data can be exported unmasked. When it can't, a personal column
+     * @param  bool  $allowUnmasked  Whether sensitive data can be exported unmasked. When it can't, a sensitive column
      *                               chosen to be exported unmasked is removed.
      * @return array<string, self>
      */
@@ -62,9 +62,9 @@ enum ExportMask: string
         foreach ($columns as $column) {
             $mask = $masks[$column->key] ?? null;
             $mask = $mask instanceof self ? $mask : self::tryFrom((string) $mask);
-            $mask ??= $column->personal ? self::Remove : self::None;
+            $mask ??= $column->sensitive ? self::Remove : self::None;
 
-            if ($mask === self::None && $column->personal && ! $allowUnmasked) {
+            if ($mask === self::None && $column->sensitive && ! $allowUnmasked) {
                 $mask = self::Remove;
             }
 

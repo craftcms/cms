@@ -729,7 +729,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             return null;
         }
 
-        return ['fields' => ElementExportSource::fieldValues($value, ExportColumn::personalDataMask($settings), ExportColumn::isCraftFormat($settings))];
+        return ['fields' => ElementExportSource::fieldValues($value, ExportColumn::sensitiveDataMask($settings), ExportColumn::isCraftFormat($settings))];
     }
 
     #[Override]

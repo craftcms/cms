@@ -118,9 +118,9 @@ class UserExportSource extends ElementExportSource
      * Raw rows also hold a user's unverified email and last login IP, which no column exports.
      */
     #[Override]
-    public function personalDataKeys(): array
+    public function sensitiveDataKeys(): array
     {
-        $keys = parent::personalDataKeys();
+        $keys = parent::sensitiveDataKeys();
 
         if (in_array('email', $keys, true)) {
             array_push($keys, 'unverifiedEmail', 'lastLoginAttemptIp');
@@ -134,11 +134,11 @@ class UserExportSource extends ElementExportSource
     {
         return [
             ExportColumn::make('username', t('Username'))->importAs('username'),
-            // the user field layout's Email and Full Name fields decide whether these are personal data; these marks
+            // the user field layout's Email and Full Name fields decide whether these are sensitive data; these marks
             // are for a layout without a Full Name field
-            ExportColumn::make('email', t('Email'))->importAs('email')->personal(),
-            ExportColumn::make('firstName', t('First Name'))->importAs('firstName')->personal(),
-            ExportColumn::make('lastName', t('Last Name'))->importAs('lastName')->personal(),
+            ExportColumn::make('email', t('Email'))->importAs('email')->sensitive(),
+            ExportColumn::make('firstName', t('First Name'))->importAs('firstName')->sensitive(),
+            ExportColumn::make('lastName', t('Last Name'))->importAs('lastName')->sensitive(),
             ExportColumn::make(
                 'groups',
                 t('Groups'),
@@ -146,9 +146,9 @@ class UserExportSource extends ElementExportSource
             ),
             ExportColumn::make('admin', t('Admin')),
             ExportColumn::make('lastLoginDate', t('Last Login')),
-            ExportColumn::make('addresses', t('Addresses'), fn (User $user, array $settings): array => Addresses::exportAddresses($user->getAddresses(), ExportColumn::personalDataMask($settings), ExportColumn::isCraftFormat($settings)))
+            ExportColumn::make('addresses', t('Addresses'), fn (User $user, array $settings): array => Addresses::exportAddresses($user->getAddresses(), ExportColumn::sensitiveDataMask($settings), ExportColumn::isCraftFormat($settings)))
                 ->with([['path' => 'addresses', 'criteria' => ['status' => null]]])
-                ->masksNested(self::layoutHasPersonalData(app(AddressesService::class)->getFieldLayout())),
+                ->masksNested(self::layoutHasSensitiveData(app(AddressesService::class)->getFieldLayout())),
         ];
     }
 }

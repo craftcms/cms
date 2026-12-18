@@ -9,8 +9,8 @@ import type {ElementIndexExportFormat} from './types/exporters';
  * Downloads an export of the elements an index lists. `params` rebuild the
  * index's query on the server; the selected IDs and the limit narrow its
  * `criteria`. `columns` lists the index's visible columns, in order, for the
- * Visible columns export. Personal data is removed unless
- * `includePersonalData` asks for it, and the user can export it.
+ * Visible columns export. Sensitive data is removed unless
+ * `includeSensitiveData` asks for it, and the user can export it.
  *
  * An export of too many elements to download straight away runs in the
  * background instead, and its message says so.
@@ -22,7 +22,7 @@ export async function exportElementIndex(
   selectedIds: ReadonlyArray<string | number> = [],
   limit?: number,
   columns?: ReadonlyArray<string>,
-  includePersonalData = false
+  includeSensitiveData = false
 ): Promise<void> {
   const criteria =
     params.criteria instanceof Object
@@ -42,7 +42,7 @@ export async function exportElementIndex(
       type,
       format,
       ...(columns ? {columns: [...columns]} : {}),
-      ...(includePersonalData ? {includePersonalData: true} : {}),
+      ...(includeSensitiveData ? {includeSensitiveData: true} : {}),
     },
     responseType: 'blob',
   });

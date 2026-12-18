@@ -12,8 +12,8 @@ export type ElementIndexExporter = {
    */
   formats?: Array<{extension: ElementIndexExportFormat; name: string}>;
   /**
-   * Whether the user can include personal data, which the type otherwise
+   * Whether the user can include sensitive data, which the type otherwise
    * removes.
    */
-  canIncludePersonalData?: boolean;
+  canIncludeSensitiveData?: boolean;
 };

@@ -20,17 +20,17 @@ abstract class ElementExporter extends Component implements ElementExporterInter
     protected string $elementType;
 
     /**
-     * @var list<string> The keys rows can hold personal data under, which `removePersonalData()` removes. Empty when
-     *                   the user chose to include personal data and can export it.
+     * @var list<string> The keys rows can hold sensitive data under, which `removeSensitiveData()` removes. Empty when
+     *                   the user chose to include sensitive data and can export it.
      */
-    protected array $personalDataKeys = [];
+    protected array $sensitiveDataKeys = [];
 
     /**
-     * @var list<string> The keys, among `$personalDataKeys`, of fields whose nested elements hold personal data. An
+     * @var list<string> The keys, among `$sensitiveDataKeys`, of fields whose nested elements hold sensitive data. An
      *                   exporter that masks nested elements itself, as Expanded does, removes these from
-     *                   `$personalDataKeys` so the fields stay.
+     *                   `$sensitiveDataKeys` so the fields stay.
      */
-    protected array $nestedPersonalDataKeys = [];
+    protected array $nestedSensitiveDataKeys = [];
 
     public static function isFormattable(): bool
     {
@@ -46,22 +46,22 @@ abstract class ElementExporter extends Component implements ElementExporterInter
      * @param  list<string>  $keys
      * @param  list<string>  $nestedKeys
      */
-    public function setPersonalDataKeys(array $keys, array $nestedKeys = []): void
+    public function setSensitiveDataKeys(array $keys, array $nestedKeys = []): void
     {
-        $this->personalDataKeys = $keys;
-        $this->nestedPersonalDataKeys = $nestedKeys;
+        $this->sensitiveDataKeys = $keys;
+        $this->nestedSensitiveDataKeys = $nestedKeys;
     }
 
     /**
-     * Removes personal data from a row. Craft does this for the rows of formattable exporters; an exporter that
+     * Removes sensitive data from a row. Craft does this for the rows of formattable exporters; an exporter that
      * writes its own file calls it for each row it writes.
      *
      * @param  array<array-key, mixed>  $row
      * @return array<array-key, mixed>
      */
-    public function removePersonalData(array $row): array
+    public function removeSensitiveData(array $row): array
     {
-        return ElementExporters::removePersonalData($row, $this->personalDataKeys);
+        return ElementExporters::removeSensitiveData($row, $this->sensitiveDataKeys);
     }
 
     public function getFilename(): string

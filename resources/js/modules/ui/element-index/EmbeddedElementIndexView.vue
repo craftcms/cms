@@ -74,7 +74,7 @@
     selectedIds: ReadonlyArray<string | number> = [],
     limit?: number,
     columns?: ReadonlyArray<string>,
-    includePersonalData = false
+    includeSensitiveData = false
   ): Promise<void> {
     if (!type) {
       return;
@@ -91,7 +91,7 @@
         selectedIds,
         limit,
         columns,
-        includePersonalData
+        includeSensitiveData
       );
     } catch (cause) {
       const message = isHttpError<{message?: string}>(cause)

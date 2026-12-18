@@ -140,7 +140,7 @@ class ExportPlansController
         $existing = $uid ? $this->exportPlans->getPlanByUid((string) $uid, editableOnly: true) : null;
 
         return new JsonResponse([
-            'ui' => new ExportPlanEditViewModel($this->planFromValues($data['values'], $existing), $this->uiResolver, canExportPersonalData: $this->canExportPersonalData())->ui(),
+            'ui' => new ExportPlanEditViewModel($this->planFromValues($data['values'], $existing), $this->uiResolver, canExportSensitiveData: $this->canExportSensitiveData())->ui(),
         ]);
     }
 
@@ -278,7 +278,7 @@ class ExportPlansController
         return new CpScreenResponse()
             ->title($title)
             ->addCrumb(t('Export'), route('craft.cp.export.index'))
-            ->inertiaPage('Ui', new ExportPlanEditViewModel($plan, $this->uiResolver, readOnly: ! $canSave, canExportPersonalData: $this->canExportPersonalData()))
+            ->inertiaPage('Ui', new ExportPlanEditViewModel($plan, $this->uiResolver, readOnly: ! $canSave, canExportSensitiveData: $this->canExportSensitiveData()))
             ->when($canSave, function (CpScreenResponse $response): void {
                 $response
                     ->redirectUrl('export')
@@ -345,24 +345,24 @@ class ExportPlansController
     }
 
     /**
-     * Stores only the masks that differ from a column's default, so a column marked as personal data later is removed
-     * rather than kept as it was. Only people with the `exportPersonalData` permission can leave a personal column
+     * Stores only the masks that differ from a column's default, so a column marked as sensitive data later is removed
+     * rather than kept as it was. Only people with the `exportSensitiveData` permission can leave a sensitive column
      * unmasked; for anyone else, it's removed.
      *
      * @return list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>
      */
     private function normalizeMasks(ExportStep $step): array
     {
-        $canExportPersonalData = $this->canExportPersonalData();
+        $canExportSensitiveData = $this->canExportSensitiveData();
         $columns = [];
 
         foreach ($step->columns as $chosen) {
             $column = $step->source->columns([$chosen['key']])[0] ?? null;
 
             if ($column !== null && isset($chosen['mask'])) {
-                $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportPersonalData)[$column->key];
+                $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportSensitiveData)[$column->key];
 
-                if ($mask === ($column->personal ? ExportMask::Remove : ExportMask::None)) {
+                if ($mask === ($column->sensitive ? ExportMask::Remove : ExportMask::None)) {
                     unset($chosen['mask']);
                 } else {
                     $chosen['mask'] = $mask->value;
@@ -375,9 +375,9 @@ class ExportPlansController
         return $columns;
     }
 
-    private function canExportPersonalData(): bool
+    private function canExportSensitiveData(): bool
     {
-        return (bool) $this->request->craftUser()?->can('exportPersonalData');
+        return (bool) $this->request->craftUser()?->can('exportSensitiveData');
     }
 
     private function editablePlanFromRequest(): ExportPlan
