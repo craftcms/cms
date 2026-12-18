@@ -137,7 +137,7 @@ class FieldEditViewModel extends ViewModel
         $nodes[] = Separator::make('field-privacy-separator');
         $privacyNodes = [
             UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
-                ->instructions(t('Turn this on for fields that hold personal or confidential data. `craft:db:scrub` removes their values. Templates show the values as before.')),
+                ->instructions(t('Turn this on for fields that hold personal or confidential data.')),
         ];
 
         // With only Remove to choose, there's nothing to ask.
