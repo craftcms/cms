@@ -559,6 +559,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [new EagerLoadPlan(['handle' => 'secret:authors', 'alias' => 'secret:authors', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
             ],
+            'count of a built-in handle that a global field also has' => [
+                '{ entry { _count(field: "drafts") }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'count' => true, 'siteIds' => []])],
+            ],
             'count of a built-in handle in a root fragment' => [
                 '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
                 [],
