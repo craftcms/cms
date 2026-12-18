@@ -798,12 +798,12 @@ class ElementQueryConditionBuilder extends Component
             $fieldHandle = $handle;
         }
 
-        $fields = [];
-        if ($providerHandle === null && isset($this->_eagerLoadableFieldsByContext[$context][$handle])) {
-            $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
-        }
         // Element types resolve their own handles, such as `drafts` or users’ `photo`, before custom fields
         $builtInFor = $this->_builtInHandleElementType($handle);
+        $fields = [];
+        if ($providerHandle === null && $builtInFor !== ElementInterface::class && isset($this->_eagerLoadableFieldsByContext[$context][$handle])) {
+            $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
+        }
         $layouts = Craft::$app->getFields()->getAllLayouts();
 
         // Layouts only know their provider once it has loaded them, so load them the way `eagerLoadingMap()` does
