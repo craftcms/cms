@@ -15,9 +15,9 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Applies robots and control panel security headers, followed by queued {@see ResponseHeaders} and `X-Powered-By`.
+ * Applies robots and control panel security headers, followed by pending {@see ResponseHeaders} and `X-Powered-By`.
  *
- * {@see StartLazySession} needs the queued headers to check for the CSRF token.
+ * {@see StartLazySession} needs the pending headers to check for the CSRF token.
  * {@see CollectCacheDependencies} runs after the session middleware finishes.
  *
  * @since 6.0.0
@@ -59,8 +59,8 @@ class SetHeaders
             $response->headers->set('X-Content-Type-Options', 'nosniff');
         }
 
-        // Headers the page queued before it failed are meant for the page, not its error page.
-        // Error templates queue their own, which ErrorPages applies.
+        // Headers the page set before it failed are meant for the page, not its error page.
+        // Error templates set their own, which ErrorPages applies.
         if ($this->isErrorResponse($response)) {
             $this->responseHeaders->reset();
         }
@@ -76,7 +76,7 @@ class SetHeaders
      * Whether the response was rendered for an exception the request threw, such as an error page.
      *
      * An {@see HttpResponseException} doesn’t count. It carries the response the page chose, such as the redirect
-     * that `{% redirect %}` throws, so headers queued before it still apply. Twig wraps exceptions thrown while
+     * that `{% redirect %}` throws, so headers set before it still apply. Twig wraps exceptions thrown while
      * rendering, and Laravel attaches the wrapped exception to the response, so this checks the whole chain.
      */
     private function isErrorResponse(SymfonyResponse $response): bool

@@ -143,7 +143,7 @@ readonly class StartLazySession
         }
 
         // Responses that save or refresh the session get no-cache headers. This sets them on the response instead
-        // of queueing them, because SetHeaders has already applied the queue. It also covers routes without
+        // of through ResponseHeaders, because SetHeaders has already applied its pending headers. It also covers routes without
         // SetHeaders.
         if ($request->cookies->get($config['cookie']) !== null) {
             $response = $startSession->handle($request, $next, ...$parameters);

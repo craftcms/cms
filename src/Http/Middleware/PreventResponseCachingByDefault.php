@@ -13,12 +13,12 @@ use Illuminate\Http\Request;
  * Craft adds it to the `craft.cp` group, and other routes in the `craft` group can opt in with
  * `->middleware(PreventResponseCachingByDefault::class)`.
  *
- * It queues `ResponseHeaders::cacheControl(default: true)`, so a response that sets `Cache-Control` or `Expires`,
+ * It sets `ResponseHeaders::cacheControl(default: true)`, so a response that sets `Cache-Control` or `Expires`,
  * such as a file icon that browsers may cache, keeps its own. That includes file responses, which Symfony makes
  * `public`. Defaults combine, so another default, such as an integration’s `public` lifetime, is still sent with
  * `no-store`.
  *
- * It only queues the directives. The `craft` group’s `SetHeaders` middleware applies them.
+ * It only sets the default directives. The `craft` group’s `SetHeaders` middleware applies them.
  *
  * @since 6.0.0
  */

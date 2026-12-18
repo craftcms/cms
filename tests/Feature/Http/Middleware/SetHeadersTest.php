@@ -156,7 +156,7 @@ it('applies request-scoped headers', function () {
     expect($response->headers->get('X-Test'))->toBe('value');
 });
 
-it('applies request-scoped response changes in the order they were queued', function () {
+it('applies request-scoped response changes in the order they were set', function () {
     $this->responseHeaders->add('X-Test', 'header');
     $this->responseHeaders->modify(function (Response $response) {
         $response->setStatusCode(418);
@@ -195,8 +195,8 @@ it('applies request-scoped cache settings', function () {
     expect($response->headers->get('Cache-Control'))->toBe('max-age=60, public');
 });
 
-it('applies queued cache settings in order, so the last one wins', function (Closure $queue, string $cacheControl) {
-    $queue($this->responseHeaders);
+it('applies cache settings in the order they were set, so the last one wins', function (Closure $setHeaders, string $cacheControl) {
+    $setHeaders($this->responseHeaders);
 
     $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
 
@@ -228,22 +228,22 @@ it('replaces the cache headers of any response with preventCaching()', function 
         ->and($response->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
-it('applies default cache directives only when nothing else sets a cache policy', function (Closure $queue, Closure $response, string $cacheControl) {
+it('applies default cache directives only when nothing else sets a cache policy', function (Closure $setHeaders, Closure $response, string $cacheControl) {
     $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
-    $queue($this->responseHeaders);
+    $setHeaders($this->responseHeaders);
 
     $response = $this->middleware->handle(Request::create('/'), $response);
 
     expect($response->headers->get('Cache-Control'))->toBe($cacheControl);
 })->with([
     'nothing else' => [fn () => null, fn () => new Response, 'public, s-maxage=600'],
-    'only validators and Vary queued' => [
+    'only validators and Vary set' => [
         fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setEtag('abc')->setLastModified(now())->setVary('Accept'),
         fn () => new Response,
         'public, s-maxage=600',
     ],
-    'queued directives' => [fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setMaxAge(60), fn () => new Response, 'max-age=60, private'],
-    'queued no-cache matching the implicit header' => [
+    'directives set' => [fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setMaxAge(60), fn () => new Response, 'max-age=60, private'],
+    'no-cache set to match the implicit header' => [
         fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setNoCache()->setPrivate(),
         fn () => new Response,
         'no-cache, private',
@@ -253,8 +253,8 @@ it('applies default cache directives only when nothing else sets a cache policy'
         fn () => new Response,
         'public, s-maxage=600',
     ],
-    'queued Cache-Control header' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Cache_Control', 'no-cache, private'), fn () => new Response, 'no-cache, private'],
-    'queued Expires header' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT'), fn () => new Response, 'private, must-revalidate'],
+    'Cache-Control header set' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Cache_Control', 'no-cache, private'), fn () => new Response, 'no-cache, private'],
+    'Expires header set' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT'), fn () => new Response, 'private, must-revalidate'],
     'redirect' => [fn () => null, fn () => new RedirectResponse('/login'), 'no-cache, private'],
     'Expires header set by the controller' => [fn () => null, fn () => new Response(headers: ['Expires' => 'Thu, 01 Jan 1970 00:00:00 GMT']), 'private, must-revalidate'],
     'header set by the controller' => [fn () => null, fn () => new Response(headers: ['Cache-Control' => 'max-age=30']), 'max-age=30, private'],
@@ -365,7 +365,7 @@ it('tells robots not to index site token requests', function () {
     expect($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
-it('keeps headers queued before a redirect', function (string $source) {
+it('keeps headers set before a redirect', function (string $source) {
     TemplateMode::set(TemplateMode::Site);
 
     Route::middleware(['web', 'craft', 'craft.web'])->get('redirecting-page', function () use ($source) {
