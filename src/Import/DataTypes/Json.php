@@ -83,7 +83,24 @@ class Json implements DataTypeInterface
     }
 
     /**
-     * Thin wrapper around the app's JsonHelper::decode.
+     * Returns the header of a file Export wrote in the Craft format, which suggests how to map and match its items,
+     * or null if the data isn't such a file.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function craftHeader(string $data): ?array
+    {
+        try {
+            $array = JsonHelper::decode($data);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        return is_array($array) && self::isCraftFile($array) ? $array['craft'] : null;
+    }
+
+    /**
+     * Decodes the data, reading a Craft format file's items rather than its header.
      *
      * @return array<mixed>
      */
@@ -95,6 +112,14 @@ class Json implements DataTypeInterface
             throw new InvalidArgumentException('The data must be a JSON array or object.');
         }
 
-        return $array;
+        return self::isCraftFile($array) ? $array['items'] : $array;
+    }
+
+    /**
+     * @param  array<mixed>  $array
+     */
+    private static function isCraftFile(array $array): bool
+    {
+        return is_array($array['craft'] ?? null) && is_array($array['items'] ?? null);
     }
 }

@@ -107,6 +107,15 @@ file has already passed the checks above, and the chosen type still parses the w
   `BaseImporter::dataTypeError()` (also part of the `source` rule) reports a missing choice, or a
   saved one the contents no longer match. A remote file is checked once it's downloaded.
 
+The JSON data type reads files in the Craft format, which Export writes to move content between
+environments: a `craft` header beside an `items` list. It reads the rows from `items`, and `Json::craftHeader()` returns the header.
+When a step reading such a file has no map yet, its mapping screen starts from the header's `map`,
+`matchCriteria` and `fieldSettings` (`ImportPlansController::withCraftHeader()`), which suggest matching
+by readable keys such as slugs and usernames. Relation fields, authors
+and parents accept the file's references, such as `{"uid": "…", "slug": "about"}`, and read the
+attribute they're matched by from each one; a parent tries each attribute in turn. An Assets field matched
+by ID or file downloads a reference's `url`.
+
 A URL whose extension no data type claims gets its data type from the response's `Content-Type`,
 unless `dataType` names one: the step's UI shows an optional **Data Type** field ("Detect from
 response") for it, and the download is then read as that data type and must match it.

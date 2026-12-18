@@ -315,6 +315,33 @@ it('creates an asset from a URL', function () {
         ->and($asset->getContents())->toBe('remote contents');
 });
 
+it('downloads the URL of a Craft format reference to a file, and skips one without a URL', function () {
+    ImportLog::spy();
+    Http::fake(['example.com/*' => Http::response('remote contents', 200, ['Content-Type' => 'text/plain'])]);
+
+    $importer = new class extends EntryImporter
+    {
+        public static function urlValidator(?callable $resolver = null): UrlValidator
+        {
+            return parent::urlValidator(fn () => ['93.184.216.34']);
+        }
+    };
+    $importer->site(Sites::getPrimarySite()->handle)->transformer(null);
+
+    ($this->importEntry)('imported entry', ['myAssets' => [
+        ['uid' => '9e1b7c2a-4d3f-4a6b-8c5d-2e1f0a9b8c7d', 'filename' => 'remote.txt', 'folderPath' => '', 'url' => 'https://example.com/files/remote.txt'],
+        ['uid' => '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f', 'filename' => 'private.txt', 'folderPath' => ''],
+    ]], $importer);
+
+    $assets = ($this->entry)('imported entry')->getFieldValue('myAssets')->all();
+
+    expect($assets)->toHaveCount(1)
+        ->and($assets[0]->getFilename())->toBe('remote.txt')
+        ->and($assets[0]->getContents())->toBe('remote contents')
+        ->and($assets[0]->uid)->not->toBe('9e1b7c2a-4d3f-4a6b-8c5d-2e1f0a9b8c7d');
+    ImportLog::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, 'private.txt'));
+});
+
 it('skips a URL that redirects instead of saving the redirect as the file', function () {
     ImportLog::spy();
     Http::fake(['example.com/*' => Http::response('', 302, ['Location' => 'https://example.com/elsewhere.txt'])]);

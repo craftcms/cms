@@ -45,6 +45,11 @@ class EntryImportTransformer extends ElementImportTransformer
     {
         $matchBy = $importer instanceof ElementImporter ? ($importer->fieldSettings['authorIds']['matchBy'] ?? 'id') : 'id';
 
+        // the Craft export format refers to each author by several attributes, such as its UID and username
+        if (is_array($value) && array_is_list($value)) {
+            $value = array_map(fn (mixed $item): mixed => is_array($item) ? ($item[$matchBy] ?? null) : $item, $value);
+        }
+
         if (! in_array($matchBy, ['username', 'email', 'uid'], true)) {
             return $this->authorIdsOnly($value);
         }

@@ -15,6 +15,7 @@ use CraftCms\Cms\Import\Data\ItemPreview;
 use CraftCms\Cms\Import\Data\SourceColumn;
 use CraftCms\Cms\Import\DataTypes\DataTypeInterface;
 use CraftCms\Cms\Import\DataTypes\DataTypes;
+use CraftCms\Cms\Import\DataTypes\Json;
 use CraftCms\Cms\Import\Enums\ImportItemOutcome;
 use CraftCms\Cms\Import\Enums\ImportRunTrigger;
 use CraftCms\Cms\Import\Enums\ItemPreviewResult;
@@ -945,6 +946,23 @@ class Import
                 $heading['data']['hint'] ?? null,
             ), array_values($headings)),
         ];
+    }
+
+    /**
+     * Returns the header of a file Export wrote in the Craft format, which suggests how to map and match its items, or
+     * null if the file is read as anything else.
+     *
+     * @param  string  $filePath  The path to the file to read.
+     * @param  BaseImporter|null  $importer  The import step reading the file.
+     * @return array<string, mixed>|null
+     */
+    public function getCraftHeader(string $filePath, ?BaseImporter $importer = null): ?array
+    {
+        if (! is_a($this->dataTypeClass($filePath, $importer?->dataType), Json::class, true)) {
+            return null;
+        }
+
+        return Json::craftHeader($this->getRawData($filePath));
     }
 
     /**

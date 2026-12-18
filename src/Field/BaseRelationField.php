@@ -1394,7 +1394,19 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $value = $importer->listValue($value) ?? [];
         $matchBy = $importSettings['matchBy'] ?? 'id';
 
-        if (! is_string($matchBy) || $matchBy === 'id' || ! array_key_exists($matchBy, $this->importMatchAttributes())) {
+        if (! is_string($matchBy) || ! array_key_exists($matchBy, $this->importMatchAttributes())) {
+            $matchBy = 'id';
+        }
+
+        // the Craft export format refers to each element by several attributes, such as its UID and slug
+        if (is_array($value) && array_is_list($value)) {
+            $value = array_values(array_filter(array_map(
+                fn (mixed $item): mixed => is_array($item) ? $this->importReferenceValue($item, $matchBy) : $item,
+                $value,
+            ), fn (mixed $item): bool => $item !== null));
+        }
+
+        if ($matchBy === 'id') {
             return $value;
         }
 
@@ -1438,6 +1450,25 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $attributes['uid'] = t('UID');
 
         return $attributes;
+    }
+
+    /**
+     * Returns the value an incoming reference to a related element holds for the attribute it's matched by, such as
+     * the `uid` of `['uid' => '…', 'slug' => 'about']`, or null if it holds none, which leaves it out.
+     *
+     * @param  array<array-key, mixed>  $reference
+     */
+    protected function importReferenceValue(array $reference, string $matchBy): mixed
+    {
+        $value = $reference[$matchBy] ?? null;
+
+        if ($value === null || $value === '') {
+            ImportLog::warning("A reference to an element without a $matchBy can’t be related by the “{$this->handle}” field, so it was skipped.");
+
+            return null;
+        }
+
+        return $value;
     }
 
     /**

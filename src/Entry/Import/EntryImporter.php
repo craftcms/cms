@@ -199,8 +199,28 @@ class EntryImporter extends ElementImporter
         return $data;
     }
 
-    private static function normalizeParent(string|int|Entry|null $value, int $sectionId, int $siteId): ?Entry
+    /**
+     * @param  string|int|Entry|array<array-key, mixed>|null  $value  An ID, title, slug or UID, or a reference that
+     *                                                                holds several of them, such as the Craft export
+     *                                                                format's `['uid' => '…', 'slug' => 'about']`,
+     *                                                                tried in order.
+     */
+    private static function normalizeParent(string|int|Entry|array|null $value, int $sectionId, int $siteId): ?Entry
     {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ((is_string($item) && $item !== '') || is_int($item)) {
+                    $parent = self::normalizeParent($item, $sectionId, $siteId);
+
+                    if ($parent !== null) {
+                        return $parent;
+                    }
+                }
+            }
+
+            return null;
+        }
+
         // @phpstan-ignore return.type
         return match (true) {
             $value instanceof Entry => $value,
