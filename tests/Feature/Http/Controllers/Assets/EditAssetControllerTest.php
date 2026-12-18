@@ -16,6 +16,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
@@ -299,6 +300,11 @@ describe('image analysis', function () {
                     return true;
                 })
             );
+    });
+
+    it('marks the date an image was taken with its language when that isn’t the interface’s', function () {
+        expect(I18N::withLocale('de-DE', 'el-GR', fn () => $this->asset->getAttributeHtml('dateTaken')))
+            ->toBe("<span lang=\"el-GR\">1/5/2026, 2:03\u{202F}μ.μ.</span>");
     });
 
     it('offers the image type, colors, and embedded metadata as table columns', function () {

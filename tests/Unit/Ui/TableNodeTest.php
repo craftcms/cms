@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -25,6 +26,17 @@ it('renders dated cells as readable times and missing dates as empty cells witho
     expect($cells->eq(0)->filter('time')->text())->toBe('December 31, 2026')
         ->and($cells->eq(0)->filter('time')->attr('datetime'))->toBe('2026-12-31T12:00:00+00:00')
         ->and($cells->eq(1)->text())->toBe('');
+});
+
+it('renders dated cells in the formatting locale, marked with its language when that isn’t the interface’s', function () {
+    $ui = Ui::make([
+        Table::make('tokens')
+            ->columns([['key' => 'expires', 'label' => 'Expires']])
+            ->rows([['expires' => ['date' => '2026-12-31T12:00:00+00:00']]]),
+    ]);
+    $html = I18N::withLocale('en-US', 'ro-MD', fn () => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext)));
+
+    expect(new Crawler($html)->filter('tbody td time')->html())->toBe('<span lang="ro-MD">31 decembrie 2026</span>');
 });
 
 it('renders action cells as forms that post without JavaScript', function () {

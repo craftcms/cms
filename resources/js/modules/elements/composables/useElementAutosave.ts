@@ -98,7 +98,9 @@ export function useElementAutosave<T extends object>(
 ) {
   const status = ref<AutosaveStatus>('idle');
   const draftId = ref<number | null>(options.draftId);
-  const savedAt = ref<string | null>(null);
+  // When it was last saved, such as “at 2:05 PM”, as HTML that marks the time
+  // with its own language
+  const savedAtHtml = ref<string | null>(null);
   const error = ref<string | null>(null);
   const httpStatus = ref<number | null>(null);
   /** Bumped by every save that lands, for whoever reacts to one. */
@@ -175,7 +177,7 @@ export function useElementAutosave<T extends object>(
       }
 
       draftId.value = data.draftId ?? draftId.value;
-      savedAt.value = data.timestamp ?? null;
+      savedAtHtml.value = data.timestampHtml ?? null;
       saved.value = {
         // The response carries the field layout as the server now sees it,
         // which is the only place a nested element created by this save (a new
@@ -334,7 +336,7 @@ export function useElementAutosave<T extends object>(
    */
   function resetStatus(): void {
     status.value = 'idle';
-    savedAt.value = null;
+    savedAtHtml.value = null;
     error.value = null;
     httpStatus.value = null;
   }
@@ -385,7 +387,7 @@ export function useElementAutosave<T extends object>(
   return {
     status: readonly(status),
     draftId: readonly(draftId),
-    savedAt: readonly(savedAt),
+    savedAtHtml: readonly(savedAtHtml),
     error: readonly(error),
     httpStatus: readonly(httpStatus),
     saves: readonly(saves),

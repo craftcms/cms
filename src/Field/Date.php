@@ -281,20 +281,20 @@ class Date extends Field implements InlineEditableFieldInterface, InputSchemaFie
             if ($this->showTimeZone) {
                 $timeZone = $formatter->timeZone;
                 $formatter->timeZone = $value->getTimezone()->getName();
-                $html = $formatter->asDatetime($value, Locale::LENGTH_SHORT, true);
+                $html = $formatter->dateTimeHtml($value, Locale::LENGTH_SHORT, true);
                 $formatter->timeZone = $timeZone;
 
                 return $html;
             }
 
-            return $formatter->asDatetime($value, Locale::LENGTH_SHORT, true);
+            return $formatter->dateTimeHtml($value, Locale::LENGTH_SHORT, true);
         }
 
         if ($this->showDate) {
-            return $formatter->asDate($value, Locale::LENGTH_SHORT);
+            return $formatter->patternHtml($formatter->asDate($value, Locale::LENGTH_SHORT));
         }
 
-        return $formatter->asTime($value, Locale::LENGTH_SHORT);
+        return $formatter->patternHtml($formatter->asTime($value, Locale::LENGTH_SHORT));
     }
 
     #[Override]

@@ -1501,10 +1501,10 @@ JS, [
                 : false,
         ], $metadata, [
             t('Created at') => $this->dateCreated && ! $this->getIsUnpublishedDraft()
-                ? $formatter->asDatetime($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true)
+                ? $formatter->dateTimeHtml($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true)
                 : false,
             t('Updated at') => $this->dateUpdated && ! $this->getIsUnpublishedDraft()
-                ? $formatter->asDatetime($this->dateUpdated, Formatter::FORMAT_WIDTH_SHORT, true)
+                ? $formatter->dateTimeHtml($this->dateUpdated, Formatter::FORMAT_WIDTH_SHORT, true)
                 : false,
             t('Notes') => function (): false|string {
                 if ($this->getIsRevision()) {

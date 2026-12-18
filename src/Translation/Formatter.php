@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use DateInterval;
 use DateTimeInterface;
@@ -33,6 +34,9 @@ class Formatter
     public const string FORMAT_WIDTH_SHORT = 'short';
 
     public const string FORMAT_WIDTH_LONG = 'long';
+
+    /** Where a date or time written from a pattern goes in a timestamp’s phrase, until it’s put in. */
+    private const string PATTERN_MARKER = "\u{E000}";
 
     public ?string $locale {
         get => $this->locale ?? app()->getLocale();
@@ -77,6 +81,9 @@ class Formatter
 
     /** @var array<string, IntlDateFormatter> */
     private array $dateFormatters = [];
+
+    /** @var array<string, list<string>> */
+    private array $sharedDayPeriods = [];
 
     public function asCurrency(mixed $value, ?string $currency = null, bool $stripZeros = false): string
     {
@@ -483,32 +490,56 @@ class Formatter
 
     public function asTimestamp(int|string|DateTimeInterface $value, ?string $format = null, bool $withPreposition = false): string
     {
+        [$phrase, $pattern] = $this->timestampPhrase($value, $format, $withPreposition);
+
+        return $pattern === null ? $phrase : str_replace(self::PATTERN_MARKER, $pattern, $phrase);
+    }
+
+    /**
+     * Returns a timestamp as [[asTimestamp()]] does, as HTML: the part written from one of this formatter’s
+     * patterns, such as the time in “at 2:05 PM”, is marked with its language when it needs one (see
+     * [[patternLang()]]), and the words around it are left in the text locale’s.
+     */
+    public function timestampHtml(int|string|DateTimeInterface $value, ?string $format = null, bool $withPreposition = false): string
+    {
+        [$phrase, $pattern] = $this->timestampPhrase($value, $format, $withPreposition);
+        $html = Html::encode($phrase);
+
+        return $pattern === null ? $html : str_replace(self::PATTERN_MARKER, $this->patternHtml($pattern), $html);
+    }
+
+    /**
+     * Returns a timestamp’s phrase, with [[PATTERN_MARKER]] where the date or time written from a pattern goes, and
+     * that date or time; or the timestamp in words, and null.
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    private function timestampPhrase(int|string|DateTimeInterface $value, ?string $format, bool $withPreposition): array
+    {
         $format ??= $this->defaultDateFormat;
         [$dateTime, $hasTimeInfo] = $this->parseDate($value, $format, false);
 
         if (is_string($dateTime)) {
-            return $dateTime;
+            return [$dateTime, null];
         }
 
         $words = $this->timestampWords($dateTime, $hasTimeInfo, $withPreposition);
 
         if ($words !== null) {
-            return $words;
+            return [$words, null];
         }
 
         if ($dateTime->isToday()) {
-            $time = $this->asTime($dateTime, $format);
-
-            return $withPreposition
-                ? t('at {time}', ['time' => $time], locale: $this->textLocale)
-                : $time;
+            return [
+                $withPreposition ? t('at {time}', ['time' => self::PATTERN_MARKER], locale: $this->textLocale) : self::PATTERN_MARKER,
+                $this->asTime($dateTime, $format),
+            ];
         }
 
-        $date = $this->asDate($dateTime, $format);
-
-        return $withPreposition
-            ? t('on {date}', ['date' => $date], locale: $this->textLocale)
-            : $date;
+        return [
+            $withPreposition ? t('on {date}', ['date' => self::PATTERN_MARKER], locale: $this->textLocale) : self::PATTERN_MARKER,
+            $this->asDate($dateTime, $format),
+        ];
     }
 
     /**
@@ -566,7 +597,8 @@ class Formatter
      * Returns the language tag to mark a date or time written from one of this formatter’s patterns with, such as
      * “4 noiembrie 2026”, so screen readers read it in that language: the formatting locale’s, when its language
      * differs from the one words are written in and the text has letters. Numeric dates and times, such as
-     * “04.11.2026”, read the same either way, so they get none.
+     * “04.11.2026”, read the same either way, so they get none, as do times whose only letters are an AM or PM
+     * marker written the same in the language words are written in, such as Spanish “7:03 p.m.” for English.
      */
     public function patternLang(string $formatted): ?string
     {
@@ -574,12 +606,71 @@ class Formatter
 
         if (
             Locale::languageId($tag) === Locale::languageId(self::languageTag($this->textLocale))
-            || ! preg_match('/\p{L}/u', $formatted)
+            || ! preg_match('/\p{L}/u', (string) preg_replace(
+                array_map(fn (string $marker): string => '/(?<!\p{L})'.preg_quote($marker, '/').'(?!\p{L})/u', $this->sharedDayPeriods()),
+                '',
+                $formatted,
+            ))
         ) {
             return null;
         }
 
         return $tag;
+    }
+
+    /**
+     * Returns the formatting locale’s AM and PM markers that the text locale writes the same, ignoring case, dots and
+     * spaces, such as Spanish “p.m.” and English “PM”.
+     *
+     * @return list<string>
+     */
+    private function sharedDayPeriods(): array
+    {
+        $key = "$this->locale|$this->textLocale";
+
+        return $this->sharedDayPeriods[$key] ??= (function (): array {
+            $markers = fn (string $locale): array => array_map(
+                fn (int $hour): string => (string) new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, 'a')
+                    ->format(gmmktime($hour, 0, 0, 1, 1, 2026)),
+                [0, 12],
+            );
+            $normalize = fn (string $marker): string => mb_strtolower((string) preg_replace('/[.\s]/u', '', $marker));
+            $own = array_map($normalize, $markers((string) $this->textLocale));
+
+            return array_values(array_filter(
+                $markers($this->locale),
+                fn (string $marker): bool => $marker !== '' && in_array($normalize($marker), $own, true),
+            ));
+        })();
+    }
+
+    /**
+     * Returns a date or time written from one of this formatter’s patterns as HTML, in a `<span>` marked with its
+     * language when it needs one (see [[patternLang()]]).
+     */
+    public function patternHtml(string $formatted): string
+    {
+        $lang = $this->patternLang($formatted);
+
+        return $lang === null ? Html::encode($formatted) : Html::tag('span', Html::encode($formatted), ['lang' => $lang]);
+    }
+
+    /**
+     * Returns a date and time as HTML, written as [[asDateTime()]] writes it, marked with its language when it needs
+     * one (see [[patternHtml()]]). The time zone abbreviation added after it, such as “UTC” or “CET”, isn’t written
+     * in any one language, so it’s left out of the mark, and doesn’t make a numeric date need one.
+     */
+    public function dateTimeHtml(int|string|DateTimeInterface $value, ?string $format = null, bool $withTimeZone = false): string
+    {
+        $formatted = $this->asDateTime($value, $format);
+        $withZone = $withTimeZone ? $this->asDateTime($value, $format, true) : $formatted;
+
+        // A pattern with its own time zone field writes it in the formatting locale’s language, so it’s kept in
+        if ($withZone === $formatted || ! str_starts_with($withZone, "$formatted ")) {
+            return $this->patternHtml($withZone);
+        }
+
+        return $this->patternHtml($formatted).Html::encode(substr($withZone, strlen($formatted)));
     }
 
     /** A locale ID as a plain BCP 47 language tag, without keywords such as `@calendar=persian`. */

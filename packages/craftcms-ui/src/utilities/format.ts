@@ -38,6 +38,90 @@ export function formattingLocale(): string {
 }
 
 /**
+ * The language to mark a date or time written in a formatting locale with,
+ * such as “9 noiembrie 2026”, so screen readers read it in that language: the
+ * locale's, when its language differs from the interface language and the
+ * text has letters. Numeric dates and times, such as “09.11.2026”, read the
+ * same either way, so they get none, as do times whose only letters are an AM
+ * or PM marker written the same in the interface language, such as Spanish
+ * “7:03 p.m.” for English.
+ */
+export function formattingLang(
+  text: string,
+  locale: string = formattingLocale()
+): string | undefined {
+  const formatting = intlLocale(locale);
+  const interfaceLocale = intlLocale(interfaceLanguage());
+
+  if (
+    !formatting ||
+    !interfaceLocale ||
+    formatting.language === interfaceLocale.language ||
+    !/\p{L}/u.test(
+      sharedDayPeriods(formatting.baseName, interfaceLocale.baseName).reduce(
+        (rest, marker) =>
+          rest.replace(
+            new RegExp(
+              `(?<!\\p{L})${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`,
+              'gu'
+            ),
+            ''
+          ),
+        text
+      )
+    )
+  ) {
+    return undefined;
+  }
+
+  return formatting.baseName;
+}
+
+/**
+ * A language ID as an `Intl.Locale`, also when written with underscores, such
+ * as “en_US”, or `null` when it can't be read.
+ */
+function intlLocale(id: string): Intl.Locale | null {
+  try {
+    return new Intl.Locale(id.replaceAll('_', '-'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A locale's AM and PM markers, such as “a.m.” and “p.m.”.
+ */
+function dayPeriods(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    hourCycle: 'h12',
+    timeZone: 'UTC',
+  });
+
+  return [0, 12].map(
+    (hour) =>
+      format
+        .formatToParts(Date.UTC(2026, 0, 1, hour))
+        .find((part) => part.type === 'dayPeriod')?.value ?? ''
+  );
+}
+
+/**
+ * The formatting locale's AM and PM markers that the interface language
+ * writes the same, ignoring case, dots and spaces.
+ */
+function sharedDayPeriods(locale: string, interfaceLocale: string): string[] {
+  const normalize = (marker: string) =>
+    marker.replace(/[.\s]/gu, '').toLowerCase();
+  const own = dayPeriods(interfaceLocale).map(normalize);
+
+  return dayPeriods(locale).filter(
+    (marker) => marker !== '' && own.includes(normalize(marker))
+  );
+}
+
+/**
  * A date, in the user's formatting locale. Long dates by default, e.g. “October 30, 2026”.
  * A value that isn't a date formats as an empty string.
  */

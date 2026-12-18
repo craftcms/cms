@@ -640,6 +640,38 @@ test('dates written with words in another language get that language to be marke
     'locale keywords' => ['fa-IR@numbers=latn', 'en', 'long', 'fa-IR'],
 ]);
 
+test('an AM or PM marker written the same in the interface language doesn’t make a time need one', function (string $locale, string $textLocale, string $format, ?string $lang) {
+    $this->formatter->locale = $locale;
+    $this->formatter->textLocale = $textLocale;
+    $this->formatter->timeZone = 'UTC';
+
+    expect($this->formatter->patternLang($this->formatter->asDatetime('2026-11-04 19:03:00', $format)))->toBe($lang);
+})->with([
+    'Spanish “p.m.” for English' => ['es-MX', 'en', 'short', null],
+    'English “PM” for Spanish' => ['en-US', 'es', 'short', null],
+    'Greek “μ.μ.”' => ['el-GR', 'en', 'short', 'el-GR'],
+    'with a month name' => ['es-MX', 'en', 'medium', 'es-MX'],
+]);
+
+test('an AM or PM marker’s letters inside a word still make text need one', function () {
+    $this->formatter->locale = 'en-AU';
+    $this->formatter->textLocale = 'es';
+
+    expect($this->formatter->patternLang('pmpm 7:03 pm'))->toBe('en-AU');
+});
+
+test('dateTimeHtml leaves the time zone abbreviation out of the mark, so a numeric date needs none', function (string $timeZone, string $format, string $html) {
+    $this->formatter->locale = 'de-DE';
+    $this->formatter->textLocale = 'en';
+    $this->formatter->timeZone = $timeZone;
+
+    expect($this->formatter->dateTimeHtml('2026-11-04 14:05:00', $format, true))->toBe($html);
+})->with([
+    'UTC' => ['UTC', 'short', '04.11.26, 14:05 UTC'],
+    'another zone’s abbreviation' => ['Europe/Berlin', 'short', '04.11.26, 15:05 CET'],
+    'a pattern with a month name and its own time zone' => ['UTC', 'long', '<span lang="de-DE">4. November 2026 um 14:05:00 UTC</span>'],
+]);
+
 test('timestamps written from a pattern get its language, while those written in words get none', function (string $value, ?string $lang) {
     $this->formatter->locale = 'ro-MD';
     $this->formatter->textLocale = 'en';
@@ -654,4 +686,27 @@ test('timestamps written from a pattern get its language, while those written in
     'yesterday' => ['2026-11-11', null],
     'weekday' => ['2026-11-09', null],
     'month name' => ['2026-11-04', 'ro-MD'],
+]);
+
+test('patternHtml encodes a date, marking it with its language only when it needs one', function () {
+    $this->formatter->locale = 'ro-MD';
+    $this->formatter->textLocale = 'en';
+
+    expect($this->formatter->patternHtml('4 nov. 2026'))->toBe('<span lang="ro-MD">4 nov. 2026</span>')
+        ->and($this->formatter->patternHtml('04.11.2026 <>'))->toBe('04.11.2026 &lt;&gt;');
+});
+
+test('timestampHtml marks only the part written from a pattern, keeping its words in the interface language', function (string $value, string $html) {
+    $this->formatter->locale = 'el-GR';
+    $this->formatter->textLocale = 'en';
+    $this->formatter->timeZone = 'UTC';
+    Cms::config()->timezone('UTC');
+    Date::setTestNow(Date::parse('2026-11-12 18:00:00', 'UTC'));
+
+    expect($this->formatter->timestampHtml($value, 'short', true))->toBe($html)
+        ->and(strip_tags($html))->toBe($this->formatter->asTimestamp($value, 'short', true));
+})->with([
+    'today' => ['2026-11-12 14:05:00', "at <span lang=\"el-GR\">2:05\u{202F}μ.μ.</span>"],
+    'yesterday' => ['2026-11-11', 'yesterday'],
+    'numeric date' => ['2026-11-01', 'on 1/11/26'],
 ]);

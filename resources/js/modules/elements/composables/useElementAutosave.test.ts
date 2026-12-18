@@ -20,7 +20,9 @@ describe('useElementAutosave', () => {
 
   beforeEach(() => {
     postSpy.mockReset();
-    postSpy.mockResolvedValue({data: {draftId: 7, timestamp: 'at 9:00 AM'}});
+    postSpy.mockResolvedValue({
+      data: {draftId: 7, timestampHtml: 'at 9:00 AM'},
+    });
   });
 
   afterEach(() => {
@@ -99,7 +101,7 @@ describe('useElementAutosave', () => {
     await autosave.save();
 
     expect(autosave.status.value).toBe('saved');
-    expect(autosave.savedAt.value).toBe('at 9:00 AM');
+    expect(autosave.savedAtHtml.value).toBe('at 9:00 AM');
   });
 
   it('records a failure without throwing', async () => {
@@ -235,7 +237,7 @@ describe('useElementAutosave', () => {
       () =>
         new Promise((resolve) => {
           release.push(() =>
-            resolve({data: {draftId: 7, timestamp: 'at 9:00 AM'}})
+            resolve({data: {draftId: 7, timestampHtml: 'at 9:00 AM'}})
           );
         })
     );
@@ -361,7 +363,7 @@ describe('useElementAutosave', () => {
     postSpy.mockResolvedValue({
       data: {
         draftId: 7,
-        timestamp: 'at 9:00 AM',
+        timestampHtml: 'at 9:00 AM',
         updatedTimestamp: 1_700_000_100,
         canonicalUpdatedTimestamp: 1_700_000_000,
       },

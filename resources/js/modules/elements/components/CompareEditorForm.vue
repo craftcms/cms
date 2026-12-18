@@ -356,7 +356,7 @@
       <AutosaveMessage
         v-if="autosave.status.value !== 'idle'"
         :status="autosave.status.value"
-        :saved-at="autosave.savedAt.value"
+        :saved-at-html="autosave.savedAtHtml.value"
         :error="autosave.error.value"
         :http-status="autosave.httpStatus.value"
       />

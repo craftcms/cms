@@ -42,6 +42,12 @@ export interface ComparedDetail {
    * each was uploaded.
    */
   compared?: boolean;
+  /**
+   * Whether its values are written from the formatting locale's patterns, such
+   * as dates, so they're marked with its language when it isn't the control
+   * panel's and they contain words.
+   */
+  formatted?: boolean;
 }
 
 export type ImageComparisonView = 'sideBySide' | 'slider';
