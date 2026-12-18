@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -75,9 +76,6 @@ class FileHelperTest extends TestCase
         self::assertTrue(FileHelper::isDirectoryEmpty($copyIntoDir));
     }
 
-    /**
-     *
-     */
     public function testClearException(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -118,9 +116,6 @@ class FileHelperTest extends TestCase
         self::assertSame($expected, FileHelper::isDirectoryEmpty($dir));
     }
 
-    /**
-     *
-     */
     public function testIsDirEmptyExceptions(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -205,9 +200,6 @@ class FileHelperTest extends TestCase
         FileHelper::unlink($file);
     }
 
-    /**
-     *
-     */
     public function testWriteToFileExceptions(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -415,9 +407,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         if (!is_dir(__DIR__ . '/sandbox/copyInto')) {

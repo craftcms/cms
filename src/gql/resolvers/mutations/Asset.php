@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,14 +35,11 @@ use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Asset extends ElementMutationResolver
 {
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'volumeId', 'folderId'];
 
     private ?string $filename = null;
@@ -170,9 +168,6 @@ class Asset extends ElementMutationResolver
         return $elementService->deleteElementById($assetId, hardDelete: $hardDelete);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
         if (!empty($arguments['_file'])) {

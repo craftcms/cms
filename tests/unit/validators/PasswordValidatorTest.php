@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -125,9 +126,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->passwordValidator = new UserPasswordValidator();

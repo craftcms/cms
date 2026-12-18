@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -28,7 +27,6 @@ class Category extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

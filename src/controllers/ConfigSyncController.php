@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -139,17 +140,11 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->sendNextAction($this->_nextApplyYamlAction());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Project Config Sync');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         $data = [
@@ -171,9 +166,6 @@ class ConfigSyncController extends BaseUpdaterController
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -250,25 +242,16 @@ class ConfigSyncController extends BaseUpdaterController
         return $this->actionState($this->_nextApplyYamlAction());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         throw new NotSupportedException('postComposerInstallState() is not supported by ' . self::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function returnUrl(): string
     {
         return $this->data['returnUrl'] ?? Craft::$app->getConfig()->getGeneral()->getPostCpLoginRedirect();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         switch ($action) {
@@ -311,7 +294,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns a plugin’s name by its handle.
-     *
      */
     private function _pluginName(string $handle): string
     {

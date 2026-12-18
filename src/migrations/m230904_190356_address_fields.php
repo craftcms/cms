@@ -10,9 +10,6 @@ use craft\db\Table;
  */
 class m230904_190356_address_fields extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->renameColumn(Table::ADDRESSES, 'ownerId', 'primaryOwnerId');
@@ -21,9 +18,6 @@ class m230904_190356_address_fields extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230904_190356_address_fields cannot be reverted.\n";

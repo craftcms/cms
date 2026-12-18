@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class DeprecatedTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): DeprecatedNode
     {
         $expr = $this->parser->parseExpression();
@@ -35,9 +33,6 @@ class DeprecatedTokenParser extends AbstractTokenParser
         return new DeprecatedNode($expr, $token->getLine());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'deprecated';

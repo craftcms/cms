@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ use yii\helpers\Console;
  */
 class IndexAssetsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'one';
 
     /**
@@ -59,9 +57,6 @@ class IndexAssetsController extends Controller
      */
     public bool $deleteEmptyFolders = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);

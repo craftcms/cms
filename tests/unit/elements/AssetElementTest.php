@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ class AssetElementTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testTransformWithOverrideParameters(): void
     {
 

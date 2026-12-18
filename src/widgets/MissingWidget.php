@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ class MissingWidget extends Widget implements MissingComponentInterface
 {
     use MissingComponentTrait;
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyHtml(): ?string
     {
         return null;

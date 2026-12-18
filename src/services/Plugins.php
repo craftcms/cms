@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -143,9 +144,6 @@ class Plugins extends Component
      */
     private array $_classPluginHandles = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -1051,7 +1049,6 @@ class Plugins extends Component
 
     /**
      * Returns whether a plugin has licensing issues.
-     *
      */
     public function hasIssues(string $handle): bool
     {
@@ -1264,7 +1261,6 @@ class Plugins extends Component
 
     /**
      * Converts old school camelCase handles to kebab-case.
-     *
      */
     private function _normalizeHandle(string $handle): string
     {

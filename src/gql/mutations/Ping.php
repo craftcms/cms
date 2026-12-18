@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,16 +12,11 @@ use craft\gql\base\Mutation;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Ping
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Ping extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         return [

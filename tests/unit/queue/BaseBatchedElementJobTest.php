@@ -246,9 +246,6 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
     public bool $failOnSecondItem = false;
     public bool $splitAfterFirstItem = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
@@ -264,9 +261,6 @@ class BaseBatchedElementJobTestJob extends BaseBatchedElementJob
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         if ($this->failOnSecondItem && self::$processedItems === 1) {
@@ -311,23 +305,14 @@ class DeferredEventBatchedElementJobTestJob extends BaseBatchedElementJob
 {
     public const EVENT_NAME = 'testDeferredBulkOpEvent';
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         return new class() implements Batchable {
-            /**
-             * @inheritdoc
-             */
             public function count(): int
             {
                 return 2;
             }
 
-            /**
-             * @inheritdoc
-             */
             public function getSlice(int $offset, int $limit): iterable
             {
                 return array_slice([1, 2], $offset, $limit);
@@ -340,9 +325,6 @@ class DeferredEventBatchedElementJobTestJob extends BaseBatchedElementJob
      */
     public ?array $triggerEvent = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         if ($this->triggerEvent === null || in_array($item, $this->triggerEvent, true)) {

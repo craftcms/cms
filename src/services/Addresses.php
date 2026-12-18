@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -95,9 +96,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     private AddressFormatRepository $_addressFormatRepository;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         $this->_countryRepository = new CountryRepository();
@@ -318,16 +316,12 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return null;
     }
 
     /**
-     * @inheritdoc
      * @since 5.0.0
      */
     public function getFieldLayout(): FieldLayout

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,7 +120,6 @@ class Assets extends Component
      *
      * If no site ID is passed, the asset will be returned in the current site if it exists there,
      * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
-     *
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
     {
@@ -138,7 +138,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of assets that match a given criteria.
-     *
      */
     public function getTotalAssets(mixed $criteria = null): int
     {
@@ -457,7 +456,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its ID.
-     *
      */
     public function getFolderById(int $folderId): ?VolumeFolder
     {
@@ -474,7 +472,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its UUID.
-     *
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
     {
@@ -578,7 +575,6 @@ class Assets extends Component
 
     /**
      * Finds the first folder that matches a given criteria.
-     *
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
     {
@@ -633,7 +629,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of folders that match a given criteria.
-     *
      */
     public function getTotalFolders(mixed $criteria): int
     {

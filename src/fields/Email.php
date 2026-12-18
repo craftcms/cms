@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,33 +31,21 @@ use yii\db\Schema;
  */
 class Email extends Field implements InlineEditableFieldInterface, MergeableFieldInterface, CrossSiteCopyableFieldInterface, InputSchemaFieldInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Email');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'at';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'string|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return Schema::TYPE_STRING;
@@ -67,9 +56,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
      */
     public ?string $placeholder = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (($config['placeholder'] ?? null) === '') {
@@ -78,17 +64,11 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -107,25 +87,16 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         return $value !== '' ? $value : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         return $value !== null ? StringHelper::idnToUtf8Email($value) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/text.twig', [
@@ -139,9 +110,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -150,17 +118,11 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return TextFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if (!$value) {
@@ -170,9 +132,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
         return "<a href=\"mailto:$value\">$value</a>";
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -183,7 +142,6 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

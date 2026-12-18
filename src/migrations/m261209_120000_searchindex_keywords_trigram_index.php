@@ -12,9 +12,6 @@ use craft\db\Table;
  */
 class m261209_120000_searchindex_keywords_trigram_index extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // Only PostgreSQL needs this; MySQL and MariaDB are left alone
@@ -41,9 +38,6 @@ class m261209_120000_searchindex_keywords_trigram_index extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m261209_120000_searchindex_keywords_trigram_index cannot be reverted.\n";

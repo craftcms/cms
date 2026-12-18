@@ -84,9 +84,6 @@ class AssetsController extends Controller
      */
     public const EVENT_BEFORE_SAVE_IMAGE = 'beforeSaveImage';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'generate-thumb',
         'generate-transform',

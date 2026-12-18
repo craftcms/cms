@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class CategoryGroup extends Model implements
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_END = 'end';
 
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -105,9 +103,6 @@ class CategoryGroup extends Model implements
      */
     private array $_siteSettings;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -118,25 +113,16 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -145,9 +131,6 @@ class CategoryGroup extends Model implements
         return UrlHelper::cpUrl("settings/categories/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -156,9 +139,6 @@ class CategoryGroup extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -206,17 +186,11 @@ class CategoryGroup extends Model implements
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */

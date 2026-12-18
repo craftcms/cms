@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -454,9 +455,6 @@ class EntriesTest extends TestCase
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -483,9 +481,6 @@ class EntriesTest extends TestCase
         $this->tester->saveElement($this->entryB);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         $this->tester->deleteElement($this->entryA);

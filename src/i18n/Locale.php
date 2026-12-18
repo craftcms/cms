@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -275,8 +276,6 @@ class Locale extends BaseObject implements Stringable
     private ?Formatter $_formatter = null;
 
     /**
-     * Constructor.
-     *
      * @param string $id The locale ID.
      * @param array $config Name-value pairs that will be used to initialize the object properties.
      * @throws InvalidArgumentException If $id is an unsupported locale.

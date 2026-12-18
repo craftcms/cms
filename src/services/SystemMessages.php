@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -146,7 +147,6 @@ class SystemMessages extends Component
 
     /**
      * Returns a default system email messages by its key, without subject/body overrides.
-     *
      */
     public function getDefaultMessage(string $key): ?SystemMessage
     {
@@ -190,7 +190,6 @@ class SystemMessages extends Component
 
     /**
      * Returns a system email messages in a given language by its key, with subject/body overrides.
-     *
      */
     public function getMessage(string $key, ?string $language = null): ?SystemMessage
     {
@@ -236,7 +235,6 @@ class SystemMessages extends Component
 
     /**
      * Saves the subject/body overrides for a system email message.
-     *
      */
     public function saveMessage(SystemMessage $message, ?string $language = null): bool
     {
@@ -267,7 +265,6 @@ class SystemMessages extends Component
 
     /**
      * Gets a message record by its key.
-     *
      */
     private function _getMessageRecord(string $key, string $language): EmailMessageRecord
     {

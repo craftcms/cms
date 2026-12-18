@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,8 +24,6 @@ use craft\models\Site as SiteModel;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Settings
- *
  * Defines read-only queries for sites, sections, entry types, volumes, user groups, category groups, and tag groups.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -32,9 +31,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Settings extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         $queries = [];

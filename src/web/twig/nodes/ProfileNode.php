@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,8 +23,6 @@ use Twig\Node\Node;
 class ProfileNode extends Node
 {
     /**
-     * Constructor.
-     *
      * @param string $stage The profiling stage ('begin' or 'end')
      * @param string $type The type of template element being profiled ('template', 'block', or 'macro')
      * @param string $name The name of the template element
@@ -33,9 +32,6 @@ class ProfileNode extends Node
         parent::__construct([], ['stage' => $stage, 'type' => $type, 'name' => $name]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler

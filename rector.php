@@ -3,24 +3,24 @@
 declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
+use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
+use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
+use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\CodingStyle\Rector\String_\UseClassKeywordForClassNameResolutionRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
 use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
-use Rector\DeadCode\Rector\If_\RemoveDeadIfBlockRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullNamedArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
-use Rector\DeadCode\Rector\Return_\RemoveDeadConditionAboveReturnRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
@@ -36,6 +36,7 @@ use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTest
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnDocblockForScalarArrayFromAssignsRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNeverTypeRector;
@@ -51,8 +52,15 @@ use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
+use Rector\TypeDeclarationDocblocks\Rector\Class_\AddVarArrayDocblockFromDimFetchAssignRector;
+use Rector\TypeDeclarationDocblocks\Rector\Class_\ClassMethodArrayDocblockParamFromLocalCallsRector;
+use Rector\TypeDeclarationDocblocks\Rector\Class_\DocblockVarArrayFromPropertyDefaultsRector;
+use Rector\TypeDeclarationDocblocks\Rector\Class_\DocblockVarFromParamDocblockInConstructorRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromAssignsParamToParamReferenceRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
-use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddReturnDocblockForCommonObjectDenominatorRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\DocblockReturnArrayFromDirectArrayInstanceRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -294,53 +302,44 @@ return RectorConfig::configure()
             __DIR__ . '/lib',
             __DIR__ . '/src',
         ],
+
+        // adds strict types to hundreds of files, better handled separately
+        SafeDeclareStrictTypesRector::class,
+
+        // turn null checks into instanceof in hundreds of places, better handled separately
+        ExplicitNullableObjectInstanceRector::class,
+
+        // passes the exception code along, it can be a string, e.g. in PDOException
+        ThrowWithPreviousExceptionRector::class,
+
+        // isset() also covers uninitialized typed properties and magic properties
+        IssetOnPropertyObjectToPropertyExistsRector::class,
+
+        // keep the order of named arguments
+        SortCallLikeNamedArgsRector::class,
+
+        // array types are guessed from the code and can be too narrow or noisy, better handled separately
+        AddParamArrayDocblockFromAssignsParamToParamReferenceRector::class,
+        AddReturnDocblockForCommonObjectDenominatorRector::class,
+        AddReturnDocblockForScalarArrayFromAssignsRector::class,
+        AddVarArrayDocblockFromDimFetchAssignRector::class,
+        ClassMethodArrayDocblockParamFromLocalCallsRector::class,
+        DocblockReturnArrayFromDirectArrayInstanceRector::class,
+        DocblockVarArrayFromPropertyDefaultsRector::class,
+        DocblockVarFromParamDocblockInConstructorRector::class,
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
-    ->withRules([
-        \Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector::class,
-        \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class,
-    ])
     ->withPhpSets(php82: true)
+    ->withPreparedSets(
+        deadCode: true,
+        codeQuality: true,
+        codingStyle: true,
+        typeDeclarations: true,
+        typeDeclarationDocblocks: true,
+        privatization: true,
+        phpunitCodeQuality: true,
+    )
     ->withRules([
-        \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
-        \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
-        \Rector\CodeQuality\Rector\Assign\CombinedAssignRector::class,
-        \Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector::class,
-        \Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector::class,
-        \Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector::class,
-        \Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector::class,
-    ])
-    ->withConfiguredRule(\Rector\Renaming\Rector\FuncCall\RenameFunctionRector::class, [
-        'join' => 'implode',
-    ])
-    ->withRules([
-        \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class,
-        \Rector\EarlyReturn\Rector\Return_\PreparedValueToEarlyReturnRector::class,
-        \Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector::class,
-        \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
-    ])
-    ->withPreparedSets(deadCode: true, codingStyle: true, typeDeclarations: true, phpunitCodeQuality: true)
-    ->withRules([
-        \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
-        \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
-        \Rector\CodeQuality\Rector\FuncCall\InlineIsAInstanceOfRector::class,
-        \Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector::class,
-        \Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector::class,
-        \Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector::class,
-        \Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector::class,
-        \Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector::class,
-        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class,
-        \Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector::class,
-    ])
-    ->withRules([
-        AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
-        AddParamArrayDocblockFromDimFetchAccessRector::class,
-        MergePhpstanDocTagIntoNativeRector::class,
-        RemoveDeadConditionAboveReturnRector::class,
-        RemoveDeadIfBlockRector::class,
-        RemoveUnusedPrivateMethodParameterRector::class,
-        RemoveUnusedPromotedPropertyRector::class,
-        RemoveUnusedVariableAssignRector::class,
         StaticDataProviderClassMethodRector::class,
     ]);
