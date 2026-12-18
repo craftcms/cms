@@ -240,7 +240,7 @@
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21843](https://github.com/craftcms/cms/pull/21843))
 - Fixed an error that occurred when applying project config changes that install or uninstall plugins from the control panel. ([#21833](https://github.com/craftcms/cms/pull/21833))
 - Fixed an error that occurred when approving an OAuth authorization request. ([#21832](https://github.com/craftcms/cms/issues/21832), [#21852](https://github.com/craftcms/cms/pull/21852))
-- Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes.
+- Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21859](https://github.com/craftcms/cms/pull/21859))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
