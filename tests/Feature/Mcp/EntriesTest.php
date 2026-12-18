@@ -7,6 +7,7 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
@@ -447,6 +448,53 @@ it('keeps the advanced attributes an update leaves out of links in Matrix entrie
         ->and($link->title)->toBe('Example site');
 });
 
+it('keeps the advanced attributes an update leaves out of links in Content Blocks within Matrix entries', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['advancedFields' => ['target'], 'fullGraphqlData' => true],
+    ]);
+    $details = Field::factory()->create([
+        'handle' => 'details',
+        'type' => ContentBlock::class,
+        'settings' => [
+            'fieldLayouts' => [
+                Str::uuid()->toString() => [
+                    'tabs' => [[
+                        'uid' => Str::uuid()->toString(),
+                        'name' => 'Content',
+                        'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $field->uid]],
+                    ]],
+                ],
+            ],
+        ],
+    ]);
+    Fields::refreshFields();
+    $blockType = EntryType::factory()->withField($details)->create(['handle' => 'cta', 'hasTitleField' => false]);
+    $blocks = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($blocks)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $owner = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Owner'], ['blocks' => [
+        'entries' => [['cta' => ['details' => ['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank']]]]],
+    ]])['element'];
+    [$block] = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->all();
+
+    $elements->update('entries', id: $owner['id'], fields: ['blocks' => [
+        'entries' => [['cta' => ['id' => $block->id, 'details' => ['link' => ['type' => 'url', 'value' => 'https://example.com/new']]]]],
+    ]]);
+    $link = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->one()->getFieldValue('details')->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->target)->toBe('_blank');
+});
+
 it('only changes the URL of links in the “URL only” GraphQL mode', function (): void {
     $field = Field::factory()->create([
         'handle' => 'link',
@@ -469,6 +517,12 @@ it('only changes the URL of links in the “URL only” GraphQL mode', function 
     expect($link->getUrl())->toBe('https://example.com/new')
         ->and($link->getLabel())->toBe('Example')
         ->and($link->target)->toBe('_blank');
+
+    // Element reference tags are kept as they’re given, rather than rendered as URLs
+    $reference = sprintf('{entry:%s@%s:url}', $id, $entry->siteId);
+    $elements->update('entries', id: $id, fields: ['link' => $reference]);
+
+    expect(Entry::find()->id($id)->one()->getFieldValue('link')->serialize())->toMatchArray(['type' => 'entry', 'value' => $reference]);
 });
 
 it('only shows and accepts the custom fields the user can see', function (): void {
