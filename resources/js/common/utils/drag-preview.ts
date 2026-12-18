@@ -246,46 +246,22 @@ function withAncestors(
 }
 
 /**
- * Where a helper is drawn toward: the drag's shadow, wherever it is now.
- * In line mode, where the item stays put while it's dragged, it's the drop
- * line, with the copy centered on it, or the item it would be dropped into,
- * with the copy at its top. Null when none is drawn, as when the item is
- * lifted, or it's over a spot it can't be dropped, and the copy just follows
- * the pointer.
+ * The drag's shadow, if it's drawn: the slot a helper is drawn toward in a
+ * list that shows one.
  */
-function slotFor(element: HTMLElement): {left: number; top: number} | null {
+function shadowFor(element: HTMLElement): Element | null {
   const root = element.getRootNode() as Document | ShadowRoot;
   const shadow = root.querySelector('.cp-drag-shadow');
 
-  if (shadow?.getClientRects().length) {
-    return shadow.getBoundingClientRect();
-  }
-
-  const rect = element.getBoundingClientRect();
-  const visible = (selector: string) =>
-    [...root.querySelectorAll(selector)].find(
-      (target) => target !== element && target.getClientRects().length
-    );
-  const line = visible('.drop-indicator');
-
-  if (line) {
-    const lineRect = line.getBoundingClientRect();
-
-    return line.matches('.drop-indicator--left, .drop-indicator--right')
-      ? {
-          left: lineRect.left + lineRect.width / 2 - rect.width / 2,
-          top: rect.top,
-        }
-      : {
-          left: rect.left,
-          top: lineRect.top + lineRect.height / 2 - rect.height / 2,
-        };
-  }
-
-  const into = visible('.cp-drop-target, .row--drop-child');
-
-  return into ? {left: rect.left, top: into.getBoundingClientRect().top} : null;
+  return shadow?.getClientRects().length ? shadow : null;
 }
+
+/**
+ * How far a helper sits from the pointer, down and along, where there's no
+ * shadow to draw it toward, as pragmatic drag-and-drop's guidelines place a
+ * drag preview: clear of the pointer, so the drop line beside it shows.
+ */
+const POINTER_OFFSET = {x: 16, y: 8};
 
 /**
  * How much more the copies after the first lag in all, as Garnish's
@@ -310,11 +286,12 @@ function stackSpacing(container: Element): number {
 }
 
 /**
- * Drags a copy of `element` that's drawn toward the slot it would land in,
- * as Garnish's helpers were, in place of the browser's drag image, which
- * can't be moved once it's set. It follows the pointer part of the way from
- * the slot ({@link MAGNET_STRENGTH}), easing toward its target each frame,
- * and settles into the item once it's let go.
+ * Drags a copy of `element` in place of the browser's drag image, which
+ * can't be moved once it's set, easing toward its target each frame as
+ * Garnish's helpers did, and settling into the item once it's let go. In a
+ * list that draws a shadow, it's drawn toward the shadow, following the
+ * pointer part of the way ({@link MAGNET_STRENGTH}). Otherwise it sits just
+ * past the pointer ({@link POINTER_OFFSET}), clear of the drop line.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
  * behind it, each a little further down and along, and a little slower.
@@ -375,14 +352,21 @@ function startMagneticHelper(
     }
   };
 
+  const rtl = getComputedStyle(element).direction === 'rtl';
+
   const tick = () => {
-    let targetX = pointerX - offsetX;
-    let targetY = pointerY - offsetY;
-    const slot = slotFor(element);
+    const slot = shadowFor(element)?.getBoundingClientRect();
+    let targetX: number;
+    let targetY: number;
 
     if (slot) {
-      targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
-      targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
+      targetX = slot.left + (pointerX - offsetX - slot.left) / MAGNET_STRENGTH;
+      targetY = slot.top + (pointerY - offsetY - slot.top) / MAGNET_STRENGTH;
+    } else {
+      targetX = rtl
+        ? pointerX - POINTER_OFFSET.x - rect.width
+        : pointerX + POINTER_OFFSET.x;
+      targetY = pointerY + POINTER_OFFSET.y;
     }
 
     for (const helper of helpers) {

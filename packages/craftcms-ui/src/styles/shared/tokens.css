@@ -376,6 +376,7 @@
   /* Drag and drop */
   --c-drop-line-size: calc(2rem / 16);
   --c-drop-line-color: var(--c-color-accent-fill-loud);
+  --c-drop-line-terminal-size: calc(8rem / 16);
   --c-drop-shadow-fill: var(--c-color-neutral-fill-quiet);
   --c-drop-shadow-border-color: var(--c-color-neutral-border-quiet);
   --c-drop-shadow-radius: var(--c-radius-md);

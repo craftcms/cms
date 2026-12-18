@@ -2,6 +2,55 @@
   opacity: var(--c-drag-source-opacity);
 }
 
+/* The line showing where a dragged item will land, as pragmatic drag-and-drop
+   draws it: a ring at its start, sticking out half its width past the item,
+   and a line from there to the item's end. Whatever draws it sizes and places
+   the box: as tall as the ring for a horizontal line, centered on the gap,
+   or as wide for a vertical one. Drawn with borders, which forced colors
+   keep. */
+.cp-drop-line {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.cp-drop-line::before,
+.cp-drop-line::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 solid var(--c-drop-line-color);
+}
+
+.cp-drop-line::before {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--c-drop-line-terminal-size);
+  block-size: var(--c-drop-line-terminal-size);
+  border-width: var(--c-drop-line-size);
+  border-radius: 50%;
+}
+
+.cp-drop-line--horizontal {
+  block-size: var(--c-drop-line-terminal-size);
+}
+
+.cp-drop-line--horizontal::after {
+  inset-block-start: calc(50% - var(--c-drop-line-size) / 2);
+  inset-inline: var(--c-drop-line-terminal-size) 0;
+  border-block-start-width: var(--c-drop-line-size);
+}
+
+.cp-drop-line--vertical {
+  inline-size: var(--c-drop-line-terminal-size);
+}
+
+.cp-drop-line--vertical::after {
+  inset-block: var(--c-drop-line-terminal-size) 0;
+  inset-inline-start: calc(50% - var(--c-drop-line-size) / 2);
+  border-inline-start-width: var(--c-drop-line-size);
+}
+
 /* Taken out of the list for a drag, so the shadow can take its slot. It's
    still in the document, which the drag needs. Important, so it beats the
    list's own (unlayered) `display` for its items. */
@@ -73,6 +122,11 @@
 }
 
 @media (forced-colors: active) {
+  .cp-drop-line::before,
+  .cp-drop-line::after {
+    border-color: Highlight;
+  }
+
   .cp-drop-target {
     outline: 2px solid Highlight;
     outline-offset: -2px;

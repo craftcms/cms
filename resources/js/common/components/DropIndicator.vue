@@ -25,6 +25,10 @@
   <div
     v-if="edge"
     :class="[
+      'cp-drop-line',
+      edge === 'top' || edge === 'bottom'
+        ? 'cp-drop-line--horizontal'
+        : 'cp-drop-line--vertical',
       'drop-indicator',
       `drop-indicator--${edge}`,
       {'drop-indicator--contained': contained},
@@ -34,25 +38,22 @@
 </template>
 
 <style scoped>
+  /* The line's look is `cp-drop-line`'s. Its ring sticks out half its width
+     before the item, and is centered on the gap. */
   .drop-indicator {
-    --_offset: calc(var(--cp-drop-gap, 0px) / -2 - var(--c-drop-line-size) / 2);
-    position: absolute;
-    border: 0 solid var(--c-drop-line-color);
-    pointer-events: none;
-    z-index: 10;
+    --_terminal: var(--c-drop-line-terminal-size);
+    --_offset: calc(var(--cp-drop-gap, 0px) / -2 - var(--_terminal) / 2);
   }
 
   .drop-indicator--top,
   .drop-indicator--bottom {
-    inset-inline-start: var(--_inset, 0);
+    inset-inline-start: calc(var(--_inset, 0px) - var(--_terminal) / 2);
     width: 2000px;
-    border-block-start-width: var(--c-drop-line-size);
   }
 
   .drop-indicator--left,
   .drop-indicator--right {
-    inset-block: 0;
-    border-inline-start-width: var(--c-drop-line-size);
+    inset-block: calc(var(--_terminal) / -2) 0;
   }
 
   :is(.drop-indicator--top, .drop-indicator--bottom).drop-indicator--contained {
@@ -76,12 +77,5 @@
   .drop-indicator--right:dir(ltr),
   .drop-indicator--left:dir(rtl) {
     inset-inline-end: var(--_offset);
-  }
-
-  /* Forced colors would paint the line in the page color, so draw it in Highlight. */
-  @media (forced-colors: active) {
-    .drop-indicator {
-      border-color: Highlight;
-    }
   }
 </style>

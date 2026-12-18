@@ -310,7 +310,7 @@
      offsets start inside it. */
   :deep(.widget-manager__item > .drop-indicator) {
     --_offset: calc(
-      var(--cp-drop-gap) / -2 - var(--c-drop-line-size) / 2 - 1px
+      var(--cp-drop-gap) / -2 - var(--c-drop-line-terminal-size) / 2 - 1px
     );
   }
 </style>
