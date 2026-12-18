@@ -48,7 +48,8 @@ afterEach(() => {
   delete (window as any).Craft;
 });
 
-function respond(failMoveAsset: (assetId: number) => unknown) {
+// `moveAsset` returns the response data for a move-asset request, or throws to reject it.
+function respond(moveAsset: (assetId: number) => unknown) {
   let inFlight = 0;
   let maxInFlight = 0;
 
@@ -63,10 +64,7 @@ function respond(failMoveAsset: (assetId: number) => unknown) {
     }
 
     if (action === 'assets/move-asset') {
-      const failure = failMoveAsset(params.assetId);
-      if (failure) {
-        throw failure;
-      }
+      return {data: moveAsset(params.assetId)};
     }
 
     return {data: {}};
@@ -79,11 +77,11 @@ it('keeps the source folder when file moves fail without a JSON error', async ()
   respond((assetId) => {
     switch (assetId) {
       case 3:
-        return new Error('Network Error');
+        throw new Error('Network Error');
       case 4:
-        return {response: {status: 504, data: '<html>Gateway Timeout</html>'}};
+        throw {response: {status: 504, data: '<html>Gateway Timeout</html>'}};
       default:
-        return null;
+        return {};
     }
   });
 
@@ -95,8 +93,21 @@ it('keeps the source folder when file moves fail without a JSON error', async ()
   expect(showError).toHaveBeenCalledOnce();
 });
 
+it('keeps the source folder when a file move comes back with a conflict', async () => {
+  respond((assetId) =>
+    assetId === 5 ? {conflict: 'A file with that name exists.'} : {}
+  );
+
+  await expect(new AssetMover().moveFolders([11], 30)).resolves.toBe(0);
+
+  expect(post.mock.calls.map(([action]) => action)).not.toContain(
+    'assets/delete-folder'
+  );
+  expect(showError).toHaveBeenCalledOnce();
+});
+
 it('deletes the source folder once its files have moved, a few requests at a time', async () => {
-  const maxInFlight = respond(() => null);
+  const maxInFlight = respond(() => ({}));
 
   await expect(new AssetMover().moveFolders([11], 30)).resolves.toBe(1);
 
