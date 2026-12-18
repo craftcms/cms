@@ -62,13 +62,14 @@ class EntryQueryTest extends TestCase
 
     /**
      * @dataProvider ownDraftsDataProvider
+     * @param string[] $permissions
      */
     public function testEditableAndSavableMatchOwnDraftsOfPeerEntries(string $param, string $ability, array $permissions): void
     {
         Craft::$app->edition = CmsEdition::Pro;
 
         $section = Craft::$app->getEntries()->getSectionByHandle('withUri1');
-        $user = $this->createUser(array_map(fn(string $permission) => "$permission:$section->uid", $permissions));
+        $user = $this->createUser(array_map(fn(string $permission): string => "$permission:$section->uid", $permissions));
         $peer = $this->createUser([]);
 
         $canonical = Entry::find()->section('withUri1')->status(null)->one();
