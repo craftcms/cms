@@ -2937,8 +2937,15 @@ class Elements extends Component
                     return false;
                 }
 
+                // Build every site's URI from the parent the element is restored under
+                $parentId = $element::hasUris() ? $element->getParentId() : null;
+
                 foreach ($siteElements as $siteElement) {
                     if ($siteElement !== $element) {
+                        if ($parentId !== null) {
+                            $siteElement->setParentId($parentId);
+                        }
+
                         $siteElement->setScenario(Element::SCENARIO_ESSENTIALS);
                         if (!$siteElement->validate()) {
                             Craft::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: " . print_r($siteElement->errors, true), __METHOD__);

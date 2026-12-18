@@ -873,6 +873,63 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testRestoreBuildsUrisFromTheParentAStructureEntryIsRestoredUnder(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore Parent URI Test',
+            'handle' => 'restoreParentUriTest',
+            'type' => Section::TYPE_STRUCTURE,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => true,
+            'uriFormat' => "{parent.uri ?? 'pages'}/{slug}",
+        ]), [$primarySiteId, $otherSiteId]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $saveEntry = function(string $slug, ?int $parentId = null) use ($section): Entry {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->slug = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                return $entry;
+            };
+
+            $parent = $saveEntry('parent');
+            $child = $saveEntry('child', $parent->id);
+            // A root entry takes the URI the child would have at the root
+            $saveEntry('child');
+            self::assertTrue($this->elements->deleteElement($child));
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($child->id)->trashed()->one()));
+            $queue = Craft::$app->getQueue();
+            self::assertInstanceOf(CraftQueue::class, $queue);
+            $queue->run();
+
+            $uris = (new Query())
+                ->select(['uri', 'siteId'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $child->id])
+                ->orderBy(['siteId' => SORT_ASC])
+                ->indexBy('siteId')
+                ->column();
+            self::assertSame([$primarySiteId => 'pages/parent/child', $otherSiteId => 'pages/parent/child'], $uris);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testRestoreThrowsAndRollsBackWhenAnotherSiteFailsEssentialValidation(): void
     {
         Craft::$app->getIsMultiSite(true);
