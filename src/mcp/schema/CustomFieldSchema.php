@@ -9,8 +9,10 @@ use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\InputSchemaFieldInterface;
+use craft\fields\data\LinkData;
 use craft\fields\Date;
 use craft\fields\Json;
+use craft\fields\Link;
 use craft\fields\Time;
 use craft\gql\GqlInputSchema;
 use craft\helpers\StringHelper;
@@ -101,6 +103,12 @@ class CustomFieldSchema
                 // clearing the field. Other fields can read a value as empty on purpose, such as a blank option.
                 if (($field instanceof Date || $field instanceof Time) && $value !== null && $value !== '' && $field->normalizeValue($value, $element) === null) {
                     throw new ToolCallException(sprintf('%s: The value couldn’t be parsed.', $handle));
+                }
+
+                // A link’s advanced attributes that a value leaves out keep their current values, so that changing
+                // the URL or label doesn’t clear attributes such as `target` that were set in the control panel.
+                if ($field instanceof Link && is_array($value) && ($current = $element->getFieldValue($field->handle)) instanceof LinkData) {
+                    $values[$handle] = $value + Arr::except($current->serialize(), ['type', 'value', 'label']);
                 }
 
                 continue;
@@ -372,6 +380,11 @@ class CustomFieldSchema
             };
         } catch (Throwable) {
             $schema = [];
+        }
+
+        // Link values are merged with the current ones {@see prepareValues()}
+        if ($field instanceof Link && isset($schema['properties'])) {
+            $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
         }
 
         // Unlike the GraphQL API, MCP deletes nested elements only when they’re listed in `delete`.

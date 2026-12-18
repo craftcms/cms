@@ -6,12 +6,14 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\InputSchemaFieldInterface;
+use craft\behaviors\CustomFieldBehavior;
 use craft\db\Connection;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Date;
 use craft\fields\Dropdown;
 use craft\fields\Email;
+use craft\fields\Link;
 use craft\fields\MultiSelect;
 use craft\fields\Number;
 use craft\fields\PlainText;
@@ -115,6 +117,41 @@ class CustomFieldSchemaTest extends TestCase
         $this->expectExceptionMessage('published: The value couldn’t be parsed.');
 
         $schema->prepareValues($element, ['published' => 'next Tuesday-ish']);
+    }
+
+    public function testLinkValuesSetEnabledAdvancedAttributesAndKeepTheOnesLeftOut(): void
+    {
+        // Link types are components, which need the plugins service
+        Craft::$app = $this->originalApp;
+        $element = $this->element([
+            $this->layoutField(new Link(['name' => 'Link', 'handle' => 'link', 'showLabelField' => true, 'advancedFields' => ['target', 'title']])),
+        ]);
+        $schema = new CustomFieldSchema();
+        $validator = new SchemaValidator();
+        $fieldsSchema = $schema->forElement($element);
+
+        self::assertSame([], $validator->validateAgainstJsonSchema(['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank']], $fieldsSchema));
+        self::assertNotEmpty($validator->validateAgainstJsonSchema(['link' => ['type' => 'url', 'value' => 'https://example.com', 'class' => 'button']], $fieldsSchema));
+
+        CustomFieldBehavior::$fieldHandles['link'] = true;
+
+        try {
+            $element->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank', 'title' => 'Example site']);
+
+            $element->setFieldValues($schema->prepareValues($element, ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'label' => 'Edited']]));
+            $link = $element->getFieldValue('link');
+            self::assertSame('https://example.com/new', $link->getUrl());
+            self::assertSame('Edited', $link->getLabel());
+            self::assertSame('_blank', $link->target);
+            self::assertSame('Example site', $link->title);
+
+            $element->setFieldValues($schema->prepareValues($element, ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'target' => null, 'title' => 'New title']]));
+            $link = $element->getFieldValue('link');
+            self::assertNull($link->target);
+            self::assertSame('New title', $link->title);
+        } finally {
+            unset(CustomFieldBehavior::$fieldHandles['link']);
+        }
     }
 
     public function testFieldsHiddenByTheLayoutAreLeftOutOfTheSchema(): void
