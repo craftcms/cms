@@ -7,12 +7,15 @@ use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions;
 use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
@@ -481,7 +484,7 @@ it('answers CORS preflight requests without authentication or collecting user in
     ])
         ->assertNoContent()
         ->assertHeader('Access-Control-Allow-Origin', 'https://craft.test')
-        ->assertHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, WWW-Authenticate');
+        ->assertHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, WWW-Authenticate, Retry-After');
 
     expect(explode(', ', $response->headers->get('Access-Control-Allow-Methods')))->toContain('DELETE')
         ->and(explode(', ', $response->headers->get('Access-Control-Allow-Headers')))->toContain('Mcp-Session-Id', 'Mcp-Param-Cursor');
@@ -591,6 +594,45 @@ it('grants the access level chosen on the consent screen', function (bool $admin
     'admin' => [true, ['access' => 'mcp:admin'], ['mcp:read', 'mcp:write', 'mcp:admin'], ['mcp:read', 'mcp:write', 'mcp:admin']],
     'admin for a non-admin' => [false, ['access' => 'mcp:admin'], ['mcp:read', 'mcp:write'], ['mcp:read']],
 ]);
+
+it('accepts the consent screen’s auth token after its deferred props load', function (): void {
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'showBadgeCount' => true],
+    ]);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $authToken = $consent->inertiaProps('authToken');
+    $consent->assertInertia(fn (AssertableInertia $page) => $page
+        ->loadDeferredProps('default', fn (AssertableInertia $reload) => $reload->has('navSourceBadges'))
+        ->reloadOnly('authToken', fn (AssertableInertia $reload) => $reload->where('authToken', $authToken)));
+
+    $location = $this->post(route('craft.mcp.oauth.approve'), [
+        'auth_token' => $authToken,
+    ])->assertRedirect()->headers->get('Location');
+    mcpExchangeAuthorizationCode($this, $clientId, $location);
+});
+
+it('gives a consent screen’s partial reload the auth token for its own client', function (): void {
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    $otherClientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration(['client_name' => 'Other MCP client']))->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($otherClientId)))->assertOk();
+
+    $consent->assertInertia(function (AssertableInertia $page) use (&$authToken): void {
+        $page->reloadOnly('authToken', function (AssertableInertia $reload) use (&$authToken): void {
+            $authToken = $reload->toArray()['props']['authToken'];
+        });
+    });
+
+    $location = $this->post(route('craft.mcp.oauth.approve'), [
+        'auth_token' => $authToken,
+    ])->assertRedirect()->headers->get('Location');
+    mcpExchangeAuthorizationCode($this, $clientId, $location);
+});
 
 it('reuses the earlier access level when a client authorizes again', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');

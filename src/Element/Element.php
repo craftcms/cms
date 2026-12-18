@@ -716,6 +716,22 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         return static::hasTitles();
     }
 
+    /**
+     * Validates the element. Custom fields are only validated when `$attributeNames` is `null` or lists them with the
+     * `field:handle` syntax.
+     */
+    #[Override]
+    public function validate(array|string|null $attributeNames = null, bool $clearErrors = true, bool $throw = false): bool
+    {
+        $this->_attributeNames = $attributeNames === null ? null : array_flip((array) $attributeNames);
+
+        try {
+            return parent::validate($attributeNames, $clearErrors, $throw);
+        } finally {
+            $this->_attributeNames = null;
+        }
+    }
+
     #[Override]
     public function afterValidate(?LaravelValidator $validator = null): void
     {

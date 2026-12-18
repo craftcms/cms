@@ -393,6 +393,23 @@ export default class CraftDialog extends LitElement {
     this.#emitLifecycle(this.open);
   }
 
+  /**
+   * Focuses the dialog's title, so a screen reader starts from it, rather
+   * than the first focusable element the dialog would otherwise focus. Call
+   * it once the dialog has opened (`craft-after-show`). Does nothing when the
+   * dialog has no visible title.
+   */
+  focusTitle(): void {
+    const title = this.renderRoot.querySelector<HTMLElement>(
+      `#${this.titleId}`
+    );
+    if (!title || title.hidden) {
+      return;
+    }
+    title.tabIndex = -1;
+    title.focus();
+  }
+
   #showDialog(): void {
     const dialog = this.dialogElement;
     const focused = document.activeElement;

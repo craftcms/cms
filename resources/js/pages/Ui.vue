@@ -1,8 +1,17 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import type {UrlMethodPair} from '@inertiajs/core';
   import {router, useForm, usePage} from '@inertiajs/vue3';
-  import {computed, nextTick, provide, shallowRef, toRaw, watch} from 'vue';
+  import {
+    computed,
+    nextTick,
+    provide,
+    ref,
+    shallowRef,
+    toRaw,
+    watch,
+  } from 'vue';
   import type {
     ActionItem,
     ActionItemButton,
@@ -16,10 +25,16 @@
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
   import {useSlideout} from '@/common/slideouts';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
-  import {UiTableFlush, unsetValue, valueAt} from '@/modules/ui/runtime';
+  import {
+    UiActiveTab,
+    UiTableFlush,
+    unsetValue,
+    valueAt,
+  } from '@/modules/ui/runtime';
   import type {
     UiChange,
     UiChangeKind,
+    UiNodePayload,
     UiPayload,
     UiValue,
     UiValues,
@@ -80,6 +95,11 @@
   }>();
   const page = usePage();
   const shownUi = shownPayload(() => props.ui);
+  /** The payload as the form shows it, with its own refreshes, which can add and remove tabs. */
+  const renderedUi = shallowRef(shownUi.value);
+  watch(shownUi, (ui) => {
+    renderedUi.value = ui;
+  });
   const shownSidebarUi = shownPayload(() => props.sidebarUi);
   const inertiaForm = useForm({});
   const {advanceBaseline, errorPath, errors, onMutation, renderer} =
@@ -97,6 +117,47 @@
     return [errorPath(key), sidebarErrorPath(key)];
   }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
+
+  /**
+   * Follows the renderer's own refreshes. A field a refresh reveals, such as
+   * one shown once a setting is turned on, starts from the value it was
+   * rendered with, so it doesn't count as changed until it is.
+   */
+  function onRenderedPayload(ui: UiPayload): void {
+    renderedUi.value = ui;
+    const revealed = Object.entries(toRaw(ui.values)).filter(
+      ([key]) => !(key in elevatedBaseline.value)
+    );
+
+    if (revealed.length > 0) {
+      elevatedBaseline.value = {
+        ...elevatedBaseline.value,
+        ...structuredClone(Object.fromEntries(revealed)),
+      };
+    }
+  }
+
+  const activeTab = ref<string | null>(null);
+  provide(UiActiveTab, activeTab);
+
+  /** The nodes with each scope's children in its place, as the tab strip lays them out. */
+  function withoutScopes(nodes: UiNodePayload[]): UiNodePayload[] {
+    return nodes.flatMap((node) =>
+      node.component === 'craft:scope'
+        ? withoutScopes(node.children ?? [])
+        : [node]
+    );
+  }
+
+  /** Whether the selected tab has nothing to save, so it hides the footer and the save shortcut. */
+  const activeTabHidesFooter = computed(() =>
+    withoutScopes(renderedUi.value.nodes).some(
+      (node) =>
+        node.component === 'craft:tab' &&
+        node.uid === activeTab.value &&
+        node.props.hideFooter === true
+    )
+  );
 
   // A slideout leaves out the page's own Save menu items, so there the
   // layout's "Save and continue editing" stands in for the page's, and runs
@@ -116,7 +177,8 @@
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
-        keyboardShortcutEnabled: () => props.saveShortcut,
+        keyboardShortcutEnabled: () =>
+          props.saveShortcut && !activeTabHidesFooter.value,
         onSaveShortcut: (event) => {
           const action = shortcutAction(event.shiftKey);
 
@@ -214,13 +276,22 @@
     })
   );
 
-  function submitAction(action: FormSubmissionAction): void {
+  async function submitAction(action: FormSubmissionAction): Promise<void> {
     if (
       !save ||
       inertiaForm.processing ||
       action.hidden ||
       action.disabled ||
-      (action.confirm && !window.confirm(action.confirm))
+      (action.confirm &&
+        !(await confirmInDialog({
+          label: action.label,
+          message: action.confirm,
+          confirmLabel: action.label,
+          variant:
+            action.destructive || action.variant === 'danger'
+              ? 'danger'
+              : 'primary',
+        })))
     ) {
       return;
     }
@@ -263,8 +334,8 @@
   /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
   const hasTabs = computed(
     () =>
-      shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
-        .length > 1
+      renderedUi.value.nodes.filter((node) => node.component === 'craft:tab')
+        .length > (renderedUi.value.alwaysShowTabs ? 0 : 1)
   );
 
   useAppLayout(() => ({
@@ -283,7 +354,7 @@
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
     formAdditionalButtons: props.formAdditionalButtons,
     submitButtonLabel: props.submitButtonLabel,
-    hideFooter: props.hideFooter,
+    hideFooter: props.hideFooter || activeTabHidesFooter.value,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: isSlideout && save ? saveInSlideout : save,
   }));
@@ -310,7 +381,7 @@
     emit('change', change, values);
 
     if (change.reloadsScreen) {
-      reloadScreen(change.path, values);
+      void reloadScreen(change.path, values);
     }
   }
 
@@ -318,7 +389,10 @@
   let revertingReload = false;
 
   /** Fetches the screen again for a changed value. See `Control::reloadsScreen()`. */
-  function reloadScreen(path: string[], values: UiPayload['values']): void {
+  async function reloadScreen(
+    path: string[],
+    values: UiPayload['values']
+  ): Promise<void> {
     if (revertingReload) {
       return;
     }
@@ -334,7 +408,11 @@
 
     if (
       others(values) !== others(baseline) &&
-      !window.confirm(t('Are you sure you want to discard your changes?'))
+      !(await confirmInDialog({
+        label: t('Discard changes'),
+        message: t('Are you sure you want to discard your changes?'),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       // Next tick, so the control renders the chosen value before it's put back.
       void nextTick(() => {
@@ -440,6 +518,7 @@
             :payload="shownUi"
             :refresh="refreshUrl ? refresh : undefined"
             :errors="errors"
+            @update:payload="onRenderedPayload"
             @update:mutation="onMutation"
             @change="onChange"
           >

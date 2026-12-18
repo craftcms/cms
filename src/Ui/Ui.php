@@ -23,6 +23,8 @@ class Ui
 
     private ?Spacing $gap = null;
 
+    private bool $alwaysShowTabs = false;
+
     /** @param list<Node> $nodes */
     private function __construct(private array $nodes = []) {}
 
@@ -45,6 +47,22 @@ class Ui
     public function getGap(): ?Spacing
     {
         return $this->gap;
+    }
+
+    /**
+     * Shows the tab strip even when there's only one tab, such as on a screen whose other tabs only appear once a
+     * setting is turned on.
+     */
+    public function alwaysShowTabs(bool $alwaysShowTabs = true): static
+    {
+        $this->alwaysShowTabs = $alwaysShowTabs;
+
+        return $this;
+    }
+
+    public function getAlwaysShowTabs(): bool
+    {
+        return $this->alwaysShowTabs;
     }
 
     public function add(Node ...$nodes): static

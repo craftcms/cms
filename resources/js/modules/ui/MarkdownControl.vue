@@ -24,6 +24,7 @@
     assetAnyUploader?: boolean;
     uploadFolderId?: number | null;
     uploadSiteId?: number | null;
+    fieldId?: number | null;
     textExpanderTriggers?: TextExpanderTriggers;
   };
 
@@ -60,6 +61,7 @@
     .assetAnyUploader="control.props.assetAnyUploader ?? false"
     .uploadFolderId="editable ? (control.props.uploadFolderId ?? null) : null"
     .uploadSiteId="control.props.uploadSiteId ?? ''"
+    .fieldId="control.props.fieldId ?? null"
     sanitize-html
     .readonly="control.mode === 'readOnly'"
     .disabled="!editable && control.mode !== 'readOnly'"

@@ -74,6 +74,7 @@ describe('with images of each orientation', function () {
     ]);
 
     it('filters images by orientation in GraphQL, and says what it is', function () {
+        enableGql();
         gqlActivateFullAccessSchema();
 
         graphQL('{ assets(id: ['.implode(',', $this->ids).'], orientation: ["portrait"]) { id orientation } }')

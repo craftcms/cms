@@ -312,6 +312,8 @@ public function boot(CapabilityRegistry $capabilities): void
 
 Craft resolves the class from the Laravel container for each call, so constructor injection works. Capability classes should be stateless; `readonly` classes are a good fit.
 
+Import the SDK's attributes and exceptions from `Mcp\Server\…`, as the examples below do. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
+
 ### Tools
 
 This tool lists reviews for an entry:
@@ -328,10 +330,10 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Mcp\Attributes\RequiresPermission;
 use CraftCms\Cms\Mcp\McpActor;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 readonly class ReviewCapabilities
 {
@@ -375,11 +377,12 @@ readonly class ReviewCapabilities
 The SDK builds the tool's schemas from the method:
 
 - The **input schema** comes from parameter types, defaults, and `@param` descriptions. Use `#[Schema]` to add constraints such as `minimum`, `format`, `items`, or a full `definition`. Backed enums become `enum` schemas.
+- Arguments keep their JSON types. Parameters typed `array` receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, receive JSON objects as `stdClass`.
 - The **output schema** comes from the `@return` type. Returning an array produces structured content.
 
 To read raw request details, such as which arguments the client actually sent, add a `Mcp\Server\RequestContext $context` parameter. It is injected and does not appear in the input schema.
 
-Throw `Mcp\Exception\ToolCallException` for errors the client should see. The message is returned as a tool error result. Use `Mcp\Exception\ResourceReadException` in resource handlers.
+Throw `Mcp\Server\Exception\ToolCallException` for errors the client should see. The message is returned as a tool error result. Use `Mcp\Server\Exception\ResourceReadException` in resource handlers.
 
 Follow core's conventions where they apply:
 
@@ -394,12 +397,12 @@ Follow core's conventions where they apply:
 The same registration covers every capability type:
 
 ```php
-use Mcp\Capability\Attribute\McpPrompt;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
+use Mcp\Server\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
 
 /** @return array{count: int, reviews: list<array<string, mixed>>} */
 #[McpResource(
@@ -604,7 +607,7 @@ Craft dispatches `CraftCms\Cms\Mcp\Events\DiscoveringCapability` for each tool, 
 ```php
 use CraftCms\Cms\Mcp\Events\DiscoveringCapability;
 use Illuminate\Support\Facades\Event;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Registry\ToolReference;
 
 Event::listen(DiscoveringCapability::class, function (DiscoveringCapability $event): void {
     if ($event->reference instanceof ToolReference && $event->reference->tool->name === 'reviews_delete' && ! $event->user?->can('deleteReviews')) {

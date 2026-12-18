@@ -10,6 +10,8 @@ use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken as AuthenticateGqlAccessToken;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Http\Controllers\AllActivityController;
 use CraftCms\Cms\Http\Controllers\Assets\EditAssetController;
 use CraftCms\Cms\Http\Controllers\Assets\IndexController as AssetsIndexController;
@@ -32,9 +34,11 @@ use CraftCms\Cms\Http\Controllers\Entries\CreateEntryController;
 use CraftCms\Cms\Http\Controllers\Entries\EntriesIndexController;
 use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
 use CraftCms\Cms\Http\Controllers\FieldsController;
+use CraftCms\Cms\Http\Controllers\Gql\ApiController as GqlApiController;
 use CraftCms\Cms\Http\Controllers\Gql\GraphiqlController;
 use CraftCms\Cms\Http\Controllers\Gql\IndexController as GqlIndexController;
 use CraftCms\Cms\Http\Controllers\Gql\SchemasController;
+use CraftCms\Cms\Http\Controllers\Gql\SettingsController as GqlSettingsController;
 use CraftCms\Cms\Http\Controllers\Gql\TokensController;
 use CraftCms\Cms\Http\Controllers\Import\ImportPlansController;
 use CraftCms\Cms\Http\Controllers\Import\ImportRunsController;
@@ -47,6 +51,7 @@ use CraftCms\Cms\Http\Controllers\QueueController;
 use CraftCms\Cms\Http\Controllers\ReleasesController;
 use CraftCms\Cms\Http\Controllers\Settings\AddressSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\CpNavigationController;
+use CraftCms\Cms\Http\Controllers\Settings\DashboardSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EmailSettingsController;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
 use CraftCms\Cms\Http\Controllers\Settings\GeneralSettingsController;
@@ -88,6 +93,8 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Route\Routes as CraftRoutes;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -439,6 +446,25 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
             });
         });
 
+        // The default dashboard
+        Route::prefix('settings/dashboard')->name('settings.dashboard.')->group(function (): void {
+            Route::get('/', [DashboardSettingsController::class, 'index'])->name('index');
+            Route::post('preview', [DashboardSettingsController::class, 'preview'])->name('preview');
+            Route::put('/', [DashboardSettingsController::class, 'updateDefault'])
+                ->middleware(RequireAdminChanges::class)
+                ->name('update-default');
+
+            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
+                Route::middleware(RequireAdminChanges::class)->group(function (): void {
+                    Route::post('reorder', [DashboardSettingsController::class, 'reorder'])->name('reorder');
+                    Route::put('{groupUid}', [DashboardSettingsController::class, 'update'])->name('update');
+                    Route::delete('{groupUid}', [DashboardSettingsController::class, 'destroy'])->name('destroy');
+                });
+
+                Route::get('{groupUid}', [DashboardSettingsController::class, 'edit'])->name('edit');
+            });
+        });
+
         // Fields
         Route::prefix('settings/fields')->name('settings.fields.')->group(function (): void {
             Route::get('/', [FieldsController::class, 'index'])->name('index');
@@ -473,8 +499,49 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
             ->name('settings.email.test');
 
         // GraphQL
-        Route::get('graphql', GqlIndexController::class);
+        Route::get('settings/graphql', [GqlSettingsController::class, 'index'])
+            ->name('settings.graphql.index');
+        Route::post('settings/graphql', [GqlSettingsController::class, 'store'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.graphql.store');
+        Route::post('settings/graphql/render-ui', [GqlSettingsController::class, 'renderUi'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.graphql.render-ui');
+
+        Route::prefix('settings/graphql/schemas')->name('settings.graphql.schemas.')->group(function (): void {
+            Route::middleware(RequireAdminChanges::class)->get('new', [SchemasController::class, 'create'])->name('create');
+            Route::get('{schemaId}', [SchemasController::class, 'edit'])->whereNumber('schemaId')->name('edit');
+            // The public schema’s settings are on the GraphQL settings screen
+            Route::get('public', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(route('craft.cp.settings.graphql.index')));
+
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
+                Route::delete('{schemaId}', [SchemasController::class, 'destroy'])->whereNumber('schemaId')->name('destroy');
+
+                Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
+                    Route::post('/', [SchemasController::class, 'store'])->name('store');
+                    Route::patch('{schemaId}', [SchemasController::class, 'update'])->whereNumber('schemaId')->name('update');
+                });
+            });
+        });
+
+        // Schemas used to be managed under GraphQL
+        Route::get('graphql/schemas/{path?}', fn (?string $path = null): Redirector|\Illuminate\Http\RedirectResponse => redirect(cp_url($path === null ? 'settings/graphql' : "settings/graphql/schemas/$path")))
+            ->where('path', 'new|public|\d+');
+
+        // Yields to the GraphQL endpoint at `/graphql` without a control panel trigger, where the endpoint's route replaces
+        // it, or follows it as a fallback when routes are cached. With one, its parameterized path would match before the
+        // endpoint's, so the endpoint can't be put there.
+        $gqlIndexYields = app(CraftRoutes::class)->cpTriggerRoutePrefix() === '';
+        Route::get('graphql', GqlIndexController::class)
+            ->defaults(GqlSettings::ROUTE_MARKER, $gqlIndexYields)
+            ->setFallback($gqlIndexYields);
         Route::get('graphql/explore', GraphiqlController::class);
+        // GraphiQL’s requests, which are authenticated by the admin’s session and so stay in the control panel
+        Route::allowDuringMaintenance()
+            ->middleware(AuthenticateGqlAccessToken::class)
+            ->withoutMiddleware(PreventRequestForgery::class)
+            ->any('graphql/api', GqlApiController::class)
+            ->name('graphql.api');
 
         Route::prefix('graphql/tokens')->name('graphql.tokens.')->group(function (): void {
             Route::get('/', [TokensController::class, 'index'])->name('index');
@@ -490,18 +557,6 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         });
 
         Route::middleware(RequireAdminChanges::class)->group(function (): void {
-            Route::prefix('graphql/schemas')->name('graphql.schemas.')->group(function (): void {
-                Route::get('/', [SchemasController::class, 'index'])->name('index');
-                Route::get('new', [SchemasController::class, 'create'])->name('create');
-                Route::get('{schemaId}', [SchemasController::class, 'edit'])->where('schemaId', 'public|\d+')->name('edit');
-                Route::delete('{schemaId}', [SchemasController::class, 'destroy'])->whereNumber('schemaId')->name('destroy');
-
-                Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
-                    Route::post('/', [SchemasController::class, 'store'])->name('store');
-                    Route::patch('{schemaId}', [SchemasController::class, 'update'])->where('schemaId', 'public|\d+')->name('update');
-                });
-            });
-
             Route::delete('graphql/tokens/{tokenId}', [TokensController::class, 'destroy'])->whereNumber('tokenId')->name('graphql.tokens.destroy');
         });
 

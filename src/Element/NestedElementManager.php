@@ -1642,6 +1642,12 @@ class NestedElementManager extends Component
         }
     }
 
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws RuntimeException if they can't be restored, so the owner's restore rolls back rather than leaving
+     *                          the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         foreach (ElementHelper::supportedSitesForElement($owner) as $siteInfo) {
@@ -1654,7 +1660,9 @@ class NestedElementManager extends Component
             $query->{$this->ownerIdParam} = null;
             $query->{$this->primaryOwnerIdParam} = $owner->id;
 
-            Elements::restoreElements($query->all());
+            if (! Elements::restoreElements($query->all())) {
+                throw new RuntimeException("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

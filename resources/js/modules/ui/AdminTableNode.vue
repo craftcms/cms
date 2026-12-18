@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {actionClient, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router} from '@inertiajs/vue3';
   import type {ColumnDef} from '@tanstack/vue-table';
   import {computed, h, inject, provide, ref, shallowRef} from 'vue';
@@ -575,7 +576,14 @@
       props.node.props.deleteConfirmMessage ??
       t('Are you sure you want to delete “{name}”?', {name: rowLabel(row)});
 
-    if (!blockersConfirmed && !confirm(message)) {
+    if (
+      !blockersConfirmed &&
+      !(await confirmInDialog({
+        label: t('Delete {name}', {name: rowLabel(row)}),
+        message,
+        confirmLabel: t('Delete'),
+      }))
+    ) {
       return;
     }
 
@@ -598,7 +606,13 @@
         {num: ids.length}
       );
 
-    if (!confirm(message)) {
+    if (
+      !(await confirmInDialog({
+        label: t('Delete items'),
+        message,
+        confirmLabel: t('Delete'),
+      }))
+    ) {
       return;
     }
 

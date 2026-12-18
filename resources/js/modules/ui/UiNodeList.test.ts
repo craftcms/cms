@@ -2,7 +2,7 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, nextTick, type App} from 'vue';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import {registerUiComponents} from './register';
-import type {UiNodeListLayout, UiNodePayload} from './types';
+import type {UiNodeListLayout, UiNodePayload, UiPayload} from './types';
 import UiRenderer from './UiRenderer.vue';
 
 let app: App | undefined;
@@ -67,7 +67,8 @@ const group = (
 
 async function mount(
   nodes: UiNodePayload[],
-  layout?: UiNodeListLayout
+  layout?: UiNodeListLayout,
+  payload: Partial<UiPayload> = {}
 ): Promise<HTMLElement> {
   vi.stubGlobal(
     'fetch',
@@ -85,6 +86,7 @@ async function mount(
           values: {},
           errors: [],
           globalErrors: [],
+          ...payload,
         },
         layout,
       }),
@@ -194,6 +196,32 @@ it('makes each node in a row its own item, keeping its width', async () => {
     'craft-field',
     'craft-field',
   ]);
+});
+
+it('shows a lone tab’s strip only when the UI asks for it', async () => {
+  const tab: UiNodePayload = {
+    type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+    component: 'craft:tab',
+    uid: 'settings',
+    props: {label: 'Settings'},
+    children: [field('enabled')],
+  };
+
+  const plain = await mount([tab]);
+  expect(plain.querySelector('craft-tabs')).toBeNull();
+  expect(plain.querySelector('craft-field')).not.toBeNull();
+  app?.unmount();
+  document.body.innerHTML = '';
+
+  const shown = await mount([tab], undefined, {alwaysShowTabs: true});
+  const tabs = [...shown.querySelectorAll('craft-tab')];
+  expect(tabs.map((element) => element.textContent?.trim())).toEqual([
+    'Settings',
+  ]);
+  expect(
+    shown.querySelector(`#${tabs[0]!.getAttribute('controls')}`)
+  ).not.toBeNull();
+  expect(shown.querySelector('craft-field')).not.toBeNull();
 });
 
 it('adds no wrappers for a host that lays the nodes out itself', async () => {

@@ -8,7 +8,6 @@ use CraftCms\Cms\Import\DataTypes\DataTypes;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Tests\Support\Import\TestDataType;
 use CraftCms\Cms\Tests\Support\Import\TestImporter;
-use Override;
 
 beforeEach(function () {
     $this->import = app(Import::class);

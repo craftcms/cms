@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {actionClient} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {shallowRef} from 'vue';
   import {
     showError,
@@ -18,7 +19,23 @@
   async function perform(): Promise<void> {
     const {url, params, confirm: message} = props.action;
 
-    if (pending.value || (message && !window.confirm(message))) {
+    if (pending.value) {
+      return;
+    }
+
+    if (
+      message &&
+      !(await confirmInDialog({
+        label: props.action.context
+          ? `${props.action.label} ${props.action.context}`
+          : props.action.label,
+        message,
+        confirmLabel: props.action.label,
+        variant: props.action.variant?.startsWith('danger')
+          ? 'danger'
+          : 'primary',
+      }))
+    ) {
       return;
     }
 

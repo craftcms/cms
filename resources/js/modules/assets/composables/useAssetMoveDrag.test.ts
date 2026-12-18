@@ -22,7 +22,10 @@ const messages = vi.hoisted(() => ({showNotice: vi.fn(), showError: vi.fn()}));
 vi.mock('@/modules/messages/messages', () => messages);
 
 const close = vi.fn();
-const confirm = vi.fn();
+const confirm = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({
+  confirmInDialog: confirm,
+}));
 
 beforeEach(() => {
   vi.mocked(getMoveInfo)
@@ -52,7 +55,6 @@ beforeEach(() => {
   messages.showError.mockReset();
   close.mockReset();
   confirm.mockReset();
-  vi.stubGlobal('confirm', confirm);
   vi.stubGlobal('Craft', {cp: {}});
 });
 
@@ -162,13 +164,15 @@ it('leaves the move alone when undoing it isn’t confirmed', async () => {
   const {performMove} = mountMoveDrag();
   await performMove(30, [5], []);
   vi.mocked(moveAssets).mockClear();
-  confirm.mockReturnValue(false);
+  confirm.mockResolvedValue(false);
 
   undoButton()!.click();
   await vi.waitFor(() => expect(close).toHaveBeenCalled());
 
   expect(confirm).toHaveBeenCalledWith(
-    'Are you sure you want to undo the move?'
+    expect.objectContaining({
+      message: 'Are you sure you want to undo the move?',
+    })
   );
   expect(moveAssets).not.toHaveBeenCalled();
 });
@@ -178,7 +182,7 @@ it('moves each item back to the folder it came from', async () => {
   await performMove(30, [5, 6, 7], [9]);
   vi.mocked(moveAssets).mockClear();
   vi.mocked(moveFolders).mockClear();
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
 
   undoButton()!.click();
   await vi.waitFor(() =>
@@ -215,14 +219,16 @@ it('confirms a large move first, and doesn’t offer to undo it', async () => {
   vi.mocked(getMoveInfo).mockResolvedValue({count: 51, totalSize: 1});
   const {performMove} = mountMoveDrag();
 
-  confirm.mockReturnValue(false);
+  confirm.mockResolvedValue(false);
   await expect(performMove(30, [5], [])).resolves.toBe(0);
   expect(confirm).toHaveBeenCalledWith(
-    'Are you sure you want to move the selected items?'
+    expect.objectContaining({
+      message: 'Are you sure you want to move the selected items?',
+    })
   );
   expect(moveAssets).not.toHaveBeenCalled();
 
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   await performMove(30, [5], []);
   expect(moveAssets).toHaveBeenCalledOnce();
   expect(messages.showNotice).toHaveBeenCalledWith('Item moved.');

@@ -280,15 +280,18 @@ it('collects each cache block’s linked element', function (array $with) {
     $collected = [];
 
     foreach ($owners as $i => $owner) {
-        foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
+        // Read one link instance several times, as a template does when it keeps the link in a variable
+        $link = $owner->link;
+
+        foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
             $dependencies = app(CacheDependencyCollector::class)->start();
-            $read($owner->link);
+            $read($link);
             app(CacheDependencyCollector::class)->stop($dependencies);
             $collected[] = in_array("element::{$targets[$i]->id}", $dependencies->getTags(), true);
         }
     }
 
-    expect($collected)->toBe(array_fill(0, 6, true));
+    expect($collected)->toBe(array_fill(0, 9, true));
 })->with([
     'lazily loaded' => [[]],
     'eager-loaded' => [['link']],

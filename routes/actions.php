@@ -7,7 +7,6 @@ use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
 use CraftCms\Cms\Edition;
-use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken as AuthenticateGqlAccessToken;
 use CraftCms\Cms\Http\Controllers\AddressesController;
 use CraftCms\Cms\Http\Controllers\ApiController;
 use CraftCms\Cms\Http\Controllers\App\AboutCraftController;
@@ -33,6 +32,7 @@ use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Http\Controllers\BaseUpdaterController;
 use CraftCms\Cms\Http\Controllers\ConditionsController;
+use CraftCms\Cms\Http\Controllers\Dashboard\DashboardTabsController;
 use CraftCms\Cms\Http\Controllers\Dashboard\Widgets\FeedController;
 use CraftCms\Cms\Http\Controllers\Dashboard\Widgets\NewUsersController;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
@@ -70,7 +70,6 @@ use CraftCms\Cms\Http\Controllers\Entries\ReassignEntriesModalController;
 use CraftCms\Cms\Http\Controllers\Entries\StoreEntryController;
 use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
 use CraftCms\Cms\Http\Controllers\FieldsController;
-use CraftCms\Cms\Http\Controllers\Gql\ApiController as GqlApiController;
 use CraftCms\Cms\Http\Controllers\IconController;
 use CraftCms\Cms\Http\Controllers\Import\ImportPlansController;
 use CraftCms\Cms\Http\Controllers\MatrixController;
@@ -186,10 +185,6 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             ->metadata([StartSessionWithoutPersistence::NEVER_SAVE => true])
             ->middleware(StartSessionWithoutPersistence::class)
             ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
-
-        // GQL API
-        // Access tokens are authenticated before the control panel and maintenance mode checks
-        Route::allowDuringMaintenance()->middleware(AuthenticateGqlAccessToken::class)->any('graphql/api', GqlApiController::class);
 
         // Queue
         Route::any('queue/run', [QueueController::class, 'run']);
@@ -483,6 +478,13 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('dashboard/change-widget-colspan', [WidgetsController::class, 'updateColspan']);
         Route::post('dashboard/change-widget-color', [WidgetsController::class, 'updateColor']);
         Route::post('dashboard/reorder-user-widgets', [WidgetsController::class, 'reorder']);
+        Route::post('dashboard/reset-user-widgets', [WidgetsController::class, 'reset']);
+        Route::post('dashboard/undo-reset-user-widgets', [WidgetsController::class, 'undoReset']);
+        Route::post('dashboard/create-tab', [DashboardTabsController::class, 'store']);
+        Route::post('dashboard/rename-tab', [DashboardTabsController::class, 'rename']);
+        Route::post('dashboard/reorder-tabs', [DashboardTabsController::class, 'reorder']);
+        Route::post('dashboard/delete-tab', [DashboardTabsController::class, 'delete']);
+        Route::post('dashboard/move-widget-to-tab', [DashboardTabsController::class, 'moveWidget']);
         Route::post('dashboard/cache-feed-data', [FeedController::class, 'cacheData']);
         Route::post('charts/get-new-users-data', [NewUsersController::class, 'data'])->middleware('can:viewUsers');
 

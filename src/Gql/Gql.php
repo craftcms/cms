@@ -49,6 +49,8 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Data\Permission;
+use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserPermissions;
@@ -76,6 +78,7 @@ use GraphQL\Validator\Rules\QueryDepth;
 use GraphQL\Validator\Rules\ValidationRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -508,6 +511,73 @@ class Gql
         return $this->getPublicToken()?->getSchema();
     }
 
+    /**
+     * Returns the schema components as permission groups, for choosing a schema’s scope.
+     *
+     * @return Collection<int, PermissionGroup>
+     */
+    public function getSchemaPermissionGroups(): Collection
+    {
+        $schemaComponents = $this->getAllSchemaComponents();
+        $optionalPermissions = [
+            'directive:parseRefs' => [
+                'label' => t('{name} directive', [
+                    'name' => '@parseRefs',
+                ]),
+                'warning' => t('Can be exploited to reveal sensitive content by information disclosure attacks.'),
+            ],
+            'directive:transform' => [
+                'label' => t('{name} directive', [
+                    'name' => '@transform',
+                ]),
+                'warning' => t('Can be exploited by DoS attacks.'),
+            ],
+        ];
+
+        return $this->_schemaPermissionGroups($schemaComponents['queries'])
+            ->merge($this->_schemaPermissionGroups($schemaComponents['mutations']))
+            ->push(new PermissionGroup(
+                handle: 'optionalFeatures',
+                heading: t('Optional Features'),
+                permissions: $this->_schemaPermissionList($optionalPermissions),
+            ));
+    }
+
+    /**
+     * @param  array<string, array<string, array<string, mixed>>>  $categories
+     * @return Collection<int, PermissionGroup>
+     */
+    private function _schemaPermissionGroups(array $categories): Collection
+    {
+        return collect($categories)
+            ->filter()
+            ->map(fn (array $permissions, string $heading): PermissionGroup => new PermissionGroup(
+                handle: Str::toHandle($heading),
+                heading: $heading,
+                permissions: $this->_schemaPermissionList($permissions),
+            ))
+            ->values();
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $permissions
+     * @return Collection<int, Permission>
+     */
+    private function _schemaPermissionList(array $permissions): Collection
+    {
+        return collect($permissions)
+            ->map(fn (array $props, string $key): Permission => new Permission(
+                key: $key,
+                label: $props['label'] ?? $key,
+                info: $props['info'] ?? null,
+                warning: $props['warning'] ?? null,
+                nested: isset($props['nested'])
+                    ? $this->_schemaPermissionList($props['nested'])
+                    : new Collection,
+            ))
+            ->values();
+    }
+
     /** @return array{queries: array<string, SchemaComponents>, mutations: array<string, SchemaComponents>} */
     public function getAllSchemaComponents(): array
     {
@@ -797,6 +867,11 @@ class Gql
 
         $this->_saveTokenInternal($token);
 
+        // The project config change rebuilt the public token before its row existed, so cache the saved one, with its ID
+        if ($token->accessToken === GqlToken::PUBLIC_TOKEN) {
+            $this->_publicToken = $token;
+        }
+
         return true;
     }
 
@@ -806,6 +881,13 @@ class Gql
         ProjectConfigHelper::ensureAllGqlSchemasProcessed();
 
         $this->_publicToken = $this->_createPublicToken($event->newValue);
+
+        // Keep its ID, so saving it again updates its row rather than failing validation as a duplicate
+        if ($this->_publicToken) {
+            $this->_publicToken->id = $this->_createTokenQuery()
+                ->where('accessToken', GqlToken::PUBLIC_TOKEN)
+                ->value('id');
+        }
     }
 
     public function deleteTokenById(int $id): bool

@@ -55,6 +55,7 @@ class UiResolver
             errors: $errors,
             globalErrors: $globalErrors,
             gap: $ui->getGap()?->value,
+            alwaysShowTabs: $ui->getAlwaysShowTabs(),
         );
 
         Json::encode($payload, JSON_THROW_ON_ERROR);

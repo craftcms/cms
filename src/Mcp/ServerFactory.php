@@ -10,9 +10,9 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Laravel\Passport\Contracts\OAuthenticatable;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Server;
 use Mcp\Server\Session\Psr16SessionStore;
 use Psr\Log\LoggerInterface;
 

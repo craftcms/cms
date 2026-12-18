@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -143,4 +145,50 @@ it('gives content blocks queried for several sites the owner from their own site
     foreach ($contentBlocks as $contentBlock) {
         expect($contentBlock->getOwner())->toBe(collect($owners)->firstWhere('siteId', $contentBlock->siteId));
     }
+});
+
+it('matches empty and non-empty content blocks with empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $filledId = createContentBlockEntry($section, $entryType, 'filled')->id;
+    $emptyId = createContentBlockEntry($section, $entryType, '')->id;
+
+    $ids = fn (mixed $value) => EntryElement::find()->id([$filledId, $emptyId])->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([$filledId])
+        ->and($ids([':notempty:']))->toBe([$filledId])
+        ->and($ids('not :empty:'))->toBe([$filledId])
+        ->and($ids(':empty:'))->toBe([$emptyId])
+        ->and($ids([':empty:']))->toBe([$emptyId]);
+});
+
+it('ignores unpublished drafts of content blocks for empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $entry = createContentBlockEntry($section, $entryType, '');
+
+    $draft = app(Drafts::class)->createDraft($entry->getFieldValue('testBlock'), 1);
+    $draft->setFieldValue('blockText', 'Draft text');
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    $ids = fn (mixed $value) => EntryElement::find()->id($entry->id)->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([])
+        ->and($ids(':empty:'))->toBe([$entry->id]);
+});
+
+it('counts trashed content blocks that revisions still read for empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $entry = createContentBlockEntry($section, $entryType, 'Text');
+
+    $revisionId = app(Revisions::class)->createRevision($entry);
+    $revision = fn () => EntryElement::find()->id($revisionId)->revisions()->one();
+    DB::table(Table::ELEMENTS)
+        ->where('id', $revision()->getFieldValue('testBlock')->id)
+        ->update(['dateDeleted' => now()]);
+
+    expect($revision()->getFieldValue('testBlock')->getFieldValue('blockText'))->toBe('Text');
+
+    $ids = fn (mixed $value) => EntryElement::find()->id($revisionId)->revisions()->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([$revisionId])
+        ->and($ids(':empty:'))->toBe([]);
 });

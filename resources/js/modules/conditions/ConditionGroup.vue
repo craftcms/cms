@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {inject} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import TypePicker from '@/common/components/TypePicker.vue';
@@ -29,10 +30,14 @@
     editor.removeChild(props.group, index);
   }
 
-  function removeGroup(): void {
+  async function removeGroup(): Promise<void> {
     if (
       !props.group.rules.length ||
-      window.confirm(t('Remove this group and all its rules?'))
+      (await confirmInDialog({
+        label: t('Remove group'),
+        message: t('Remove this group and all its rules?'),
+        confirmLabel: t('Remove'),
+      }))
     ) {
       emit('remove');
     }

@@ -44,10 +44,8 @@ use CraftCms\Cms\Http\Middleware\UpdateLocale;
 use CraftCms\Cms\Http\Middleware\UseCraftAuthGuard;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\UrlGenerator;
-use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
-use CraftCms\Cms\Support\Str;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Config\Repository;
@@ -137,7 +135,6 @@ class RouteServiceProvider extends ServiceProvider
             $templates = require $this->app->getCachedRoutesPath();
 
             CraftMaintenanceMiddleware::registerRouteExceptions(is_array($templates) ? $templates : null);
-            $this->bootRequestForgeryExceptions();
         });
     }
 
@@ -171,7 +168,6 @@ class RouteServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             CraftMaintenanceMiddleware::registerRouteExceptions();
-            $this->bootRequestForgeryExceptions();
         }
 
         $this->app->booted(function (): void {
@@ -217,21 +213,6 @@ class RouteServiceProvider extends ServiceProvider
             TwoFactorRateLimiter::NAME,
             fn (Request $request) => app(TwoFactorRateLimiter::class)->limit($request),
         );
-    }
-
-    private function bootRequestForgeryExceptions(): void
-    {
-        /**
-         * Actions that should not have CSRF token verification. These are automatically
-         * mapped to `/{cpTrigger}/{actionTrigger}/route` and `/{actionTrigger}/{route}`
-         */
-        PreventRequestForgery::except(collect([
-            'graphql/api',
-        ])->flatMap(fn (string $route): array => [
-            $route,
-            app(Routes::class)->actionTriggerUriPrefix().Str::start($route, '/'),
-            app(Routes::class)->cpActionTriggerUriPrefix().Str::start($route, '/'),
-        ])->all());
     }
 
     private function bootMiddleware(Router $router): void

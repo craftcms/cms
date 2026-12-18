@@ -48,6 +48,8 @@
     initialFocus?: () => HTMLElement | null | undefined;
     /** See {@link DetailsPanel.unlistedInPalette}. */
     unlistedInPalette?: boolean;
+    /** See {@link DetailsPanel.withoutTrigger}. */
+    withoutTrigger?: boolean;
     /**
      * The screen to add it to, rather than the nearest one, or `null` for
      * none, which keeps its content mounted but out of every rail. The panel
@@ -86,6 +88,7 @@
     scrollsItself: props.scrollsItself,
     initialFocus: props.initialFocus,
     unlistedInPalette: props.unlistedInPalette,
+    withoutTrigger: props.withoutTrigger,
   }));
 
   // Registered once mounted rather than during setup: registering changes the
