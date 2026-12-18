@@ -63,7 +63,12 @@ class AuthorizationController extends PassportAuthorizationController
             psrRequest: $psrRequest,
             request: $request,
             psrResponse: $psrResponse,
-            viewResponse: new SimpleViewResponse($view(...)),
+            // The view renders after the session is restored below, so the consent screen always gets the token the
+            // session will check
+            viewResponse: new SimpleViewResponse(fn (array $parameters): Response => $view([
+                ...$parameters,
+                'authToken' => $request->session()->get('authToken'),
+            ])),
         );
 
         // Inertia loads the consent screen’s deferred props, such as the nav’s badge counts, with a partial reload of

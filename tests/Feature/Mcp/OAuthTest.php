@@ -602,13 +602,14 @@ it('accepts the consent screen’s auth token after its deferred props load', fu
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->loadDeferredProps('default', fn (AssertableInertia $reload) => $reload->has('navSourceBadges')));
+    $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $authToken = $consent->inertiaProps('authToken');
+    $consent->assertInertia(fn (AssertableInertia $page) => $page
+        ->loadDeferredProps('default', fn (AssertableInertia $reload) => $reload->has('navSourceBadges'))
+        ->reloadOnly('authToken', fn (AssertableInertia $reload) => $reload->where('authToken', $authToken)));
 
     $location = $this->post(route('craft.mcp.oauth.approve'), [
-        'auth_token' => $consent->inertiaProps('authToken'),
+        'auth_token' => $authToken,
     ])->assertRedirect()->headers->get('Location');
     mcpExchangeAuthorizationCode($this, $clientId, $location);
 });
