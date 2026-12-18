@@ -243,6 +243,7 @@
 - Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21853](https://github.com/craftcms/cms/pull/21853))
 - Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21853](https://github.com/craftcms/cms/pull/21853))
 - Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21859](https://github.com/craftcms/cms/pull/21859))
+- Fixed a bug where entries’ and assets’ breadcrumbs could be missing their section or volume menu. ([#21860](https://github.com/craftcms/cms/pull/21860))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
