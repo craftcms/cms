@@ -592,15 +592,7 @@ class ElementQueryConditionBuilder extends Component
                     alias: $countedHandle,
                     criteria: $this->_countedFieldCriteria($countedHandle, $context, $fragmentEntity),
                     count: true,
-                    when: $whens === [] ? null : function (Element $element) use ($whens): bool {
-                        foreach ($whens as $when) {
-                            if ($when($element)) {
-                                return false;
-                            }
-                        }
-
-                        return true;
-                    },
+                    when: $whens === [] ? null : (fn (Element $element): bool => array_all($whens, fn ($when): bool => ! $when($element))),
                 );
             }
 
