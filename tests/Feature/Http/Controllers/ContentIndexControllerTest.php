@@ -12,8 +12,10 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Events\ElementFieldLayoutsResolving;
 use CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -43,6 +45,7 @@ use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -1426,6 +1429,54 @@ it('serializes sort options with string values and default directions', function
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
+        );
+});
+
+it('offers only the fields of the sections All entries lists', function () {
+    $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
+    $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid]),
+        ...array_map(fn (array $config) => new CustomField(config: $config), $instances),
+    ]);
+    $summary = $field('summary');
+    $heading = $field('heading');
+    // Both sections use this field, but only Heading renames it, which gives that instance a column of its own
+    $shared = $field('shared');
+    $posts = Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($summary,
+        ['fieldUid' => $shared->uid],
+    ))->create())->create();
+    Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($heading,
+        ['fieldUid' => $shared->uid, 'handle' => 'privateText', 'label' => 'Private text'],
+    ))->create())->create();
+    $pluginLayoutId = $layout($field('plugin'))->create()->id;
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    // A plugin adds a layout to All entries, and a column it makes a default
+    Event::listen(function (ElementFieldLayoutsResolving $event) use ($pluginLayoutId): void {
+        if ($event->elementType === EntryElement::class && $event->source === '*') {
+            $event->fieldLayouts[] = Fields::getLayoutById($pluginLayoutId);
+        }
+    });
+    Event::listen(function (ElementSourceTableAttributesResolving $event): void {
+        $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+    });
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, EntryElement::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'tableAttributes' => ['pluginColumn', "field:$summary->uid", "field:$heading->uid"]],
+    ]);
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$posts->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    $labels = fn ($options) => collect($options)->pluck('label')->intersect(['Summary', 'Heading', 'Plugin', 'Shared', 'Private text'])->sort()->values()->all();
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => $labels($options) === ['Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Plugin', 'Shared', 'Summary'])
+            ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
         );
 });
 

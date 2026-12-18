@@ -251,6 +251,7 @@
 - Fixed a bug where element indexes linked titles and thumbnails to edit pages the user wasn’t allowed to view.
 - Fixed a bug where inline-editing inputs provided by `CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving` listeners weren’t saved.
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden.
+- Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access.
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\ViewModels;
 
+use Closure;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Condition\Conditions;
@@ -1328,11 +1329,16 @@ abstract class ContentIndexViewModel extends ViewModel
         $siteId = $this->site()->id;
         [$sourceKey, $source] = $this->resolvePageSourceState($siteId);
         $fieldLayouts = $this->request->fieldLayouts();
-        $sortOptions = $sourceKey === null ? [] : $this->resolvePageSortOptions($sourceKey, $source, $fieldLayouts);
+        $offers = $sourceKey === null ? null : $this->sourceOffersAttribute($sourceKey, $source);
+        $sortOptions = $sourceKey === null ? [] : array_values(array_filter(
+            $this->resolvePageSortOptions($sourceKey, $source, $fieldLayouts),
+            fn (array $option): bool => $offers === null || $offers($option['value']),
+        ));
         $tableColumns = $sourceKey === null
             ? []
             : $this->indexState()
                 ->tableColumns($this->elementType, $sourceKey)
+                ->filter(fn (array $attribute, string $key): bool => $offers === null || $offers($key))
                 ->map(fn (array $attribute, string $key): array => [
                     'label' => $attribute['label'],
                     'value' => $key,
@@ -1348,7 +1354,7 @@ abstract class ContentIndexViewModel extends ViewModel
                 fieldLayouts: $fieldLayouts,
             )
                 ->map(fn (array $attribute) => $attribute[0])
-                ->filter(fn (string $attribute): bool => $attribute !== 'title')
+                ->filter(fn (string $attribute): bool => $attribute !== 'title' && ($offers === null || $offers($attribute)))
                 ->values()
                 ->all();
         $sourceDefaultSort = $source['defaultSort'] ?? null;
@@ -1432,6 +1438,18 @@ abstract class ContentIndexViewModel extends ViewModel
     protected function sourceCandidates(int $siteId): array
     {
         return ElementSources::filterSourcesBySite(collect($this->allSources()), $siteId)->all();
+    }
+
+    /**
+     * Returns a callback that tells whether the source offers a sort option or
+     * column, or `null` if it offers all of them.
+     *
+     * @param  array<string, mixed>|null  $source
+     * @return (Closure(string): bool)|null
+     */
+    protected function sourceOffersAttribute(string $sourceKey, ?array $source): ?Closure
+    {
+        return null;
     }
 
     /**
