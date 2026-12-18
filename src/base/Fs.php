@@ -70,7 +70,7 @@ abstract class Fs extends SavableComponent implements FsInterface
         $rules[] = [
             'url',
             'required',
-            'when' => fn(self $fs): bool => $fs->hasUrls && $this->getShowUrlSetting(),
+            'when' => fn (self $fs): bool => $fs->hasUrls && $this->getShowUrlSetting(),
         ];
 
         $rules[] = [

@@ -106,7 +106,7 @@ class Utilities extends Component
 
         $disabledUtilities = array_flip($generalConfig->disabledUtilities);
 
-        return array_values(array_filter($utilityTypes, fn(string $class): bool =>
+        return array_values(array_filter($utilityTypes, fn (string $class): bool =>
             /** @var class-string<UtilityInterface> $class */
             !isset($disabledUtilities[$class::id()]) && $class::isSelectable()));
     }

@@ -45,14 +45,14 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     {
         /** @var EntryQuery $query */
         $userGroups = Craft::$app->getUserGroups();
-        $query->authorGroupId($this->paramValue(fn($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
+        $query->authorGroupId($this->paramValue(fn ($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */
         $groups = $element->getAuthor()?->getGroups() ?? [];
-        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $groups);
+        $groupUids = array_map(fn (UserGroup $group): ?string => $group->uid, $groups);
         return $this->matchValue($groupUids);
     }
 }

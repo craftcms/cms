@@ -369,7 +369,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             }
         }
 
-        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function() use ($index): void {
+        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index): void {
             $this->storeTransformIndexData($index);
         }, $image);
 

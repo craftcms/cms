@@ -393,13 +393,13 @@ class EntriesController extends BaseEntriesController
             ->where(['in', 'e.id', $entryIds])
             ->distinct()
             ->all();
-        $entryTypes = array_map(fn(array $item): mixed => $item['id'], $entryTypes);
+        $entryTypes = array_map(fn (array $item): mixed => $item['id'], $entryTypes);
 
         $user = Craft::$app->getUser()->getIdentity();
 
         // filter all sections to those that have all the entry types we just got
         $compatibleSections = Collection::make(Craft::$app->getEntries()->getEditableSections())
-            ->filter(function(Section $section) use ($entryTypes, $siteId, $currentSectionUid, $user): bool {
+            ->filter(function (Section $section) use ($entryTypes, $siteId, $currentSectionUid, $user): bool {
                 // don't allow moving to a single section
                 if ($section->type === Section::TYPE_SINGLE) {
                     return false;
@@ -420,11 +420,11 @@ class EntriesController extends BaseEntriesController
                     return false;
                 }
 
-                $sectionEntryTypes = array_map(fn($et): ?int => $et->id, $section->entryTypes);
+                $sectionEntryTypes = array_map(fn ($et): ?int => $et->id, $section->entryTypes);
 
                 return $entryTypes !== [] && empty(array_diff($entryTypes, $sectionEntryTypes));
             })
-            ->sortBy(fn(Section $section): string => $section->getUiLabel())
+            ->sortBy(fn (Section $section): string => $section->getUiLabel())
             ->all();
 
         if (empty($compatibleSections)) {
@@ -488,8 +488,8 @@ class EntriesController extends BaseEntriesController
             }
         }
 
-        $sectionEntryTypeIds = array_map(fn($entryType) => $entryType->id, $section->getEntryTypes());
-        $entryTypeIds = array_unique(array_map(fn(Entry $entry) => $entry->typeId, $entries));
+        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $entryTypeIds = array_unique(array_map(fn (Entry $entry) => $entry->typeId, $entries));
 
         if (!empty(array_diff($entryTypeIds, $sectionEntryTypeIds))) {
             throw new BadRequestHttpException('Not all entries have a type supported by the target section.');
@@ -585,7 +585,7 @@ class EntriesController extends BaseEntriesController
             'slug' => $this->request->getBodyParam('slug'),
             'title' => $this->request->getBodyParam('title'),
             'typeId' => $this->request->getBodyParam('typeId'),
-        ], fn($value): bool => $value !== null));
+        ], fn ($value): bool => $value !== null));
 
         $enabledForSite = $this->enabledForSiteValue();
         if (is_array($enabledForSite)) {
@@ -640,17 +640,17 @@ class EntriesController extends BaseEntriesController
 
         return $this->asCpModal()
             ->action('entries/reassign')
-            ->contentHtml(fn(): string =>
+            ->contentHtml(fn (): string =>
                 Cp::elementSelectFieldHtml([
                     'label' => Craft::t('app', 'Choose a new author'),
                     'name' => 'newUserId',
                     'elementType' => User::class,
                     'criteria' => [
-                        'id' => array_map(fn($id): string => "not $id", $oldUserIds),
+                        'id' => array_map(fn ($id): string => "not $id", $oldUserIds),
                     ],
                     'single' => true,
                 ]) .
-                implode('', array_map(fn($id) => Html::hiddenInput('oldUserIds[]', $id), $oldUserIds))
+                implode('', array_map(fn ($id) => Html::hiddenInput('oldUserIds[]', $id), $oldUserIds))
             )
             ->submitButtonLabel(Craft::t('app', 'Reassign'));
     }
@@ -664,7 +664,7 @@ class EntriesController extends BaseEntriesController
         $this->requireAcceptsJson();
         $this->requirePermission('deleteUsers');
 
-        $oldUserIds = array_map(fn($id): int => (int)$id, $this->request->getRequiredParam('oldUserIds'));
+        $oldUserIds = array_map(fn ($id): int => (int)$id, $this->request->getRequiredParam('oldUserIds'));
         $newUserId = (int)$this->request->getRequiredBodyParam('newUserId');
 
         if (!$newUserId) {

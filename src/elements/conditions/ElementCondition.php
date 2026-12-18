@@ -105,7 +105,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     public function setFieldLayouts(array $fieldLayouts): void
     {
         $fieldsService = Craft::$app->getFields();
-        $this->_fieldLayouts = array_map(function(FieldLayout|array $fieldLayout) use ($fieldsService) {
+        $this->_fieldLayouts = array_map(function (FieldLayout|array $fieldLayout) use ($fieldsService) {
             if (is_array($fieldLayout)) {
                 $fieldLayout['type'] = $this->elementType;
                 return $fieldsService->createLayout($fieldLayout);
@@ -227,7 +227,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     {
         $config = parent::getBuilderConfig();
         if (isset($this->_fieldLayouts)) {
-            $config['fieldLayouts'] = array_map(fn(FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
+            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
         }
         return $config;
     }

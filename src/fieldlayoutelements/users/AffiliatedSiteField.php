@@ -78,7 +78,7 @@ class AffiliatedSiteField extends BaseNativeField
             'id' => 'affiliated-site',
             'options' => [
                 ['label' => Craft::t('app', 'None'), 'value' => ''],
-                ...array_map(fn(Site $site): array => [
+                ...array_map(fn (Site $site): array => [
                     'label' => $site->getUiLabel(),
                     'value' => $site->id,
                 ], Craft::$app->getSites()->getAllSites()),

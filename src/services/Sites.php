@@ -226,7 +226,7 @@ class Sites extends Component
     {
         $this->_groups ??= new MemoizableArray(
             $this->_createGroupQuery()->all(),
-            fn(array $result): SiteGroup => new SiteGroup($result),
+            fn (array $result): SiteGroup => new SiteGroup($result),
         );
 
         return $this->_groups;
@@ -453,7 +453,7 @@ class Sites extends Component
      */
     public function getAllSiteIds(?bool $withDisabled = null): array
     {
-        return array_values(array_map(fn(Site $site): ?int => $site->id, $this->_allSites($withDisabled)));
+        return array_values(array_map(fn (Site $site): ?int => $site->id, $this->_allSites($withDisabled)));
     }
 
     /**
@@ -638,7 +638,7 @@ class Sites extends Component
     {
         $editableSiteIds = array_flip($this->getEditableSiteIds());
         return Collection::make($this->getSitesByGroupId($groupId, $withDisabled))
-            ->filter(fn(Site $site): bool => isset($editableSiteIds[$site->id]))
+            ->filter(fn (Site $site): bool => isset($editableSiteIds[$site->id]))
             ->values()
             ->all();
     }
@@ -861,8 +861,8 @@ class Sites extends Component
 
             // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
-                ->map(fn(Volume $volume): ?int => $volume->id)
+                ->filter(fn (Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
+                ->map(fn (Volume $volume): ?int => $volume->id)
                 ->values()
                 ->all();
 

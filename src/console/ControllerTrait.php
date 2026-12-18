@@ -201,14 +201,14 @@ MD
             if ($uid = (int)getenv('SUDO_UID')) {
                 // Silently clobber any sudo credentials on the invoking user to avoid privilege escalations later on
                 // ref. https://github.com/composer/composer/issues/5119
-                App::silence(function() use ($uid): void {
+                App::silence(function () use ($uid): void {
                     exec("sudo -u \\#$uid sudo -K > /dev/null 2>&1");
                 });
             }
         }
 
         // Silently clobber any remaining sudo leases on the current user as well to avoid privilege escalations
-        App::silence(function(): void {
+        App::silence(function (): void {
             exec('sudo -K > /dev/null 2>&1');
         });
 
@@ -227,7 +227,7 @@ MD
      */
     protected function createAttributeValidator(Model $model, string $attribute): callable
     {
-        return function($input, ?string &$error) use ($model, $attribute): bool {
+        return function ($input, ?string &$error) use ($model, $attribute): bool {
             $model->$attribute = $input;
 
             if (!$model->validate([$attribute])) {

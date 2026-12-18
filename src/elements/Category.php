@@ -179,7 +179,7 @@ class Category extends Element
             $groups = Craft::$app->getCategories()->getAllGroups();
         }
 
-        return array_map(fn(CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
+        return array_map(fn (CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     protected static function defineActions(string $source): array
@@ -265,12 +265,12 @@ class Category extends Element
             'uri' => Craft::t('app', 'URI'),
             [
                 'label' => Craft::t('app', 'Group'),
-                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
+                'orderBy' => function (int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                        ->sort(fn(CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
+                        ->sort(fn (CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(CategoryGroup $group): ?int => $group->id)
+                        ->map(fn (CategoryGroup $group): ?int => $group->id)
                         ->all();
                     return new FixedOrderExpression('categories.groupId', $groupIds, $db);
                 },
@@ -311,7 +311,7 @@ class Category extends Element
         return array_merge(parent::defineCardAttributes(), [
             'parent' => [
                 'label' => Craft::t('app', 'Parent'),
-                'placeholder' => fn() => Html::tag(
+                'placeholder' => fn () => Html::tag(
                     'span',
                     Craft::t('app', 'Parent {type} Title', ['type' => self::displayName()]),
                     ['class' => 'card-placeholder'],
@@ -588,7 +588,7 @@ class Category extends Element
         $group = $this->getGroup();
 
         if ($group->maxLevels !== 1) {
-            $fields[] = (function() use ($static, $group): string {
+            $fields[] = (function () use ($static, $group): string {
                 if ($parentId = $this->getParentId()) {
                     $parent = Craft::$app->getCategories()->getCategoryById($parentId, $this->siteId, [
                         'drafts' => null,

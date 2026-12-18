@@ -44,7 +44,7 @@ class AuthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['verify-totp', 'verify-recovery-code'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
             ],
         ];
     }
@@ -71,7 +71,7 @@ class AuthController extends Controller
                     'name' => $displayName,
                 ])) .
                 $view->namespaceInputs(
-                    fn() => $method->getSetupHtml($containerId),
+                    fn () => $method->getSetupHtml($containerId),
                     $containerId,
                 );
         } finally {
@@ -310,7 +310,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn (string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

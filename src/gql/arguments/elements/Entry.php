@@ -111,7 +111,7 @@ class Entry extends StructureElementArguments
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();
-        return $gqlService->getOrSetContentArguments(EntryElement::class, function() use ($gqlService): array {
+        return $gqlService->getOrSetContentArguments(EntryElement::class, function () use ($gqlService): array {
             /** @var EntryType[] $entryTypes */
             $entryTypes = [];
 

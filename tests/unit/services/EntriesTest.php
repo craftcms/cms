@@ -87,7 +87,7 @@ class EntriesTest extends TestCase
             'authorId' => $this->userA->id,
         ]);
 
-        $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($entry));
+        $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($entry));
         $entryId = $entry->id;
         self::assertNotNull($entryId);
 
@@ -97,7 +97,7 @@ class EntriesTest extends TestCase
         ], $this->_savedAuthors($entryId));
 
         $entry->authorId = $this->userB->id;
-        $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($entry));
+        $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($entry));
 
         self::assertSame(['DELETE', 'INSERT'], $commands);
         self::assertSame([
@@ -116,7 +116,7 @@ class EntriesTest extends TestCase
         ]);
 
         try {
-            $commands = $this->_captureAuthorWriteCommands(fn() => $this->tester->saveElement($authorlessEntry));
+            $commands = $this->_captureAuthorWriteCommands(fn () => $this->tester->saveElement($authorlessEntry));
         } finally {
             $section->minAuthors = $oldMinAuthors;
         }
@@ -132,7 +132,7 @@ class EntriesTest extends TestCase
      */
     public function testRevisionsRecordOnlyChangedEntryAttributes(): void
     {
-        $revisionAttributes = fn(Entry $entry): array => (new Query())
+        $revisionAttributes = fn (Entry $entry): array => (new Query())
             ->select(['c.attribute'])
             ->from(['c' => Table::CHANGEDATTRIBUTES])
             ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[c.elementId]]')
@@ -195,7 +195,7 @@ class EntriesTest extends TestCase
     {
         /** @var Entry $entry */
         $entry = Entry::find()->id($this->entryA->id)->one();
-        $authorsChanged = fn() => (new Query())
+        $authorsChanged = fn () => (new Query())
             ->from(Table::CHANGEDATTRIBUTES)
             ->where(['elementId' => $entry->id, 'attribute' => 'authorIds'])
             ->exists();
@@ -320,7 +320,7 @@ class EntriesTest extends TestCase
             $restored = Entry::find()->sectionId($section->id)->status(null)->all();
             self::assertSame(
                 [[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]],
-                array_map(fn(Entry $entry): array => [$entry->id, $entry->level], $restored),
+                array_map(fn (Entry $entry): array => [$entry->id, $entry->level], $restored),
             );
         } finally {
             $this->entries->deleteSectionById($section->id);
@@ -360,7 +360,7 @@ class EntriesTest extends TestCase
             'propagationMethod' => $propagationMethod,
         ]);
         $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => $uriFormats[$siteId] !== null,
             'uriFormat' => $uriFormats[$siteId],
@@ -450,7 +450,7 @@ class EntriesTest extends TestCase
             ->all();
 
         return array_map(
-            fn(array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
+            fn (array $row): array => [(int)$row['authorId'], (int)$row['sortOrder']],
             $rows,
         );
     }

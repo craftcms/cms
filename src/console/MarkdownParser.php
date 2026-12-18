@@ -23,7 +23,7 @@ class MarkdownParser extends Markdown
     {
         $lines = preg_split('/[\r\n]/', $block['content']);
         $maxLength = max(array_map(strlen(...), $lines));
-        return implode("\n", array_map(fn(string $line) => Console::ansiFormat(str_pad($line, $maxLength), [Console::NEGATIVE]), $lines)) . "\n\n";
+        return implode("\n", array_map(fn (string $line) => Console::ansiFormat(str_pad($line, $maxLength), [Console::NEGATIVE]), $lines)) . "\n\n";
     }
 
     protected function renderInlineCode($element)

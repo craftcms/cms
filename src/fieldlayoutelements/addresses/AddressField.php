@@ -77,7 +77,7 @@ class AddressField extends BaseField
         $view = Craft::$app->getView();
 
         if (!$static) {
-            $view->registerJsWithVars(fn($namespace): string => <<<JS
+            $view->registerJsWithVars(fn ($namespace): string => <<<JS
     (() => {
         const initFields = (values) => {
             const fields = {};

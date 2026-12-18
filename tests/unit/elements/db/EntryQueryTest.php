@@ -72,7 +72,7 @@ class EntryQueryTest extends TestCase
         Craft::$app->edition = CmsEdition::Pro;
 
         $section = Craft::$app->getEntries()->getSectionByHandle('withUri1');
-        $user = $this->createUser(array_map(fn(string $permission): string => "$permission:$section->uid", $permissions));
+        $user = $this->createUser(array_map(fn (string $permission): string => "$permission:$section->uid", $permissions));
         $peer = $this->createUser([]);
 
         $canonical = Entry::find()->section('withUri1')->status(null)->one();
@@ -91,7 +91,7 @@ class EntryQueryTest extends TestCase
             self::assertFalse($elements->$ability($peerDraft, $user));
             self::assertFalse($elements->$ability($canonical, $user));
 
-            $query = fn(bool $value) => Entry::find()
+            $query = fn (bool $value) => Entry::find()
                 ->section('withUri1')
                 ->id([$canonical->id, $ownDraft->id, $peerDraft->id, $orphanDraft->id])
                 ->drafts(null)

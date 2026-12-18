@@ -38,9 +38,9 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     protected function options(): array
     {
         return $this->nestedEntryFields()
-            ->keyBy(fn(ElementContainerFieldInterface $field): ?string => $field->uid)
+            ->keyBy(fn (ElementContainerFieldInterface $field): ?string => $field->uid)
             ->map(
-                fn(ElementContainerFieldInterface $field): string =>
+                fn (ElementContainerFieldInterface $field): string =>
                     $field->getUiLabel() . ($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();
@@ -55,7 +55,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
             $query->field(false);
         } else {
             $fieldsService = Craft::$app->getFields();
-            $query->fieldId($this->paramValue(fn($uid) => $fieldsService->getFieldByUid($uid)->id ?? null));
+            $query->fieldId($this->paramValue(fn ($uid) => $fieldsService->getFieldByUid($uid)->id ?? null));
         }
     }
 
@@ -76,7 +76,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     {
         $fieldsService = Craft::$app->getFields();
         return Collection::make($fieldsService->getNestedEntryFieldTypes())
-            ->map(fn(string $class) => $fieldsService->getFieldsByType($class))
+            ->map(fn (string $class) => $fieldsService->getFieldsByType($class))
             ->flatten(1);
     }
 }

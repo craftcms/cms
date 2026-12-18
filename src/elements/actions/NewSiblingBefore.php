@@ -45,7 +45,7 @@ class NewSiblingBefore extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $newSiblingUrl): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $newSiblingUrl): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

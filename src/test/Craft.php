@@ -328,7 +328,7 @@ class Craft extends Yii2
         $eventTriggered = false;
 
         // Listen to this event and log it.
-        Event::on($class, $eventName, function($event) use (&$eventTriggered, $eventInstance, $eventValues): void {
+        Event::on($class, $eventName, function ($event) use (&$eventTriggered, $eventInstance, $eventValues): void {
             $eventTriggered = true;
 
             if ($eventInstance && !$event instanceof $eventInstance) {

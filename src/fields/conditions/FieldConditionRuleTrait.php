@@ -242,7 +242,7 @@ trait FieldConditionRuleTrait
 
         // index the field instance UUIDs
         $instanceUids = array_flip(
-            array_map(fn(FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
+            array_map(fn (FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
         );
 
         foreach ($element->getFieldLayout()->getCustomFields() as $field) {

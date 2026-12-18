@@ -25,15 +25,15 @@ class DuplicateFieldCandidates extends BaseCheck
     protected function findings(): Collection
     {
         return collect($this->fields->getAllFields())
-            ->groupBy(fn(FieldInterface $field): string => $field::class . '|' . $this->normalizeName((string) $field->name))
-            ->filter(static fn(Collection $fields): bool => $fields->count() > 1)
-            ->map(function(Collection $fields): array {
+            ->groupBy(fn (FieldInterface $field): string => $field::class . '|' . $this->normalizeName((string) $field->name))
+            ->filter(static fn (Collection $fields): bool => $fields->count() > 1)
+            ->map(function (Collection $fields): array {
                 /** @var FieldInterface $first */
                 $first = $fields->first();
 
                 return [
                     'type' => $first::class,
-                    'mergeable' => $fields->every(static fn(FieldInterface $field): bool => $field instanceof MergeableFieldInterface),
+                    'mergeable' => $fields->every(static fn (FieldInterface $field): bool => $field instanceof MergeableFieldInterface),
                     'fields' => $fields->map($this->fieldFinding(...))->values()->all(),
                 ];
             })

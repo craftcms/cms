@@ -70,7 +70,7 @@ class Sendmail extends BaseTransportAdapter
             ['command'],
             'in',
             'range' => $this->_allowedCommands(...),
-            'when' => fn(): bool => $this->getUnparsedAttribute('command') === null,
+            'when' => fn (): bool => $this->getUnparsedAttribute('command') === null,
         ];
         return $rules;
     }
@@ -92,7 +92,7 @@ class Sendmail extends BaseTransportAdapter
 
     private function settingsHtml(bool $readOnly): string
     {
-        $commandOptions = array_map(fn(string $command): array => [
+        $commandOptions = array_map(fn (string $command): array => [
             'label' => $command,
             'value' => $command,
             'data' => [

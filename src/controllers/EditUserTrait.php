@@ -170,9 +170,9 @@ trait EditUserTrait
                 'retainScroll' => true,
             ]);
 
-            $response->actionMenuItems(fn(): array => array_filter(
+            $response->actionMenuItems(fn (): array => array_filter(
                 $user->getActionMenuItems(),
-                fn(array $item): bool => !str_starts_with($item['id'] ?? '', 'action-edit-'),
+                fn (array $item): bool => !str_starts_with($item['id'] ?? '', 'action-edit-'),
             ));
 
             $response->metaSidebarHtml($user->getSidebarHtml(false) . Cp::metadataHtml($user->getMetadata()));

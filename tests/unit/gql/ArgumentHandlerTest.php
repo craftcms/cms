@@ -62,7 +62,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -71,7 +71,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo): string|false {
+                'resolve' => function ($source, array $arguments, array $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -84,7 +84,7 @@ class ArgumentHandlerTest extends TestCase
         });
 
         $handler = $this->make(RelatedEntries::class, [
-            'handleArgumentCollection' => function(array $argumentList = []): array {
+            'handleArgumentCollection' => function (array $argumentList = []): array {
                 $argumentList['result'] = $argumentList['initial'] * $argumentList['multiplier'];
 
                 if (!empty($argumentList['wipeInitial'])) {
@@ -95,7 +95,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function (RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 
@@ -131,7 +131,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn (): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
@@ -157,11 +157,11 @@ class ArgumentHandlerTest extends TestCase
     public function testRelatedViaSite(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[4]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn (): array => [[4]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
-        $relatedTo = fn(array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
+        $relatedTo = fn (array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
             $argumentManager->prepareArguments([
                 'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
             ])['relatedTo'],
@@ -182,7 +182,7 @@ class ArgumentHandlerTest extends TestCase
 
     public function relationArgumentHandlerProvider(): array
     {
-        $getIds = function(string $elementClass, array $criteria = []) {
+        $getIds = function (string $elementClass, array $criteria = []) {
             self::assertSame($criteria['expected'], $elementClass);
             return $criteria['return'];
         };
@@ -340,7 +340,7 @@ class ArgumentHandlerTest extends TestCase
 
     private function _mockRelationQuery(): EntryQuery
     {
-        $query = $this->make(EntryQuery::class, ['ids' => fn(): array => []]);
+        $query = $this->make(EntryQuery::class, ['ids' => fn (): array => []]);
         Craft::$app->set('elements', $this->make(Elements::class, [
             'createElementQuery' => $query,
         ]));

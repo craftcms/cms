@@ -49,7 +49,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => !$this->isPublic($reference)
+            fn (ElementReference $reference): bool => !$this->isPublic($reference)
                 && $this->allows($reference)
                 && $this->tokenAllows($reference)
                 && $this->pluginsAllow($reference),
@@ -71,7 +71,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => $this->isPublic($reference) && $this->allows($reference),
+            fn (ElementReference $reference): bool => $this->isPublic($reference) && $this->allows($reference),
         );
     }
 
@@ -90,7 +90,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
 
         return $this->filter(
             $discovered,
-            fn(ElementReference $reference): bool => !$this->isPublic($reference)
+            fn (ElementReference $reference): bool => !$this->isPublic($reference)
                 && $this->allows($reference)
                 && ($this->reflection($reference->handler)?->getAttributes(RequiresHttp::class) ?? []) === []
                 && $this->pluginsAllow($reference),

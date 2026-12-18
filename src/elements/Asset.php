@@ -288,7 +288,7 @@ class Asset extends Element
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = (new Query())
                 ->select(['id as source', 'uploaderId as target'])
@@ -435,7 +435,7 @@ class Asset extends Element
             $volumes = Craft::$app->getVolumes()->getAllVolumes();
         }
 
-        return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
+        return array_map(fn (Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     protected static function defineActions(string $source): array
@@ -627,44 +627,44 @@ class Asset extends Element
             ],
             'filename' => [
                 'label' => Craft::t('app', 'Filename'),
-                'placeholder' => fn(): string => Craft::t('app', 'placeholder') . '.png',
+                'placeholder' => fn (): string => Craft::t('app', 'placeholder') . '.png',
             ],
             'size' => [
                 'label' => Craft::t('app', 'File Size'),
-                'placeholder' => fn(): string => '2KB',
+                'placeholder' => fn (): string => '2KB',
             ],
             'kind' => [
                 'label' => Craft::t('app', 'File Kind'),
-                'placeholder' => fn() => Craft::t('app', 'Image'),
+                'placeholder' => fn () => Craft::t('app', 'Image'),
 
             ],
             'imageSize' => [
                 'label' => Craft::t('app', 'Dimensions'),
-                'placeholder' => fn(): string => '700x500',
+                'placeholder' => fn (): string => '700x500',
             ],
             'width' => [
                 'label' => Craft::t('app', 'Image Width'),
-                'placeholder' => fn(): string => '700px',
+                'placeholder' => fn (): string => '700px',
             ],
             'height' => [
                 'label' => Craft::t('app', 'Image Height'),
-                'placeholder' => fn(): string => '500px',
+                'placeholder' => fn (): string => '500px',
             ],
             'location' => [
                 'label' => Craft::t('app', 'Location'),
-                'placeholder' => fn() => Craft::t('app', 'Volume'),
+                'placeholder' => fn () => Craft::t('app', 'Volume'),
             ],
             'link' => [
                 'label' => Craft::t('app', 'Link'),
-                'placeholder' => fn(): string => ElementHelper::linkAttributeHtml(null),
+                'placeholder' => fn (): string => ElementHelper::linkAttributeHtml(null),
             ],
             'dateModified' => [
                 'label' => Craft::t('app', 'File Modified Date'),
-                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn (): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'uploader' => [
                 'label' => Craft::t('app', 'Uploaded By'),
-                'placeholder' => fn(): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
+                'placeholder' => fn (): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
             ],
         ]);
 
@@ -709,9 +709,9 @@ class Asset extends Element
                     ->offset($elementQuery->offset)
                     ->limit($elementQuery->limit);
 
-                $folders = array_map(fn(array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
+                $folders = array_map(fn (array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
 
-                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder): string => rtrim($folder->path, '/'));
+                $foldersByPath = ArrayHelper::index($folders, fn (VolumeFolder $folder): string => rtrim($folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -1262,7 +1262,7 @@ class Asset extends Element
             ['alt'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
+            'when' => fn (): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
         ];
 
         // Validate the extension unless all we're doing is moving the file
@@ -1334,10 +1334,10 @@ class Asset extends Element
 
             // Filter out any volumes that don’t have an enabled source
             $sources = $elementSourcesService->getSources(Asset::class);
-            $sourceKeys = array_flip(array_filter(array_map(fn(array $source) => $source['key'] ?? null, $sources)));
-            $volumes = $volumes->filter(fn(Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
+            $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
+            $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
-            $volumeOptions = $volumes->map(fn(Volume $v): array => [
+            $volumeOptions = $volumes->map(fn (Volume $v): array => [
                 'label' => $v->getUiLabel(),
                 'url' => "assets/$v->handle",
                 'selected' => $v->id === $volume->id,
@@ -1551,7 +1551,7 @@ class Asset extends Element
                 ->column());
         }
 
-        return array_map(fn(int $siteId): array => [
+        return array_map(fn (int $siteId): array => [
             'siteId' => $siteId,
             // Only actually propagate to this site if it's the current site, or the asset has been assigned
             // a status for this site, or the asset already exists for this site
@@ -1620,7 +1620,7 @@ class Asset extends Element
                 'label' => Craft::t('app', 'Preview file'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId, $settings): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $assetId, $settings): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.PreviewFileModal($assetId, $settings);
 });
@@ -1643,7 +1643,7 @@ JS, [
             'label' => Craft::t('app', 'Download'),
         ];
 
-        $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   const form = Craft.createForm().appendTo(Garnish.\$bod);
   form.append(Craft.getCsrfInput());
@@ -1670,7 +1670,7 @@ JS, [
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn(array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn (array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -1689,7 +1689,7 @@ JS, [
                 'showInChips' => false,
             ];
 
-            $view->registerJsWithVars(fn($id, $namespace, $assetId, $fsType, $dimensionsLabel): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $namespace, $assetId, $fsType, $dimensionsLabel): string => <<<JS
 $('#' + $id).on('activate', () => {
   const fileInput = $('<input/>', {type: 'file', name: 'replaceFile', class: 'replaceFile hidden'}).appendTo(Garnish.\$bod);
   const uploader = Craft.createUploader($fsType, fileInput, {
@@ -1832,7 +1832,7 @@ JS, [
                 'label' => Craft::t('app', 'Open in Image Editor'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.AssetImageEditor($assetId, {
     allowDegreeFractions: Craft.isImagick,
@@ -1870,7 +1870,7 @@ JS,[
                 'label' => Craft::t('app', 'Volume settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -1890,7 +1890,7 @@ JS, [
                 'label' => Craft::t('app', 'Filesystem settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -3056,7 +3056,7 @@ JS;
     {
         return [
             Craft::t('app', 'Location') => $this->locationHtml(...),
-            Craft::t('app', 'File size') => function() {
+            Craft::t('app', 'File size') => function () {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {
                     return false;
@@ -3067,11 +3067,11 @@ JS;
                     'title' => $inBytes,
                 ]);
             },
-            Craft::t('app', 'Uploaded by') => function(): string|false {
+            Craft::t('app', 'Uploaded by') => function (): string|false {
                 $uploader = $this->getUploader();
                 return $uploader ? Cp::elementChipHtml($uploader) : false;
             },
-            Craft::t('app', 'Dimensions') => function() {
+            Craft::t('app', 'Dimensions') => function () {
                 $dimensions = $this->getDimensions();
                 if (!$dimensions) {
                     return false;
@@ -3740,7 +3740,7 @@ JS;
         // Make sure it's *not* within a system directory though
         $systemDirs = $pathService->getSystemPaths();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
 
         foreach ($systemDirs as $dir) {
             if (str_starts_with($tempFilePath, $dir)) {

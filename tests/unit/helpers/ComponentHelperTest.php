@@ -70,7 +70,7 @@ class ComponentHelperTest extends TestCase
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent): void {
+            function () use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -117,15 +117,15 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn(): ComponentInterface => Component::createComponent(ComponentExample::class),
+                fn (): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn(): ComponentInterface => Component::createComponent([
+                fn (): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],
             'dependency-heavy' => [
-                function() {
+                function () {
                     /** @var DependencyHeavyComponentExample $component */
                     $component = Component::createComponent([
                         'type' => DependencyHeavyComponentExample::class,

@@ -32,7 +32,7 @@ class MoveToSection extends ElementAction
             throw new Exception("Move to section is only available for Entries.");
         }
 
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

@@ -91,7 +91,7 @@ class Users extends BaseRelationField
         }
 
         $userGroupsService = Craft::$app->getUserGroups();
-        $userGroupIds = array_filter(array_map(function(string $uid) use ($userGroupsService) {
+        $userGroupIds = array_filter(array_map(function (string $uid) use ($userGroupsService) {
             $userGroupsService = $userGroupsService->getGroupByUid($uid);
             return $userGroupsService->id ?? null;
         }, $userGroupUids));
