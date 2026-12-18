@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,14 +47,8 @@ use yii\web\UnauthorizedHttpException;
  */
 class GraphqlController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['api'];
 
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'api';
 
     /**
@@ -62,7 +57,6 @@ class GraphqlController extends Controller
     private array $_oauthScopes;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException
      */
     public function beforeAction($action): bool
@@ -368,7 +362,6 @@ class GraphqlController extends Controller
 
     /**
      * Returns the public token, if it exists and is valid.
-     *
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
 
 /**
- * Class NamespaceNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.4.0
  * @deprecated in 5.9.15

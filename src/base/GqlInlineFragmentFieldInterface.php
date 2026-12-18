@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,7 +18,6 @@ interface GqlInlineFragmentFieldInterface
 {
     /**
      * Returns a GraphQL fragment by its GraphQL fragment name.
-     *
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface;
 }

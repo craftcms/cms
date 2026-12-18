@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use DateTime;
  */
 class MatrixTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [

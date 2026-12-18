@@ -21,9 +21,6 @@ use yii\base\InvalidConfigException;
  */
 class ElementCondition extends BaseCondition implements ElementConditionInterface
 {
-    /**
-     * @inheritdoc
-     */
     public bool $sortable = false;
 
     /**
@@ -63,8 +60,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     private array $_fieldLayouts;
 
     /**
-     * Constructor.
-     *
      * @param class-string<ElementInterface>|null $elementType
      */
     public function __construct(?string $elementType = null, array $config = [])
@@ -86,9 +81,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayouts(): array
     {
         if (isset($this->_fieldLayouts)) {
@@ -108,7 +100,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     }
 
     /**
-     * @inheritdoc
      * @param \craft\models\FieldLayout[]|mixed[][] $fieldLayouts
      */
     public function setFieldLayouts(array $fieldLayouts): void
@@ -123,9 +114,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }, $fieldLayouts);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function isConditionRuleSelectable(ConditionRuleInterface $rule): bool
     {
         if (!$rule instanceof ElementConditionRuleInterface) {
@@ -154,9 +142,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectableConditionRules(): array
     {
         $types = [
@@ -231,9 +216,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $types;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -241,9 +223,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderConfig(): array
     {
         $config = parent::getBuilderConfig();
@@ -253,17 +232,11 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return $config;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function config(): array
     {
         return $this->toArray(['elementType', 'fieldContext']);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         foreach ($this->getConditionRules() as $rule) {
@@ -276,9 +249,6 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         foreach ($this->getConditionRules() as $rule) {

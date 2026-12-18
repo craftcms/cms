@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ use craft\test\TestCase;
  */
 class MarkdownHelperTest extends TestCase
 {
-    /**
-     *
-     */
     public function testListStartNumber(): void
     {
         $md = <<<MD

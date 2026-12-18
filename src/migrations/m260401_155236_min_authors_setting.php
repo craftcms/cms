@@ -11,9 +11,6 @@ use craft\db\Table;
  */
 class m260401_155236_min_authors_setting extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // add maxAuthors to section
@@ -32,9 +29,6 @@ class m260401_155236_min_authors_setting extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m260401_155236_min_authors_setting cannot be reverted.\n";

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -114,9 +115,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -1156,7 +1154,6 @@ SQL;
 
     /**
      * Whether or not to do a full text search or not.
-     *
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {

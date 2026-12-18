@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 
 /**
- * Class Element
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Element extends ObjectType
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         if (!array_key_exists('interfaces', $config)) {
@@ -45,9 +41,6 @@ class Element extends ObjectType
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var BaseElementInterface $source */

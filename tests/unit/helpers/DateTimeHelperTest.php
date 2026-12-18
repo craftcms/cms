@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testPause(): void
     {
         // Use a slightly-off time so we don't have to sleep()
@@ -62,9 +60,6 @@ class DateTimeHelperTest extends TestCase
         self::assertNotSame($timestamp, DateTimeHelper::currentTimeStamp());
     }
 
-    /**
-     *
-     */
     public function testToday(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -73,9 +68,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testTomorrow(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -84,9 +76,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testYesterday(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -95,9 +84,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -116,9 +102,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -137,9 +120,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -158,9 +138,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -169,9 +146,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -180,9 +154,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -191,9 +162,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -202,9 +170,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -213,9 +178,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -905,9 +867,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->setTimeZone('America/Los_Angeles');

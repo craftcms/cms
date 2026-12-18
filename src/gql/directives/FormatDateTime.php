@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class FormatDateTime
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -30,9 +29,6 @@ class FormatDateTime extends Directive
     public const DEFAULT_FORMAT = 'Y-m-d\TH:i:sP';
     public const DEFAULT_TIMEZONE = 'UTC';
 
-    /**
-     * @inheritdoc
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
@@ -71,17 +67,11 @@ class FormatDateTime extends Directive
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function name(): string
     {
         return 'formatDateTime';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if ($value instanceof DateTime) {

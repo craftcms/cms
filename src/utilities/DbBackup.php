@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,33 +20,21 @@ use craft\web\assets\dbbackup\DbBackupAsset;
  */
 class DbBackup extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Database Backup');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'db-backup';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'database';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();

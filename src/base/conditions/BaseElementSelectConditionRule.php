@@ -165,9 +165,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         $this->setElementIds($elementId);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -175,9 +172,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if ($this->getCondition()->forProjectConfig) {
@@ -227,9 +221,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

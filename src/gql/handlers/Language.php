@@ -22,9 +22,6 @@ class Language extends ArgumentHandler
 {
     protected string $argumentName = 'language';
 
-    /**
-     * @inheritdoc
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         $argumentList['siteId'] = $this->handleArgument($argumentList[$this->argumentName]);
@@ -33,9 +30,6 @@ class Language extends ArgumentHandler
         return $argumentList;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $languages = (array)$argumentValue;

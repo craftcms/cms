@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,24 +17,16 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Site
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.12.0
  */
 class Site extends ObjectType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'Site';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([
@@ -99,9 +92,6 @@ class Site extends ObjectType implements SingularTypeInterface
         return Craft::$app->getGql()->prepareFieldDefinitions($fields, self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var SiteModel $source */

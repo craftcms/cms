@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -115,9 +116,6 @@ class ErrorHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -129,9 +127,6 @@ class ErrorHandlerTest extends TestCase
         $this->errorHandler = Craft::createObject(ErrorHandler::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         // Remove the dir created in _before

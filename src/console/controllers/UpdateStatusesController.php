@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use yii\console\ExitCode;
  */
 class UpdateStatusesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public bool $isolated = true;
 
     /**

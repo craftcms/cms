@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,9 +47,6 @@ class HelpController extends BaseHelpController
      */
     public $asJson = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -60,9 +58,6 @@ class HelpController extends BaseHelpController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -102,9 +97,6 @@ class HelpController extends BaseHelpController
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getDefaultHelpHeader()
     {
         return implode("\n", [
@@ -248,7 +240,6 @@ class HelpController extends BaseHelpController
 
     /**
      * Cleans up a comment.
-     *
      */
     protected function commentCleanup(string $comment): string
     {

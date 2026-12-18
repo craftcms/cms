@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -170,9 +171,6 @@ class HtmlHelperTest extends TestCase
         self::assertSame($expected, Html::decodeDoubles($html));
     }
 
-    /**
-     *
-     */
     public function testUnwrapCondition(): void
     {
         // No condition
@@ -196,9 +194,6 @@ class HtmlHelperTest extends TestCase
         self::assertSame([$content, $condition], Html::unwrapCondition($conditionalContent));
     }
 
-    /**
-     *
-     */
     public function testUnwrapNoscript(): void
     {
         // Without <noscript>>
@@ -215,9 +210,6 @@ class HtmlHelperTest extends TestCase
         self::assertSame([$content, true], Html::unwrapNoscript($noscriptContent));
     }
 
-    /**
-     *
-     */
     public function testSvg(): void
     {
         $path = dirname(__DIR__, 2) . '/_data/assets/files/craft-logo.svg';
@@ -262,26 +254,17 @@ class HtmlHelperTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithEmptyString(): void
     {
         self::assertSame('', Html::sanitizeSvg(''));
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithoutSvgRoot(): void
     {
         $this->expectException(LogicException::class);
         Html::sanitizeSvg('<div>Not an SVG</div>');
     }
 
-    /**
-     *
-     */
     public function testSanitizeSvgWithFixture(): void
     {
         $path = dirname(__DIR__, 2) . '/_data/assets/files/dirty-svg.svg';

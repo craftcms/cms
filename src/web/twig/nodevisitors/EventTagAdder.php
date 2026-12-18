@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,9 +42,6 @@ class EventTagAdder extends BaseEventTagVisitor
     {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function enterNode(Node $node, Environment $env): Node
     {
         // Ignore if we're not rendering a page template
@@ -59,17 +57,11 @@ class EventTagAdder extends BaseEventTagVisitor
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         return $node;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPriority(): int
     {
         // This needs to run after EventTagFinder
@@ -89,7 +81,6 @@ class EventTagAdder extends BaseEventTagVisitor
 
     /**
      * Processes a text node.
-     *
      */
     private function _processTextNode(TextNode $node): Node
     {
@@ -121,7 +112,6 @@ class EventTagAdder extends BaseEventTagVisitor
 
     /**
      * Searches the text node for the beginning of the `<body>` tag.
-     *
      */
     private function _findBeginBody(TextNode $node): ?Node
     {
@@ -166,7 +156,6 @@ class EventTagAdder extends BaseEventTagVisitor
 
     /**
      * Inserts a new event function node at a specific point in a given text node’s data.
-     *
      */
     private function _insertEventNode(TextNode $node, int $pos, string $functionName): BaseNode
     {

@@ -46,81 +46,51 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      */
     public const GQL_TYPE_NAME = 'Address';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Address');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'address');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Addresses');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'addresses');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasDrafts(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasStatuses(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function createCondition(): ElementConditionInterface
     {
         return Craft::createObject(AddressCondition::class, [static::class]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineActions(string $source): array
     {
         return [
@@ -128,9 +98,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineTableAttributes(): array
     {
         return array_merge(parent::defineTableAttributes(), [
@@ -138,9 +105,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineDefaultCardAttributes(): array
     {
         return [
@@ -148,9 +112,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function attributeHtml(string $attribute): string
     {
         return match ($attribute) {
@@ -162,9 +123,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSortOptions(): array
     {
         return [
@@ -196,7 +154,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @return AddressQuery The newly created [[AddressQuery]] instance.
      */
     public static function find(): AddressQuery
@@ -204,9 +161,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return new AddressQuery(static::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSearchableAttributes(): array
     {
         return self::_addressAttributes();
@@ -329,9 +283,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     #[AllowedInSandbox]
     public ?string $longitude = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -343,9 +294,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         $this->normalizeNames();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributesFromRequest(array $values): void
     {
         // The primary owner decides whose address this is, so it can't come from the request
@@ -354,9 +302,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         parent::setAttributesFromRequest($values);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributes($values, $safeOnly = true): void
     {
         // Don't even allow setting a blank country code
@@ -376,9 +321,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         parent::setAttributes($values, $safeOnly);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAttributeLabel($attribute): string
     {
         if (AddressField::exists($attribute)) {
@@ -410,9 +352,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return $owner instanceof User && $owner->getIsCurrent();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         if (parent::canView($user)) {
@@ -427,9 +366,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         if (!$this->canSavePrimaryOwner($user)) {
@@ -448,9 +384,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return Craft::$app->getElements()->canSave($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicate(User $user): bool
     {
         if (!$this->canSavePrimaryOwner($user)) {
@@ -502,17 +435,11 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canCopy(User $user): bool
     {
         return Craft::$app->getElements()->canDuplicate($this, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         if (parent::canDelete($user)) {
@@ -527,17 +454,11 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return Craft::$app->getElements()->canSave($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canCreateDrafts(User $user): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function safeActionMenuItems(): array
     {
         $items = parent::safeActionMenuItems();
@@ -575,9 +496,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return $items;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getCountryCode(): string
     {
@@ -595,117 +513,78 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return Craft::$app->getAddresses()->getCountryRepository()->get($this->countryCode, Craft::$app->language);
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getAdministrativeArea(): ?string
     {
         return $this->administrativeArea;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getLocality(): ?string
     {
         return $this->locality;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getDependentLocality(): ?string
     {
         return $this->dependentLocality;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getPostalCode(): ?string
     {
         return $this->postalCode;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getSortingCode(): ?string
     {
         return $this->sortingCode;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getAddressLine1(): ?string
     {
         return $this->addressLine1;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getAddressLine2(): ?string
     {
         return $this->addressLine2;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getAddressLine3(): ?string
     {
         return $this->addressLine3;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getOrganization(): ?string
     {
         return $this->organization;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getGivenName(): ?string
     {
         return $this->firstName;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getAdditionalName(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getFamilyName(): ?string
     {
         return $this->lastName;
     }
 
-    /**
-     * @inheritdoc
-     */
     #[AllowedInSandbox]
     public function getLocale(): string
     {
@@ -713,7 +592,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -730,9 +608,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return $titleField->required && $titleField->showInForm($this);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeValidate(): bool
     {
         $usedFields = array_unique([
@@ -755,9 +630,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return parent::beforeValidate();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -849,9 +721,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getChipLabelHtml(): string
     {
         $html = parent::getChipLabelHtml();
@@ -864,16 +733,12 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return $this->title ?? '';
     }
 
     /**
-     * @inheritdoc
      * @return string[]
      */
     protected function cacheTags(): array
@@ -887,9 +752,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave(bool $isNew): bool
     {
         // commerceguys/addressing 2.0.x - remap changed subdivision IDs
@@ -914,7 +776,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -961,9 +822,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         return Craft::$app->getAddresses()->getFieldLayout();

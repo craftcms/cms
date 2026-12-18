@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -192,9 +193,6 @@ class Sites extends Component
         return $vars;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         // Load all the sites up front
@@ -663,7 +661,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its ID.
-     *
      */
     public function getSiteById(int $siteId, ?bool $withDisabled = null): ?Site
     {
@@ -672,7 +669,6 @@ class Sites extends Component
 
     /**
      * Returns a site by its handle.
-     *
      */
     public function getSiteByHandle(string $siteHandle, ?bool $withDisabled = null): ?Site
     {

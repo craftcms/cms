@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -120,7 +121,6 @@ class Icons extends Component
 
     /**
      * Returns a custom icon set by its handle.
-     *
      */
     public function getIconSetByHandle(string $handle): ?IconSet
     {

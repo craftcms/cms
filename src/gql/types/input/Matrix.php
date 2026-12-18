@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Matrix
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -27,7 +26,6 @@ class Matrix extends InputObjectType
 {
     /**
      * Create the type for a Matrix field.
-     *
      */
     public static function getType(MatrixField $context): mixed
     {
@@ -103,7 +101,6 @@ class Matrix extends InputObjectType
 
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
-     *
      */
     public static function normalizeValue(mixed $value): mixed
     {

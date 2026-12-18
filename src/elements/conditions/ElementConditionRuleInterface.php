@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,7 +38,6 @@ interface ElementConditionRuleInterface extends ConditionRuleInterface
 
     /**
      * Returns whether the given element matches the condition rule.
-     *
      */
     public function matchElement(ElementInterface $element): bool;
 }

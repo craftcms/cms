@@ -1,0 +1,104 @@
+<?php
+
+/**
+ * @link https://craftcms.com/
+ * @copyright Copyright (c) Pixel & Tonic, Inc.
+ * @license https://craftcms.github.io/license/
+ */
+
+namespace crafttests\unit\controllers;
+
+use Craft;
+use craft\controllers\ConditionsController;
+use craft\elements\conditions\entries\AuthorConditionRule;
+use craft\elements\conditions\entries\EntryCondition;
+use craft\elements\User;
+use craft\helpers\Json;
+use craft\test\TestCase;
+use yii\web\BadRequestHttpException;
+
+/**
+ * Unit tests for ConditionsController
+ *
+ * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
+ * @since 5.12.6
+ */
+class ConditionsControllerTest extends TestCase
+{
+    private ?string $originalRequestMethod = null;
+
+    public function testUnsignedElementIdTemplateIsRejected(): void
+    {
+        $this->prepareRequest(false, '{{ currentUser.id }}');
+        $controller = $this->controller();
+
+        $this->expectException(BadRequestHttpException::class);
+        $controller->beforeAction($controller->createAction('render'));
+    }
+
+    public function testLiteralElementIdsAreAllowed(): void
+    {
+        $this->prepareRequest(false, [1]);
+        $controller = $this->controller();
+
+        self::assertTrue($controller->beforeAction($controller->createAction('render')));
+    }
+
+    public function testProjectConfigConditionKeepsTemplates(): void
+    {
+        // Project config conditions show element IDs as text and never evaluate them in the builder
+        $this->prepareRequest(true, '{{ object.authorId }}');
+        $controller = $this->controller();
+
+        self::assertTrue($controller->beforeAction($controller->createAction('render')));
+    }
+
+    protected function _before(): void
+    {
+        parent::_before();
+        $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+    }
+
+    protected function _after(): void
+    {
+        Craft::$app->getUser()->logout(false);
+        Craft::$app->getRequest()->setIsCpRequest(null);
+        if ($this->originalRequestMethod === null) {
+            unset($_SERVER['REQUEST_METHOD']);
+        } else {
+            $_SERVER['REQUEST_METHOD'] = $this->originalRequestMethod;
+        }
+        parent::_after();
+    }
+
+    private function prepareRequest(bool $forProjectConfig, array|string $elementIds): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->setBodyParams([
+            'config' => Json::encode([
+                'name' => 'condition',
+                'forProjectConfig' => $forProjectConfig,
+            ]),
+            'condition' => [
+                'class' => EntryCondition::class,
+                'conditionRules' => [
+                    [
+                        'class' => AuthorConditionRule::class,
+                        'operator' => 'in',
+                        'elementIds' => $elementIds,
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    private function controller(): ConditionsController
+    {
+        $controller = new ConditionsController('conditions', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        return $controller;
+    }
+}

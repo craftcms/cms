@@ -11,8 +11,6 @@ namespace craft\markdown;
 use craft\helpers\StringHelper;
 
 /**
- * SafeLinkTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.4.2
  */

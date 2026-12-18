@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use craft\helpers\Html;
 use craft\helpers\StringHelper;
 
 /**
- * Class RelationDeletionBlocker
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  */
@@ -27,8 +26,6 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
     protected int $relationCount;
 
     /**
-     * Constructor
-     *
      * @param class-string<ElementInterface> $sourceElementType
      */
     public function __construct(

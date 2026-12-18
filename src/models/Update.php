@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -85,9 +86,6 @@ class Update extends Model
      */
     public ?string $replacementUrl = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -346,7 +345,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column type, if it can be determined.
-     *
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -359,7 +357,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column length/size.
-     *
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -387,7 +384,6 @@ class Db
 
     /**
      * Returns a simplified version of a given column type.
-     *
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -410,7 +406,6 @@ class Db
 
     /**
      * Returns whether two column type definitions are relatively compatible with each other.
-     *
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -419,7 +414,6 @@ class Db
 
     /**
      * Returns whether the given column type is numeric.
-     *
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -428,7 +422,6 @@ class Db
 
     /**
      * Returns whether the given column type is textual.
-     *
      */
     public static function isTextualColumnType(string $columnType): bool
     {
@@ -1731,7 +1724,6 @@ class Db
 
     /**
      * Starts a new batch query for batch() and each().
-     *
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {

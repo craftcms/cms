@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -83,9 +84,6 @@ class Session extends \yii\web\Session
         return parent::hasFlash($key);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function has($key): bool
     {
         // don't open the session if the headers were already sent

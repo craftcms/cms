@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,41 +19,26 @@ use craft\base\Utility;
  */
 class Migrations extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Migrations');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'migrations';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'up';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return count(Craft::$app->getContentMigrator()->getNewMigrations());
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $view = Craft::$app->getView();
