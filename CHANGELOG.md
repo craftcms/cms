@@ -9,6 +9,7 @@
 - Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
 - Fixed a bug where `isset()` and `is defined` checks on query offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
+- Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722))
 
 ## 5.12.6 - 2026-12-10
 
