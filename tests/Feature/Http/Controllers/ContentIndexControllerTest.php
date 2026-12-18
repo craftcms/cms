@@ -14,6 +14,7 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\ElementFieldLayoutsResolving;
 use CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving;
+use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
 use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
@@ -1451,6 +1452,7 @@ it('offers only the fields of the sections All entries lists', function () {
     ))->create())->create();
     // An entry type without a layout, which shouldn't take unsaved plugin layouts with it
     Section::factory()->withEntryTypes(EntryType::factory()->create())->create();
+    $listenerField = $field('listener');
     $pluginLayout = FieldLayoutConfig::createFromConfig(['type' => EntryElement::class, ...$layout($field('plugin'))->make()->config]);
     Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
@@ -1461,8 +1463,13 @@ it('offers only the fields of the sections All entries lists', function () {
             $event->fieldLayouts[] = $pluginLayout;
         }
     });
-    Event::listen(function (ElementSourceTableAttributesResolving $event): void {
+    Event::listen(function (ElementSourceTableAttributesResolving $event) use ($listenerField): void {
         $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+        $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
+    });
+    // Its column and sort option for a field that's in no layout stay too
+    Event::listen(function (ElementSourceSortOptionsResolving $event) use ($listenerField): void {
+        $event->sortOptions->push(['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"]);
     });
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, EntryElement::class), [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'tableAttributes' => ['pluginColumn', "field:$summary->uid", "field:$heading->uid"]],
@@ -1472,13 +1479,13 @@ it('offers only the fields of the sections All entries lists', function () {
     // Console requests can edit every section
     new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
 
-    $labels = fn ($options) => collect($options)->pluck('label')->intersect(['Summary', 'Heading', 'Plugin', 'Shared', 'Private text'])->sort()->values()->all();
+    $labels = fn ($options) => collect($options)->pluck('label')->intersect(['Summary', 'Heading', 'Plugin', 'Shared', 'Private text', 'Listener'])->sort()->values()->all();
 
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sortOptions', fn ($options) => $labels($options) === ['Plugin', 'Shared', 'Summary'])
-            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Plugin', 'Shared', 'Summary'])
+            ->where('sortOptions', fn ($options) => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
             ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
         );
 });

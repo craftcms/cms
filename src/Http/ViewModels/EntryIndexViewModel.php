@@ -122,15 +122,15 @@ class EntryIndexViewModel extends ContentIndexViewModel
             }
         }
 
-        // The columns of the layouts the source offers, and which column each layout element belongs to, grouped
-        // the way ElementSources::getTableAttributesForFieldLayouts() groups them
-        $offeredColumnKeys = [];
-        $offeredGeneratedFieldUids = [];
+        // Whether each column of the source's layouts is offered, and which column each layout element belongs to,
+        // grouped the way ElementSources::getTableAttributesForFieldLayouts() groups them
+        $offeredColumns = [];
         $elementColumnKeys = [];
 
         foreach (ElementSources::getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
             // Layouts that listeners register belong to no section, so they're offered too
             $offered = $fieldLayout->id === null || isset($listedLayoutIds[$fieldLayout->id]) || ! isset($unlistedLayoutIds[$fieldLayout->id]);
+            $columnKeys = [];
 
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                 try {
@@ -145,35 +145,30 @@ class EntryIndexViewModel extends ContentIndexViewModel
                     default => "fieldInstance|$layoutElement->uid",
                 };
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
-
-                if ($offered) {
-                    $offeredColumnKeys[$columnKey] = true;
-                }
+                $columnKeys[] = $columnKey;
             }
 
-            if ($offered) {
-                foreach ($fieldLayout->getGeneratedFields() as $field) {
-                    $offeredGeneratedFieldUids[$field['uid']] = true;
-                }
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                $columnKeys[] = "generatedField|{$field['uid']}";
+            }
+
+            foreach ($columnKeys as $columnKey) {
+                $offeredColumns[$columnKey] = ($offeredColumns[$columnKey] ?? false) || $offered;
             }
         }
 
-        return function (string $attribute) use ($offeredColumnKeys, $offeredGeneratedFieldUids, $elementColumnKeys): bool {
+        // Only leave out the columns that just unlisted sections' layouts have, so the ones listeners add stay
+        return function (string $attribute) use ($offeredColumns, $elementColumnKeys): bool {
             [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
             $uid = explode('.', $uid, 2)[0];
 
             $columnKey = match ($type) {
-                'field' => "field|$uid",
+                'field', 'generatedField' => "$type|$uid",
                 'fieldInstance', 'contentBlock' => $elementColumnKeys[$uid] ?? null,
                 default => null,
             };
 
-            return match (true) {
-                $columnKey !== null => isset($offeredColumnKeys[$columnKey]),
-                in_array($type, ['fieldInstance', 'contentBlock'], true) => false,
-                $type === 'generatedField' => isset($offeredGeneratedFieldUids[$uid]),
-                default => true,
-            };
+            return $columnKey === null || ($offeredColumns[$columnKey] ?? true);
         };
     }
 
