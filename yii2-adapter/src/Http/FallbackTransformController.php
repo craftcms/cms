@@ -23,7 +23,8 @@ class FallbackTransformController
     public function __invoke(Request $request): Response
     {
         try {
-            $transform = Crypt::decrypt($request->input('transform'));
+            // Caches store the response under the URL, so a request body mustn't pick the image.
+            $transform = Crypt::decrypt($request->query('transform'));
         } catch (DecryptException) {
             abort(400, 'Request contained an invalid transform param.');
         }
