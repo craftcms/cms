@@ -19,6 +19,7 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use stdClass;
+use Symfony\Component\Process\PhpProcess;
 use Throwable;
 use UnitTester;
 use yii\base\Event;
@@ -36,6 +37,31 @@ class CraftCodeceptionModuleTest extends TestCase
      * @var UnitTester $tester
      */
     protected UnitTester $tester;
+
+    public function testUncaughtErrorDuringWarmUpExitsWithFailure(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            // Project and plugin suites don’t disable silentExitOnException like Craft’s own bootstrap does.
+            $errorHandler = Illuminate\Support\Facades\Config::get('craft.app.components.errorHandler');
+            unset($errorHandler['silentExitOnException']);
+            Illuminate\Support\Facades\Config::set('craft.app.components.errorHandler', $errorHandler);
+
+            yii\base\Event::on(craft\web\Application::class, craft\web\Application::EVENT_INIT, static function() {
+                throw new Error('Deliberate error during Craft warm-up');
+            });
+            craft\test\TestSetup::warmCraft();
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertSame(1, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+    }
 
     /**
      *

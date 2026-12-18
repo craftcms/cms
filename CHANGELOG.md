@@ -266,6 +266,7 @@
 - Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
 - Fixed a bug where `queue:listen` workers held idle database connections. ([#21887](https://github.com/craftcms/cms/pull/21887))
 - Fixed a bug where control panel notifications with links, such as “Entry saved.” with the entry’s chip, didn’t close on their own. ([#21799](https://github.com/craftcms/cms/issues/21799), [#21883](https://github.com/craftcms/cms/pull/21883))
+- Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
