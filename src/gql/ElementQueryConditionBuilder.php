@@ -7,6 +7,7 @@
 
 namespace craft\gql;
 
+use Closure;
 use Craft;
 use craft\base\Component;
 use craft\base\EagerLoadingFieldInterface;
@@ -687,12 +688,7 @@ class ElementQueryConditionBuilder extends Component
 
             // If the field isn't selected, count all of its elements that the schema allows
             if ($countPlans === []) {
-                $countPlans[] = new EagerLoadPlan([
-                    'handle' => $countedHandle,
-                    'alias' => $countedHandle,
-                    'criteria' => $this->_countedFieldCriteria($countedHandle, $context, $fragmentEntity),
-                    'count' => true,
-                ]);
+                array_push($countPlans, ...$this->_countOnlyPlans($countedHandle, $context, $fragmentEntity));
             }
 
             array_push($plans, ...array_values($countPlans));
@@ -705,6 +701,65 @@ class ElementQueryConditionBuilder extends Component
         }
 
         return $plans;
+    }
+
+    /**
+     * Returns the count-only plans for a `_count` field whose field isn’t selected.
+     *
+     * When the handle is built into one element type but also resolves to a custom field, elements of that type count
+     * the built-in elements, and other elements count the custom field’s elements that the schema allows.
+     *
+     * @return EagerLoadPlan[]
+     */
+    private function _countOnlyPlans(string $handle, string $context, ?GqlInlineFragmentInterface $fragmentEntity, ?Closure $when = null): array
+    {
+        $criteria = $this->_countedFieldCriteria($handle, $context, $fragmentEntity);
+        $builtInFor = $this->_builtInHandleElementType($handle);
+
+        if ($builtInFor === null || $builtInFor === ElementInterface::class || $criteria === []) {
+            return [new EagerLoadPlan([
+                'handle' => $handle,
+                'alias' => $handle,
+                'criteria' => $criteria,
+                'count' => true,
+                'when' => $when,
+            ])];
+        }
+
+        return [
+            new EagerLoadPlan([
+                'handle' => $handle,
+                'alias' => $handle,
+                'count' => true,
+                'when' => fn(Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element)),
+            ]),
+            new EagerLoadPlan([
+                'handle' => $handle,
+                'alias' => $handle,
+                'criteria' => $criteria,
+                'count' => true,
+                'when' => fn(Element $element): bool => !$element instanceof $builtInFor && ($when === null || $when($element)),
+            ]),
+        ];
+    }
+
+    /**
+     * Returns the element type that resolves a handle itself rather than as a custom field, if any.
+     *
+     * `ElementInterface` means every element type does, such as for `drafts`.
+     *
+     * @return class-string<ElementInterface>|null
+     */
+    private function _builtInHandleElementType(string $handle): ?string
+    {
+        return match (true) {
+            str_contains($handle, ':') => null,
+            in_array($handle, ['photo', 'addresses'], true) => User::class,
+            in_array($handle, ['author', 'authors'], true) => Entry::class,
+            $handle === 'uploader' => Asset::class,
+            isset($this->_getKnownSpecialEagerLoadNodes()[$handle]) => ElementInterface::class,
+            default => null,
+        };
     }
 
     /**
@@ -744,14 +799,7 @@ class ElementQueryConditionBuilder extends Component
             $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
         }
         // Element types resolve their own handles, such as `drafts` or users’ `photo`, before custom fields
-        $builtInFor = match (true) {
-            $providerHandle !== null => null,
-            in_array($handle, ['photo', 'addresses'], true) => User::class,
-            in_array($handle, ['author', 'authors'], true) => Entry::class,
-            $handle === 'uploader' => Asset::class,
-            isset($this->_getKnownSpecialEagerLoadNodes()[$handle]) => ElementInterface::class,
-            default => null,
-        };
+        $builtInFor = $this->_builtInHandleElementType($handle);
         $layouts = Craft::$app->getFields()->getAllLayouts();
 
         // Layouts only know their provider once it has loaded them, so load them the way `eagerLoadingMap()` does

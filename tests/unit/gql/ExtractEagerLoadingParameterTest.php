@@ -805,7 +805,13 @@ GQL;
             [
                 '{ entries { _count(field: "photo") }}',
                 [],
-                ['with' => [new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'criteria' => ['volumeId' => [3]], 'siteIds' => []])]],
+                // Users count their own photos, and other elements count the custom field's assets
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'criteria' => ['volumeId' => [3]], 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                ]],
                 '[EntryInterface]',
             ],
             [
