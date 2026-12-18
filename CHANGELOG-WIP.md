@@ -159,8 +159,8 @@
 ### Dependencies
 
 - Updated `commerceguys/addressing` to v2.3. ([#19488](https://github.com/craftcms/cms/pull/19488))
-- Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. The 0.9 class names still work, but are deprecated. ([#PRNUM](https://github.com/craftcms/cms/pull/PRNUM))
-- `phpdocumentor/reflection-docblock` 6 is now allowed. ([#PRNUM](https://github.com/craftcms/cms/pull/PRNUM))
+- Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. The 0.9 class names still work, but are deprecated. ([#21878](https://github.com/craftcms/cms/pull/21878))
+- `phpdocumentor/reflection-docblock` 6 is now allowed. ([#21878](https://github.com/craftcms/cms/pull/21878))
 - Updated `yiisoft/yii2-debug` to 2.1.29. ([#21822](https://github.com/craftcms/cms/pull/21822))
 
 ### Bug Fixes
