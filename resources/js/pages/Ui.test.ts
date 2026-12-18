@@ -10,6 +10,7 @@ import {
   type ComponentPublicInstance,
 } from 'vue';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {router} from '@inertiajs/vue3';
 import type {
   UiChange,
   UiNodePayload,
@@ -43,6 +44,7 @@ const state = vi.hoisted<{
   formErrors: Record<string, string>;
   change?: (change: UiChange, values: UiPayload['values']) => void;
   currentValues: UiPayload['values'];
+  sidebarMutation: UiPayload['values'];
   confirmElevation: ReturnType<typeof vi.fn>;
   activeTab?: {value: string | null} | null;
   /** Reports a payload the renderer refreshed on its own, as `UiRenderer` does. */
@@ -58,6 +60,7 @@ const state = vi.hoisted<{
   formErrors: {},
   change: undefined,
   currentValues: {siteId: 42, name: 'Changed', live: '1'},
+  sidebarMutation: {},
   confirmElevation: vi.fn(),
 }));
 
@@ -77,7 +80,7 @@ vi.mock('@craftcms/ui', async (importOriginal) => ({
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
-  router: {on: () => () => {}},
+  router: {on: () => () => {}, visit: vi.fn()},
   usePage: () => state.page,
   setLayoutProps: state.layout,
   useForm: () => {
@@ -121,11 +124,13 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
     setup: (props, {emit, expose, slots}) => {
       state.refresh = props.refresh;
       state.activeTab = inject(UiActiveTab, null);
-      state.change = (change, values) => emit('change', change, values);
+      // The sidebar's renderer mounts second and has no change listener.
+      state.change ??= (change, values) => emit('change', change, values);
       state.updatePayload = (payload) => emit('update:payload', payload);
       expose({
         advanceBaseline: vi.fn(),
         currentValues: () => structuredClone(state.currentValues),
+        mutation: () => structuredClone(state.sidebarMutation),
         setValue: state.setValue,
         resetValues: state.resetValues,
       });
@@ -165,6 +170,7 @@ beforeEach(() => {
   state.submit.mockClear();
   state.confirmElevation.mockReset();
   state.currentValues = {siteId: 42, name: 'Changed', live: '1'};
+  state.sidebarMutation = {};
   container = document.createElement('div');
   document.body.append(container);
 });
@@ -436,6 +442,28 @@ it('asks before a nested reload control discards unsaved edits to its siblings',
   await vi.waitFor(() => expect(confirmInDialog).toHaveBeenCalledOnce());
   await nextTick();
   expect(reload).not.toHaveBeenCalled();
+});
+
+it('asks before a reload control discards unsaved sidebar edits', async () => {
+  confirmInDialog.mockReset().mockResolvedValue(false);
+  const visit = vi.mocked(router.visit);
+  visit.mockClear();
+  state.sidebarMutation = {enabled: false};
+  app = createApp(UiPage, {
+    ui: {...payload, values: {language: 'en'}},
+    sidebarUi: {...payload, values: {enabled: true}},
+  });
+  app.mount(container);
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['language'], reloadsScreen: true},
+    {language: 'fr'}
+  );
+
+  await vi.waitFor(() => expect(confirmInDialog).toHaveBeenCalledOnce());
+  await nextTick();
+  expect(visit).not.toHaveBeenCalled();
 });
 
 it.each([

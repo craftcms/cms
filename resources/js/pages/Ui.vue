@@ -434,8 +434,11 @@
       return JSON.stringify(rest);
     };
 
+    const sidebarEdited =
+      Object.keys(sidebarRenderer.value?.mutation() ?? {}).length > 0;
+
     if (
-      others(values) !== others(baseline) &&
+      (others(values) !== others(baseline) || sidebarEdited) &&
       !(await confirmDiscardingChanges())
     ) {
       // Next tick, so the control renders the chosen value before it's put back.

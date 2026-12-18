@@ -75,13 +75,16 @@ export function confirmTabDiscardingChanges(
   const strip = event.currentTarget as HTMLElement & {
     selectedIndex: number;
     tabs: HTMLElement[];
+    updateComplete: Promise<boolean>;
   };
   const {index} = (event as CustomEvent<{index: number}>).detail;
 
-  void confirmDiscardingChanges().then((confirmed) => {
+  void confirmDiscardingChanges().then(async (confirmed) => {
     if (confirmed) {
       discard();
       strip.selectedIndex = index;
+      // A tab picked from the overflow menu stays hidden until the strip updates.
+      await strip.updateComplete;
     }
 
     strip.tabs[strip.selectedIndex]?.focus();
