@@ -160,6 +160,10 @@ class CustomFieldSchemaTest extends TestCase
             self::assertSame('https://example.com/new', $link->getUrl());
             self::assertSame('Example', $link->getLabel());
             self::assertSame('_blank', $link->target);
+
+            // Element reference tags are kept as they’re given, rather than rendered as URLs
+            $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => '{entry:1@1:url}']));
+            self::assertSame(['value' => '{entry:1@1:url}', 'type' => 'entry'], array_slice($urlOnly->getFieldValue('link')->serialize(), 0, 2));
         } finally {
             unset(CustomFieldBehavior::$fieldHandles['link']);
         }

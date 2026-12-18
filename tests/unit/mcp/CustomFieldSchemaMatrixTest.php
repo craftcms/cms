@@ -3,13 +3,17 @@
 namespace crafttests\unit\mcp;
 
 use Craft;
+use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
 use craft\fieldlayoutelements\CustomField;
+use craft\fields\ContentBlock;
 use craft\fields\Matrix;
 use craft\gql\GqlEntityRegistry;
 use craft\mcp\schema\CustomFieldSchema;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
 use craft\test\TestCase;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
@@ -81,6 +85,37 @@ class CustomFieldSchemaMatrixTest extends TestCase
         self::assertSame('https://example.com/new', $link->getUrl());
         self::assertSame('_blank', $link->target);
         self::assertSame('Example site', $link->title);
+    }
+
+    public function testLinkFieldsInContentBlocksKeepTheAdvancedAttributesAnUpdateLeavesOut(): void
+    {
+        $contentBlock = new ContentBlock(['name' => 'NEM Content Block', 'handle' => 'nemContentBlock']);
+        $contentBlockLayout = new FieldLayout(['type' => ContentBlockElement::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $contentBlockLayout]);
+        $tab->setElements([new CustomField(Craft::$app->getFields()->getFieldByHandle('nemLink'))]);
+        $contentBlockLayout->setTabs([$tab]);
+        $contentBlock->setFieldLayout($contentBlockLayout);
+        self::assertTrue(Craft::$app->getFields()->saveField($contentBlock));
+
+        $layout = Craft::$app->getEntries()->getEntryTypeByHandle('nemBlock')->getFieldLayout();
+        $tab = $layout->getTabs()[0];
+        $tab->setElements([...$tab->getElements(), new CustomField($contentBlock)]);
+        self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
+        Craft::$app->getEntries()->refreshEntryTypes();
+        GqlEntityRegistry::flush();
+
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemContentBlock' => ['nemLink' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank']]]]],
+        ]);
+        [$id] = $this->ids($owner);
+
+        $this->save(Entry::find()->id($owner->id)->one(), [
+            'entries' => [['nemBlock' => ['id' => $id, 'nemContentBlock' => ['nemLink' => ['type' => 'url', 'value' => 'https://example.com/new']]]]],
+        ]);
+
+        $link = $this->entries($owner, 'nemMatrix')[0]->getFieldValue('nemContentBlock')->getFieldValue('nemLink');
+        self::assertSame('https://example.com/new', $link->getUrl());
+        self::assertSame('_blank', $link->target);
     }
 
     public function testSchemaListsOnlyTheAdvancedAttributesNestedLinkFieldsShow(): void

@@ -9,6 +9,7 @@ use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\InputSchemaFieldInterface;
+use craft\fields\ContentBlock;
 use craft\fields\data\LinkData;
 use craft\fields\Date;
 use craft\fields\Json;
@@ -16,6 +17,7 @@ use craft\fields\Link;
 use craft\fields\Time;
 use craft\gql\GqlInputSchema;
 use craft\helpers\StringHelper;
+use craft\models\FieldLayout;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
@@ -105,10 +107,6 @@ class CustomFieldSchema
                     throw new ToolCallException(sprintf('%s: The value couldn’t be parsed.', $handle));
                 }
 
-                if ($field instanceof Link) {
-                    $values[$handle] = $this->prepareLinkValue($field, $element, $value);
-                }
-
                 continue;
             }
 
@@ -123,7 +121,7 @@ class CustomFieldSchema
             }
         }
 
-        return $values;
+        return $this->prepareLinkValues($layout, $element, $values);
     }
 
     /**
@@ -265,13 +263,37 @@ class CustomFieldSchema
 
                 if ($nestedField instanceof ElementContainerFieldInterface && ($nestedKey = $this->nestedElementsKey($nestedField)) !== null) {
                     $value[$key][$id]['fields'][$handle] = $this->prepareNestedElementsValue($nestedField, $nestedKey, $nestedOwner, $nestedValue, "{$path}[$id].$handle");
-                } elseif ($nestedField instanceof Link && $nestedOwner) {
-                    $value[$key][$id]['fields'][$handle] = $this->prepareLinkValue($nestedField, $nestedOwner, $nestedValue);
                 }
+            }
+
+            if ($nestedOwner && is_array($element['fields'] ?? null)) {
+                $value[$key][$id]['fields'] = $this->prepareLinkValues($layout, $nestedOwner, $value[$key][$id]['fields']);
             }
         }
 
         return $value;
+    }
+
+    /**
+     * Applies {@see prepareLinkValue()} to the Link fields among an element’s field values, including those in Content
+     * Blocks.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function prepareLinkValues(?FieldLayout $layout, ElementInterface $element, array $values): array
+    {
+        foreach ($values as $handle => $value) {
+            $field = $layout?->getFieldByHandle((string) $handle);
+
+            if ($field instanceof Link) {
+                $values[$handle] = $this->prepareLinkValue($field, $element, $value);
+            } elseif ($field instanceof ContentBlock && is_array($value['fields'] ?? null)) {
+                $values[$handle]['fields'] = $this->prepareLinkValues($field->getFieldLayout(), $element->getFieldValue($field->handle), $value['fields']);
+            }
+        }
+
+        return $values;
     }
 
     /**
@@ -289,7 +311,8 @@ class CustomFieldSchema
 
         if (is_string($value)) {
             $link = $field->normalizeValue($value, $element);
-            return $link instanceof LinkData ? ['type' => $link->getType(), 'value' => $link->getValue()] + $current->serialize() : $value;
+            // serialize() keeps element reference tags, which getValue() renders as URLs
+            return $link instanceof LinkData ? Arr::only($link->serialize(), ['type', 'value']) + $current->serialize() : $value;
         }
 
         return is_array($value) ? $value + Arr::except($current->serialize(), ['type', 'value', 'label']) : $value;
