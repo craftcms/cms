@@ -15,6 +15,7 @@ use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
 use CraftCms\Cms\Export\Data\ExportPlan;
 use CraftCms\Cms\Export\Data\ExportStep;
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Export;
 use CraftCms\Cms\Export\ExportSourceTypes;
@@ -58,6 +59,7 @@ class ExportElementIndexController
             'format' => ['sometimes', 'string'],
             'columns' => ['sometimes', 'array'],
             'columns.*' => ['string'],
+            'includePersonalData' => ['sometimes', 'boolean'],
         ]);
 
         /** @var class-string<ElementInterface> $elementType */
@@ -150,21 +152,24 @@ class ExportElementIndexController
             Typecast::configure($query, ElementHelper::cleanseQueryCriteria($baseCriteria));
         }
 
+        // nested indexes list their own field layouts; other indexes those of their source
+        $fieldLayouts = match (true) {
+            $nested => $nestedSource->fieldLayouts ?: null,
+            $embedded => null,
+            default => $this->elementSources->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
+        };
+
         try {
             if ($exporter !== null) {
                 return $this->elementExporters->export(
                     exporter: $exporter,
                     query: $query,
                     format: $request->input('format', 'csv'),
+                    includePersonalData: $request->boolean('includePersonalData'),
+                    fieldLayouts: $fieldLayouts,
                 );
             }
 
-            // nested indexes list their own field layouts; other indexes those of their source
-            $fieldLayouts = match (true) {
-                $nested => $nestedSource->fieldLayouts ?: null,
-                $embedded => null,
-                default => $this->elementSources->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
-            };
             $source = ElementExportSource::forQuery(
                 $query,
                 $this->exportSourceTypes->forElementType($elementType) ?? ElementExportSource::class,
@@ -174,9 +179,14 @@ class ExportElementIndexController
             $format = (string) $request->input('format', 'csv');
             $columns = $type === ElementExporters::VISIBLE_COLUMNS ? $request->array('columns') : null;
             $count = (int) $source->count();
+            // personal data is removed unless someone who can export it asks for it
+            $includePersonalData = $request->boolean('includePersonalData') && (bool) $request->craftUser()?->can('exportPersonalData');
+            $masks = $includePersonalData
+                ? array_fill_keys(array_map(fn ($column): string => $column->key, $source->columns($columns)), ExportMask::None->value)
+                : [];
 
             if ($count <= Export::DIRECT_EXPORT_LIMIT) {
-                return $this->export->response(source: $source, format: $format, columns: $columns);
+                return $this->export->response(source: $source, format: $format, columns: $columns, masks: $masks);
             }
 
             // too many to export within the request, so it's queued, and the user is told when it's ready
@@ -189,8 +199,10 @@ class ExportElementIndexController
                 ->format($format)
                 ->source(new ExportStep(
                     $source,
-                    $columns !== null ? ExportColumnMode::Chosen : ExportColumnMode::All,
-                    array_map(fn (string $key): array => ['key' => $key], $columns ?? []),
+                    $columns !== null || $masks !== [] ? ExportColumnMode::Chosen : ExportColumnMode::All,
+                    $masks !== []
+                        ? array_map(fn (string $key, string $mask): array => ['key' => $key, 'mask' => $mask], array_keys($masks), $masks)
+                        : array_map(fn (string $key): array => ['key' => $key], $columns ?? []),
                 ));
             $this->export->dispatchExport($plan, ExportRunTrigger::ElementIndex, $request->craftUser()?->id);
 

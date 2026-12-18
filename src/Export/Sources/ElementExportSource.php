@@ -9,8 +9,10 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -620,7 +622,23 @@ class ElementExportSource extends ExportSource
             $columns[] = ExportColumn::make('siteHandle', t('Site'), fn (ElementInterface $element): string => $element->getSite()->handle);
         }
 
-        return [...$columns, ...$this->typeColumns(), ...$this->fieldLayoutColumns()];
+        $layoutColumns = $this->fieldLayoutColumns();
+        $columns = [...$columns, ...$this->typeColumns(), ...$layoutColumns];
+        $personal = [];
+
+        foreach ($layoutColumns as $column) {
+            $personal[$column->key] = ($personal[$column->key] ?? false) || $column->personal;
+        }
+
+        // field layouts decide whether the attributes they edit hold personal data, such as a user's email, and a
+        // field holds it if any layout says so
+        foreach ($columns as $column) {
+            if (isset($personal[$column->key])) {
+                $column->personal($personal[$column->key]);
+            }
+        }
+
+        return $columns;
     }
 
     /**
@@ -650,7 +668,7 @@ class ElementExportSource extends ExportSource
                         continue;
                     }
 
-                    array_push($columns, ...$this->layoutElementColumns($layoutElement));
+                    array_push($columns, ...self::layoutElementColumns($layoutElement));
                 }
             }
         }
@@ -661,7 +679,7 @@ class ElementExportSource extends ExportSource
     /**
      * @return list<ExportColumn>
      */
-    private function layoutElementColumns(BaseField $layoutElement): array
+    private static function layoutElementColumns(BaseField $layoutElement): array
     {
         if ($layoutElement instanceof CustomField) {
             try {
@@ -696,7 +714,7 @@ class ElementExportSource extends ExportSource
         };
 
         return array_map(
-            fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label),
+            fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label)->personal($layoutElement->personalData),
             array_keys($parts),
             $parts,
         );
@@ -713,7 +731,13 @@ class ElementExportSource extends ExportSource
                 : null,
         )
             ->aliases("field:$field->uid", "fieldInstance:$layoutElement->uid")
-            ->settings($field->exportColumnSettings());
+            ->settings($field->exportColumnSettings())
+            ->personal($layoutElement->personalData);
+
+        // nested elements' personal data is marked in their own layouts, and masked within each of them
+        if (! $layoutElement->personalData && $field instanceof ElementContainerFieldInterface && self::containerHasPersonalData($field)) {
+            $column->masksNested();
+        }
 
         // Link fields export their values, not their linked elements
         if ($field instanceof EagerLoadingFieldInterface && ! $field instanceof Link) {
@@ -724,12 +748,114 @@ class ElementExportSource extends ExportSource
     }
 
     /**
+     * Returns the keys rows can hold personal data under: the keys and aliases of the columns marked as personal
+     * data, such as `email` and `fieldInstance:{uid}`. Element exporters that shape their own rows remove these.
+     *
+     * @return list<string>
+     */
+    public function personalDataKeys(): array
+    {
+        $keys = [];
+
+        foreach ($this->columns() as $column) {
+            if ($column->personal) {
+                array_push($keys, $column->key, ...$column->aliases);
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Returns the keys of the columns whose nested elements hold personal data, such as a Matrix field whose entry
+     * types mark fields as personal. `personalDataKeys()` includes them too, so an exporter that can't mask nested
+     * elements removes them; an exporter that can, such as Expanded, masks them instead.
+     *
+     * @return list<string>
+     */
+    public function nestedPersonalDataKeys(): array
+    {
+        $keys = [];
+
+        foreach ($this->columns() as $column) {
+            if ($column->masksNested) {
+                array_push($keys, $column->key, ...$column->aliases);
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Returns whether a field layout marks any of its fields as personal data, including the fields of elements
+     * nested in it, such as a Matrix field's entries.
+     *
+     * @param  array<string, true>  $seen  The layouts already checked, keyed by UID, as nested layouts can recur.
+     */
+    public static function layoutHasPersonalData(FieldLayout $fieldLayout, array &$seen = []): bool
+    {
+        foreach ($fieldLayout->getTabs() as $tab) {
+            foreach ($tab->getElements() as $layoutElement) {
+                if (! $layoutElement instanceof BaseField) {
+                    continue;
+                }
+
+                if ($layoutElement->personalData) {
+                    return true;
+                }
+
+                if (! $layoutElement instanceof CustomField) {
+                    continue;
+                }
+
+                try {
+                    $field = $layoutElement->getField();
+                } catch (Throwable) {
+                    continue;
+                }
+
+                if ($field instanceof ElementContainerFieldInterface && self::containerHasPersonalData($field, $seen)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, true>  $seen
+     */
+    private static function containerHasPersonalData(ElementContainerFieldInterface $field, array &$seen = []): bool
+    {
+        foreach ($field->getFieldLayoutProviders() as $provider) {
+            $fieldLayout = $provider->getFieldLayout();
+            $key = $fieldLayout->uid ?? (string) spl_object_id($fieldLayout);
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+
+            if (self::layoutHasPersonalData($fieldLayout, $seen)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Returns the values of an element's custom fields, keyed by handle, as `serializeValueForExport()` gives them
      * with each field's default export settings. Container fields export their nested elements' values with this.
      *
+     * With a mask, the values of the fields the element's layout marks as personal data are masked (emptied, for
+     * Remove), and container fields mask the personal data of the elements nested in them the same way.
+     *
      * @return array<string, mixed>
      */
-    public static function fieldValues(ElementInterface $element): array
+    public static function fieldValues(ElementInterface $element, ?ExportMask $personalDataMask = null): array
     {
         $values = [];
 
@@ -741,7 +867,45 @@ class ElementExportSource extends ExportSource
             }
 
             $column = self::customFieldColumn($field, $layoutElement);
-            $values[$column->key] = $column->value($element, $column->resolveSettings([]));
+            $value = $column->value($element, [...$column->resolveSettings([]), ExportColumn::PERSONAL_DATA_MASK => $personalDataMask]);
+
+            if ($personalDataMask !== null && $column->personal && ! $column->masksNested) {
+                $value = $personalDataMask->apply($value);
+            }
+
+            $values[$column->key] = $value;
+        }
+
+        return $values;
+    }
+
+    /**
+     * Masks the attributes of a nested element's exported values that its field layout marks as personal data, such
+     * as an address's lines or a Matrix entry's title. Custom field values are masked by `fieldValues()`.
+     *
+     * @param  array<string, mixed>  $values  The element's exported values, keyed by attribute.
+     * @return array<string, mixed>
+     */
+    public static function maskAttributes(ElementInterface $element, array $values, ?ExportMask $personalDataMask): array
+    {
+        if ($personalDataMask === null) {
+            return $values;
+        }
+
+        foreach ($element->getFieldLayout()?->getTabs() ?? [] as $tab) {
+            foreach ($tab->getElements() as $layoutElement) {
+                if (! $layoutElement instanceof BaseField || $layoutElement instanceof CustomField) {
+                    continue;
+                }
+
+                foreach (self::layoutElementColumns($layoutElement) as $column) {
+                    if (! $column->personal || ! array_key_exists($column->key, $values)) {
+                        continue;
+                    }
+
+                    $values[$column->key] = $personalDataMask->apply($values[$column->key]);
+                }
+            }
         }
 
         return $values;

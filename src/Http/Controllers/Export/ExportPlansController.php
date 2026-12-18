@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
 use CraftCms\Cms\Export\Data\ExportPlan;
 use CraftCms\Cms\Export\Data\ExportStep;
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Export;
 use CraftCms\Cms\Export\ExportPlans;
@@ -139,7 +140,7 @@ class ExportPlansController
         $existing = $uid ? $this->exportPlans->getPlanByUid((string) $uid, editableOnly: true) : null;
 
         return new JsonResponse([
-            'ui' => new ExportPlanEditViewModel($this->planFromValues($data['values'], $existing), $this->uiResolver)->ui(),
+            'ui' => new ExportPlanEditViewModel($this->planFromValues($data['values'], $existing), $this->uiResolver, canExportPersonalData: $this->canExportPersonalData())->ui(),
         ]);
     }
 
@@ -277,7 +278,7 @@ class ExportPlansController
         return new CpScreenResponse()
             ->title($title)
             ->addCrumb(t('Export'), route('craft.cp.export.index'))
-            ->inertiaPage('Ui', new ExportPlanEditViewModel($plan, $this->uiResolver, readOnly: ! $canSave))
+            ->inertiaPage('Ui', new ExportPlanEditViewModel($plan, $this->uiResolver, readOnly: ! $canSave, canExportPersonalData: $this->canExportPersonalData()))
             ->when($canSave, function (CpScreenResponse $response): void {
                 $response
                     ->redirectUrl('export')
@@ -336,7 +337,47 @@ class ExportPlansController
             $plan->stepError = $error;
         }
 
+        if ($plan->step !== null) {
+            $plan->step->columns = $this->normalizeMasks($plan->step);
+        }
+
         return $plan;
+    }
+
+    /**
+     * Stores only the masks that differ from a column's default, so a column marked as personal data later is removed
+     * rather than kept as it was. Only people with the `exportPersonalData` permission can leave a personal column
+     * unmasked; for anyone else, it's removed.
+     *
+     * @return list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>
+     */
+    private function normalizeMasks(ExportStep $step): array
+    {
+        $canExportPersonalData = $this->canExportPersonalData();
+        $columns = [];
+
+        foreach ($step->columns as $chosen) {
+            $column = $step->source->columns([$chosen['key']])[0] ?? null;
+
+            if ($column !== null && isset($chosen['mask'])) {
+                $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportPersonalData)[$column->key];
+
+                if ($mask === ($column->personal ? ExportMask::Remove : ExportMask::None)) {
+                    unset($chosen['mask']);
+                } else {
+                    $chosen['mask'] = $mask->value;
+                }
+            }
+
+            $columns[] = $chosen;
+        }
+
+        return $columns;
+    }
+
+    private function canExportPersonalData(): bool
+    {
+        return (bool) $this->request->craftUser()?->can('exportPersonalData');
     }
 
     private function editablePlanFromRequest(): ExportPlan

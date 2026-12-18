@@ -18,6 +18,8 @@ use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Concerns\ImportableElementContainerField;
 use CraftCms\Cms\Field\Conditions\EmptyFieldConditionRule;
@@ -709,22 +711,23 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
         /** @var AddressQuery|ElementCollection<int, Address> $value */
-        return self::exportAddresses($value->all());
+        return self::exportAddresses($value->all(), ExportColumn::personalDataMask($settings));
     }
 
     /**
      * Returns addresses as a list in the shape Import reads: their attributes, with custom field values under
-     * `fields`. Users export their own addresses with this too.
+     * `fields`. Users export their own addresses with this too. With a mask, the personal data the address field
+     * layout marks is masked.
      *
      * @param  iterable<Address>  $addresses
      * @return list<array<string, mixed>>
      */
-    public static function exportAddresses(iterable $addresses): array
+    public static function exportAddresses(iterable $addresses, ?ExportMask $personalDataMask = null): array
     {
         $exported = [];
 
         foreach ($addresses as $address) {
-            $exported[] = [
+            $exported[] = ElementExportSource::maskAttributes($address, [
                 'title' => $address->title,
                 'countryCode' => $address->countryCode,
                 'administrativeArea' => $address->administrativeArea,
@@ -741,8 +744,8 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 'latitude' => $address->latitude,
                 'longitude' => $address->longitude,
                 'enabled' => $address->enabled,
-                'fields' => ElementExportSource::fieldValues($address),
-            ];
+                'fields' => ElementExportSource::fieldValues($address, $personalDataMask),
+            ], $personalDataMask);
         }
 
         return $exported;

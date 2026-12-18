@@ -659,7 +659,7 @@ class CustomField extends BaseField implements ImportableFieldLayoutElementInter
     }
 
     /**
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, personal-data: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
      */
     #[Override]
     protected function selectorAttributes(): array

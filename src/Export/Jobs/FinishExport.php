@@ -60,6 +60,7 @@ class FinishExport extends Job
             $step->labels(),
             // a transformer decides the rows' keys, so the headers follow its first row
             $transformer !== null ? $rows->current() : null,
+            $step->resolvedMasks(),
         );
         $formatClass = Export::format($this->exportPlan->format);
         $stream = fopen('php://temp', 'w+b');

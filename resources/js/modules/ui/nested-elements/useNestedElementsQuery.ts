@@ -182,7 +182,8 @@ export function useNestedElementsQuery(options: {
     type?: string,
     selectedIds: ReadonlyArray<string | number> = [],
     limit?: number,
-    columns?: ReadonlyArray<string>
+    columns?: ReadonlyArray<string>,
+    includePersonalData = false
   ): Promise<void> {
     const currentManager = options.props().manager;
     if (!currentManager || !type) {
@@ -217,7 +218,8 @@ export function useNestedElementsQuery(options: {
         type,
         selectedIds,
         limit,
-        columns
+        columns,
+        includePersonalData
       );
     } catch (cause) {
       options.error.value = nestedElementsErrorMessage(

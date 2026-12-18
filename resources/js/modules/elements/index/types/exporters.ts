@@ -11,4 +11,9 @@ export type ElementIndexExporter = {
    * own file.
    */
   formats?: Array<{extension: ElementIndexExportFormat; name: string}>;
+  /**
+   * Whether the user can include personal data, which the type otherwise
+   * removes.
+   */
+  canIncludePersonalData?: boolean;
 };

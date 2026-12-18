@@ -33,6 +33,9 @@ class EmailField extends TextField implements ImportableFieldLayoutElementInterf
     public bool $mandatory = true;
 
     #[Override]
+    public bool $personalData = true;
+
+    #[Override]
     public string $attribute = 'email';
 
     #[Override]

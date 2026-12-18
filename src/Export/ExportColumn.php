@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Export;
 
 use BackedEnum;
 use Closure;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Import\Data\FieldMappingSetting;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
@@ -39,6 +40,24 @@ class ExportColumn
      * @var list<string> Other keys the column can be chosen by, such as the element index's `field:{uid}` keys.
      */
     public private(set) array $aliases = [];
+
+    /**
+     * @var bool Whether the column holds personal data, so exports remove or mask it unless told otherwise.
+     */
+    public private(set) bool $personal = false;
+
+    /**
+     * @var bool Whether the column's value holds nested elements, such as a Matrix field's entries, whose own field
+     *           layouts mark their personal data. The column's mask then applies to those parts of each nested
+     *           element, which its value callback gets as the `personalDataMask` setting, rather than to the whole
+     *           value.
+     */
+    public private(set) bool $masksNested = false;
+
+    /**
+     * The column setting a value callback gets the mask for its nested personal data in.
+     */
+    public const string PERSONAL_DATA_MASK = 'personalDataMask';
 
     /**
      * @param  Closure(mixed $item, array<string, mixed> $settings): mixed  $value  Returns the column's value for an item.
@@ -77,6 +96,44 @@ class ExportColumn
         $this->with = $with;
 
         return $this;
+    }
+
+    /**
+     * Marks the column as holding personal data, for attributes no field layout marks, such as a user's last login IP.
+     *
+     * ```php
+     * ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->personal();
+     * ```
+     */
+    public function personal(bool $personal = true): self
+    {
+        $this->personal = $personal;
+
+        return $this;
+    }
+
+    /**
+     * Marks the column as holding nested elements that can hold personal data, which its value callback masks with
+     * the mask from `ExportColumn::personalDataMask($settings)`.
+     */
+    public function masksNested(bool $masksNested = true): self
+    {
+        $this->masksNested = $masksNested;
+
+        return $this->personal($masksNested || $this->personal);
+    }
+
+    /**
+     * Returns the mask a value callback should apply to nested personal data, or null to leave it as it is.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public static function personalDataMask(array $settings): ?ExportMask
+    {
+        $mask = $settings[self::PERSONAL_DATA_MASK] ?? null;
+        $mask = $mask instanceof ExportMask ? $mask : ExportMask::tryFrom((string) $mask);
+
+        return $mask === ExportMask::None ? null : $mask;
     }
 
     public function aliases(string ...$aliases): self

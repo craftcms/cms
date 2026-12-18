@@ -44,6 +44,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use InvalidArgumentException;
 use Override;
+use ReflectionProperty;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -83,6 +84,13 @@ abstract class BaseField extends FieldLayoutElement
      */
     public bool $required = false;
 
+    /**
+     * @var bool Whether the field holds personal data in this layout, so exports remove or mask its values unless told
+     *           otherwise. Each class sets its own default, such as `true` for the user Email field, and layouts store
+     *           the setting only when it differs from that default.
+     */
+    public bool $personalData = false;
+
     public function __construct($config = [])
     {
         if (Arr::pull($config, 'labelHidden')) {
@@ -90,6 +98,26 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         parent::__construct($config);
+    }
+
+    #[Override]
+    public function fields(): array
+    {
+        $fields = parent::fields();
+
+        if ($this->personalData === static::personalDataByDefault()) {
+            unset($fields['personalData']);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Returns whether fields of this class hold personal data unless a layout says otherwise.
+     */
+    public static function personalDataByDefault(): bool
+    {
+        return (bool) new ReflectionProperty(static::class, 'personalData')->getDefaultValue();
     }
 
     /**
@@ -280,7 +308,7 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns HTML attributes that should be added to the selector container.
      *
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, personal-data: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
      */
     protected function selectorAttributes(): array
     {
@@ -290,6 +318,7 @@ abstract class BaseField extends FieldLayoutElement
                 'attribute' => $this->attribute(),
                 'mandatory' => $this->mandatory(),
                 'requirable' => $this->requirable(),
+                'personal-data' => $this->personalData,
                 'thumbable' => $this->thumbable(),
                 'preview-options' => $this->getPreviewOptions(),
                 'thumb-options' => $this->getThumbOptions(),
@@ -344,6 +373,14 @@ abstract class BaseField extends FieldLayoutElement
                 'label' => t('This field is required'),
                 'icon' => 'asterisk',
                 'iconColor' => 'rose',
+            ];
+        }
+
+        if ($this->personalData) {
+            $indicators[] = [
+                'label' => t('This field contains personal data'),
+                'icon' => 'user-shield',
+                'iconColor' => 'violet',
             ];
         }
 

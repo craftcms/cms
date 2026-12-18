@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\User\Export;
 
+use CraftCms\Cms\Address\Addresses as AddressesService;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\Export\ExportColumn;
@@ -107,14 +108,31 @@ class UserExportSource extends ElementExportSource
         return $this->fieldLayouts ?? [Users::getFieldLayout()];
     }
 
+    /**
+     * Raw rows also hold a user's unverified email and last login IP, which no column exports.
+     */
+    #[Override]
+    public function personalDataKeys(): array
+    {
+        $keys = parent::personalDataKeys();
+
+        if (in_array('email', $keys, true)) {
+            array_push($keys, 'unverifiedEmail', 'lastLoginAttemptIp');
+        }
+
+        return $keys;
+    }
+
     #[Override]
     protected function typeColumns(): array
     {
         return [
             ExportColumn::make('username', t('Username')),
-            ExportColumn::make('email', t('Email')),
-            ExportColumn::make('firstName', t('First Name')),
-            ExportColumn::make('lastName', t('Last Name')),
+            // the user field layout's Email and Full Name fields decide whether these are personal data; these marks
+            // are for a layout without a Full Name field
+            ExportColumn::make('email', t('Email'))->personal(),
+            ExportColumn::make('firstName', t('First Name'))->personal(),
+            ExportColumn::make('lastName', t('Last Name'))->personal(),
             ExportColumn::make(
                 'groups',
                 t('Groups'),
@@ -122,8 +140,9 @@ class UserExportSource extends ElementExportSource
             ),
             ExportColumn::make('admin', t('Admin')),
             ExportColumn::make('lastLoginDate', t('Last Login')),
-            ExportColumn::make('addresses', t('Addresses'), fn (User $user): array => Addresses::exportAddresses($user->getAddresses()))
-                ->with([['path' => 'addresses', 'criteria' => ['status' => null]]]),
+            ExportColumn::make('addresses', t('Addresses'), fn (User $user, array $settings): array => Addresses::exportAddresses($user->getAddresses(), ExportColumn::personalDataMask($settings)))
+                ->with([['path' => 'addresses', 'criteria' => ['status' => null]]])
+                ->masksNested(self::layoutHasPersonalData(app(AddressesService::class)->getFieldLayout())),
         ];
     }
 }

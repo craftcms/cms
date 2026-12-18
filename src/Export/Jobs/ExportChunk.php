@@ -95,7 +95,7 @@ class ExportChunk extends Job
     {
         $step = $exportPlan->step;
         $columns = $step->source->columns($step->columnKeys());
-        $rows = Export::rows($step->source, $items, $columns, $step->columnSettings(), $step->transformerInstance());
+        $rows = Export::rows($step->source, $items, $columns, $step->columnSettings(), $step->transformerInstance(), $step->resolvedMasks());
         $stream = fopen('php://temp', 'w+b');
         $count = 0;
 

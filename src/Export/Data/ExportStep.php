@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export\Data;
 
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
@@ -27,10 +28,17 @@ class ExportStep
     public const int DEFAULT_BATCH_SIZE = 100;
 
     /**
-     * `$columns` lists the chosen columns, in order, for `ExportColumnMode::Chosen`. Each can set a header label and
-     * column settings, such as `exportAs`.
+     * Whether personal data can be exported unmasked. A run started by someone without the `exportPersonalData`
+     * permission turns it off, so the columns the plan exports unmasked are removed. It isn't stored.
+     */
+    public bool $allowUnmasked = true;
+
+    /**
+     * `$columns` lists the chosen columns, in order, for `ExportColumnMode::Chosen`. Each can set a header label,
+     * column settings, such as `exportAs`, and a mask (an `ExportMask` value). Columns marked as personal data are
+     * removed unless their mask says otherwise, and in the other column modes.
      *
-     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>}>  $columns
+     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>  $columns
      * @param  class-string<BaseExportTransformer>|BaseExportTransformer|null  $transformer
      */
     public function __construct(
@@ -157,6 +165,38 @@ class ExportStep
         }
 
         return $settings;
+    }
+
+    /**
+     * Returns the masks the chosen columns set, keyed by column key.
+     *
+     * @return array<string, string>
+     */
+    public function masks(): array
+    {
+        if ($this->columnMode !== ExportColumnMode::Chosen) {
+            return [];
+        }
+
+        $masks = [];
+
+        foreach ($this->columns as $column) {
+            if (is_string($column['mask'] ?? null)) {
+                $masks[$column['key']] = $column['mask'];
+            }
+        }
+
+        return $masks;
+    }
+
+    /**
+     * Returns how each of the step's columns is masked, keyed by column key.
+     *
+     * @return array<string, ExportMask>
+     */
+    public function resolvedMasks(): array
+    {
+        return ExportMask::resolve($this->source->columns($this->columnKeys()), $this->masks(), $this->allowUnmasked);
     }
 
     /**

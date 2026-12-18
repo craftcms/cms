@@ -8,6 +8,8 @@ use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Link;
@@ -47,10 +49,14 @@ class Expanded extends ElementExporter
         }
 
         $data = [];
+        // fields whose nested elements hold personal data are masked within each element, rather than removed
+        $nestedPersonalDataMask = $this->personalDataKeys !== [] ? ExportMask::Remove : null;
+        $nestedPersonalDataKeys = array_flip($this->nestedPersonalDataKeys);
+        $this->personalDataKeys = array_values(array_diff($this->personalDataKeys, $this->nestedPersonalDataKeys));
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data): void {
+        $query->each(function (ElementInterface $element) use (&$data, $nestedPersonalDataMask, $nestedPersonalDataKeys): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {
@@ -73,7 +79,9 @@ class Expanded extends ElementExporter
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {
                     $value = $element->getFieldValue($field->handle);
-                    $elementArr[$field->handle] = $field->serializeValue($value, $element);
+                    $elementArr[$field->handle] = $nestedPersonalDataMask !== null && isset($nestedPersonalDataKeys[$field->handle])
+                        ? $field->serializeValueForExport($value, $element, [ExportColumn::PERSONAL_DATA_MASK => $nestedPersonalDataMask])
+                        : $field->serializeValue($value, $element);
                 }
             }
 

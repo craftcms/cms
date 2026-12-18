@@ -28,6 +28,7 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\EntryTypes;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Concerns\ImportableElementContainerField;
 use CraftCms\Cms\Field\Conditions\EmptyFieldConditionRule;
@@ -1302,14 +1303,16 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     #[Override]
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
+        $mask = ExportColumn::personalDataMask($settings);
+
         /** @var EntryQuery<Entry>|ElementCollection<int,Entry> $value */
-        return array_map(fn (Entry $entry): array => [
+        return array_map(fn (Entry $entry): array => ElementExportSource::maskAttributes($entry, [
             'type' => $entry->getType()->handle,
             'title' => $entry->title,
             'slug' => $entry->slug,
             'enabled' => $entry->enabled,
-            'fields' => ElementExportSource::fieldValues($entry),
-        ], array_values($value->all()));
+            'fields' => ElementExportSource::fieldValues($entry, $mask),
+        ], $mask), array_values($value->all()));
     }
 
     /** @return array<int|string,array{title:string|null,slug:string|null,type:string,enabled:bool,enabledForSite:bool|null,collapsed:bool,fields:array<string,mixed>}> */

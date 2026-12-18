@@ -29,6 +29,7 @@ export class Element extends Base {
   isField = false;
   attribute: any = null;
   requirable = false;
+  personalData = false;
   thumbable = false;
   hasCustomWidth = false;
   hasSettings = false;
@@ -84,6 +85,8 @@ export class Element extends Base {
 
     if (this.isField) {
       this.requirable = hasAttr(this.$container, 'data-requirable');
+      // layouts store the setting only when it differs from the field's default
+      this.personalData = hasAttr(this.$container, 'data-personal-data');
       this.thumbable = hasAttr(this.$container, 'data-thumbable');
       this.attribute = this.$container.dataset.attribute;
       this.defaultHandle = this.$container.dataset.defaultHandle;
@@ -181,6 +184,32 @@ export class Element extends Base {
             },
           });
         }
+      }
+
+      // Exports remove or mask fields marked as personal data.
+      if (this.isField) {
+        if (items.length && !this.requirable) {
+          items.push({type: 'hr'});
+        }
+        items.push(
+          this.personalData
+            ? {
+                label: t('Unmark as personal data'),
+                icon: 'user',
+                iconColor: 'gray',
+                onClick: () => {
+                  void this.setPersonalData(false);
+                },
+              }
+            : {
+                label: t('Mark as personal data'),
+                icon: 'user-shield',
+                iconColor: 'violet',
+                onClick: () => {
+                  void this.setPersonalData(true);
+                },
+              }
+        );
       }
 
       const prev = this.$container.previousElementSibling;
@@ -331,6 +360,13 @@ export class Element extends Base {
     });
   }
 
+  async setPersonalData(personalData: boolean): Promise<void> {
+    await this.applyConfig((config: any) => {
+      config.personalData = personalData;
+      return config;
+    });
+  }
+
   moveUp(): void {
     const $prev = this.$container.previousElementSibling;
     if ($prev && $prev.matches('.fld-element')) {
@@ -357,6 +393,9 @@ export class Element extends Base {
     }
 
     let data;
+    // The element is rebuilt, so focus within it moves to its new actions
+    // button rather than falling to the page.
+    const hadFocus = this.$container.contains(document.activeElement);
 
     try {
       const response = await actionClient.post(
@@ -380,6 +419,14 @@ export class Element extends Base {
     this.$container.replaceWith($newContainer);
     this.$container = $newContainer;
     this.initUi();
+
+    if (hadFocus) {
+      void this.$actionBtn?.updateComplete.then(() => {
+        this.$actionBtn
+          .querySelector(':scope > craft-button[slot="invoker"]')
+          ?.focus();
+      });
+    }
 
     if (this.tab.designer.settings!.withCardViewDesigner) {
       const cvd = this.tab.designer.cvd;

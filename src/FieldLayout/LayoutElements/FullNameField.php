@@ -43,6 +43,9 @@ class FullNameField extends TextField implements ImportableFieldLayoutElementInt
     #[Override]
     public bool $requirable = true;
 
+    #[Override]
+    public bool $personalData = true;
+
     public function __construct($config = [])
     {
         parent::__construct(Arr::except($config, [

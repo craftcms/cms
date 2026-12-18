@@ -35,6 +35,9 @@ class AddressField extends BaseField implements ImportableFieldLayoutElementInte
 {
     use ImportableFieldLayoutElement;
 
+    #[Override]
+    public bool $personalData = true;
+
     public function attribute(): string
     {
         return 'address';

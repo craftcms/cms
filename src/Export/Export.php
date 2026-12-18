@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Export;
 
 use Closure;
 use CraftCms\Cms\Export\Data\ExportPlan;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Events\ExportDispatched;
 use CraftCms\Cms\Export\Events\ExportDispatching;
@@ -17,6 +18,7 @@ use CraftCms\Cms\Export\Models\ExportRun;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User;
 use Generator;
 use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
@@ -57,6 +59,9 @@ class Export
      * @param  array<string, array<string, mixed>>  $columnSettings  Column settings, such as `exportAs`, keyed by
      *                                                               column key.
      * @param  array<string, mixed>  $formatSettings  The format's settings, such as a CSV delimiter.
+     * @param  array<string, ExportMask|string>  $masks  How to mask columns, keyed by column key. Columns marked as
+     *                                                   personal data are removed unless this says otherwise.
+     * @param  bool  $allowUnmasked  Whether personal data can be exported unmasked.
      */
     public function write(
         ExportSource $source,
@@ -67,12 +72,15 @@ class Export
         array $columnSettings = [],
         array $formatSettings = [],
         ?BaseExportTransformer $transformer = null,
+        array $masks = [],
+        bool $allowUnmasked = true,
     ): void {
         $formatClass = $this->format($format);
         $exportColumns = $source->columns($columns);
-        $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer);
+        $masks = ExportMask::resolve($exportColumns, $masks, $allowUnmasked);
+        $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer, $masks);
         // a transformer decides the rows' keys, so the headers follow its first row
-        $headers = $this->headers($exportColumns, $labels, $transformer !== null ? $rows->current() : null);
+        $headers = $this->headers($exportColumns, $labels, $transformer !== null ? $rows->current() : null, $masks);
 
         $formatClass::write($rows, $headers, $stream, ['rootTag' => $source->rootTag(), ...$formatSettings]);
     }
@@ -95,6 +103,8 @@ class Export
             $step->columnSettings(),
             $plan->formatSettings,
             $step->transformerInstance(),
+            $step->masks(),
+            $step->allowUnmasked,
         );
     }
 
@@ -113,6 +123,13 @@ class Export
     ): ?ExportRun {
         if ($plan->step === null) {
             throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
+        }
+
+        // personal data chosen to be exported unmasked is removed when someone who can't export it runs the plan
+        if ($userId !== null && ! User::find()->id($userId)->status(null)->one()?->can('exportPersonalData')) {
+            $plan = clone $plan;
+            $plan->step = clone $plan->step;
+            $plan->step->allowUnmasked = false;
         }
 
         $runId = (string) Str::uuid();
@@ -157,6 +174,7 @@ class Export
      * @param  array<string, string>  $labels
      * @param  array<string, array<string, mixed>>  $columnSettings
      * @param  array<string, mixed>  $formatSettings
+     * @param  array<string, ExportMask|string>  $masks
      *
      * @throws OverflowException if the format can't hold as many rows as the source exports.
      */
@@ -168,6 +186,8 @@ class Export
         array $columnSettings = [],
         array $formatSettings = [],
         ?BaseExportTransformer $transformer = null,
+        array $masks = [],
+        bool $allowUnmasked = true,
     ): StreamedResponse {
         $formatClass = $this->format($format);
 
@@ -179,7 +199,7 @@ class Export
         return $this->downloadResponse(
             $format,
             $source->filename(),
-            fn ($stream) => $this->write($source, $format, $stream, $columns, $labels, $columnSettings, $formatSettings, $transformer),
+            fn ($stream) => $this->write($source, $format, $stream, $columns, $labels, $columnSettings, $formatSettings, $transformer, $masks, $allowUnmasked),
         );
     }
 
@@ -229,14 +249,16 @@ class Export
 
     /**
      * Returns the header labels for the columns, keyed by column key: the labels given, or else the columns' own.
-     * Rows a transformer reshaped have the keys of its first row, so the headers follow them.
+     * Removed columns have none. Rows a transformer reshaped have the keys of its first row, so the headers follow
+     * them.
      *
      * @param  list<ExportColumn>  $columns
      * @param  array<string, string>  $labels  Labels to use instead of the columns', keyed by column key.
      * @param  array<array-key, mixed>|null  $firstRow  A transformer's first row, if rows are transformed.
+     * @param  array<string, ExportMask>  $masks  How each column is masked, from `ExportMask::resolve()`.
      * @return array<string, string>
      */
-    public function headers(array $columns, array $labels = [], ?array $firstRow = null): array
+    public function headers(array $columns, array $labels = [], ?array $firstRow = null, array $masks = []): array
     {
         $headers = [];
 
@@ -272,26 +294,35 @@ class Export
     }
 
     /**
-     * Builds a row of the columns for each item, reshaped by the transformer if there is one.
+     * Builds a row of the columns for each item, masks it, then reshapes it with the transformer if there is one.
+     *
+     * Masking comes first, as a transformer can rename keys. A transformer that reads `$item` itself can still read
+     * what was masked.
      *
      * @param  iterable<mixed>  $items  Items the source read.
      * @param  list<ExportColumn>  $columns
      * @param  array<string, array<string, mixed>>  $columnSettings
+     * @param  array<string, ExportMask>  $masks  How each column is masked, from `ExportMask::resolve()`.
      * @return Generator<int, array<string, mixed>>
      */
-    public function rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null): Generator
+    public function rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null, array $masks = []): Generator
     {
         $settings = [];
-
         foreach ($columns as $column) {
             $settings[$column->key] = $column->resolveSettings($columnSettings[$column->key] ?? []);
+
+            // nested elements' personal data is masked as their values are built
+            if ($column->masksNested) {
+                $settings[$column->key][ExportColumn::PERSONAL_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
+            }
         }
 
         foreach ($items as $item) {
             $row = [];
 
             foreach ($columns as $column) {
-                $row[$column->key] = $column->value($item, $settings[$column->key]);
+                $value = $column->value($item, $settings[$column->key]);
+                $row[$column->key] = isset($masks[$column->key]) && ! $column->masksNested ? $masks[$column->key]->apply($value) : $value;
             }
 
             yield $transformer?->transform($row, $item, $source) ?? $row;
