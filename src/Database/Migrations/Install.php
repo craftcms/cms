@@ -592,12 +592,6 @@ class Install extends Migration
             $table->primary(['entryId', 'authorId']);
         });
 
-        $logger?->subLabel('experiments');
-        Schema::create(Table::EXPERIMENTS, function (Blueprint $table): void {
-            $table->string('handle')->primary();
-            $table->dateTime('dateInstalled');
-        });
-
         $logger?->subLabel('entrytypes');
         Schema::create(Table::ENTRYTYPES, function (Blueprint $table): void {
             $table->integer('id', true);

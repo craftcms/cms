@@ -64,10 +64,14 @@
         action: {
           type: 'http',
           url: uninstall({handle: experiment.handle}).url,
-          confirm: t(
-            'Are you sure you want to uninstall {name}? Its database changes will be undone, and any data it stored will be deleted.',
-            {name: experiment.name}
-          ),
+          confirm: {
+            label: t('Uninstall {name}', {name: experiment.name}),
+            message: t(
+              'Are you sure you want to uninstall {name}? Its database changes will be undone, and any data it stored will be deleted.',
+              {name: experiment.name}
+            ),
+            confirmLabel: t('Uninstall'),
+          },
         },
       },
     ];

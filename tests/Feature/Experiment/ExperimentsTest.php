@@ -2,18 +2,31 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Experiment\Experiment;
 use CraftCms\Cms\Experiment\Experiments;
+use CraftCms\Cms\Http\Controllers\Updates\UpdaterController;
+use CraftCms\Cms\Http\Middleware\CheckForUpdates;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Update\Updates;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\ExpectationFailedException;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     $this->migrationsPath = sys_get_temp_dir().'/'.uniqid('craft-experiment-test-');
@@ -72,11 +85,14 @@ it('runs an experiment’s migrations on its own track when it’s installed', f
 });
 
 it('rolls back an experiment’s migrations when it’s uninstalled', function () {
+    // No Craft migration creates the table, so a database can switch back to craftcms/cms once every experiment is gone
+    expect(Schema::hasTable(Table::EXPERIMENTS))->toBeFalse();
+
     $this->experiments->install('testFeature');
     $this->experiments->uninstall('testFeature');
 
     expect($this->experiments->isInstalled('testFeature'))->toBeFalse()
-        ->and(DB::table(Table::EXPERIMENTS)->exists())->toBeFalse()
+        ->and(Schema::hasTable(Table::EXPERIMENTS))->toBeFalse()
         ->and(Schema::hasTable($this->table))->toBeFalse()
         ->and(DB::table(Table::MIGRATIONS)->where('track', 'experiment:testFeature')->exists())->toBeFalse();
 });
@@ -115,25 +131,7 @@ it('rolls back the migrations that ran when installing fails', function () {
 it('runs migrations added to an installed experiment with the other pending migrations', function () {
     $this->experiments->install('testFeature');
 
-    File::put("$this->migrationsPath/2026_12_18_000001_add_column.php", <<<PHP
-        <?php
-
-        use Illuminate\Database\Migrations\Migration;
-        use Illuminate\Database\Schema\Blueprint;
-        use Illuminate\Support\Facades\Schema;
-
-        return new class extends Migration {
-            public function up(): void
-            {
-                Schema::table('$this->table', fn (Blueprint \$table) => \$table->string('label')->nullable());
-            }
-
-            public function down(): void
-            {
-                Schema::table('$this->table', fn (Blueprint \$table) => \$table->dropColumn('label'));
-            }
-        };
-        PHP);
+    addExperimentLabelMigration($this->migrationsPath, $this->table);
 
     $updates = app(Updates::class);
 
@@ -217,6 +215,65 @@ it('catches an experiment whose down() leaves something behind', function () {
     }
 });
 
+it('refuses to install an experiment while another is being installed or uninstalled', function () {
+    $lock = Cache::lock('craft-experiments', 600);
+    $lock->get();
+
+    try {
+        expect(fn () => $this->experiments->install('testFeature'))->toThrow(RuntimeException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect($this->experiments->isInstalled('testFeature'))->toBeFalse()
+        ->and(Schema::hasTable($this->table))->toBeFalse();
+});
+
+it('rolls back an experiment whose migrations path is an alias', function () {
+    Aliases::set('@experimentMigrations', $this->migrationsPath);
+    $this->experiments->register(new Experiment(handle: 'aliased', name: 'Aliased', migrationsPath: '@experimentMigrations'));
+
+    $this->experiments->install('aliased');
+
+    expect(Schema::hasTable($this->table))->toBeTrue();
+
+    $this->experiments->uninstall('aliased');
+
+    expect(Schema::hasTable($this->table))->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->where('track', 'experiment:aliased')->exists())->toBeFalse();
+});
+
+it('shows the database update screen when an installed experiment has new migrations', function () {
+    $this->experiments->install('testFeature');
+    addExperimentLabelMigration($this->migrationsPath, $this->table);
+    TemplateMode::set(TemplateMode::Cp);
+
+    $response = app(CheckForUpdates::class)->handle(Request::create(Cms::config()->routing->cpTrigger), fn () => 'passed');
+
+    expect($response)->not->toBe('passed')
+        ->and($response->getContent())->toContain('Complete the Update');
+});
+
+it('runs an installed experiment’s new migrations when the updater finishes an update', function () {
+    actingAs(User::find()->one());
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
+    $this->experiments->install('testFeature');
+    addExperimentLabelMigration($this->migrationsPath, $this->table);
+
+    $data = Crypt::encrypt(Json::encode([
+        'install' => ['craft' => Cms::VERSION],
+        'packageNames' => ['craft' => 'craftcms/cms'],
+    ]));
+
+    postJson(action([UpdaterController::class, 'serverCheck']), ['data' => $data])
+        ->assertOk()
+        ->assertJsonMissingPath('finished');
+
+    postJson(action([UpdaterController::class, 'migrate']), ['data' => $data])->assertOk();
+
+    expect(Schema::hasColumn($this->table, 'label'))->toBeTrue();
+});
+
 it('rejects experiments that aren’t registered', function () {
     $this->experiments->install('missing');
 })->throws(InvalidArgumentException::class);
@@ -224,3 +281,29 @@ it('rejects experiments that aren’t registered', function () {
 it('rejects duplicate handles', function () {
     $this->experiments->register(new Experiment('testFeature', 'Again'));
 })->throws(InvalidArgumentException::class);
+
+/**
+ * Adds a migration to an experiment, which adds a `label` column to its table.
+ */
+function addExperimentLabelMigration(string $migrationsPath, string $table): void
+{
+    File::put("$migrationsPath/2026_12_18_000001_add_column.php", <<<PHP
+        <?php
+
+        use Illuminate\Database\Migrations\Migration;
+        use Illuminate\Database\Schema\Blueprint;
+        use Illuminate\Support\Facades\Schema;
+
+        return new class extends Migration {
+            public function up(): void
+            {
+                Schema::table('$table', fn (Blueprint \$table) => \$table->string('label')->nullable());
+            }
+
+            public function down(): void
+            {
+                Schema::table('$table', fn (Blueprint \$table) => \$table->dropColumn('label'));
+            }
+        };
+        PHP);
+}

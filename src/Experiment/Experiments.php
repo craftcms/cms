@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Experiment;
 
+use Closure;
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -30,7 +35,9 @@ use Throwable;
  * ```
  *
  * Installed experiments are recorded in the `experiments` table, next to the database changes their migrations make,
- * so each environment installs its own and a project config deploy never installs one elsewhere.
+ * so each environment installs its own and a project config deploy never installs one elsewhere. The table only exists
+ * while an experiment is installed, and no Craft migration creates it, so a database with every experiment
+ * uninstalled is one `craftcms/cms` can run on.
  *
  * @since 6.0.0
  */
@@ -39,8 +46,6 @@ class Experiments
 {
     /** @var array<string, Experiment> */
     private array $experiments = [];
-
-    private bool $tableExists = false;
 
     public function register(Experiment $experiment): void
     {
@@ -93,22 +98,31 @@ class Experiments
     {
         $experiment = $this->require($handle);
 
-        if ($this->isInstalled($handle)) {
-            return;
-        }
+        $this->exclusively(function () use ($experiment): void {
+            if ($this->isInstalled($experiment->handle)) {
+                return;
+            }
 
-        try {
-            $this->runMigrations($experiment);
-        } catch (Throwable $e) {
-            $this->rollBack($experiment);
+            try {
+                $this->runMigrations($experiment);
+            } catch (Throwable $e) {
+                $this->rollBack($experiment);
 
-            throw $e;
-        }
+                throw $e;
+            }
 
-        DB::table(Table::EXPERIMENTS)->insert([
-            'handle' => $handle,
-            'dateInstalled' => Query::prepareDateForDb(now()),
-        ]);
+            if (! $this->tableExists()) {
+                Schema::create(Table::EXPERIMENTS, function (Blueprint $table): void {
+                    $table->string('handle')->primary();
+                    $table->dateTime('dateInstalled');
+                });
+            }
+
+            DB::table(Table::EXPERIMENTS)->insert([
+                'handle' => $experiment->handle,
+                'dateInstalled' => Query::prepareDateForDb(now()),
+            ]);
+        });
     }
 
     /**
@@ -118,9 +132,19 @@ class Experiments
     {
         $experiment = $this->require($handle);
 
-        $this->rollBack($experiment);
+        $this->exclusively(function () use ($experiment): void {
+            $this->rollBack($experiment);
 
-        DB::table(Table::EXPERIMENTS)->where('handle', $handle)->delete();
+            if (! $this->tableExists()) {
+                return;
+            }
+
+            DB::table(Table::EXPERIMENTS)->where('handle', $experiment->handle)->delete();
+
+            if (! DB::table(Table::EXPERIMENTS)->exists()) {
+                Schema::drop(Table::EXPERIMENTS);
+            }
+        });
     }
 
     /**
@@ -163,7 +187,26 @@ class Experiments
             return;
         }
 
-        $migrator->reset([$experiment->migrationsPath]);
+        $migrator->reset([Aliases::get($experiment->migrationsPath)]);
+    }
+
+    /**
+     * Runs an install or uninstall while no other request or process is installing or uninstalling one, so two can’t
+     * run the same migrations, or create and drop the table, at once.
+     */
+    private function exclusively(Closure $callback): void
+    {
+        $lock = Cache::lock('craft-experiments', 600);
+
+        if (! $lock->get()) {
+            throw new RuntimeException('Another experiment is being installed or uninstalled. Try again once it’s done.');
+        }
+
+        try {
+            $callback();
+        } finally {
+            $lock->release();
+        }
     }
 
     private function require(string $handle): Experiment
@@ -172,10 +215,11 @@ class Experiments
     }
 
     /**
-     * Craft’s own migrations create the table, so it can be missing until they run.
+     * The table only exists while an experiment is installed. Other processes create and drop it, so it’s checked each
+     * time rather than remembered.
      */
     private function tableExists(): bool
     {
-        return $this->tableExists = $this->tableExists || Schema::hasTable(Table::EXPERIMENTS);
+        return Schema::hasTable(Table::EXPERIMENTS);
     }
 }
