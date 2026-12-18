@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Models\Address as AddressModel;
-use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
-use CraftCms\Cms\Database\Sanitize\Sanitize;
-use CraftCms\Cms\Database\Sanitize\SanitizeContext;
-use CraftCms\Cms\Database\Sanitize\Sanitizers;
+use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
+use CraftCms\Cms\Database\Scrub\Scrub;
+use CraftCms\Cms\Database\Scrub\Scrubbers;
+use CraftCms\Cms\Database\Scrub\ScrubContext;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
@@ -69,7 +69,7 @@ beforeEach(function () {
     Fields::refreshFields();
 });
 
-function sanitizedEntry(int $id, string $status = 'canonical'): Entry
+function scrubbedEntry(int $id, string $status = 'canonical'): Entry
 {
     $query = Entry::find()->id($id)->status(null);
 
@@ -80,10 +80,10 @@ function sanitizedEntry(int $id, string $status = 'canonical'): Entry
     };
 }
 
-it('sanitizes users, flagged field values, sessions, and the search index', function () {
+it('scrubs users, flagged field values, sessions, and the search index', function () {
     expect(DB::table(Table::SEARCHINDEX)->count())->toBeGreaterThan(0);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     $user = DB::table(Table::USERS)->where('id', $this->user->id)->first();
 
@@ -94,12 +94,12 @@ it('sanitizes users, flagged field values, sessions, and the search index', func
         ->and(DB::table(Table::USERS)->where('id', $this->passwordlessUserId)->value('password'))->toBeNull()
         ->and(DB::table(Table::USERS)->where('email', 'ada@example.com')->exists())->toBeFalse();
 
-    expect(sanitizedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull()
-        ->and(sanitizedEntry($this->profile->id)->getFieldValue('bio'))->toBe('Writes about birds')
-        ->and(sanitizedEntry($this->draft->id, 'draft')->getFieldValue('phone'))->toBeNull()
-        ->and(sanitizedEntry($this->draft->id, 'draft')->getFieldValue('bio'))->toBe('Writes about birds')
-        ->and(sanitizedEntry($this->revisionId, 'revision')->getFieldValue('phone'))->toBeNull()
-        ->and(sanitizedEntry($this->contact->id)->getFieldValue('phone'))->toBeNull();
+    expect(scrubbedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull()
+        ->and(scrubbedEntry($this->profile->id)->getFieldValue('bio'))->toBe('Writes about birds')
+        ->and(scrubbedEntry($this->draft->id, 'draft')->getFieldValue('phone'))->toBeNull()
+        ->and(scrubbedEntry($this->draft->id, 'draft')->getFieldValue('bio'))->toBe('Writes about birds')
+        ->and(scrubbedEntry($this->revisionId, 'revision')->getFieldValue('phone'))->toBeNull()
+        ->and(scrubbedEntry($this->contact->id)->getFieldValue('phone'))->toBeNull();
 
     expect(DB::table(Table::SESSIONS)->count())->toBe(0)
         ->and(DB::table(Table::SEARCHINDEX)->count())->toBe(0);
@@ -109,7 +109,7 @@ it('gives every user with a password the same unknown hash', function () {
     $before = DB::table(Table::USERS)->whereNotNull('password')->pluck('password', 'id')->all();
     expect(count($before))->toBeGreaterThan(1);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     $after = DB::table(Table::USERS)->whereIn('id', array_keys($before))->pluck('password')->unique()->all();
 
@@ -131,7 +131,7 @@ it('replaces tokens and secrets but keeps the public GraphQL token', function ()
         'revoked' => false,
     ]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     expect(DB::table(Table::GQLTOKENS)->where('name', 'Public Token')->value('accessToken'))->toBe('__PUBLIC__')
         ->and(DB::table(Table::GQLTOKENS)->where('name', 'Partner')->value('accessToken'))->not->toBe('partner-secret')
@@ -154,8 +154,8 @@ it('keeps workflow runs and can run again', function () {
         'dateUpdated' => now(),
     ]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     expect(DB::table(Table::WORKFLOWRUNS)->where('activityRootEventId', $eventId)->exists())->toBeTrue()
         ->and(DB::table(Table::USERS)->where('id', $this->user->id)->value('email'))->toBe("user{$this->user->id}@example.test");
@@ -175,7 +175,7 @@ it('replaces names and street addresses but keeps the region', function () {
         'latitude' => '51.5',
     ]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     $row = DB::table(Table::ADDRESSES)->where('id', $address->id)->first();
 
@@ -191,7 +191,7 @@ it('replaces names and street addresses but keeps the region', function () {
         ->and($row->locality)->toBe('London');
 });
 
-it('sanitizes values stored under layout elements recorded in changedfields', function () {
+it('scrubs values stored under layout elements recorded in changedfields', function () {
     $removedUid = (string) Str::uuid();
     $phoneId = DB::table(Table::FIELDS)->where('handle', 'phone')->value('id');
     $siteId = DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('siteId');
@@ -208,7 +208,7 @@ it('sanitizes values stored under layout elements recorded in changedfields', fu
         'propagated' => false,
     ]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     $content = Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('content'));
 
@@ -236,7 +236,7 @@ it('removes the links of sensitive relation fields', function () {
     expect($links($customer))->toBe([$this->contact->id])
         ->and($links($related))->toBe([$this->profile->id]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     expect(DB::table(Table::RELATIONS)->where('fieldId', $customer->id)->exists())->toBeFalse()
         ->and($links($related))->toBe([$this->profile->id]);
@@ -256,14 +256,14 @@ it('follows a field layout’s sensitive-data mark over the field’s setting', 
     $staff->setFieldValues(['phone' => '555-0111', 'bio' => 'Lives on Elm Street']);
     Elements::saveElement($staff);
 
-    artisan('craft:db:sanitize', ['--force' => true])
+    artisan('craft:db:scrub', ['--force' => true])
         ->expectsOutputToContain('Remove the values of the bio field')
         ->assertSuccessful();
 
-    expect(sanitizedEntry($staff->id)->getFieldValue('phone'))->toBe('555-0111')
-        ->and(sanitizedEntry($staff->id)->getFieldValue('bio'))->toBeNull()
-        ->and(sanitizedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull()
-        ->and(sanitizedEntry($this->profile->id)->getFieldValue('bio'))->toBe('Writes about birds');
+    expect(scrubbedEntry($staff->id)->getFieldValue('phone'))->toBe('555-0111')
+        ->and(scrubbedEntry($staff->id)->getFieldValue('bio'))->toBeNull()
+        ->and(scrubbedEntry($this->profile->id)->getFieldValue('phone'))->toBeNull()
+        ->and(scrubbedEntry($this->profile->id)->getFieldValue('bio'))->toBe('Writes about birds');
 });
 
 it('keeps the links of relation fields only where a field layout unmarks them', function () {
@@ -289,7 +289,7 @@ it('keeps the links of relation fields only where a field layout unmarks them', 
     expect($links($entries[0]))->toBe([$this->contact->id])
         ->and($links($entries[1]))->toBe([$this->contact->id]);
 
-    artisan('craft:db:sanitize', ['--force' => true])->assertSuccessful();
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     expect($links($entries[0]))->toBe([])
         ->and($links($entries[1]))->toBe([$this->contact->id]);
@@ -308,18 +308,18 @@ it('names the handles a field layout gives a sensitive field', function () {
     $household->setFieldValues(['homePhone' => '555-0001', 'workPhone' => '555-0002']);
     Elements::saveElement($household);
 
-    artisan('craft:db:sanitize', ['--force' => true])
+    artisan('craft:db:scrub', ['--force' => true])
         ->expectsOutputToContain('Remove the values of the phone field (as homePhone)')
         ->doesntExpectOutputToContain('workPhone')
         ->assertSuccessful();
 
-    expect(sanitizedEntry($household->id)->getFieldValue('homePhone'))->toBeNull()
-        ->and(sanitizedEntry($household->id)->getFieldValue('workPhone'))->toBe('555-0002');
+    expect(scrubbedEntry($household->id)->getFieldValue('homePhone'))->toBeNull()
+        ->and(scrubbedEntry($household->id)->getFieldValue('workPhone'))->toBe('555-0002');
 });
 
-it('sanitizes only the connection it’s given', function () {
-    config(['database.connections.sanitizecopy' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
-    $copy = DB::connection('sanitizecopy');
+it('scrubs only the connection it’s given', function () {
+    config(['database.connections.scrubcopy' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
+    $copy = DB::connection('scrubcopy');
     $copy->getSchemaBuilder()->create(Table::USERS, function ($table) {
         $table->integer('id');
         $table->string('email')->nullable();
@@ -328,19 +328,19 @@ it('sanitizes only the connection it’s given', function () {
     });
     $copy->table(Table::USERS)->insert(['id' => 7, 'email' => 'grace@example.com', 'username' => 'grace', 'password' => 'hash']);
 
-    app(Sanitize::class)->run($copy);
+    app(Scrub::class)->run($copy);
 
     expect($copy->table(Table::USERS)->value('email'))->toBe('user7@example.test')
         ->and(DB::table(Table::USERS)->where('id', $this->user->id)->value('email'))->toBe('ada@example.com');
 
-    DB::purge('sanitizecopy');
+    DB::purge('scrubcopy');
 });
 
 it('requires --force when it can’t ask for confirmation', function () {
-    artisan('craft:db:sanitize', ['--no-interaction' => true])->assertFailed();
+    artisan('craft:db:scrub', ['--no-interaction' => true])->assertFailed();
 
     expect(DB::table(Table::USERS)->where('id', $this->user->id)->value('email'))->toBe('ada@example.com')
-        ->and(sanitizedEntry($this->profile->id)->getFieldValue('phone'))->toBe('555-0100');
+        ->and(scrubbedEntry($this->profile->id)->getFieldValue('phone'))->toBe('555-0100');
 });
 
 it('changes nothing when the confirmation is declined', function () {
@@ -350,40 +350,40 @@ it('changes nothing when the confirmation is declined', function () {
         ? $connection->getDatabaseName()
         : "{$config['database']} on {$config['host']}";
 
-    artisan('craft:db:sanitize')
-        ->expectsConfirmation("Sanitize $target? This can’t be undone.", 'no')
+    artisan('craft:db:scrub')
+        ->expectsConfirmation("Scrub $target? This can’t be undone.", 'no')
         ->assertSuccessful();
 
     expect(DB::table(Table::USERS)->where('id', $this->user->id)->value('email'))->toBe('ada@example.com');
 });
 
-it('lists and runs registered sanitizers', function () {
-    app(Sanitizers::class)->register(TestNotesSanitizer::class);
+it('lists and runs registered scrubbers', function () {
+    app(Scrubbers::class)->register(TestNotesScrubber::class);
 
-    artisan('craft:db:sanitize', ['--force' => true])
+    artisan('craft:db:scrub', ['--force' => true])
         ->expectsOutputToContain('Test notes')
         ->expectsOutputToContain('Forget the test notes')
         ->assertSuccessful();
 
-    expect(TestNotesSanitizer::$sanitized)->toBeTrue();
+    expect(TestNotesScrubber::$scrubbed)->toBeTrue();
 });
 
-class TestNotesSanitizer implements SanitizerInterface
+class TestNotesScrubber implements ScrubberInterface
 {
-    public static bool $sanitized = false;
+    public static bool $scrubbed = false;
 
     public static function displayName(): string
     {
         return 'Test notes';
     }
 
-    public function operations(SanitizeContext $context): array
+    public function operations(ScrubContext $context): array
     {
         return ['Forget the test notes'];
     }
 
-    public function sanitize(SanitizeContext $context): void
+    public function scrub(ScrubContext $context): void
     {
-        self::$sanitized = true;
+        self::$scrubbed = true;
     }
 }
