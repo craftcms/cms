@@ -64,7 +64,12 @@ class FinishExport extends Job
         );
         $formatClass = Export::format($this->exportPlan->format);
         $stream = fopen('php://temp', 'w+b');
-        $formatClass::write($rows, $headers, $stream, ['rootTag' => $step->source->rootTag(), ...$this->exportPlan->formatSettings]);
+        $formatClass::write($rows, $headers, $stream, Export::formatSettings(
+            $step->source,
+            $this->exportPlan->format,
+            $step->source->columns($step->columnKeys()),
+            $this->exportPlan->formatSettings,
+        ));
         $size = ftell($stream);
         rewind($stream);
         $path = self::runPath($this->runId).'/'.$run->filename;

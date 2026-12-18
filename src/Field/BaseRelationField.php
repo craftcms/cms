@@ -31,6 +31,7 @@ use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
@@ -1454,7 +1455,33 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             default => $this->_all($value, $element)->all(),
         };
 
+        if (ExportColumn::isCraftFormat($settings)) {
+            return array_map($this->exportReference(...), array_values($related));
+        }
+
         return ElementExportSource::relatedValues($related, $exportAs);
+    }
+
+    /**
+     * Returns a related element as the Craft format refers to it: by its UID, and by the readable attribute from
+     * `exportReferenceAttribute()`.
+     *
+     * @return array<string, mixed>
+     */
+    protected function exportReference(ElementInterface $element): array
+    {
+        return ElementExportSource::references([$element], $this->exportReferenceAttribute())[0];
+    }
+
+    /**
+     * Returns the readable attribute the Craft format refers to related elements by, besides their UID, and suggests
+     * that Import match them by: slug, username, filename or title, whichever Import can match them by first.
+     */
+    public function exportReferenceAttribute(): string
+    {
+        $readable = array_intersect(['slug', 'username', 'filename', 'title'], array_keys($this->importMatchAttributes()));
+
+        return reset($readable) ?: 'title';
     }
 
     /**

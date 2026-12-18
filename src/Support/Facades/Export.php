@@ -18,7 +18,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * @method static \CraftCms\Cms\Export\Models\ExportRun|null dispatchExport(\CraftCms\Cms\Export\Data\ExportPlan $plan, ?\CraftCms\Cms\Export\Enums\ExportRunTrigger $trigger = null, ?int $userId = null, ?string $connection = null)
  * @method static array headers(array $columns, array $labels = [], ?array $firstRow = null, array $masks = [])
  * @method static array with(array $columns, ?BaseExportTransformer $transformer = null)
- * @method static \Generator rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null, array $masks = [])
+ * @method static \Generator rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null, array $masks = [], bool $craftFormat = false)
+ * @method static bool isCraftFormat(string $format)
+ * @method static array formatSettings(ExportSource $source, string $format, array $columns, array $formatSettings = [])
  *
  * @see \CraftCms\Cms\Export\Export
  */

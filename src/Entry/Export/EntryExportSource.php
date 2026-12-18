@@ -10,6 +10,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Import\Data\FieldMappingSetting;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -113,6 +114,15 @@ class EntryExportSource extends ElementExportSource
     }
 
     #[Override]
+    public function scope(): array
+    {
+        return [
+            'section' => $this->section !== null ? Sections::getSectionByUid($this->section)?->handle : null,
+            'entryType' => $this->entryType !== null ? EntryTypes::getEntryTypeByUid($this->entryType)?->handle : null,
+        ];
+    }
+
+    #[Override]
     protected function scopeQuery(ElementQueryInterface $query): ElementQueryInterface
     {
         /** @var EntryQuery<Entry> $query */
@@ -151,13 +161,16 @@ class EntryExportSource extends ElementExportSource
         return [
             ExportColumn::make('section', t('Section'), fn (Entry $entry): ?string => $entry->getSection()?->handle),
             ExportColumn::make('type', t('Entry Type'), fn (Entry $entry): string => $entry->getType()->handle),
-            ExportColumn::make('postDate', t('Post Date')),
-            ExportColumn::make('expiryDate', t('Expiry Date')),
+            ExportColumn::make('postDate', t('Post Date'))->importAs('postDate'),
+            ExportColumn::make('expiryDate', t('Expiry Date'))->importAs('expiryDate'),
             ExportColumn::make(
                 'authors',
                 t('Authors'),
-                fn (Entry $entry, array $settings): array => self::relatedValues($entry->getAuthors(), $settings['exportAs']),
+                fn (Entry $entry, array $settings): array => ExportColumn::isCraftFormat($settings)
+                    ? self::references($entry->getAuthors(), 'username')
+                    : self::relatedValues($entry->getAuthors(), $settings['exportAs']),
             )
+                ->importAs('authorIds', ['matchBy' => 'username'])
                 ->settings([new FieldMappingSetting(
                     name: 'exportAs',
                     label: t('Export authors as'),
@@ -173,8 +186,11 @@ class EntryExportSource extends ElementExportSource
             ExportColumn::make(
                 'parent',
                 t('Parent'),
-                fn (Entry $entry, array $settings): mixed => self::relatedValues(array_filter([$entry->getParent()]), $settings['exportAs'])[0] ?? null,
+                fn (Entry $entry, array $settings): mixed => ExportColumn::isCraftFormat($settings)
+                    ? self::references(array_filter([$entry->getParent()]), 'slug')[0] ?? null
+                    : self::relatedValues(array_filter([$entry->getParent()]), $settings['exportAs'])[0] ?? null,
             )
+                ->importAs($this->section === null || Sections::getSectionByUid($this->section)?->type === SectionType::Structure ? 'parentId' : null)
                 ->settings([new FieldMappingSetting(
                     name: 'exportAs',
                     label: t('Export parent as'),

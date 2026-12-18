@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\ExportColumn;
+use CraftCms\Cms\Export\ExportWarnings;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -80,6 +81,29 @@ class AssetExportSource extends ElementExportSource
     }
 
     #[Override]
+    public function scope(): array
+    {
+        return ['volume' => $this->volume !== null ? Volumes::getVolumeByUid($this->volume)?->handle : null];
+    }
+
+    /**
+     * Returns the URL Import can download an asset's file from, or null and warns the export when the file has no
+     * public URL, as files on volumes without them don't.
+     */
+    public static function publicUrl(Asset $asset): ?string
+    {
+        $url = $asset->getUrl();
+
+        if ($url === null) {
+            app(ExportWarnings::class)->add(t('Files in the “{volume}” volume have no public URLs, so they were exported by filename only, and importing them won’t upload them.', [
+                'volume' => t($asset->getVolume()->name, category: 'site'),
+            ]));
+        }
+
+        return $url;
+    }
+
+    #[Override]
     protected function scopeQuery(ElementQueryInterface $query): ElementQueryInterface
     {
         /** @var AssetQuery<Asset> $query */
@@ -109,9 +133,12 @@ class AssetExportSource extends ElementExportSource
             ExportColumn::make('volume', t('Volume'), fn (Asset $asset): ?string => $asset->getVolume()->handle),
             ExportColumn::make('folderPath', t('Folder'), fn (Asset $asset): ?string => $asset->getFolder()->path)
                 ->aliases('location'),
-            ExportColumn::make('filename', t('Filename')),
-            ExportColumn::make('url', t('URL'), fn (Asset $asset): ?string => $asset->getUrl())
-                ->aliases('link'),
+            ExportColumn::make('filename', t('Filename'))->importAs('filename'),
+            ExportColumn::make('url', t('URL'), fn (Asset $asset, array $settings): ?string => ExportColumn::isCraftFormat($settings)
+                ? self::publicUrl($asset)
+                : $asset->getUrl())
+                ->aliases('link')
+                ->importAs('tempFilePath'),
             ExportColumn::make('kind', t('File Kind')),
             ExportColumn::make('size', t('File Size')),
             ExportColumn::make('width', t('Width'), fn (Asset $asset): ?int => $asset->getWidth()),

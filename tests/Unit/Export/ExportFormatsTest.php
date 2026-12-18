@@ -139,7 +139,7 @@ it('registers formats by extension and lets plugins replace them', function () {
     $formats->register($ods::class);
     $formats->remove(Yaml::class);
 
-    expect($formats->extensions())->toBe(['csv', 'xlsx', 'json', 'xml', 'ods'])
+    expect($formats->extensions())->toBe(['csv', 'xlsx', 'json', 'xml', 'craft.json', 'ods'])
         ->and($formats->get('ODS'))->toBe($ods::class)
         ->and($formats->get('yaml'))->toBeNull();
 });

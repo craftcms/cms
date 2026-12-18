@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Import\ElementImporter;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
@@ -549,7 +550,7 @@ class ElementExportSource extends ExportSource
     /**
      * Returns the ID of the site the elements are read from.
      */
-    private function siteId(): int
+    public function siteId(): int
     {
         $siteId = $this->query?->siteId;
 
@@ -594,25 +595,26 @@ class ElementExportSource extends ExportSource
         $elementType = $this->elementType;
         $columns = [
             ExportColumn::make('id', t('ID')),
-            ExportColumn::make('uid', t('UID')),
+            ExportColumn::make('uid', t('UID'))->importAs('uid'),
         ];
 
         if ($elementType::hasTitles()) {
-            $columns[] = ExportColumn::make('title', t('Title'));
+            $columns[] = ExportColumn::make('title', t('Title'))->importAs('title');
         }
 
         if ($elementType::hasUris()) {
-            $columns[] = ExportColumn::make('slug', t('Slug'));
+            $columns[] = ExportColumn::make('slug', t('Slug'))->importAs('slug');
             $columns[] = ExportColumn::make('uri', t('URI'));
             $columns[] = ExportColumn::make('url', t('URL'), fn (ElementInterface $element): ?string => $element->getUrl())
                 ->aliases('link');
         }
 
         $columns[] = ExportColumn::make('status', t('Status'), fn (ElementInterface $element): ?string => $element->getStatus());
-        $columns[] = ExportColumn::make('enabled', t('Enabled'));
+        $columns[] = ExportColumn::make('enabled', t('Enabled'))->importAs('enabled');
 
         if ($this->includeDrafts && $elementType::hasDrafts()) {
-            $columns[] = ExportColumn::make('draft', t('Draft'), fn (ElementInterface $element): bool => $element->getIsDraft());
+            $columns[] = ExportColumn::make('draft', t('Draft'), fn (ElementInterface $element): bool => $element->getIsDraft())
+                ->importAs(ElementImporter::SAVE_AS_DRAFT);
         }
 
         $columns[] = ExportColumn::make('dateCreated', t('Date Created'));
@@ -714,7 +716,9 @@ class ElementExportSource extends ExportSource
         };
 
         return array_map(
-            fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label)->personal($layoutElement->personalData),
+            fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label)
+                ->importAs($attribute)
+                ->personal($layoutElement->personalData),
             array_keys($parts),
             $parts,
         );
@@ -731,6 +735,7 @@ class ElementExportSource extends ExportSource
                 : null,
         )
             ->aliases("field:$field->uid", "fieldInstance:$layoutElement->uid")
+            ->field($field)
             ->settings($field->exportColumnSettings())
             ->personal($layoutElement->personalData);
 
@@ -853,9 +858,11 @@ class ElementExportSource extends ExportSource
      * With a mask, the values of the fields the element's layout marks as personal data are masked (emptied, for
      * Remove), and container fields mask the personal data of the elements nested in them the same way.
      *
+     * With `$craftFormat`, the values are for the Craft format, as `ExportColumn::CRAFT_FORMAT` describes.
+     *
      * @return array<string, mixed>
      */
-    public static function fieldValues(ElementInterface $element, ?ExportMask $personalDataMask = null): array
+    public static function fieldValues(ElementInterface $element, ?ExportMask $personalDataMask = null, bool $craftFormat = false): array
     {
         $values = [];
 
@@ -867,7 +874,11 @@ class ElementExportSource extends ExportSource
             }
 
             $column = self::customFieldColumn($field, $layoutElement);
-            $value = $column->value($element, [...$column->resolveSettings([]), ExportColumn::PERSONAL_DATA_MASK => $personalDataMask]);
+            $value = $column->value($element, [
+                ...$column->resolveSettings([]),
+                ExportColumn::PERSONAL_DATA_MASK => $personalDataMask,
+                ExportColumn::CRAFT_FORMAT => $craftFormat,
+            ]);
 
             if ($personalDataMask !== null && $column->personal && ! $column->masksNested) {
                 $value = $personalDataMask->apply($value);
@@ -926,5 +937,37 @@ class ElementExportSource extends ExportSource
         }
 
         return $values;
+    }
+
+    /**
+     * Returns each related element as a reference for the Craft format: its UID, then a readable attribute that Import
+     * can match it by when the environments' UIDs differ, such as `['uid' => '…', 'username' => 'jo']`.
+     *
+     * @param  iterable<ElementInterface>  $elements
+     * @return list<array<string, mixed>>
+     */
+    public static function references(iterable $elements, string $readableAttribute): array
+    {
+        $references = [];
+
+        foreach ($elements as $element) {
+            $references[] = [
+                'uid' => $element->uid,
+                $readableAttribute => ExportColumn::normalize(data_get($element, $readableAttribute)),
+            ];
+        }
+
+        return $references;
+    }
+
+    /**
+     * Returns the handles of what the source is narrowed to, such as an entry's section and entry type, for the
+     * Craft format's header.
+     *
+     * @return array<string, string|null>
+     */
+    public function scope(): array
+    {
+        return [];
     }
 }

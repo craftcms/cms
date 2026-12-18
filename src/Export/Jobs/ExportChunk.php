@@ -8,6 +8,7 @@ use CraftCms\Cms\Export\Data\ExportPlan;
 use CraftCms\Cms\Export\Events\ExportChunkFinished;
 use CraftCms\Cms\Export\Events\ExportChunkStarted;
 use CraftCms\Cms\Export\ExportRuns;
+use CraftCms\Cms\Export\ExportWarnings;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Support\Facades\Export;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -95,7 +96,7 @@ class ExportChunk extends Job
     {
         $step = $exportPlan->step;
         $columns = $step->source->columns($step->columnKeys());
-        $rows = Export::rows($step->source, $items, $columns, $step->columnSettings(), $step->transformerInstance(), $step->resolvedMasks());
+        $rows = Export::rows($step->source, $items, $columns, $step->columnSettings(), $step->transformerInstance(), $step->resolvedMasks(), Export::isCraftFormat($exportPlan->format));
         $stream = fopen('php://temp', 'w+b');
         $count = 0;
 
@@ -107,6 +108,7 @@ class ExportChunk extends Job
         rewind($stream);
         ExportRuns::disk()->writeStream(FinishExport::runPath($runId).'/rows/'.sprintf('%06d-%09d.jsonl', $chunk, $offset), $stream);
         fclose($stream);
+        app(ExportRuns::class)->warn($runId, app(ExportWarnings::class)->pull());
 
         return $count;
     }

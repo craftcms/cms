@@ -10,6 +10,7 @@ use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Events\ExportDispatched;
 use CraftCms\Cms\Export\Events\ExportDispatching;
+use CraftCms\Cms\Export\Formats\Craft;
 use CraftCms\Cms\Export\Formats\ExportFormatInterface;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Formats\Xlsx;
@@ -78,11 +79,36 @@ class Export
         $formatClass = $this->format($format);
         $exportColumns = $source->columns($columns);
         $masks = ExportMask::resolve($exportColumns, $masks, $allowUnmasked);
-        $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer, $masks);
+        $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer, $masks, $this->isCraftFormat($format));
         // a transformer decides the rows' keys, so the headers follow its first row
         $headers = $this->headers($exportColumns, $labels, $transformer !== null ? $rows->current() : null, $masks);
 
-        $formatClass::write($rows, $headers, $stream, ['rootTag' => $source->rootTag(), ...$formatSettings]);
+        $formatClass::write($rows, $headers, $stream, $this->formatSettings($source, $format, $exportColumns, $formatSettings));
+    }
+
+    /**
+     * Returns whether a format is the Craft format, whose values Import reads, or a subclass of it.
+     */
+    public function isCraftFormat(string $format): bool
+    {
+        return is_a($this->format($format), Craft::class, true);
+    }
+
+    /**
+     * Returns the settings to write a source's columns with: the format's own, with the source's root tag and, for the
+     * Craft format, its header.
+     *
+     * @param  list<ExportColumn>  $columns
+     * @param  array<string, mixed>  $formatSettings
+     * @return array<string, mixed>
+     */
+    public function formatSettings(ExportSource $source, string $format, array $columns, array $formatSettings = []): array
+    {
+        return [
+            'rootTag' => $source->rootTag(),
+            ...($this->isCraftFormat($format) ? Craft::settings($source, $columns) : []),
+            ...$formatSettings,
+        ];
     }
 
     /**
@@ -303,13 +329,15 @@ class Export
      * @param  list<ExportColumn>  $columns
      * @param  array<string, array<string, mixed>>  $columnSettings
      * @param  array<string, ExportMask>  $masks  How each column is masked, from `ExportMask::resolve()`.
+     * @param  bool  $craftFormat  Whether the rows are for the Craft format, which writes references Import reads.
      * @return Generator<int, array<string, mixed>>
      */
-    public function rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null, array $masks = []): Generator
+    public function rows(ExportSource $source, iterable $items, array $columns, array $columnSettings = [], ?BaseExportTransformer $transformer = null, array $masks = [], bool $craftFormat = false): Generator
     {
         $settings = [];
         foreach ($columns as $column) {
             $settings[$column->key] = $column->resolveSettings($columnSettings[$column->key] ?? []);
+            $settings[$column->key][ExportColumn::CRAFT_FORMAT] = $craftFormat;
 
             // nested elements' personal data is masked as their values are built
             if ($column->masksNested) {

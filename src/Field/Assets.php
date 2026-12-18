@@ -11,6 +11,7 @@ use CraftCms\Cms\Asset\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Export\AssetExportSource;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Cp\SelectOptions;
@@ -1409,6 +1410,21 @@ class Assets extends BaseRelationField
     {
         // a volume or folder source lists only its own folder; an import relates assets from its subfolders too
         return [...parent::importLookupCriteria(), 'includeSubfolders' => true];
+    }
+
+    /**
+     * Refers to an asset by its UID and filename, with its folder path and its file's URL, which Import downloads.
+     * A file without a public URL is referred to without one, and the export warns about it.
+     */
+    #[Override]
+    protected function exportReference(ElementInterface $element): array
+    {
+        /** @var Asset $element */
+        return array_filter([
+            ...parent::exportReference($element),
+            'folderPath' => $element->getFolder()->path,
+            'url' => AssetExportSource::publicUrl($element),
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     /**

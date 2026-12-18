@@ -740,6 +740,7 @@ class Install extends Migration
             $table->string('path')->nullable();
             $table->unsignedBigInteger('size')->nullable();
             $table->text('error')->nullable();
+            $table->text('warnings')->nullable();
             $table->dateTime('dateStarted')->nullable();
             $table->dateTime('dateFinished')->nullable();
             $table->dateTime('dateCreated');
