@@ -31,6 +31,7 @@ return [
     'A folder with the name “{folderName}” already exists in the folder.' => 'A folder with the name “{folderName}” already exists in the folder.',
     'A folder with the name “{folderName}” already exists in the volume.' => 'A folder with the name “{folderName}” already exists in the volume.',
     'A license key is required.' => 'A license key is required.',
+    'A plan registered in code already uses this handle.' => 'A plan registered in code already uses this handle.',
     'A saved draft is required.' => 'A saved draft is required.',
     'A server error occurred.' => 'A server error occurred.',
     'A subpath is required for this disk.' => 'A subpath is required for this disk.',

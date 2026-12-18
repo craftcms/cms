@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
 
+use function CraftCms\Cms\t;
+
 /**
  * Manages import plans: editable ones stored in the database, and non-editable ones registered in code.
  *
@@ -302,7 +304,15 @@ class ImportPlans
 
         $importPlan = $event->importPlan;
 
-        if (! $importPlan->validate()) {
+        $isValid = $importPlan->validate();
+
+        // the plan's own rules can't check this, because registered plans are validated with them too
+        if ($importPlan->handle !== null && isset($this->registeredImportPlans[$importPlan->handle])) {
+            $importPlan->errors()->add('handle', t('A plan registered in code already uses this handle.'));
+            $isValid = false;
+        }
+
+        if (! $isValid) {
             return false;
         }
 
