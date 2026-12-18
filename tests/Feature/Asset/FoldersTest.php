@@ -777,7 +777,7 @@ it('dispatches folder events when creating, renaming, and deleting folders', fun
     }
 });
 
-it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function () {
+it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function (string $exceptionClass) {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $folder = VolumeFolderModel::factory()->create([
@@ -800,18 +800,22 @@ it('keeps the files of assets it didn’t get to when deleting a folder is inter
         $disk->put("Photos/$filename", $filename);
     }
 
-    // Stand in for a request that dies partway through, such as at PHP's max execution time
-    Event::listen(ElementDeleting::class, fn () => throw new RuntimeException('Interrupted'));
+    Event::listen(ElementDeleting::class, match ($exceptionClass) {
+        // A request that dies partway through, such as at PHP's max execution time
+        RuntimeException::class => fn () => throw new RuntimeException('Interrupted'),
+        // A listener that prevents an asset from being deleted
+        AssetOperationException::class => fn (ElementDeleting $event) => $event->isValid = false,
+    });
 
     try {
-        expect(fn () => $this->folders->deleteFoldersByIds($folder->id))->toThrow(RuntimeException::class, 'Interrupted')
+        expect(fn () => $this->folders->deleteFoldersByIds($folder->id))->toThrow($exceptionClass)
             ->and(AssetModel::whereIn('id', $assetIds)->count())->toBe(2)
             ->and($disk->exists('Photos/a.txt'))->toBeTrue()
             ->and($disk->exists('Photos/b.txt'))->toBeTrue();
     } finally {
         $disk->deleteDirectory('');
     }
-});
+})->with([RuntimeException::class, AssetOperationException::class]);
 
 it('lets listeners prevent folders from being created or renamed', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);

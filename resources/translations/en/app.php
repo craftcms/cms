@@ -3002,6 +3002,7 @@ return [
     'Slug Translation Method' => 'Slug Translation Method',
     'Slug' => 'Slug',
     'Small' => 'Small',
+    'Some assets in the folder couldn’t be deleted.' => 'Some assets in the folder couldn’t be deleted.',
     'Some entries have been moved to the “{name}” section.' => 'Some entries have been moved to the “{name}” section.',
     'Some files couldn’t be moved, so their original folders were kept.' => 'Some files couldn’t be moved, so their original folders were kept.',
     'Some {type} restored.' => 'Some {type} restored.',

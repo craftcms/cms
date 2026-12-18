@@ -446,6 +446,8 @@ class Folders
     /**
      * @param  int|list<int>  $folderIds
      * @param  bool  $deleteDir  Whether the volume directory should be deleted along the record.
+     *
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
@@ -467,15 +469,20 @@ class Folders
 
         // Delete the assets before the directories, so an interrupted request
         // can't leave assets whose files are already gone
-        $deleteAssets = fn () => Asset::find()
-            ->folderId($allFolderIds)
-            ->site('*')
-            ->unique()
-            ->cursor()
-            ->each(function (Asset $asset) use ($deleteDir): void {
-                $asset->keepFileOnDelete = ! $deleteDir;
-                Elements::deleteElement($asset, true);
-            });
+        $vetoed = false;
+        $deleteAssets = function () use ($allFolderIds, $deleteDir, &$vetoed): void {
+            Asset::find()
+                ->folderId($allFolderIds)
+                ->site('*')
+                ->unique()
+                ->cursor()
+                ->each(function (Asset $asset) use ($deleteDir, &$vetoed): void {
+                    $asset->keepFileOnDelete = ! $deleteDir;
+                    if (! Elements::deleteElement($asset, true)) {
+                        $vetoed = true;
+                    }
+                });
+        };
 
         // The control panel deletes folders from one volume at a time. Temporary upload folders have no volume.
         $volumeId = $folders[0]->volumeId ?? null;
@@ -487,6 +494,11 @@ class Folders
                 $volumeId,
                 implode(', ', array_map(fn (VolumeFolder $folder): string => (string) $folder->name, $folders)),
             )->scope($deleteAssets);
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException(t('Some assets in the folder couldn’t be deleted.'));
         }
 
         if ($deleteDir) {
