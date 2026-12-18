@@ -250,6 +250,7 @@
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21846](https://github.com/craftcms/cms/pull/21846))
 - Fixed a bug where entry type override settings’ slideout titles included the entry type’s description. ([#21861](https://github.com/craftcms/cms/pull/21861))
 - Fixed a bug where the current user’s account screens, other than My Account, showed the wrong Created at and Updated at dates. ([#21863](https://github.com/craftcms/cms/pull/21863))
+- Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21864](https://github.com/craftcms/cms/pull/21864))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
