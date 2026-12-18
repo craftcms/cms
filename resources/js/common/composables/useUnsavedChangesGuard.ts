@@ -58,12 +58,14 @@ function confirmLeaving(): boolean {
  * entries on `popstate` without a `before` event, and the browser doesn't fire
  * `beforeunload` for them.
  *
- * The Navigation API cancels the traversal before the URL changes when the
- * browser allows it. Browsers only allow that once per user interaction, so
- * otherwise this catches `popstate` before Inertia does and, if the person
- * stays, traverses back to the page's own entry, which keeps the Forward
- * history intact. Browsers without the Navigation API go ahead unguarded,
- * since they can't tell which way to go back.
+ * This catches `popstate` before Inertia does and, if the person stays,
+ * traverses back to the entry they left, which keeps the Forward history
+ * intact. Browsers without the Navigation API go ahead unguarded, since they
+ * can't tell which way to go back.
+ *
+ * Canceling the traversal from the `navigate` event would keep the URL from
+ * changing while the person decides, but WebKit still moves its own place in
+ * the history, so a later Back skips entries.
  *
  * Call it before Inertia starts: listeners on `window` run in the order
  * they're added, even capturing ones, and this one has to run first.
@@ -78,33 +80,12 @@ export function installUnsavedChangesHistoryGuard(): void {
 
   /** The entry the current traversal is leaving. */
   let fromKey: string | null = null;
-  /** Whether the person already agreed to the current traversal. */
-  let confirmed = false;
-  /** Whether this guard is traversing back to the page's own entry. */
+  /** Whether this guard is traversing back to the entry the person left. */
   let returning = false;
 
   navigation.addEventListener('navigate', (event) => {
-    if (
-      returning ||
-      event.navigationType !== 'traverse' ||
-      !event.destination.sameDocument
-    ) {
-      return;
-    }
-
-    fromKey = navigation.currentEntry?.key ?? null;
-    confirmed = false;
-
-    // Only some hash traversals replace the page, so the `popstate` handler,
-    // which can tell, asks about those.
-    if (!event.cancelable || event.hashChange || !hasUnsavedChanges()) {
-      return;
-    }
-
-    if (confirmLeaving()) {
-      confirmed = true;
-    } else {
-      event.preventDefault();
+    if (!returning && event.navigationType === 'traverse') {
+      fromKey = navigation.currentEntry?.key ?? null;
     }
   });
 
@@ -120,7 +101,6 @@ export function installUnsavedChangesHistoryGuard(): void {
 
     if (
       key === null ||
-      confirmed ||
       // Inertia leaves the page alone for an entry without its state.
       !event.state?.page ||
       !hasUnsavedChanges() ||
