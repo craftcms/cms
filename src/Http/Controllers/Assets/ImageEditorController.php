@@ -15,6 +15,7 @@ use CraftCms\Cms\Image\Events\ImageEditorSaving;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransformHelper;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -78,9 +79,10 @@ readonly class ImageEditorController
             // just output the file contents
             $path = ImageTransformHelper::getLocalImageSource($asset);
 
-            return response()->file($path, [
+            // File responses are public by default, but the asset's volume may not have public URLs.
+            return ResponseHeaders::preventCaching(response()->file($path, [
                 'Content-Disposition' => 'inline; filename="'.$asset->getFilename().'"',
-            ]);
+            ]));
         }
     }
 
