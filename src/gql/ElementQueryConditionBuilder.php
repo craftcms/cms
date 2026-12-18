@@ -11,13 +11,16 @@ use Craft;
 use craft\base\Component;
 use craft\base\EagerLoadingFieldInterface;
 use craft\base\Element;
+use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
 use craft\db\QueryParam;
+use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\events\RegisterGqlEagerLoadableFields;
 use craft\fields\Assets as AssetField;
 use craft\fields\BaseRelationField;
@@ -727,11 +730,34 @@ class ElementQueryConditionBuilder extends Component
         if ($providerHandle === null && isset($this->_eagerLoadableFieldsByContext[$context][$handle])) {
             $fields[] = $this->_eagerLoadableFieldsByContext[$context][$handle];
         }
-        // Element types resolve their own handles, such as `drafts`, before custom fields
-        $layouts = $providerHandle === null && isset($this->_getKnownSpecialEagerLoadNodes()[$handle])
-            ? []
-            : Craft::$app->getFields()->getAllLayouts();
+        // Element types resolve their own handles, such as `drafts` or users’ `photo`, before custom fields
+        $builtInFor = match (true) {
+            $providerHandle !== null => null,
+            in_array($handle, ['photo', 'addresses'], true) => User::class,
+            in_array($handle, ['author', 'authors'], true) => Entry::class,
+            $handle === 'uploader' => Asset::class,
+            isset($this->_getKnownSpecialEagerLoadNodes()[$handle]) => ElementInterface::class,
+            default => null,
+        };
+        $layouts = Craft::$app->getFields()->getAllLayouts();
+
+        // Layouts only know their provider once it has loaded them, so load them the way `eagerLoadingMap()` does
+        if ($providerHandle !== null) {
+            $elementTypes = [];
+            foreach ($layouts as $fieldLayout) {
+                if ($fieldLayout->provider === null && is_string($fieldLayout->type) && is_subclass_of($fieldLayout->type, ElementInterface::class)) {
+                    $elementTypes[$fieldLayout->type] = true;
+                }
+            }
+            foreach (array_keys($elementTypes) as $elementType) {
+                $elementType::fieldLayouts(null);
+            }
+        }
+
         foreach ($layouts as $fieldLayout) {
+            if ($builtInFor !== null && is_string($fieldLayout->type) && is_a($fieldLayout->type, $builtInFor, true)) {
+                continue;
+            }
             if ($providerHandle === null || $fieldLayout->provider?->getHandle() === $providerHandle) {
                 $layoutField = $fieldLayout->getFieldByHandle($fieldHandle);
                 if ($layoutField instanceof EagerLoadingFieldInterface) {
@@ -747,6 +773,11 @@ class ElementQueryConditionBuilder extends Component
                 return ['id' => ['and', 1, 2]];
             }
             $criteria = $fieldCriteria;
+        }
+
+        // A provider-prefixed handle can only resolve to a custom field
+        if ($criteria === null && $providerHandle !== null) {
+            return ['id' => ['and', 1, 2]];
         }
 
         return $criteria ?? [];
