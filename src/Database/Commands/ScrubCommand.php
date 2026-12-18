@@ -30,7 +30,7 @@ class ScrubCommand extends Command
     public function handle(Scrub $scrub, Connection $connection): int
     {
         $database = $connection->getDatabaseName();
-        $host = implode(', ', array_filter((array) $connection->getConfig('host'), fn ($host) => is_string($host) && $host !== ''));
+        $host = implode(', ', array_filter((array) $connection->getConfig('host'), fn ($host): bool => is_string($host) && $host !== ''));
         $target = $host !== '' ? "$database on $host" : $database;
 
         $this->components->info("Scrubbing $target will:");
