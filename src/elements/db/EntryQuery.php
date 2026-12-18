@@ -1090,6 +1090,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             if ($includeDrafts) {
                 $draftCondition = ['and', ['not', ['elements.draftId' => null]]];
                 if (!$includePeerDrafts) {
+                    // creatorId is null once the creator is deleted, which would make the condition null rather than false
+                    $draftCondition[] = ['not', ['drafts.creatorId' => null]];
                     $draftCondition[] = ['drafts.creatorId' => $user->id];
                 }
                 $rowConditions[] = $draftCondition;

@@ -8,9 +8,11 @@
 namespace crafttests\unit\elements\db;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\helpers\Db;
 use craft\helpers\StringHelper;
 use craft\models\UserGroup;
 use craft\test\TestCase;
@@ -76,6 +78,10 @@ class EntryQueryTest extends TestCase
         $ownDraft = Craft::$app->getDrafts()->createDraft($canonical, $user->id);
         $peerDraft = Craft::$app->getDrafts()->createDraft($canonical, $peer->id);
 
+        // Deleting a draft’s creator sets its creatorId to null
+        $orphanDraft = Craft::$app->getDrafts()->createDraft($canonical, $peer->id);
+        Db::update(Table::DRAFTS, ['creatorId' => null], ['id' => $orphanDraft->draftId]);
+
         Craft::$app->getUser()->setIdentity($user);
 
         try {
@@ -86,14 +92,14 @@ class EntryQueryTest extends TestCase
 
             $query = fn(bool $value) => Entry::find()
                 ->section('withUri1')
-                ->id([$canonical->id, $ownDraft->id, $peerDraft->id])
+                ->id([$canonical->id, $ownDraft->id, $peerDraft->id, $orphanDraft->id])
                 ->drafts(null)
                 ->status(null)
                 ->$param($value)
                 ->ids();
 
             self::assertSame([$ownDraft->id], $query(true));
-            self::assertEqualsCanonicalizing([$canonical->id, $peerDraft->id], $query(false));
+            self::assertEqualsCanonicalizing([$canonical->id, $peerDraft->id, $orphanDraft->id], $query(false));
         } finally {
             Craft::$app->getUser()->setIdentity(null);
         }
