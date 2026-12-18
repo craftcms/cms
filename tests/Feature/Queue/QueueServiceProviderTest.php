@@ -7,11 +7,15 @@ use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueServiceProvider;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 
 it('keeps retry windows safely above Craft job timeouts', function () {
     config()->set('queue.connections', [
@@ -26,6 +30,21 @@ it('keeps retry windows safely above Craft job timeouts', function () {
         ->and(config('queue.connections.redis.retry_after'))->toBe(600)
         ->and(config('queue.connections.sqs'))->not->toHaveKey('retry_after');
 });
+
+it('closes idle database connections when queue:listen starts', function (string $command, bool $closes) {
+    config()->set('database.connections.idle', config('database.connections.'.config('database.default')));
+    DB::connection('idle')->select('select 1');
+    DB::connection()->select('select 1');
+
+    Event::dispatch(new CommandStarting($command, new ArrayInput([]), new NullOutput));
+
+    expect(DB::connection('idle')->getRawPdo() === null)->toBe($closes)
+        // RefreshDatabase holds a transaction open on the default connection
+        ->and(DB::connection()->getRawPdo())->not->toBeNull();
+})->with([
+    'queue:listen' => ['queue:listen', true],
+    'queue:work' => ['queue:work', false],
+]);
 
 it('registers JobProgressService as singleton', function () {
     $service1 = app(JobProgress::class);

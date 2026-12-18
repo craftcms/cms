@@ -8,11 +8,13 @@ use CraftCms\Cms\Queue\Listeners\StoreCompleted;
 use CraftCms\Cms\Queue\Listeners\StoreFailed;
 use CraftCms\Cms\Queue\Listeners\StoreJob;
 use CraftCms\Cms\Queue\Listeners\StoreReserved;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Queue\Events\JobRetryRequested;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
@@ -56,5 +58,19 @@ class QueueServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, StoreReserved::class);
         Event::listen(JobProcessed::class, StoreCompleted::class);
         Event::listen(JobFailed::class, StoreFailed::class);
+
+        // `queue:listen` runs each job in a `queue:work` child process with its own connections, and doesn’t query the
+        // database itself. Close the connections Craft opened while booting so each worker doesn’t hold one idle.
+        Event::listen(CommandStarting::class, static function (CommandStarting $event): void {
+            if ($event->command !== 'queue:listen') {
+                return;
+            }
+
+            foreach (DB::getConnections() as $connection) {
+                if ($connection->transactionLevel() === 0) {
+                    $connection->disconnect();
+                }
+            }
+        });
     }
 }
