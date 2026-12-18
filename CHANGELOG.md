@@ -39,7 +39,7 @@
 - Fixed a bug where entries’ titles were required when the Title field was on a tab that wasn’t shown to the user. ([#21858](https://github.com/craftcms/cms/pull/21858))
 - Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21862](https://github.com/craftcms/cms/pull/21862))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21845](https://github.com/craftcms/cms/pull/21845))
-- Fixed a bug where `queue/run` and `queue/listen` held idle database connections while child processes ran jobs.
+- Fixed a bug where `queue/run` and `queue/listen` held idle database connections while child processes ran jobs. ([#21868](https://github.com/craftcms/cms/pull/21868))
 
 ## 5.12.6 - 2026-12-10
 
