@@ -7,6 +7,7 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -372,6 +373,43 @@ it('updates one Matrix entry, leaving the other entries and its other values as 
         ['Second', 'New text'],
     ])->and(array_map(fn (Entry $entry): int => $entry->id, $entries))->toBe([$first->id, $second->id]);
 })->with(['id', 'uid']);
+
+it('sets a link’s enabled advanced attributes and keeps the ones an update leaves out', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['showLabelField' => true, 'advancedFields' => ['target', 'title'], 'fullGraphqlData' => true],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($field)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Linked'], ['link' => [
+        'type' => 'url',
+        'value' => 'https://example.com',
+        'label' => 'Example',
+        'target' => '_blank',
+        'title' => 'Example site',
+    ]])['element']['id'];
+
+    expect(fn () => $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com', 'class' => 'button']]))
+        ->toThrow(ToolCallException::class, 'class');
+
+    $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'label' => 'Edited']]);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->getLabel())->toBe('Edited')
+        ->and($link->target)->toBe('_blank')
+        ->and($link->title)->toBe('Example site');
+
+    $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'target' => null, 'title' => 'New title']]);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->target)->toBeNull()
+        ->and($link->title)->toBe('New title');
+});
 
 it('only shows and accepts the custom fields the user can see', function (): void {
     $secret = Field::factory()->create(['handle' => 'secret', 'type' => PlainText::class]);

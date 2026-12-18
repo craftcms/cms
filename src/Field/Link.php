@@ -527,6 +527,17 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     /** @return array<string, mixed> */
     public function getInputSchema(): array
     {
-        return GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+        $schema = GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+
+        if (isset($schema['properties'])) {
+            // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+            $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+            if (in_array('download', $this->advancedFields)) {
+                $accepted[] = 'filename';
+            }
+            $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        }
+
+        return $schema;
     }
 }

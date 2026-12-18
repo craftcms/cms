@@ -9,8 +9,10 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
+use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Json;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
 use CraftCms\Cms\Gql\GqlInputSchema;
@@ -108,6 +110,12 @@ readonly class CustomFieldSchema
                 // clearing the field. Other fields can read a value as empty on purpose, such as a blank option.
                 if (($field instanceof Date || $field instanceof Time) && $value !== null && $value !== '' && $field->normalizeValue($value, $element) === null) {
                     throw new ToolCallException(sprintf('%s: The value couldn’t be parsed.', $handle));
+                }
+
+                // A link’s advanced attributes that a value leaves out keep their current values, so that changing
+                // the URL or label doesn’t clear attributes such as `target` that were set in the control panel.
+                if ($field instanceof Link && is_array($value) && ($current = $element->getFieldValue($field->handle)) instanceof LinkData) {
+                    $values[$handle] = $value + Arr::except($current->serialize(), ['type', 'value', 'label']);
                 }
 
                 continue;
@@ -440,6 +448,11 @@ readonly class CustomFieldSchema
             };
         } catch (Throwable) {
             $schema = [];
+        }
+
+        // Link values are merged with the current ones {@see prepareValues()}
+        if ($field instanceof Link && isset($schema['properties'])) {
+            $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
         }
 
         // Unlike the GraphQL API, MCP deletes nested elements only when they’re listed in `delete`.
