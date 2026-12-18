@@ -19,6 +19,7 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
+use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Folders as FoldersFacade;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -771,6 +772,42 @@ it('dispatches folder events when creating, renaming, and deleting folders', fun
             ->and($events[3]->folder->path)->toBe('Renamed/')
             ->and($events[4])->toBeInstanceOf(FoldersDeleted::class)
             ->and($events[4]->folderIds)->toEqualCanonicalizing([$folder->id, $child->id]);
+    } finally {
+        $disk->deleteDirectory('');
+    }
+});
+
+it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function () {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $root = $this->folders->getRootFolderByVolumeId($volume->id);
+    $folder = VolumeFolderModel::factory()->create([
+        'volumeId' => $volume->id,
+        'parentId' => $root->id,
+        'name' => 'Photos',
+        'path' => 'Photos/',
+    ]);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $assetIds = [];
+
+    foreach (['a.txt', 'b.txt'] as $filename) {
+        $assetIds[] = AssetModel::factory()->create([
+            'volumeId' => $volume->id,
+            'folderId' => $folder->id,
+            'filename' => $filename,
+            'kind' => 'text',
+        ])->id;
+        $disk->put("Photos/$filename", $filename);
+    }
+
+    // Stand in for a request that dies partway through, such as at PHP's max execution time
+    Event::listen(ElementDeleting::class, fn () => throw new RuntimeException('Interrupted'));
+
+    try {
+        expect(fn () => $this->folders->deleteFoldersByIds($folder->id))->toThrow(RuntimeException::class, 'Interrupted')
+            ->and(AssetModel::whereIn('id', $assetIds)->count())->toBe(2)
+            ->and($disk->exists('Photos/a.txt'))->toBeTrue()
+            ->and($disk->exists('Photos/b.txt'))->toBeTrue();
     } finally {
         $disk->deleteDirectory('');
     }

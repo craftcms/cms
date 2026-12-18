@@ -463,17 +463,10 @@ class Folders
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
             array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
-
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            }
         }
 
+        // Delete the assets before the directories, so an interrupted request
+        // can't leave assets whose files are already gone
         $deleteAssets = fn () => Asset::find()
             ->folderId($allFolderIds)
             ->site('*')
@@ -494,6 +487,20 @@ class Folders
                 $volumeId,
                 implode(', ', array_map(fn (VolumeFolder $folder): string => (string) $folder->name, $folders)),
             )->scope($deleteAssets);
+        }
+
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if (! $folder->path) {
+                    continue;
+                }
+
+                try {
+                    $folder->getVolume()->sourceDisk()->deleteDirectory(trim($folder->path, '/'));
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
         }
 
         VolumeFolderModel::whereIn('id', $allFolderIds)->delete();

@@ -3003,6 +3003,7 @@ return [
     'Slug' => 'Slug',
     'Small' => 'Small',
     'Some entries have been moved to the “{name}” section.' => 'Some entries have been moved to the “{name}” section.',
+    'Some files couldn’t be moved, so their original folders were kept.' => 'Some files couldn’t be moved, so their original folders were kept.',
     'Some {type} restored.' => 'Some {type} restored.',
     'Something went wrong when processing the GraphQL query.' => 'Something went wrong when processing the GraphQL query.',
     'Sort ascending' => 'Sort ascending',
