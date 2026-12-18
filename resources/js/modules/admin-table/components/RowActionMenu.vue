@@ -10,7 +10,7 @@
    * `craft-state-change` still bubbles up to the table. It keeps its space,
    * so the row doesn't shift.
    */
-  import {nextTick, ref, useTemplateRef} from 'vue';
+  import {nextTick, ref, shallowRef, useTemplateRef, watch} from 'vue';
   import {t} from '@craftcms/ui';
   import ActionMenu, {
     type ActionItems,
@@ -18,11 +18,23 @@
 
   defineOptions({inheritAttrs: false});
 
-  defineProps<{
+  const props = defineProps<{
     actions: ActionItems;
   }>();
 
   const busy = ref(false);
+
+  /**
+   * The items stay as they were while a request runs. If the row changed
+   * meanwhile, new items would replace the one running it, and its success
+   * or error event would fire on a detached element.
+   */
+  const shownActions = shallowRef(props.actions);
+  watch([() => props.actions, busy], ([actions, isBusy]) => {
+    if (!isBusy) {
+      shownActions.value = actions;
+    }
+  });
   const root = useTemplateRef<HTMLElement>('root');
   const spinner = useTemplateRef<HTMLElement>('spinner');
 
@@ -75,7 +87,7 @@
     <ActionMenu
       v-bind="$attrs"
       :style="busy ? {visibility: 'hidden'} : undefined"
-      :actions="actions"
+      :actions="shownActions"
     />
   </div>
 </template>

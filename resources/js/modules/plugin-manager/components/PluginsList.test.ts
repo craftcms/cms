@@ -279,6 +279,36 @@ it('layers license details over page rows and an action’s update over both, un
   expect(labels()).not.toContain('Uninstall');
 });
 
+it('finishes a request even when the row changes while it runs', async () => {
+  await mount();
+  const item = installItem();
+  let resolveRequest!: (response: Response) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveRequest = resolve;
+        })
+    )
+  );
+  item.shadowRoot!.querySelector('button')!.click();
+  await settle();
+  expect(container.querySelector('craft-spinner')).not.toBeNull();
+
+  props.licenseInfo = {
+    alpha: {isInstalled: true, isEnabled: true, licenseKey: 'KEY'},
+  };
+  await settle();
+  resolveRequest(
+    new Response(JSON.stringify({plugin: pluginInfo(['alpha']).alpha}))
+  );
+
+  await vi.waitFor(() =>
+    expect(container.querySelector('craft-spinner')).toBeNull()
+  );
+});
+
 it('uses a fallback when an error has no message', async () => {
   await mount();
   await state('alpha', 'error');
