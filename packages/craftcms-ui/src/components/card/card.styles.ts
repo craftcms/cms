@@ -246,6 +246,72 @@ export default css`
     box-sizing: border-box;
   }
 
+  /* The checkbox is as far from the header's start as from its top and
+     bottom. */
+  .card__header--selectable {
+    padding-inline-start: calc(
+      (var(--_header-height) - 1px - var(--c-checkbox-size)) / 2
+    );
+  }
+
+  /* The checkbox comes first. Its box is a header control's height, with a
+     zero-width character for a baseline, so it's centered in the header bar
+     and the label's first line lines up with it however far the label wraps. */
+  .card__header-row {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: first baseline;
+    gap: var(--c-spacing-md);
+  }
+
+  .card__header-row ::slotted([slot='header']) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Beside the first line, rather than on the baseline, which a button's
+     would push down. */
+  .card__header-row .card__header__suffix {
+    align-self: flex-start;
+    min-block-size: var(--c-size-control-sm);
+    margin-inline-start: auto;
+  }
+
+  .card__select {
+    display: inline-flex;
+    align-items: center;
+    block-size: var(--c-size-control-sm);
+    flex: none;
+
+    &::before {
+      content: '\\200b';
+      inline-size: 0;
+    }
+  }
+
+  .card__select-input {
+    margin-block: 0;
+  }
+
+  /* On a cover card it's drawn like the header's other controls. */
+  .card--cover .card__select-input {
+    --c-checkbox-border-color: var(--_cover-ink);
+    --c-checkbox-checked-fill: var(--_cover-ink);
+    --c-checkbox-checked-mark: var(--_cover-solid);
+    box-shadow: 0 0 0 1px var(--_cover-backing, transparent);
+  }
+
+  .card--cover:not(.card--cover-bar) .card__select-input {
+    backdrop-filter: blur(var(--blur-md, 12px));
+  }
+
+  .card--cover .card__select-input:focus-visible {
+    outline: var(--c-focus-outline-width) solid var(--_cover-ink-solid);
+    outline-offset: var(--c-focus-outline-width);
+    box-shadow: 0 0 0 var(--c-focus-outline-width) var(--_cover-solid);
+  }
+
   .card__label-text,
   .card__label::slotted(:is(h1, h2, h3, h4, h5, h6, label)) {
     text-box: trim-both cap alphabetic;

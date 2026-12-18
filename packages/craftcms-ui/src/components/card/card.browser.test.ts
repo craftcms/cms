@@ -1556,3 +1556,162 @@ it.each([
 
   expect(indicator.getBoundingClientRect().left).toBeCloseTo(edge, 0);
 });
+
+describe('selectable', () => {
+  const select = (card: CraftCard) =>
+    card.shadowRoot!.querySelector<HTMLInputElement>('input[part~="select"]')!;
+
+  it('draws a named checkbox first in the header, checked while the card is active', async () => {
+    document.body.innerHTML = `
+      <craft-card selectable select-label="Select Homepage" label="Homepage">
+        <craft-button slot="actions" icon="ellipsis" aria-label="Actions"></craft-button>
+      </craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+    const header = card.shadowRoot!.querySelector('.card__header')!;
+
+    await expect
+      .element(page.getByRole('checkbox', {name: 'Select Homepage'}))
+      .toBeInTheDocument();
+    expect(header.firstElementChild!.contains(select(card))).toBe(true);
+    expect(select(card).checked).toBe(false);
+
+    card.active = true;
+    await card.updateComplete;
+    expect(select(card).checked).toBe(true);
+  });
+
+  it('falls back to a generic name, and gives a card with no label a header for it', async () => {
+    document.body.innerHTML = `<craft-card selectable>Body</craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+
+    expect(card.shadowRoot!.querySelector('.card__header')).not.toBeNull();
+    expect(select(card).getAttribute('aria-label')).toBe('Select');
+  });
+
+  it('toggles active and reports the toggle, keeping presses from the card', async () => {
+    document.body.innerHTML = `<craft-card selectable label="Card"></craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+    const reported: Array<{selected: boolean; shiftKey: boolean}> = [];
+    const reachedCard: string[] = [];
+    card.addEventListener('craft-selection-change', (event) =>
+      reported.push((event as CustomEvent).detail)
+    );
+    for (const type of ['mousedown', 'mouseup', 'click']) {
+      card.addEventListener(type, () => reachedCard.push(type));
+    }
+
+    await userEvent.click(select(card));
+    await userEvent.keyboard('{Shift>}');
+    await userEvent.click(select(card));
+    await userEvent.keyboard('{/Shift}');
+
+    expect(reported).toEqual([
+      {selected: true, shiftKey: false},
+      {selected: false, shiftKey: true},
+    ]);
+    expect(card.active).toBe(false);
+    expect(reachedCard).toEqual([]);
+  });
+
+  it.each([['without'], ['with']])(
+    'centers the checkbox in the header bar, as far from its start as its top, %s actions',
+    async (actions) => {
+      document.body.innerHTML = `
+        <craft-card selectable label="Card">
+          ${actions === 'with' ? '<craft-button slot="actions" icon="ellipsis" size="small" aria-label="Actions"></craft-button>' : ''}
+        </craft-card>`;
+      const card = document.querySelector<CraftCard>('craft-card')!;
+      await card.updateComplete;
+      const header = card
+        .shadowRoot!.querySelector('.card__header')!
+        .getBoundingClientRect();
+      const box = select(card).getBoundingClientRect();
+      const bottomBorder = 1;
+
+      expect(box.top - header.top).toBeCloseTo(
+        header.bottom - bottomBorder - box.bottom,
+        1
+      );
+      expect(box.left - header.left).toBeCloseTo(box.top - header.top, 1);
+    }
+  );
+
+  it('disables the checkbox with select-disabled', async () => {
+    document.body.innerHTML = `<craft-card selectable select-disabled label="Card"></craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+
+    expect(select(card).disabled).toBe(true);
+  });
+
+  it('centers the checkbox on the first line of a wrapping label, as are the actions', async () => {
+    document.body.innerHTML = `
+      <craft-card selectable style="inline-size: 200px">
+        <span slot="label">A label long enough to wrap onto a second line</span>
+        <craft-button slot="actions" icon="ellipsis" size="small" aria-label="Actions"></craft-button>
+      </craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+    const label = card.querySelector<HTMLElement>('[slot="label"]')!;
+    const center = (el: Element) => {
+      const rect = el.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    };
+    const firstLine =
+      label.getBoundingClientRect().top +
+      parseFloat(getComputedStyle(label).lineHeight) / 2;
+
+    expect(label.getBoundingClientRect().height).toBeGreaterThan(
+      parseFloat(getComputedStyle(label).lineHeight)
+    );
+    expect(Math.abs(center(select(card)) - firstLine)).toBeLessThanOrEqual(1);
+  });
+
+  it.each(['light', 'dark'])(
+    'colors the checkbox like the header’s other controls in the %s theme',
+    async (theme) => {
+      document.body.innerHTML = `
+        <div data-theme="${theme}">
+          <craft-card selectable data-color="indigo" label="Card">
+            <craft-button slot="actions" variant="plain" inherit icon="edit" aria-label="Edit"></craft-button>
+          </craft-card>
+        </div>`;
+      const card = document.querySelector<CraftCard>('craft-card')!;
+      await card.updateComplete;
+      const input = select(card);
+      const header = () =>
+        getComputedStyle(card.shadowRoot!.querySelector('.card__header')!);
+      const control = () =>
+        getComputedStyle(card.querySelector('craft-button')!).color;
+      const mark = () => getComputedStyle(input, '::before').backgroundColor;
+
+      expect(getComputedStyle(input).borderTopColor).toBe(control());
+
+      card.active = true;
+      await card.updateComplete;
+
+      expect(getComputedStyle(input).backgroundColor).toBe(control());
+      expect(mark()).toBe(header().backgroundColor);
+      expect(
+        contrast(mark(), getComputedStyle(input).backgroundColor)
+      ).toBeGreaterThanOrEqual(3);
+    }
+  );
+
+  it('draws the checkbox in a cover card’s ink, with a backing when the header has no text', async () => {
+    document.body.innerHTML = `
+      <craft-card selectable cover-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="inline-size: 240px; aspect-ratio: 4 / 3">Body</craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+    const style = getComputedStyle(select(card));
+
+    expect(style.borderTopColor).toBe(
+      getComputedStyle(card.shadowRoot!.querySelector('.card__header')!).color
+    );
+    expect(style.boxShadow).not.toBe('none');
+    expect(style.backdropFilter).not.toBe('none');
+  });
+});

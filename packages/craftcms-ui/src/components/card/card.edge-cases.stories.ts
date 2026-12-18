@@ -7,7 +7,6 @@ import type CraftCard from './card.js';
 import './card.js';
 import '../badge/badge.js';
 import '../button/button.js';
-import '../checkbox/checkbox.js';
 import '../icon/icon.js';
 import type {Luminance} from './cover.js';
 import {HARD_IMAGES, MANY_ATTRIBUTES} from '../../../test/cover-fixtures';
@@ -57,28 +56,22 @@ const coverCard = ({
   label,
   body = html`<div>${name.toLowerCase().replaceAll(' ', '-')}.jpg</div>`,
 }: CoverCardOptions) => html`
-  <craft-card cover-src="${src}" .luminance="${luminance}">
-    <div
-      slot="header"
-      style="display: flex; align-items: center; justify-content: space-between; gap: var(--c-spacing-sm); inline-size: 100%;"
-    >
-      <div
-        style="display: flex; align-items: center; gap: var(--c-spacing-sm); min-inline-size: 0;"
-      >
-        <craft-checkbox label-sr-only>
-          <label slot="label">Select ${name}</label>
-        </craft-checkbox>
-        ${label ? html`<span data-card-label>${label}</span>` : nothing}
-      </div>
-      <craft-button
-        icon="ellipsis"
-        variant="plain"
-        inherit
-        size="small"
-        flush
-        aria-label="Actions"
-      ></craft-button>
-    </div>
+  <craft-card
+    cover-src="${src}"
+    .luminance="${luminance}"
+    selectable
+    select-label="Select ${name}"
+  >
+    ${label ? html`<span slot="label">${label}</span>` : nothing}
+    <craft-button
+      slot="actions"
+      icon="ellipsis"
+      variant="plain"
+      inherit
+      size="small"
+      flush
+      aria-label="Actions"
+    ></craft-button>
     <a href="#">${name}</a>
     ${body}
   </craft-card>

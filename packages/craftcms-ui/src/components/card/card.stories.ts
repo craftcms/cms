@@ -7,7 +7,6 @@ import {Color} from '../../constants/colors';
 import type CraftCard from './card.js';
 import './card.js';
 import '../button/button.js';
-import '../checkbox/checkbox.js';
 import '../icon/icon.js';
 import type {Luminance} from './cover.js';
 
@@ -211,28 +210,19 @@ const coverCard = ({
     cover-src="${photo(id)}"
     .luminance="${luminance}"
     ?active="${active}"
+    selectable
+    select-label="Select Photo ${id}"
   >
-    <div
-      slot="header"
-      style="display: flex; align-items: center; justify-content: space-between; gap: var(--c-spacing-sm); inline-size: 100%;"
-    >
-      <div
-        style="display: flex; align-items: center; gap: var(--c-spacing-sm);"
-      >
-        <craft-checkbox label-sr-only .checked="${active}">
-          <label slot="label">Select Photo ${id}</label>
-        </craft-checkbox>
-        ${label ? html`<span data-card-label>${label}</span>` : nothing}
-      </div>
-      <craft-button
-        icon="ellipsis"
-        variant="plain"
-        inherit
-        size="small"
-        flush
-        aria-label="Actions"
-      ></craft-button>
-    </div>
+    ${label ? html`<span slot="label">${label}</span>` : nothing}
+    <craft-button
+      slot="actions"
+      icon="ellipsis"
+      variant="plain"
+      inherit
+      size="small"
+      flush
+      aria-label="Actions"
+    ></craft-button>
     <a href="#">Photo ${id}</a>
     <div>photo-${id}.jpg · 800×600</div>
   </craft-card>
@@ -364,6 +354,44 @@ export const Active: Story = {
       >
       <craft-card label="Card label" active>
         An active card — loud header/footer fill and border.
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
+ * `selectable` draws a checkbox at the start of the header. Toggling it sets
+ * `active` and fires `craft-selection-change`; the list keeps track of what's
+ * selected, including ranges with Shift.
+ */
+export const Selectable: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
+    >
+      <craft-card selectable select-label="Select Homepage">
+        <a slot="label" href="#">Homepage</a>
+        <craft-button
+          slot="actions"
+          icon="ellipsis"
+          variant="plain"
+          size="small"
+          aria-label="Actions"
+        ></craft-button>
+        The checkbox and actions center on the label's first line.
+      </craft-card>
+      <craft-card selectable select-label="Select About us" active>
+        <a slot="label" href="#">About us</a>
+        Checked while the card is active.
+      </craft-card>
+      <craft-card selectable select-label="Select Contact" data-color="indigo">
+        <a slot="label" href="#">Contact</a>
+        On a colored card, the checkbox takes the header's text color.
+      </craft-card>
+      <craft-card selectable select-label="Select Archive" select-disabled>
+        <a slot="label" href="#">Archive</a>
+        <code>select-disabled</code> disables the checkbox.
       </craft-card>
     </div>
   `,

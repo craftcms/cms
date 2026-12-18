@@ -1,7 +1,10 @@
 import {property, state} from 'lit/decorators.js';
 import type {CSSResultGroup, PropertyValues} from 'lit';
-import {html, LitElement, nothing} from 'lit';
+import {html, LitElement, nothing, unsafeCSS} from 'lit';
+import {live} from 'lit/directives/live.js';
 import {styleMap} from 'lit/directives/style-map.js';
+import choiceInputStyles from '@src/styles/shared/choice-inputs.css?inline';
+import {t} from '@src/utilities/translate';
 import {Paddable} from '@src/mixins/Paddable.js';
 import styles from './card.styles.js';
 import {classMap} from 'lit/directives/class-map.js';
@@ -90,6 +93,10 @@ const rule = (theme: CoverTheme) =>
  * @csspart thumbnail - The fixed column the `thumbnail` slot renders into.
  * @csspart footer - The default footer region.
  * @csspart cover - A cover card's image.
+ * @csspart select - The `selectable` checkbox.
+ *
+ * @event craft-selection-change - The `selectable` checkbox was toggled. Its
+ *   `detail` holds `selected` and the click's `shiftKey`, for range selection.
  *
  * @attr collapsed - Collapses the card to its header.
  * @attr cover-src - Makes this a cover card: the image fills the card, and the
@@ -128,7 +135,10 @@ export default class CraftCard extends Paddable(LitElement, {
   // In the CP, an element's server-rendered card attributes are spread onto
   // the host with `attrs(element.cardAttributes)`, excluding `class` — the
   // component draws its own chrome rather than the server's `.card` classes.
-  static override styles: CSSResultGroup = [styles];
+  static override styles: CSSResultGroup = [
+    unsafeCSS(choiceInputStyles),
+    styles,
+  ];
 
   /** Label shown in the header when the `label` slot is not filled. */
   @property() label = '';
@@ -147,6 +157,28 @@ export default class CraftCard extends Paddable(LitElement, {
    */
   @property({type: Boolean, reflect: true})
   collapsed = false;
+
+  /**
+   * Renders a checkbox at the start of the header, for cards in a list whose
+   * items can be selected. It's checked while the card is `active`; toggling it
+   * sets `active` and fires `craft-selection-change`. The list keeps track of
+   * what's selected.
+   */
+  @property({type: Boolean, reflect: true}) selectable = false;
+
+  /**
+   * Accessible name for the `selectable` checkbox. Name the item the card
+   * stands for, so a list of cards doesn't read as a run of identically
+   * labeled checkboxes. Falls back to "Select".
+   */
+  @property({attribute: 'select-label'}) selectLabel: string | null = null;
+
+  /** Disables the `selectable` checkbox, e.g. while the list is busy. */
+  @property({attribute: 'select-disabled', type: Boolean})
+  selectDisabled = false;
+
+  /** The preceding click's shift key, since `change` doesn't carry it. */
+  #selectShiftKey = false;
 
   /** Whether the card is marked as modified, as a modified field is. */
   @property({type: Boolean, reflect: true})
@@ -232,6 +264,10 @@ export default class CraftCard extends Paddable(LitElement, {
    * checkbox, button, or icon.
    */
   private _hasHeaderContent(): boolean {
+    if (this.selectable) {
+      return true;
+    }
+
     const isWrapper = (el: Element) =>
       el.tagName === 'DIV' || el.tagName === 'SPAN';
     return (
@@ -333,6 +369,66 @@ export default class CraftCard extends Paddable(LitElement, {
     this._themed = themed;
   }
 
+  #onSelectClick(event: MouseEvent): void {
+    this.#selectShiftKey = event.shiftKey;
+    // Ticking the box is the checkbox's business, not a click on the card.
+    event.stopPropagation();
+  }
+
+  /**
+   * Presses stay with the checkbox too: a list that selects on mousedown
+   * would toggle the card, then the checkbox's own click would toggle it back.
+   */
+  #onSelectPress(event: MouseEvent): void {
+    event.stopPropagation();
+  }
+
+  #onSelectChange(event: Event): void {
+    const {checked} = event.target as HTMLInputElement;
+
+    this.active = checked;
+    this.dispatchEvent(
+      new CustomEvent('craft-selection-change', {
+        detail: {selected: checked, shiftKey: this.#selectShiftKey},
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.#selectShiftKey = false;
+  }
+
+  private _renderSelect() {
+    return html`<span class="card__select"
+      ><input
+        type="checkbox"
+        class="cp-checkbox card__select-input"
+        part="select"
+        .checked=${live(this.active)}
+        ?disabled=${this.selectDisabled}
+        aria-label=${this.selectLabel ?? t('Select')}
+        @click=${this.#onSelectClick}
+        @mousedown=${this.#onSelectPress}
+        @mouseup=${this.#onSelectPress}
+        @change=${this.#onSelectChange}
+    /></span>`;
+  }
+
+  private _renderHeaderContent() {
+    return html`<slot name="header">
+      <slot name="label" class="card__label" part="label"
+        >${
+          this.label
+            ? html`<span class="card__label-text">${this.label}</span>`
+            : nothing
+        }</slot
+      >
+      <div class="card__header__suffix">
+        <slot name="badge" class="card__badge" part="badge"></slot>
+        <slot name="actions" class="card__actions" part="actions"></slot>
+      </div>
+    </slot>`;
+  }
+
   override render() {
     const hasSlottedHeader = this._hasHeaderContent();
     const hasSlottedFooter = hasSlotted(this, 'footer');
@@ -369,26 +465,20 @@ export default class CraftCard extends Paddable(LitElement, {
         }
         ${
           hasSlottedHeader
-            ? html`<div class="card__header" part="header">
-                <slot name="header">
-                  <slot name="label" class="card__label" part="label"
-                    >${
-                      this.label
-                        ? html`<span class="card__label-text"
-                            >${this.label}</span
-                          >`
-                        : nothing
-                    }</slot
-                  >
-                  <div class="card__header__suffix">
-                    <slot name="badge" class="card__badge" part="badge"></slot>
-                    <slot
-                      name="actions"
-                      class="card__actions"
-                      part="actions"
-                    ></slot>
-                  </div>
-                </slot>
+            ? html`<div
+                class="${classMap({
+                  card__header: true,
+                  'card__header--selectable': this.selectable,
+                })}"
+                part="header"
+              >
+                ${
+                  this.selectable
+                    ? html`<div class="card__header-row">
+                        ${this._renderSelect()}${this._renderHeaderContent()}
+                      </div>`
+                    : this._renderHeaderContent()
+                }
               </div>`
             : nothing
         }

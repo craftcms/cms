@@ -10,11 +10,13 @@
 ### Semantics
 
 - [ ] The card adds no role, landmark, or tab stop of its own, so the semantics come from its content. Per WCAG 1.3.1 (Info and Relationships). Not yet verified.
+- [x] A `selectable` card's checkbox is named by `select-label`, or "Select" without one, and is checked while the card is `active`, so the selected state is exposed on the control that sets it. Per WCAG 4.1.2 (Name, Role, Value). Verified by `draws a named checkbox first in the header, checked while the card is active` and `falls back to a generic name, and gives a card with no label a header for it` in `card.browser.test.ts`.
 - [ ] A `collapsed` card hides its body and footer with `display: none`, so their content leaves the accessibility tree and the Tab order along with the screen. Per WCAG 2.4.3 (Focus Order). Not yet verified.
 
 ### Visual
 
 - [x] A checkbox in a colored card's header matches the header's other controls: unchecked, its border takes the header's text color, and checked, it's filled with that color and its mark is cut out in the header's fill, reaching 3:1 against it, whether or not the card is active. White cards keep the accent color. Per WCAG 1.4.11 (Non-text Contrast). Verified by `colors a header checkbox like the header’s other controls in the %s theme` and `keeps the accent color for a white card’s checked checkbox` in `card.browser.test.ts`.
+- [x] A `selectable` card's checkbox is drawn like a slotted one: in a colored card's header it takes the header's text color, and its checked mark reaches 3:1 against its fill. Per WCAG 1.4.11 (Non-text Contrast). Verified by `colors the checkbox like the header’s other controls in the %s theme` in `card.browser.test.ts`.
 - [x] A plain control in an `active` card's header, such as its action menu or reorder button, hovers in a shade of the header's fill, so its icon keeps 3:1 against it. Per WCAG 1.4.11 (Non-text Contrast). Verified by `keeps a hovered header control readable on a selected card in the %s theme (%s)` in `card.browser.test.ts`.
 - [ ] The text in the header, body, and footer reaches 4.5:1 against its fill in the default and `active` states, in the light and dark themes. Per WCAG 1.4.3 (Contrast (Minimum)). Not yet verified for every color. A black card's body, whose quiet fill is dark, is covered by `keeps a black card’s body text readable on a light page, selected or not` in `card.browser.test.ts`.
 - [ ] The `active` state stays distinguishable in forced colors mode. Known gap: it's drawn with fill and border colors only, which forced colors mode replaces, so an active card looks the same as any other.

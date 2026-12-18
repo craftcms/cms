@@ -109,7 +109,18 @@ Element index views bind it to row selection:
 <Canvas of={CardStories.Active} sourceState="shown" />
 
 `active` is presentational.
-It does not make the card focusable or announce a selection, so a selectable list is responsible for its own control and its own semantics.
+It does not make the card focusable or announce a selection, so pair it with a checkbox, as `selectable` draws.
+
+## Selectable
+
+`selectable` draws a checkbox at the start of the header, before the label, centered on the label's first line as the actions are.
+It's checked while the card is `active`. Toggling it sets `active` and fires `craft-selection-change`, whose `detail` holds `selected` and the click's `shiftKey`.
+Presses on the checkbox stay with it, so a list that selects on a click of the card doesn't toggle it twice.
+
+The card doesn't keep track of a selection: the list does, along with ranges, select-all, and the keyboard.
+Name the checkbox for what the card stands for with `select-label`, so a list doesn't read as a run of identical checkboxes. `select-disabled` disables it.
+
+<Canvas of={CardStories.Selectable} sourceState="shown" />
 
 ## Styling
 
@@ -146,7 +157,7 @@ It has no implicit role and does not receive focus, so the content decides the s
 - **Give the card a heading if it is one.** The `label` renders as plain text, not a heading element. When a card is a section of a page, slot a real heading into `label` so it lands in the document outline.
 - **Name the header actions.** An icon-only button in the `actions` slot needs an `aria-label`; the card's label does not name it.
 - **Keep a decorative thumbnail decorative.** Artwork that only repeats the label takes `alt=""` or `aria-hidden`. If it carries meaning the text does not, give it a name of its own.
-- **Don't rely on `active` alone.** It changes only fill and border colors. Pair a selection with a checkbox, text, or another cue, and expose the selected state on the control that sets it.
+- **Don't rely on `active` alone.** It changes only fill and border colors. Use `selectable`, or pair a selection with text or another cue, and expose the selected state on the control that sets it.
 - **Expose `collapsed` on its toggle.** The card has no toggle of its own. The button that collapses it needs `aria-expanded`.
 - **Say what a cover image shows in the content.** The image is decorative, with an empty `alt`, so the card's title or other content has to carry its meaning.
 - **Pass the luminance whenever it's known.** Without it, a cover card uses white text, which stays legible but may suit a light image less well than black.
