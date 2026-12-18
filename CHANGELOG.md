@@ -259,6 +259,7 @@
 - Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
 - Fixed a bug where settings screens didn’t warn about unsaved changes when leaving them, or when switching to a tab without a Save button. ([#21851](https://github.com/craftcms/cms/pull/21851))
 - Fixed a bug where the browser’s Back and Forward buttons discarded unsaved changes in element editors without warning. ([#21870](https://github.com/craftcms/cms/pull/21870))
+- Fixed a bug where loading buttons’ spinners weren’t vertically centered.
 
 ## 6.0.0-beta.4 - 2026-12-10
 
