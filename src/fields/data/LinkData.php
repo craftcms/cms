@@ -149,6 +149,16 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     }
 
     /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
+    }
+
+    /**
      * Returns the link value.
      */
     #[AllowedInSandbox]

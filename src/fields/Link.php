@@ -913,10 +913,11 @@ JS;
             return true;
         }
 
-        $linkType = $this->getLinkTypes()[$value->getType()] ?? null;
-        $conditions = $linkType instanceof BaseElementLinkType ? $linkType->getGqlConditions() : null;
-        if ($conditions === null) {
-            return false;
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $value->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
         }
 
         $allowedSiteIds = array_map(fn(Site $site): int => $site->id, Gql::getAllowedSites());
@@ -924,19 +925,20 @@ JS;
             return false;
         }
 
-        // Check the linked element itself, with the default status and without drafts or revisions, unless the
-        // schema can query them
-        $query = $element::find()
-            ->id($element->id)
-            ->siteId($element->siteId)
-            ->drafts(Gql::canQueryDrafts() ? null : false)
-            ->revisions(Gql::canQueryRevisions() ? null : false);
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
         if (Gql::canQueryInactiveElements()) {
-            $query->status(null);
+            $arguments['status'] = null;
         }
 
-        Craft::configure($query, $conditions);
-        return $query->exists();
+        $query = $resolverClass::prepareRootQuery($arguments);
+        return $query instanceof ElementQueryInterface && $query->exists();
     }
 
     public function getContentGqlMutationArgumentType(): Type|array

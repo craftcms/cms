@@ -10,7 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Category as CategoryElement;
-use craft\fields\Categories as CategoriesField;
+use craft\gql\resolvers\elements\Category as CategoryResolver;
 
 /**
  * Category link type.
@@ -25,9 +25,9 @@ class Category extends BaseElementLinkType
         return CategoryElement::class;
     }
 
-    public function getGqlConditions(): ?array
+    public static function elementResolverClass(): ?string
     {
-        return (new CategoriesField())->getEagerLoadingGqlConditions();
+        return CategoryResolver::class;
     }
 
     protected function availableSourceKeys(): array

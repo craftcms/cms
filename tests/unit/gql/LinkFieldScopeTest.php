@@ -13,6 +13,7 @@ use craft\enums\PropagationMethod;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Link;
+use craft\fields\Matrix;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -30,6 +31,8 @@ use RuntimeException;
 class LinkFieldScopeTest extends TestCase
 {
     private EntryType $entryType;
+    private EntryType $blockType;
+    private Matrix $matrixField;
     /** @var Link[] */
     private array $fields = [];
     private Section $articles;
@@ -62,17 +65,46 @@ class LinkFieldScopeTest extends TestCase
         $this->primarySite = Craft::$app->getSites()->getPrimarySite();
         $this->otherSite = Craft::$app->getSites()->getSiteByHandle('testSite1');
 
-        foreach (['linkScopeTestFull' => true, 'linkScopeTestString' => false] as $handle => $fullGraphqlData) {
+        // Links can keep types that were removed from their field, so `linkScopeTestUrlOnly` holds entry links too
+        foreach ([
+            'linkScopeTestFull' => [true, ['entry', 'url']],
+            'linkScopeTestString' => [false, ['entry', 'url']],
+            'linkScopeTestUrlOnly' => [true, ['url']],
+        ] as $handle => [$fullGraphqlData, $types]) {
             $field = new Link([
                 'name' => $handle,
                 'handle' => $handle,
-                'types' => ['entry', 'url'],
+                'types' => $types,
                 'fullGraphqlData' => $fullGraphqlData,
             ]);
             if (!Craft::$app->getFields()->saveField($field)) {
                 throw new RuntimeException("Could not save field \"$handle\".");
             }
             $this->fields[$handle] = $field;
+        }
+
+        $this->blockType = new EntryType([
+            'name' => 'Link Scope Test Block',
+            'handle' => 'linkScopeTestBlock',
+            'hasTitleField' => true,
+        ]);
+        $blockLayout = new FieldLayout(['type' => Entry::class]);
+        $blockTab = new FieldLayoutTab(['name' => 'Content']);
+        $blockTab->setLayout($blockLayout);
+        $blockTab->setElements([new EntryTitleField()]);
+        $blockLayout->setTabs([$blockTab]);
+        $this->blockType->setFieldLayout($blockLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->blockType)) {
+            throw new RuntimeException('Could not save the block entry type.');
+        }
+
+        $this->matrixField = new Matrix([
+            'name' => 'Link Scope Test Matrix',
+            'handle' => 'linkScopeTestMatrix',
+        ]);
+        $this->matrixField->setEntryTypes([$this->blockType]);
+        if (!Craft::$app->getFields()->saveField($this->matrixField)) {
+            throw new RuntimeException('Could not save the Matrix field.');
         }
 
         $this->entryType = new EntryType();
@@ -85,6 +117,7 @@ class LinkFieldScopeTest extends TestCase
         $tab->setElements([
             new EntryTitleField(),
             ...array_map(fn(Link $field): CustomField => new CustomField($field), array_values($this->fields)),
+            new CustomField($this->matrixField),
         ]);
         $fieldLayout->setTabs([$tab]);
         $this->entryType->setFieldLayout($fieldLayout);
@@ -104,6 +137,8 @@ class LinkFieldScopeTest extends TestCase
         Craft::$app->getEntries()->deleteSection($this->articles);
         Craft::$app->getEntries()->deleteSection($this->secret);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
+        Craft::$app->getFields()->deleteField($this->matrixField);
+        Craft::$app->getEntries()->deleteEntryType($this->blockType);
         foreach ($this->fields as $field) {
             Craft::$app->getFields()->deleteField($field);
         }
@@ -120,6 +155,7 @@ class LinkFieldScopeTest extends TestCase
 
         self::assertSame('Secret', $article['linkScopeTestFull']['elementTitle']);
         self::assertSame('Secret', $article['linkScopeTestFull']['element']['title']);
+        self::assertSame('Secret', $article['linkScopeTestUrlOnly']['elementTitle']);
         self::assertSame($this->secretEntry->getUrl(), $article['linkScopeTestString']);
     }
 
@@ -168,10 +204,34 @@ class LinkFieldScopeTest extends TestCase
     /**
      * @param array<string, mixed> $article
      */
+    public function testLinksToNestedEntriesNeedTheirFieldScope(): void
+    {
+        $nested = new Entry([
+            'fieldId' => $this->matrixField->id,
+            'ownerId' => $this->article->id,
+            'typeId' => $this->blockType->id,
+            'siteId' => $this->primarySite->id,
+            'title' => 'Nested',
+        ]);
+        if (!Craft::$app->getElements()->saveElement($nested)) {
+            throw new RuntimeException('Could not save the nested entry.');
+        }
+        $this->_linkArticleTo($nested->id);
+
+        $this->_assertLeftOut($this->_queryArticle([]));
+        self::assertSame('Nested', $this->_queryArticle([
+            "nestedentryfields.{$this->matrixField->uid}:read",
+        ])['linkScopeTestFull']['elementTitle']);
+    }
+
+    /**
+     * @param array<string, mixed> $article
+     */
     private function _assertLeftOut(array $article): void
     {
         self::assertNull($article['linkScopeTestFull']);
         self::assertNull($article['linkScopeTestString']);
+        self::assertNull($article['linkScopeTestUrlOnly']);
     }
 
     private function _linkArticleTo(int|string $value): void
@@ -179,7 +239,8 @@ class LinkFieldScopeTest extends TestCase
         foreach (array_keys($this->fields) as $handle) {
             $this->article->setFieldValue($handle, ['type' => 'entry', 'value' => $value]);
         }
-        if (!Craft::$app->getElements()->saveElement($this->article)) {
+        // Skip validation, which rejects new links of types the field no longer allows
+        if (!Craft::$app->getElements()->saveElement($this->article, false)) {
             throw new RuntimeException('Could not save the article.');
         }
     }
@@ -207,6 +268,7 @@ class LinkFieldScopeTest extends TestCase
     ... on linkScopeTestType_Entry {
       linkScopeTestFull { url elementTitle element { title } }
       linkScopeTestString
+      linkScopeTestUrlOnly { elementTitle }
     }
   }
 }
