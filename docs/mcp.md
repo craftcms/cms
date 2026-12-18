@@ -379,7 +379,7 @@ readonly class ReviewCapabilities
 The SDK builds the tool's schemas from the method:
 
 - The **input schema** comes from parameter types, defaults, and `@param` descriptions. Use `#[Schema]` to add constraints such as `minimum`, `format`, `items`, or a full `definition`. Backed enums become `enum` schemas.
-- Arguments keep their JSON types. Parameters typed `array` receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, receive JSON objects as `stdClass`.
+- Arguments keep their JSON types. Parameters typed `array` receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, receive JSON objects as `stdClass`. Raw arguments keep nested JSON objects as `stdClass` too, both in `CallToolRequest::$arguments`, read through a `RequestContext` parameter, and in the arguments passed to a custom `ToolHandlerInterface::execute()`. Read nested values from parameters typed `array`, or convert them before indexing them as arrays.
 - The **output schema** comes from the `@return` type. Returning an array produces structured content.
 
 To read raw request details, such as which arguments the client actually sent, add a `Mcp\Server\RequestContext $context` parameter. It is injected and does not appear in the input schema.
