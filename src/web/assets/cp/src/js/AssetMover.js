@@ -386,7 +386,8 @@ Craft.AssetMover = Garnish.Base.extend(
                   {request}
                 )
               );
-              if (request.onSuccess) {
+              // Conflicts are prompted for and retried, so they aren't successes yet
+              if (request.onSuccess && response.data?.conflict === undefined) {
                 request.onSuccess(response.data);
               }
             })
