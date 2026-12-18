@@ -11,6 +11,7 @@
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Completed the translations for all languages. ([#21837](https://github.com/craftcms/cms/pull/21837))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
+- Lightswitches now show their on or off label after the switch, for the state they’re in. ([#21890](https://github.com/craftcms/cms/pull/21890))
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
 - OAuth authorization requests now require an S256 PKCE challenge from every client. ([#21789](https://github.com/craftcms/cms/pull/21789))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
