@@ -43,6 +43,7 @@
 - Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21865](https://github.com/craftcms/cms/pull/21865))
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
+- Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722), [#21871](https://github.com/craftcms/cms/pull/21871))
 
 ## 5.12.6 - 2026-12-10
 
