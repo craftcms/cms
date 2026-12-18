@@ -215,6 +215,11 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             'aria-checked': 'true',
           });
           $element.find('craft-chip[selectable]').prop('selected', true);
+          // A card may be the element itself.
+          $element
+            .find('craft-card[selectable]')
+            .addBack('craft-card[selectable]')
+            .prop({active: true, selectDisabled: true});
 
           // remove other focusable elements from the tab order
           this.disableFocusableElements($element);
@@ -224,6 +229,10 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
         if (!this.canSelectElement($element)) {
           $element.find('.checkbox').remove();
           $element.find('craft-chip[selectable]').removeAttr('selectable');
+          $element
+            .find('craft-card[selectable]')
+            .addBack('craft-card[selectable]')
+            .removeAttr('selectable');
         }
       }
     },

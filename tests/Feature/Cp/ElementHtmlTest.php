@@ -436,8 +436,21 @@ describe('elementCardHtml', function () {
             ->and($parts[0]->thumbHtml)->toContain('<svg')
             ->and($parts[1]->thumbHtml)->toContain('<svg')
             ->and([...get_object_vars($parts[1]), 'thumbHtml' => null])->toBe([...get_object_vars($parts[0]), 'thumbHtml' => null])
-            ->and($parts[0]->actionsHtml)->not->toContain('role="checkbox"')
-            ->and($html)->toContain('role="checkbox"');
+            ->and($parts[0]->attributes)->not->toHaveKey('selectable')
+            ->and($html)->not->toContain('<craft-checkbox');
+    });
+
+    it('lets a selectable card draw its own labelled checkbox', function () {
+        $user = User::findOne(1);
+
+        expect($this->elementHtml->elementCardHtml($user, ['selectable' => true]))
+            ->toContainTag('craft-card', [
+                'selectable' => true,
+                'select-label' => "Select {$user->getUiLabel()}",
+            ])
+            ->not->toContain('<craft-checkbox')
+            ->and($this->elementHtml->elementCardHtml($user))
+            ->not->toContain('selectable');
     });
 });
 

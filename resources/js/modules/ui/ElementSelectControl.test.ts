@@ -6,6 +6,7 @@ import '@craftcms/ui/components/checkbox/checkbox';
 import type {UiControlPayload} from './types';
 import {broadcast} from '@/common/craft/broadcast';
 import {provideUiPreview} from './uiPreview';
+import {toggleCard} from '@/test/card-select';
 
 const stub = vi.hoisted(() => {
   const show = vi.fn(async () => {});
@@ -1842,9 +1843,7 @@ describe('ElementSelectControl', () => {
         props: {viewMode: 'cards', limit: 3},
         value: [5, 6],
       });
-      const box = root.querySelector<HTMLElement>('.card-grid craft-checkbox')!;
-
-      toggleCheckbox(box, true);
+      await toggleCard(root.querySelector('.card-grid > li')!);
       await nextTick();
 
       expect(

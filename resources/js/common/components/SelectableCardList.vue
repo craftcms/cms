@@ -1,10 +1,8 @@
 <script setup lang="ts" generic="Id extends SelectableId = SelectableId">
   // Leaf modules, not the barrel — the barrel boots every `craft-*` element.
   import '@craftcms/ui/components/card/card';
-  import '@craftcms/ui/components/checkbox/checkbox';
   import '@craftcms/ui/components/reorder-button/reorder-button';
-  import {t} from '@craftcms/ui';
-  import {computed, ref} from 'vue';
+  import {computed} from 'vue';
   import DragShadow from '@/common/components/DragShadow.vue';
   import {
     useReorderableItems,
@@ -115,23 +113,12 @@
     emit('reorder', index, target);
   }
 
-  /**
-   * The checkbox's change event carries no modifier keys, so the shift state is
-   * taken from the click that preceded it and used to extend the range.
-   *
-   * Captured on the list rather than the checkbox: the capture phase runs before
-   * any handler on the way down, so the state is already right by the time the
-   * checkbox reports — whichever order it chooses to fire in.
-   */
-  const pendingShiftKey = ref(false);
-
-  function rememberShift(event: MouseEvent): void {
-    pendingShiftKey.value = event.shiftKey;
-  }
-
-  function onCheckboxChange(id: Id, event: Event): void {
-    props.selection.setChecked(id, (event.target as HTMLInputElement).checked, {
-      shiftKey: pendingShiftKey.value,
+  function onSelectionChange(
+    id: Id,
+    event: CustomEvent<{selected: boolean; shiftKey: boolean}>
+  ): void {
+    props.selection.setChecked(id, event.detail.selected, {
+      shiftKey: event.detail.shiftKey,
     });
   }
 
@@ -202,7 +189,7 @@
 </script>
 
 <template>
-  <component :is="tag" :class="listClass" @click.capture="rememberShift">
+  <component :is="tag" :class="listClass">
     <component
       :is="itemTag"
       v-for="(id, index) in ids"
@@ -233,6 +220,12 @@
       <craft-card
         v-bind="cardAttrs?.(id, index)"
         .active="selection.isSelected(id)"
+        .selectable="selectable"
+        .selectLabel="selectLabel?.(id, index) ?? null"
+        .selectDisabled="
+          readOnly || interactionsDisabled || !selection.canSelect(id)
+        "
+        @craft-selection-change="onSelectionChange(id, $event)"
       >
         <!-- Slot content carries its own `slot="thumbnail"`, so a consumer can
              render nothing per item rather than an empty region. -->
@@ -240,29 +233,14 @@
 
         <div
           slot="header"
-          class="flex gap-2 items-center justify-between w-full"
+          class="flex gap-2 items-start justify-between w-full"
           @mousedown="emit('header-mousedown', id, $event)"
           @dblclick="emit('header-dblclick', id, $event)"
         >
-          <div class="flex gap-2 items-center">
-            <craft-checkbox
-              v-if="selectable"
-              class="checkbox"
-              label-sr-only
-              .checked="selection.isSelected(id)"
-              .disabled="
-                readOnly || interactionsDisabled || !selection.canSelect(id)
-              "
-              @change="onCheckboxChange(id, $event)"
-            >
-              <label slot="label">{{
-                selectLabel?.(id, index) ?? t('Select')
-              }}</label>
-            </craft-checkbox>
-            <slot name="label" :id="id" :index="index" />
-          </div>
+          <slot name="label" :id="id" :index="index" />
 
-          <div class="flex items-center" data-card-actions>
+          <!-- A line tall, so the buttons center on the label's first line. -->
+          <div class="flex h-lh items-center" data-card-actions>
             <slot name="actions" :id="id" :index="index" />
             <span
               v-if="sortable"

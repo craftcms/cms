@@ -459,22 +459,34 @@ readonly class ElementHtml
     public function elementCardHtml(ElementInterface $element, array $config = []): string
     {
         $config = $this->normalizeCardConfig($element, $config);
+        $parts = $this->elementCardParts($element, $config);
 
-        return $this->elementCardPartsHtml(
-            $this->elementCardParts($element, $config),
-            $config['selectable'] ? $config['id'] : null,
-        );
+        if ($config['selectable']) {
+            $parts->attributes += [
+                'selectable' => true,
+                'select-label' => t('Select {label}', ['label' => $element->getUiLabel()]),
+            ];
+        }
+
+        return $this->elementCardPartsHtml($parts);
     }
 
     /**
      * Renders an element card from its parts, the way {@see elementCardHtml()} does.
      *
-     * @param  string|null  $checkboxCardId  The card ID to label a selection checkbox with, if the card is selectable
+     * @param  string|null  $checkboxCardId  Makes the card `selectable` when set. Give the card a `select-label`
+     *                                       attribute to name its checkbox.
      */
     public function elementCardPartsHtml(ElementCardParts $parts, ?string $checkboxCardId = null): string
     {
-        return Html::beginTag('craft-card', $parts->attributes).
-            $this->cardTitlebarHtml($parts->labelHtml, $parts->actionsHtml, $checkboxCardId).
+        $attributes = $parts->attributes;
+
+        if ($checkboxCardId !== null) {
+            $attributes['selectable'] ??= true;
+        }
+
+        return Html::beginTag('craft-card', $attributes).
+            $this->cardTitlebarHtml($parts->labelHtml, $parts->actionsHtml).
             $this->cardMainHtml($parts->contentHtml, $parts->thumbHtml, $parts->thumbAlignment).
             $parts->footerHtml.
             Html::endTag('craft-card');
@@ -546,7 +558,9 @@ readonly class ElementHtml
     /**
      * Renders the header (titlebar) portion of an element’s card.
      *
-     * Accepts the same `$config` settings as {@see elementCardHtml()}.
+     * Accepts the same `$config` settings as {@see elementCardHtml()}. A
+     * `selectable` header carries its own checkbox; a whole card draws one with
+     * its `selectable` attribute instead.
      */
     /** @param array<string, mixed> $config */
     public function elementCardHeaderHtml(ElementInterface $element, array $config = []): string
@@ -571,7 +585,8 @@ readonly class ElementHtml
      * `$contentHtml` should come from {@see elementCardContentHtml()} with
      * `withThumb` disabled.
      *
-     * @param  array<string, mixed>  $attributes  From {@see elementCardAttributes()}
+     * @param  array<string, mixed>  $attributes  From {@see elementCardAttributes()}. Give a `selectable` card a
+     *                                            `select-label` to name its checkbox.
      */
     public function composeElementCardHtml(
         array $attributes,
@@ -587,8 +602,12 @@ readonly class ElementHtml
             $attributes['thumb-alignment'] = $thumbAlignment;
         }
 
+        if ($selectable) {
+            $attributes['selectable'] = true;
+        }
+
         return Html::beginTag('craft-card', $attributes).
-            $this->cardTitlebarHtml($labelHtml, $actionsHtml, $selectable ? (string) $attributes['id'] : null).
+            $this->cardTitlebarHtml($labelHtml, $actionsHtml).
             ($thumbHtml !== '' ? Html::tag('div', $thumbHtml, ['slot' => 'thumbnail']) : '').
             $contentHtml.
             $footerHtml.
@@ -637,14 +656,22 @@ readonly class ElementHtml
         ];
     }
 
-    private function cardTitlebarHtml(string $labelHtml, string $actionsHtml, ?string $checkboxCardId): string
+    private function cardTitlebarHtml(string $labelHtml, string $actionsHtml, ?string $checkboxCardId = null): string
     {
         // `card-titlebar` is kept for Craft 5 scripts; core selects `[slot="header"]`.
-        return Html::beginTag('div', ['class' => 'card-titlebar', 'slot' => 'header']).
-            $labelHtml.
-            Html::beginTag('div', ['class' => 'card-actions-container']).
-            Html::beginTag('div', ['class' => 'card-actions']).
-            ($checkboxCardId !== null ? $this->componentCheckboxHtml(sprintf('%s-label', $checkboxCardId)) : '').
+        return Html::beginTag('div', [
+            'class' => ['card-titlebar', 'flex', 'gap-2', 'items-start', 'justify-between', 'w-full'],
+            'slot' => 'header',
+        ]).
+            ($checkboxCardId !== null
+                ? Html::tag('div', $this->componentCheckboxHtml(sprintf('%s-label', $checkboxCardId)).$labelHtml, [
+                    // A checkbox is a line tall, so it lines up with a wrapping label's first line.
+                    'class' => ['flex', 'gap-2', 'grow-1', 'items-start', 'min-w-0'],
+                ])
+                : $labelHtml).
+            // A line tall, so the buttons center on the label's first line.
+            Html::beginTag('div', ['class' => ['card-actions-container', 'flex', 'h-lh', 'items-center']]).
+            Html::beginTag('div', ['class' => ['card-actions', 'flex', 'items-center']]).
             $actionsHtml.
             Html::endTag('div'). // .card-actions
             Html::endTag('div'). // .card-actions-container
@@ -1513,15 +1540,15 @@ readonly class ElementHtml
 
     private function componentCheckboxHtml(string $labelId): string
     {
-        return Html::tag('div', attributes: [
-            'class' => 'checkbox',
+        // `checkbox` is the class selection scripts look for.
+        return Html::tag('craft-checkbox', Html::tag('input', '', [
+            'type' => 'checkbox',
+            'slot' => 'input',
             'title' => t('Select'),
-            'role' => 'checkbox',
-            'tabindex' => '0',
-            'aria' => [
-                'checked' => 'false',
-                'labelledby' => $labelId,
-            ],
+            'aria' => ['labelledby' => $labelId],
+        ]), [
+            'class' => 'checkbox',
+            'label-sr-only' => true,
         ]);
     }
 

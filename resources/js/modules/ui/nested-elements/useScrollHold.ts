@@ -7,6 +7,11 @@ interface FocusAnchor {
   count: number;
   /** Child indexes from the block down to the focused element. */
   path: number[];
+  /**
+   * Child indexes within the focused element's shadow root, when focus is on
+   * a control it draws there, such as a card's checkbox.
+   */
+  shadowPath: number[] | null;
   selection: [number, number] | null;
   /**
    * The tab strips leading to the focused element that had moved off their
@@ -130,17 +135,22 @@ export function useScrollHold(
       return null;
     }
 
+    const inner = active.shadowRoot?.activeElement ?? null;
+    const shadowPath = inner ? pathWithin(active.shadowRoot!, inner) : null;
+    const focused = shadowPath ? inner! : active;
+
     return {
       uid: block.dataset.id,
       index: all.indexOf(block),
       count: all.length,
       path,
+      shadowPath,
       selection:
-        (active instanceof HTMLInputElement ||
-          active instanceof HTMLTextAreaElement) &&
-        active.selectionStart !== null &&
-        active.selectionEnd !== null
-          ? [active.selectionStart, active.selectionEnd]
+        (focused instanceof HTMLInputElement ||
+          focused instanceof HTMLTextAreaElement) &&
+        focused.selectionStart !== null &&
+        focused.selectionEnd !== null
+          ? [focused.selectionStart, focused.selectionEnd]
           : null,
       tabs: [...block.querySelectorAll<TabStrip>('craft-tabs')].flatMap(
         (strip) => {
@@ -169,31 +179,37 @@ export function useScrollHold(
   }
 
   /** Child indexes from `root` down to `node`. */
-  function pathWithin(root: Element, node: Element): number[] | null {
+  function pathWithin(
+    root: Element | ShadowRoot,
+    node: Element
+  ): number[] | null {
     const path: number[] = [];
 
-    for (let current = node; current !== root;) {
-      const parent = current.parentElement;
+    for (let current: Element | ShadowRoot = node; current !== root;) {
+      const parent: Node | null = current.parentNode;
 
-      if (!parent) {
+      if (!(parent instanceof Element || parent instanceof ShadowRoot)) {
         return null;
       }
 
-      path.unshift([...parent.children].indexOf(current));
+      path.unshift([...parent.children].indexOf(current as Element));
       current = parent;
     }
 
     return path;
   }
 
-  function nodeAt(root: Element, path: number[]): Element | undefined {
-    let node: Element | undefined = root;
+  function nodeAt(
+    root: Element | ShadowRoot,
+    path: number[]
+  ): Element | undefined {
+    let node: Element | ShadowRoot | undefined = root;
 
     for (const index of path) {
       node = node?.children[index];
     }
 
-    return node;
+    return node instanceof Element ? node : undefined;
   }
 
   /**
@@ -247,7 +263,21 @@ export function useScrollHold(
       return true;
     }
 
-    const target = nodeAt(block, anchor.path);
+    const host = nodeAt(block, anchor.path);
+
+    if (!(host instanceof HTMLElement)) {
+      return false;
+    }
+
+    let target: Element | undefined = host;
+
+    if (anchor.shadowPath) {
+      // A custom element draws its shadow root on its first update.
+      await (host as {updateComplete?: Promise<unknown>}).updateComplete;
+      target = host.shadowRoot
+        ? nodeAt(host.shadowRoot, anchor.shadowPath)
+        : undefined;
+    }
 
     if (!(target instanceof HTMLElement)) {
       return false;
@@ -255,7 +285,10 @@ export function useScrollHold(
 
     target.focus({preventScroll: true});
 
-    if (document.activeElement !== target) {
+    if (
+      document.activeElement !== host ||
+      (target !== host && host.shadowRoot?.activeElement !== target)
+    ) {
       return false;
     }
 
