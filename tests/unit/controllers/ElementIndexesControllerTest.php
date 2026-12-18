@@ -97,11 +97,14 @@ class ElementIndexesControllerTest extends TestCase
 
     public function testAllEntriesOffersOnlyTheFieldsOfEditableSections(): void
     {
-        $summary = $this->sectionWithField('Summary');
-        $heading = $this->sectionWithField('Heading');
+        // Both sections' layouts have the same instance of a shared field, which makes one column
+        $sharedField = new PlainText(['name' => 'Shared', 'handle' => 'sharedField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($sharedField), json_encode($sharedField->getErrors()));
+        $heading = $this->sectionWithField('Heading', $sharedField);
+        $summary = $this->sectionWithField('Summary', $sharedField);
         $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
         self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
-        $pluginLayout = $this->fieldLayout($pluginField);
+        $pluginLayout = $this->fieldLayout(new CustomField($pluginField, ['uid' => StringHelper::UUID()]));
         $sourceConfigPath = 'elementSources.' . Entry::class;
         $elementSources = Craft::$app->getElementSources();
         $request = Craft::$app->getRequest();
@@ -157,10 +160,17 @@ class ElementIndexesControllerTest extends TestCase
             self::assertSame(['Summary', 'Plugin'], $labels($data['sortOptions']));
             self::assertSame(['Summary', 'Plugin'], $labels($data['tableColumns']));
             self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
+
+            // The element listing resolves the shared column by the ID the source's full layouts give it
+            $sharedColumns = array_values(array_filter(array_column($data['tableColumns'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            self::assertCount(1, $sharedColumns);
+            $renderedColumns = array_column(Craft::$app->getElementSources()->getTableAttributes(Entry::class, '*', $sharedColumns), 0);
+            self::assertContains($sharedColumns[0], $renderedColumns);
         } finally {
             Event::off(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS);
             Craft::$app->getProjectConfig()->remove($sourceConfigPath);
             Craft::$app->getFields()->deleteField($pluginField);
+            Craft::$app->getFields()->deleteField($sharedField);
             $request->setIsConsoleRequest($isConsoleRequest);
             Element::forgetSources();
             Craft::$app->set('elementSources', $elementSources);
@@ -223,14 +233,17 @@ class ElementIndexesControllerTest extends TestCase
      *
      * @return array{field: PlainText, entryType: EntryType, section: Section}
      */
-    private function sectionWithField(string $name): array
+    private function sectionWithField(string $name, PlainText $sharedField): array
     {
         $handle = lcfirst($name);
         $field = new PlainText(['name' => $name, 'handle' => "{$handle}Field"]);
         self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
 
         $entryType = new EntryType(['name' => $name, 'handle' => "{$handle}EntryType"]);
-        $entryType->setFieldLayout($this->fieldLayout($field));
+        $entryType->setFieldLayout($this->fieldLayout(
+            new CustomField($field, ['uid' => StringHelper::UUID()]),
+            new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'sharedText', 'label' => 'Shared text']),
+        ));
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
 
         $section = new Section(['name' => $name, 'handle' => "{$handle}Section", 'type' => Section::TYPE_CHANNEL]);
@@ -246,12 +259,12 @@ class ElementIndexesControllerTest extends TestCase
         return ['field' => $field, 'entryType' => $entryType, 'section' => $section];
     }
 
-    private function fieldLayout(PlainText $field): FieldLayout
+    private function fieldLayout(CustomField ...$layoutElements): FieldLayout
     {
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements([new CustomField($field, ['uid' => StringHelper::UUID()])]);
+        $tab->setElements($layoutElements);
         $fieldLayout->setTabs([$tab]);
 
         return $fieldLayout;

@@ -516,12 +516,11 @@ class ElementSources extends Component
      *
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $sourceKey The element source key
-     * @param FieldLayout[]|null $fieldLayouts The source’s field layouts, if not the ones [[getFieldLayoutsForSource()]] returns
      * @return array[]
      */
-    public function getSourceSortOptions(string $elementType, string $sourceKey, ?array $fieldLayouts = null): array
+    public function getSourceSortOptions(string $elementType, string $sourceKey): array
     {
-        $fieldLayouts ??= $sourceKey === '__IMP__'
+        $fieldLayouts = $sourceKey === '__IMP__'
             ? $elementType::fieldLayouts(null)
             : $this->getFieldLayoutsForSource($elementType, $sourceKey);
         $sortOptions = $this->getSortOptionsForFieldLayouts($fieldLayouts);
@@ -600,16 +599,15 @@ class ElementSources extends Component
      *
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $sourceKey The element source key
-     * @param FieldLayout[]|null $fieldLayouts The source’s field layouts, if not the ones [[getFieldLayoutsForSource()]] returns
      * @return array[]
      */
-    public function getSourceTableAttributes(string $elementType, string $sourceKey, ?array $fieldLayouts = null): array
+    public function getSourceTableAttributes(string $elementType, string $sourceKey): array
     {
         if ($sourceKey === '__IMP__') {
             return [];
         }
 
-        $fieldLayouts ??= $this->getFieldLayoutsForSource($elementType, $sourceKey);
+        $fieldLayouts = $this->getFieldLayoutsForSource($elementType, $sourceKey);
         $attributes = $this->getTableAttributesForFieldLayouts($fieldLayouts);
 
         // Fire a 'defineSourceTableAttributes' event

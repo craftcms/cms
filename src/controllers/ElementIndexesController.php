@@ -164,17 +164,19 @@ class ElementIndexesController extends BaseElementsController
         $elementSources = Craft::$app->getElementSources();
 
         if ($this->sourceKey) {
-            $sourceFieldLayouts = $this->sourceFieldLayouts();
-            $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey, $sourceFieldLayouts))
+            $offers = $this->sourceOffersAttribute();
+            $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
                 ->map(fn(array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
                 ])
+                ->filter(fn(array $option): bool => !is_string($option['attr']) || $offers($option['attr']))
                 ->values()
                 ->all();
 
-            $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey, $sourceFieldLayouts))
+            $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
+                ->filter(fn(array $attribute, string $key): bool => $offers($key))
                 ->map(fn(array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
@@ -188,12 +190,7 @@ class ElementIndexesController extends BaseElementsController
                 fieldLayouts: $this->fieldLayouts
             ))
                 ->map(fn(array $attribute) => $attribute[0])
-                ->filter(fn(string $attribute): bool => $attribute !== 'title')
-                // Only the columns the source offers
-                ->when($sourceFieldLayouts !== null, fn(Collection $columns) => $columns->intersect([
-                    ...array_keys($elementSources->getAvailableTableAttributes($this->elementType)),
-                    ...array_column($tableColumns, 'attr'),
-                ]))
+                ->filter(fn(string $attribute): bool => $attribute !== 'title' && $offers($attribute))
                 ->values()
                 ->all();
         } else {
@@ -683,18 +680,17 @@ class ElementIndexesController extends BaseElementsController
     }
 
     /**
-     * Returns the field layouts whose fields the source offers as sort options and columns, or `null` for the ones
-     * the element type gives the source.
+     * Returns a callback that tells whether the source offers a sort option or column.
      *
-     * All entries lists only the sections the user can edit, so it leaves out the layouts of entry types that only
-     * other sections use.
+     * All entries lists only the sections the user can edit, so it leaves out the sort options and columns of fields
+     * that only other sections’ entry types have. Everything else, including the attributes that plugins add, stays.
      *
-     * @return FieldLayout[]|null
+     * @return callable(string): bool
      */
-    private function sourceFieldLayouts(): ?array
+    private function sourceOffersAttribute(): callable
     {
         if ($this->elementType !== Entry::class || $this->sourceKey !== '*') {
-            return null;
+            return fn(string $attribute): bool => true;
         }
 
         $sectionIds = array_map(intval(...), (array)($this->source['criteria']['sectionId'] ?? []));
@@ -712,11 +708,45 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        // Start from the source's own layouts, so ones that plugins register are kept
-        return array_values(array_filter(
-            Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*'),
-            fn(FieldLayout $fieldLayout): bool => isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]),
-        ));
+        // The fields of the layouts the source offers, and which field each layout element is an instance of
+        $offeredFieldUids = [];
+        $offeredGeneratedFieldUids = [];
+        $elementFieldUids = [];
+
+        foreach (Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
+            // Layouts that plugins register belong to no section, so they're offered too
+            $offered = isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
+
+            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
+                $elementFieldUids[$layoutElement->uid] = $layoutElement->getFieldUid();
+                if ($offered) {
+                    $offeredFieldUids[$layoutElement->getFieldUid()] = true;
+                }
+            }
+
+            if ($offered) {
+                foreach ($fieldLayout->getGeneratedFields() as $field) {
+                    $offeredGeneratedFieldUids[$field['uid']] = true;
+                }
+            }
+        }
+
+        return function(string $attribute) use ($offeredFieldUids, $offeredGeneratedFieldUids, $elementFieldUids): bool {
+            [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
+            $uid = explode('.', $uid, 2)[0];
+
+            $fieldUid = match ($type) {
+                'field' => $uid,
+                'fieldInstance', 'contentBlock' => $elementFieldUids[$uid] ?? null,
+                default => null,
+            };
+
+            return match (true) {
+                $fieldUid !== null => isset($offeredFieldUids[$fieldUid]),
+                $type === 'generatedField' => isset($offeredGeneratedFieldUids[$uid]),
+                default => true,
+            };
+        };
     }
 
     private function fieldLayouts(): ?array
