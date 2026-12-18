@@ -14,6 +14,7 @@ use craft\controllers\ElementIndexesController;
 use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\events\DefineSourceSortOptionsEvent;
 use craft\events\DefineSourceTableAttributesEvent;
 use craft\events\RegisterElementFieldLayoutsEvent;
 use craft\fieldlayoutelements\CustomField;
@@ -112,6 +113,8 @@ class ElementIndexesControllerTest extends TestCase
         Craft::$app->getEntries()->refreshEntryTypes();
         $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
         self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
+        $listenerField = new PlainText(['name' => 'Listener', 'handle' => 'listenerField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($listenerField), json_encode($listenerField->getErrors()));
         $pluginLayout = $this->fieldLayout(new CustomField($pluginField, ['uid' => StringHelper::UUID()]));
         $sourceConfigPath = 'elementSources.' . Entry::class;
         $elementSources = Craft::$app->getElementSources();
@@ -139,8 +142,13 @@ class ElementIndexesControllerTest extends TestCase
                     $event->fieldLayouts[] = $pluginLayout;
                 }
             });
-            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event): void {
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event) use ($listenerField): void {
                 $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+                $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
+            });
+            // Its column and sort option for a field that's in no layout stay too
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_SORT_OPTIONS, function(DefineSourceSortOptionsEvent $event) use ($listenerField): void {
+                $event->sortOptions[] = ['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"];
             });
             Craft::$app->getProjectConfig()->set($sourceConfigPath, [
                 [
@@ -165,12 +173,12 @@ class ElementIndexesControllerTest extends TestCase
             $data = $controller->actionSourceAttributeInfo()->data;
 
             $labels = function(array $options): array {
-                $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text'])));
+                $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text', 'Listener'])));
                 sort($labels);
                 return $labels;
             };
-            self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['sortOptions']));
-            self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['tableColumns']));
+            self::assertSame(['Listener', 'Plugin', 'Shared text', 'Summary'], $labels($data['sortOptions']));
+            self::assertSame(['Listener', 'Plugin', 'Shared text', 'Summary'], $labels($data['tableColumns']));
             self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
 
             // Sort options aren't grouped like columns, so only the listed section's instance of the shared field has one
@@ -187,6 +195,7 @@ class ElementIndexesControllerTest extends TestCase
             Event::off(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS);
             Craft::$app->getProjectConfig()->remove($sourceConfigPath);
             Craft::$app->getFields()->deleteField($pluginField);
+            Craft::$app->getFields()->deleteField($listenerField);
             Craft::$app->getFields()->deleteField($sharedField);
             $request->setIsConsoleRequest($isConsoleRequest);
             Element::forgetSources();

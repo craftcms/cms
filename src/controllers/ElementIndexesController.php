@@ -713,16 +713,16 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        // The columns of the layouts the source offers, and which column each layout element belongs to, grouped
-        // the way ElementSources::getTableAttributesForFieldLayouts() groups them
-        $offeredColumnKeys = [];
-        $offeredGeneratedFieldUids = [];
+        // Whether each column of the source's layouts is offered, and which column each layout element belongs to,
+        // grouped the way ElementSources::getTableAttributesForFieldLayouts() groups them
+        $offeredColumns = [];
         $elementColumnKeys = [];
-        $offeredElementUids = [];
+        $offeredElements = [];
 
         foreach (Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
             // Layouts that plugins register belong to no section, so they're offered too
             $offered = $fieldLayout->id === null || isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
+            $columnKeys = [];
 
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                 try {
@@ -737,40 +737,36 @@ class ElementIndexesController extends BaseElementsController
                     default => "fieldInstance|$field->uid|" . $layoutElement->label() . "|$layoutElement->handle",
                 };
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
-                if ($offered) {
-                    $offeredColumnKeys[$columnKey] = true;
-                    $offeredElementUids[$layoutElement->uid] = true;
-                }
+                $offeredElements[$layoutElement->uid] = $offered;
+                $columnKeys[] = $columnKey;
             }
 
-            if ($offered) {
-                foreach ($fieldLayout->getGeneratedFields() as $field) {
-                    $offeredGeneratedFieldUids[$field['uid']] = true;
-                }
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                $columnKeys[] = "generatedField|{$field['uid']}";
+            }
+
+            foreach ($columnKeys as $columnKey) {
+                $offeredColumns[$columnKey] = ($offeredColumns[$columnKey] ?? false) || $offered;
             }
         }
 
-        return function(string $attribute, bool $sortOption = false) use ($offeredColumnKeys, $offeredGeneratedFieldUids, $elementColumnKeys, $offeredElementUids): bool {
+        // Only leave out the columns that just unlisted sections' layouts have, so the ones plugins add stay
+        return function(string $attribute, bool $sortOption = false) use ($offeredColumns, $elementColumnKeys, $offeredElements): bool {
             [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
             $uid = explode('.', $uid, 2)[0];
 
             // Each field instance has its own sort option, which sorts by that instance's values alone
             if ($sortOption && $type === 'fieldInstance') {
-                return isset($offeredElementUids[$uid]);
+                return $offeredElements[$uid] ?? true;
             }
 
             $columnKey = match ($type) {
-                'field' => "field|$uid",
+                'field', 'generatedField' => "$type|$uid",
                 'fieldInstance', 'contentBlock' => $elementColumnKeys[$uid] ?? null,
                 default => null,
             };
 
-            return match (true) {
-                $columnKey !== null => isset($offeredColumnKeys[$columnKey]),
-                in_array($type, ['fieldInstance', 'contentBlock'], true) => false,
-                $type === 'generatedField' => isset($offeredGeneratedFieldUids[$uid]),
-                default => true,
-            };
+            return $columnKey === null || ($offeredColumns[$columnKey] ?? true);
         };
     }
 
