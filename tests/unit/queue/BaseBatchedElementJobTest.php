@@ -58,8 +58,13 @@ class BaseBatchedElementJobTest extends TestCase
             self::assertSame([BaseBatchedElementJobTestJob::EVENT_NAME], $storedEvents);
             self::assertInstanceOf(BaseBatchedElementJobTestJob::class, $nextJob);
 
-            // Hide the stored rows, as a lagging replica would
+            // Hide the stored rows, as a lagging replica would, or as another worker that handled them would
             Db::delete(Table::BULKOPEVENTS, ['key' => $job->bulkOpKey], db: $db);
+
+            // Storing triggers again, such as when the request ends, mustn't recreate the rows
+            BulkOpEvent::storeTriggers();
+            self::assertSame(0, (int)(new Query())->from(Table::BULKOPEVENTS)->where(['key' => $job->bulkOpKey])->count('*', $db));
+
             $nextJob->execute($queue);
 
             self::assertSame(1, $calls);
