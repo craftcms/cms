@@ -32,6 +32,7 @@ use Override;
  * @property string|null $path The finished file's path on the export disk, until it's deleted.
  * @property int|null $size
  * @property string|null $error
+ * @property list<string>|null $warnings What the run couldn't export as asked, such as files without public URLs.
  * @property CarbonInterface|null $dateStarted
  * @property CarbonInterface|null $dateFinished
  * @property CarbonInterface $dateCreated
@@ -50,6 +51,7 @@ class ExportRun extends BaseModel
         return [
             'status' => ExportRunStatus::class,
             'trigger' => ExportRunTrigger::class,
+            'warnings' => 'array',
             'dateStarted' => 'datetime',
             'dateFinished' => 'datetime',
         ];

@@ -126,8 +126,8 @@ it('serializes each index export type with the formats it can be written as', fu
     $builtIn = ['csv' => 'CSV', 'xlsx' => 'XLSX', 'json' => 'JSON', 'xml' => 'XML', 'yaml' => 'YAML'];
 
     expect($serialized->all())->toBe([
-        ElementExporters::VISIBLE_COLUMNS => [...$builtIn, 'ods' => 'ODS'],
-        ElementExporters::ALL_COLUMNS => [...$builtIn, 'ods' => 'ODS'],
+        ElementExporters::VISIBLE_COLUMNS => [...$builtIn, 'craft.json' => 'Craft (for Import)', 'ods' => 'ODS'],
+        ElementExporters::ALL_COLUMNS => [...$builtIn, 'craft.json' => 'Craft (for Import)', 'ods' => 'ODS'],
         Expanded::class => $builtIn,
         $ownFile::class => [],
     ]);

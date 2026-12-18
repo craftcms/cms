@@ -26,6 +26,7 @@
     filename: string;
     sizeLabel: string | null;
     error: string | null;
+    warnings: string[];
     user: string | null;
     started: {label: string; title: string};
     expires: {label: string; title: string} | null;
@@ -250,6 +251,24 @@
                     <span v-if="exportRun.error" class="export-plan__error">{{
                       exportRun.error
                     }}</span>
+                    <template v-if="exportRun.warnings.length">
+                      <span
+                        :id="runId(exportRun, 'warnings')"
+                        class="export-plan__error"
+                        >{{ t('Warnings:') }}</span
+                      >
+                      <ul
+                        class="export-plan__warnings"
+                        :aria-labelledby="runId(exportRun, 'warnings')"
+                      >
+                        <li
+                          v-for="warning in exportRun.warnings"
+                          :key="warning"
+                        >
+                          {{ warning }}
+                        </li>
+                      </ul>
+                    </template>
                   </td>
                   <td>{{ exportRun.sizeLabel ?? '–' }}</td>
                   <td>
@@ -380,6 +399,12 @@
 
   .export-plan__error {
     display: block;
+  }
+
+  .export-plan__warnings {
+    margin: 0;
+    padding-inline-start: var(--c-spacing-lg);
+    list-style: disc;
   }
 
   .export-plan__no-runs {

@@ -8,6 +8,7 @@ use BackedEnum;
 use Closure;
 use CraftCms\Cms\Export\Data\ExportColumnSetting;
 use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
 use JsonSerializable;
@@ -55,9 +56,33 @@ class ExportColumn
     public private(set) bool $masksNested = false;
 
     /**
+     * @var string|null The attribute Import reads the column's value into, such as `authorIds`, which the Craft
+     *                  format's header maps the column to. Null for columns Import doesn't read, or custom fields,
+     *                  which `$field` names.
+     */
+    public private(set) ?string $importAs = null;
+
+    /**
+     * @var array<string, mixed> The Import mapping settings for `$importAs`, such as `['matchBy' => 'uid']`.
+     */
+    public private(set) array $importSettings = [];
+
+    /**
+     * @var FieldInterface|null The custom field whose values the column holds.
+     */
+    public private(set) ?FieldInterface $field = null;
+
+    /**
      * The column setting a value callback gets the mask for its nested personal data in.
      */
     public const string PERSONAL_DATA_MASK = 'personalDataMask';
+
+    /**
+     * The column setting that's true when the value is written in the Craft format, which Import reads. Related
+     * elements are then references that hold their UID and a readable key, such as
+     * `['uid' => '…', 'username' => 'jo']`, and assets also hold their file's URL and folder path.
+     */
+    public const string CRAFT_FORMAT = 'craftFormat';
 
     /**
      * @param  Closure(mixed $item, array<string, mixed> $settings): mixed  $value  Returns the column's value for an item.
@@ -134,6 +159,44 @@ class ExportColumn
         $mask = $mask instanceof ExportMask ? $mask : ExportMask::tryFrom((string) $mask);
 
         return $mask === ExportMask::None ? null : $mask;
+    }
+
+    /**
+     * Returns whether a value callback is building the value for the Craft format.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public static function isCraftFormat(array $settings): bool
+    {
+        return ($settings[self::CRAFT_FORMAT] ?? false) === true;
+    }
+
+    /**
+     * Names the attribute Import reads the column's value into, for the Craft format's header.
+     *
+     * ```php
+     * ExportColumn::make('authors', t('Authors'))->importAs('authorIds', ['matchBy' => 'uid']);
+     * ```
+     *
+     * @param  string|null  $attribute  The attribute, or null if Import doesn't read the column.
+     * @param  array<string, mixed>  $settings  Import's mapping settings for the attribute.
+     */
+    public function importAs(?string $attribute, array $settings = []): self
+    {
+        $this->importAs = $attribute;
+        $this->importSettings = $settings;
+
+        return $this;
+    }
+
+    /**
+     * Names the custom field whose values the column holds. The Craft format writes them under `fields`.
+     */
+    public function field(FieldInterface $field): self
+    {
+        $this->field = $field;
+
+        return $this;
     }
 
     public function aliases(string ...$aliases): self

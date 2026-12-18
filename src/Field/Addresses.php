@@ -715,8 +715,30 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
         /** @var AddressQuery|ElementCollection<int, Address> $value */
-        return self::exportAddresses($value->all(), ExportColumn::personalDataMask($settings));
+        return self::exportAddresses($value->all(), ExportColumn::personalDataMask($settings), ExportColumn::isCraftFormat($settings));
     }
+
+    /**
+     * The attributes an address is exported with, before its custom fields' values under `fields`.
+     */
+    public const array EXPORT_ATTRIBUTES = [
+        'title',
+        'countryCode',
+        'administrativeArea',
+        'locality',
+        'dependentLocality',
+        'postalCode',
+        'sortingCode',
+        'addressLine1',
+        'addressLine2',
+        'addressLine3',
+        'organization',
+        'organizationTaxId',
+        'fullName',
+        'latitude',
+        'longitude',
+        'enabled',
+    ];
 
     /**
      * Returns addresses as a list in the shape Import reads: their attributes, with custom field values under
@@ -724,32 +746,22 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
      * layout marks is masked.
      *
      * @param  iterable<Address>  $addresses
+     * @param  bool  $craftFormat  Whether the addresses are exported in the Craft format.
      * @return list<array<string, mixed>>
      */
-    public static function exportAddresses(iterable $addresses, ?ExportMask $personalDataMask = null): array
+    public static function exportAddresses(iterable $addresses, ?ExportMask $personalDataMask = null, bool $craftFormat = false): array
     {
         $exported = [];
 
         foreach ($addresses as $address) {
-            $exported[] = ElementExportSource::maskAttributes($address, [
-                'title' => $address->title,
-                'countryCode' => $address->countryCode,
-                'administrativeArea' => $address->administrativeArea,
-                'locality' => $address->locality,
-                'dependentLocality' => $address->dependentLocality,
-                'postalCode' => $address->postalCode,
-                'sortingCode' => $address->sortingCode,
-                'addressLine1' => $address->addressLine1,
-                'addressLine2' => $address->addressLine2,
-                'addressLine3' => $address->addressLine3,
-                'organization' => $address->organization,
-                'organizationTaxId' => $address->organizationTaxId,
-                'fullName' => $address->fullName,
-                'latitude' => $address->latitude,
-                'longitude' => $address->longitude,
-                'enabled' => $address->enabled,
-                'fields' => ElementExportSource::fieldValues($address, $personalDataMask),
-            ], $personalDataMask);
+            $values = [];
+
+            foreach (self::EXPORT_ATTRIBUTES as $attribute) {
+                $values[$attribute] = $address->{$attribute};
+            }
+
+            $values['fields'] = ElementExportSource::fieldValues($address, $personalDataMask, $craftFormat);
+            $exported[] = ElementExportSource::maskAttributes($address, $values, $personalDataMask);
         }
 
         return $exported;

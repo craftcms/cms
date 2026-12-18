@@ -16,6 +16,7 @@
 - Exports now protect the values of fields marked as sensitive data, in a field layout or in the field’s settings. Element index exports leave out personal data unless the user includes it, and export plans can remove, redact, or hash each column.
 - Added the “View export plans”, “Save export plans”, “Delete export plans”, “Run export plans”, and “Export personal data” user permissions.
 - Added the `exportDisk` config setting.
+- Exports can now be written in the Craft format, which Import reads, to move content between environments.
 - Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, `craft:export:system-messages`, and `craft:export:run` commands.
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Added the `craft:db:sanitize` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
@@ -49,6 +50,7 @@
 - Added `CraftCms\Cms\Cms::withTimezone()`. ([#21809](https://github.com/craftcms/cms/pull/21809))
 - Added `CraftCms\Cms\Export\Export`, `CraftCms\Cms\Export\ExportColumn`, `CraftCms\Cms\Export\Data\ExportColumnSetting`, `CraftCms\Cms\Export\ExportSourceTypes`, `CraftCms\Cms\Export\Formats\ExportFormats`, `CraftCms\Cms\Export\Sources\ElementExportSource`, `CraftCms\Cms\Export\Sources\ModelExportSource`, `CraftCms\Cms\Export\Sources\QueryExportSource`, `CraftCms\Cms\Export\Transformers\BaseExportTransformer`, `CraftCms\Cms\Export\Commands\ExportCommand`, and `CraftCms\Cms\Support\Facades\Export`. ([#12476](https://github.com/craftcms/cms/discussions/12476), [#10104](https://github.com/craftcms/cms/discussions/10104))
 - Added `CraftCms\Cms\Field\Contracts\FieldInterface::serializeValueForExport()` and `exportColumnSettings()`.
+- Added `CraftCms\Cms\Export\Formats\Craft`, `CraftCms\Cms\Export\ExportWarnings`, `CraftCms\Cms\Export\ExportColumn::importAs()`, `CraftCms\Cms\Export\ExportColumn::field()`, `CraftCms\Cms\Export\Sources\ElementExportSource::references()`, and `CraftCms\Cms\Export\Sources\ElementExportSource::scope()`.
 - Added `CraftCms\Cms\Element\ElementExporters::serializeIndexExporters()`.
 - Added `CraftCms\Cms\Export\ExportPlans`, `CraftCms\Cms\Export\ExportRuns`, `CraftCms\Cms\Export\Data\ExportPlan`, `CraftCms\Cms\Export\Data\ExportStep`, and the events in `CraftCms\Cms\Export\Events`.
 - Added `CraftCms\Cms\Export\Enums\ExportMask`, `CraftCms\Cms\Export\ExportColumn::personal()`, `CraftCms\Cms\Element\ElementExporters::removePersonalData()`, and `CraftCms\Cms\Element\Exporters\ElementExporter::removePersonalData()`.

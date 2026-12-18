@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Export\Commands;
 
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Console\CraftCommand;
+use CraftCms\Cms\Export\ExportWarnings;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
@@ -129,6 +130,11 @@ abstract class ExportCommand extends Command
             return self::FAILURE;
         } finally {
             fclose($stream);
+        }
+
+        // to stderr, as the export can be written to stdout
+        foreach (app(ExportWarnings::class)->pull() as $warning) {
+            $this->output->getErrorStyle()->warning($warning);
         }
 
         if ($path !== null) {

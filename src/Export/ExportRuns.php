@@ -114,6 +114,23 @@ class ExportRuns
     }
 
     /**
+     * Adds warnings to a run, each once.
+     *
+     * @param  list<string>  $warnings
+     */
+    public function warn(string $runId, array $warnings): void
+    {
+        $run = $warnings !== [] ? $this->find($runId) : null;
+
+        if ($run === null) {
+            return;
+        }
+
+        $run->warnings = array_values(array_unique([...$run->warnings ?? [], ...$warnings]));
+        $run->save();
+    }
+
+    /**
      * Records that a run wrote its file.
      */
     public function succeeded(string $runId, string $path, int $size): ?ExportRun
@@ -218,6 +235,7 @@ class ExportRuns
             'size' => $run->size,
             'sizeLabel' => $run->size !== null ? I18N::getFormatter()->asShortSize($run->size) : null,
             'error' => $run->error,
+            'warnings' => $run->warnings ?? [],
             'user' => $run->user?->username,
             'started' => self::dateLabel($run->dateCreated),
             'expires' => $downloadable && $run->dateFinished !== null

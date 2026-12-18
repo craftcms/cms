@@ -35,6 +35,7 @@ class ExportFormats extends TypeRegistry
         Json::class,
         Xml::class,
         Yaml::class,
+        Craft::class,
     ];
 
     /**
