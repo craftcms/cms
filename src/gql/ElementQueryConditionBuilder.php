@@ -730,6 +730,15 @@ class ElementQueryConditionBuilder extends Component
         $criteria = $this->_countedFieldCriteria($handle, $context, $fragmentEntity);
         $builtInFor = $this->_builtInHandleElementType($handle);
 
+        // Within a fragment whose layout has the field, the plan gets the fragment's prefix, so it counts that field
+        if (
+            $fragmentEntity instanceof FieldLayoutProviderInterface &&
+            !str_contains($handle, ':') &&
+            $fragmentEntity->getFieldLayout()->getFieldByHandle($handle) instanceof EagerLoadingFieldInterface
+        ) {
+            $builtInFor = null;
+        }
+
         if ($builtInFor === null || $builtInFor === ElementInterface::class || $criteria === []) {
             return [new EagerLoadPlan([
                 'handle' => $handle,

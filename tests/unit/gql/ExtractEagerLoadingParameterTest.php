@@ -222,13 +222,17 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
-            'secret' => ['drafts' => $this->make(Entries::class, ['id' => 104, 'handle' => 'drafts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]])],
+            'secret' => [
+                'drafts' => $this->make(Entries::class, ['id' => 104, 'handle' => 'drafts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
+                'authors' => $this->make(Entries::class, ['id' => 105, 'handle' => 'authors', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
+            ],
             'plain' => [],
             'generated' => [],
         ];
         $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
             'handle' => $handle,
             'getFieldLayout' => $this->make(FieldLayout::class, [
+                'type' => Entry::class,
                 'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
                 'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
             ]),
@@ -547,6 +551,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { ... on secret_Entry { _count(field: "drafts") }}}',
                 [],
                 [new EagerLoadPlan(['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
+            ],
+            'count of a field with an entry type’s built-in handle in a root fragment' => [
+                '{ entry { ... on secret_Entry { _count(field: "authors") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'secret:authors', 'alias' => 'secret:authors', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
             ],
             'count of a built-in handle in a root fragment' => [
                 '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
