@@ -400,7 +400,7 @@ class Matrix extends Field implements
     {
         $rules = parent::defineRules();
         $rules[] = [['entryTypes'], ArrayValidator::class, 'min' => 1, 'skipOnEmpty' => false];
-        $rules[] = [['siteSettings'], fn() => $this->validateSiteSettings()];
+        $rules[] = [['siteSettings'], $this->validateSiteSettings(...)];
         $rules[] = [['minEntries', 'maxEntries'], 'integer', 'min' => 0];
         $rules[] = [['viewMode'], 'in', 'range' => [
             self::VIEW_MODE_CARDS,
@@ -1311,7 +1311,7 @@ JS,
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateEntries($element),
+                $this->validateEntries(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
@@ -1347,7 +1347,11 @@ JS,
 
             foreach ($entries as $entry) {
                 /** @var Entry $entry */
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (!$entry->enabled) {
                     $entry->setScenario(Element::SCENARIO_ESSENTIALS);

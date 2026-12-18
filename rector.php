@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
+use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
@@ -24,13 +25,9 @@ use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
-use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
-use Rector\Php81\Rector\MethodCall\RemoveReflectionSetAccessibleCallsRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
-use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
-use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
@@ -41,6 +38,7 @@ use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNeverTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictConstantReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
@@ -272,6 +270,22 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/Cp.php',
             __DIR__ . '/tests/unit/services/AssetsTest.php',
         ],
+
+        // prompt validators get 2 arguments, is_numeric() accepts only 1
+        ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
+            __DIR__ . '/src/console/controllers/SetupController.php',
+        ],
+
+        // the constructor sets the properties by a dynamic name
+        ReadOnlyPropertyRector::class => [
+            __DIR__ . '/src/models/FsListing.php',
+        ],
+
+        // never on public methods would break plugin classes that override them
+        ReturnNeverTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
@@ -279,7 +293,7 @@ return RectorConfig::configure()
         \Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector::class,
         \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class,
     ])
-    ->withPhpSets(php80: true)
+    ->withPhpSets(php82: true)
     ->withRules([
         \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
         \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
@@ -314,15 +328,9 @@ return RectorConfig::configure()
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,
-        ClassOnObjectRector::class,
-        ArrayToFirstClassCallableRector::class,
-        ExplicitNullableParamTypeRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
-        ReadOnlyClassRector::class,
-        ReadOnlyPropertyRector::class,
         RemoveDeadConditionAboveReturnRector::class,
         RemoveDeadIfBlockRector::class,
-        RemoveReflectionSetAccessibleCallsRector::class,
         RemoveUnusedPrivateMethodParameterRector::class,
         RemoveUnusedPromotedPropertyRector::class,
         RemoveUnusedVariableAssignRector::class,

@@ -71,7 +71,7 @@ class Settings extends Query
     private static function definitions(): array
     {
         return [
-            'sites' => ['sites', 'site', Site::getType(), 'sites', fn(): array => self::sites()],
+            'sites' => ['sites', 'site', Site::getType(), 'sites', self::sites(...)],
             'sections' => ['sections', 'section', Section::getType(), 'sections', fn() => Craft::$app->getEntries()->getAllSections()],
             'entrytypes' => ['entryTypes', 'entryType', EntryType::getType(), 'entry types', fn() => Craft::$app->getEntries()->getAllEntryTypes()],
             'volumes' => ['volumes', 'volume', Volume::getType(), 'volumes', fn() => Craft::$app->getVolumes()->getAllVolumes()],

@@ -599,7 +599,7 @@ class ImageTransformsTest extends Unit
             self::assertSame('old bytes', stream_get_contents($handle));
             fclose($handle);
             self::assertSame('new bytes', file_get_contents($destination));
-            $files = array_map('basename', FileHelper::findFiles($dir));
+            $files = array_map(basename(...), FileHelper::findFiles($dir));
             sort($files);
             self::assertSame(['destination.jpg', 'source.jpg'], $files);
         } finally {

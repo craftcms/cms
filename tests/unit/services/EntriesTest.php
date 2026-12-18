@@ -285,6 +285,47 @@ class EntriesTest extends TestCase
         }
     }
 
+    public static function restoreNestingDataProvider(): array
+    {
+        return [
+            'enabled parent' => [true],
+            'disabled parent' => [false],
+        ];
+    }
+
+    /**
+     * @dataProvider restoreNestingDataProvider
+     * @throws \Throwable
+     */
+    public function testRestoringADeletedStructureSectionKeepsItsNesting(bool $parentEnabled): void
+    {
+        $entryType = $this->entries->getEntryTypeById(1000);
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $section = $this->_makeSection('restoreStructure', Section::TYPE_STRUCTURE, $entryType, [$siteId => '{slug}']);
+
+        try {
+            $about = $this->_makeEntry($section, $entryType, 'about', $siteId);
+            $contact = $this->_makeEntry($section, $entryType, 'contact', $siteId);
+            $pricing = $this->_makeEntry($section, $entryType, 'pricing', $siteId, $about->id);
+            if (!$parentEnabled) {
+                Db::update(Table::ELEMENTS, ['enabled' => false], ['id' => $about->id]);
+            }
+            $projectConfig = Craft::$app->getProjectConfig();
+            $config = $projectConfig->get("sections.$section->uid");
+
+            $this->entries->deleteSection($section);
+            $projectConfig->set("sections.$section->uid", $config);
+
+            $restored = Entry::find()->sectionId($section->id)->status(null)->all();
+            self::assertSame(
+                [[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]],
+                array_map(fn(Entry $entry): array => [$entry->id, $entry->level], $restored),
+            );
+        } finally {
+            $this->entries->deleteSectionById($section->id);
+        }
+    }
+
     private function _runQueue(): void
     {
         /** @var Queue $queue */

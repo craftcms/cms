@@ -230,7 +230,7 @@ class Gql
             return $fields;
         }
 
-        return array_values(array_filter($fields, fn(FieldInterface $field): bool => self::isFieldEditableByUser($field)));
+        return array_values(array_filter($fields, self::isFieldEditableByUser(...)));
     }
 
     /**

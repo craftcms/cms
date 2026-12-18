@@ -36,7 +36,7 @@ class DirectoryIconSet extends IconSet
      */
     public function getIcons(): array
     {
-        return array_map('strval', array_keys($this->files()));
+        return array_map(strval(...), array_keys($this->files()));
     }
 
     /**

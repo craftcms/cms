@@ -374,6 +374,65 @@ class ProjectConfigTest extends TestCase
         self::assertTrue($handlerWasCalled);
     }
 
+    public function testApplyingConfigChangesRemovesDependentPluginConfigBeforeFields(): void
+    {
+        $fieldUid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $blockTypeUid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $currentConfig = [
+            'fields' => [
+                $fieldUid => [
+                    'name' => 'Blocks',
+                    'handle' => 'blocks',
+                    'type' => 'myplugin\\Field',
+                    'settings' => ['minBlocks' => 0],
+                ],
+            ],
+            'myPlugin' => [
+                'blockTypes' => [
+                    $blockTypeUid => [
+                        'field' => $fieldUid,
+                        'name' => 'Text',
+                        'fieldLayouts' => [
+                            'cccccccc-cccc-4ccc-8ccc-cccccccccccc' => [
+                                'tabs' => [[
+                                    'name' => 'Content',
+                                    'elements' => [['type' => 'craft\\fieldlayoutelements\\CustomField']],
+                                ]],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $projectConfig = new ProjectConfig();
+        (new \ReflectionProperty(ProjectConfig::class, '_internalConfig'))
+            ->setValue($projectConfig, new ReadOnlyProjectConfigData($currentConfig, $projectConfig));
+        (new \ReflectionProperty(ProjectConfig::class, '_currentWorkingConfig'))
+            ->setValue($projectConfig, new ProjectConfigData($currentConfig, $projectConfig));
+        (new \ReflectionProperty(ProjectConfig::class, '_externalConfig'))
+            ->setValue($projectConfig, new ReadOnlyProjectConfigData([], $projectConfig));
+
+        $removed = [];
+        $projectConfig->onRemove(ProjectConfig::PATH_FIELDS . '.{uid}', function(ConfigEvent $event) use (&$removed): void {
+            $removed[] = $event->path;
+        });
+        $projectConfig->onRemove('myPlugin.blockTypes.{uid}', function(ConfigEvent $event) use (&$removed): void {
+            $removed[] = $event->path;
+        });
+
+        $originalProjectConfig = Craft::$app->getProjectConfig();
+        Craft::$app->set('projectConfig', $projectConfig);
+
+        try {
+            $projectConfig->applyConfigChanges([]);
+        } finally {
+            Craft::$app->set('projectConfig', $originalProjectConfig);
+        }
+
+        self::assertSame(["myPlugin.blockTypes.$blockTypeUid", "fields.$fieldUid"], $removed);
+    }
+
     public function testParentHandlersFireWhenNestedValueCreatesParent(): void
     {
         $projectConfig = new ProjectConfig();

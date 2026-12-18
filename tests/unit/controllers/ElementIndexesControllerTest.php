@@ -9,11 +9,28 @@ namespace crafttests\unit\controllers;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\Element;
 use craft\controllers\ElementIndexesController;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\events\DefineSourceSortOptionsEvent;
+use craft\events\DefineSourceTableAttributesEvent;
+use craft\events\RegisterElementFieldLayoutsEvent;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\PlainText;
+use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
+use craft\helpers\StringHelper;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\services\ElementSources;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use yii\base\Event;
 use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
@@ -82,6 +99,118 @@ class ElementIndexesControllerTest extends TestCase
         ];
     }
 
+    public function testAllEntriesOffersOnlyTheFieldsOfEditableSections(): void
+    {
+        // Both sections' layouts have the same instance of a shared field, which makes one column
+        $sharedField = new PlainText(['name' => 'Shared', 'handle' => 'sharedField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($sharedField), json_encode($sharedField->getErrors()));
+        // Only Heading's layout has this instance of it, which makes a column of its own
+        $heading = $this->sectionWithField('Heading', $sharedField, new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'privateText', 'label' => 'Private text']));
+        $summary = $this->sectionWithField('Summary', $sharedField);
+        // An entry type without a layout, which shouldn't take plugin layouts with it
+        $empty = $this->sectionWithField('Empty', $sharedField);
+        Db::update(Table::ENTRYTYPES, ['fieldLayoutId' => null], ['id' => $empty['entryType']->id]);
+        Craft::$app->getEntries()->refreshEntryTypes();
+        $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
+        $listenerField = new PlainText(['name' => 'Listener', 'handle' => 'listenerField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($listenerField), json_encode($listenerField->getErrors()));
+        $pluginLayout = $this->fieldLayout(new CustomField($pluginField, ['uid' => StringHelper::UUID()]));
+        $sourceConfigPath = 'elementSources.' . Entry::class;
+        $elementSources = Craft::$app->getElementSources();
+        $request = Craft::$app->getRequest();
+        $isConsoleRequest = $request->getIsConsoleRequest();
+
+        try {
+            $user = new User([
+                'username' => 'postsEditor',
+                'email' => 'posts-editor@example.com',
+            ]);
+            self::assertTrue(Craft::$app->getElements()->saveElement($user), json_encode($user->getErrors()));
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+                'accessCp',
+                "viewEntries:{$summary['section']->uid}",
+            ]);
+            Craft::$app->getUser()->setIdentity($user);
+            // Sources are memoized for the user who first asked for them
+            Element::forgetSources();
+            Craft::$app->set('elementSources', new ElementSources());
+
+            // A plugin adds a layout to All entries, and a column it makes a default
+            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function(RegisterElementFieldLayoutsEvent $event) use ($pluginLayout): void {
+                if ($event->source === '*') {
+                    $event->fieldLayouts[] = $pluginLayout;
+                }
+            });
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event) use ($listenerField): void {
+                $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+                $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
+            });
+            // Its column and sort option for a field that's in no layout stay too
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_SORT_OPTIONS, function(DefineSourceSortOptionsEvent $event) use ($listenerField): void {
+                $event->sortOptions[] = ['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"];
+            });
+            Craft::$app->getProjectConfig()->set($sourceConfigPath, [
+                [
+                    'type' => ElementSources::TYPE_NATIVE,
+                    'key' => '*',
+                    'tableAttributes' => ['pluginColumn', "field:{$summary['field']->uid}", "field:{$heading['field']->uid}"],
+                ],
+            ]);
+
+            // Console requests can edit every section
+            $request->setIsConsoleRequest(false);
+            $request->setIsCpRequest(true);
+            $request->setBodyParams([
+                'elementType' => Entry::class,
+                'context' => 'index',
+                'source' => '*',
+            ]);
+            $request->getHeaders()->set('Accept', 'application/json');
+
+            $controller = new ElementIndexesController('element-indexes', Craft::$app);
+            self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
+            $data = $controller->actionSourceAttributeInfo()->data;
+
+            $labels = function(array $options): array {
+                $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text', 'Listener'])));
+                sort($labels);
+                return $labels;
+            };
+            self::assertSame(['Listener', 'Plugin', 'Shared text', 'Summary'], $labels($data['sortOptions']));
+            self::assertSame(['Listener', 'Plugin', 'Shared text', 'Summary'], $labels($data['tableColumns']));
+            self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
+
+            // Sort options aren't grouped like columns, so only the listed section's instance of the shared field has one
+            $summaryInstance = ArrayHelper::firstWhere($summary['entryType']->getFieldLayout()->getCustomFieldElements(), 'handle', 'sharedText');
+            $instanceSortOptions = array_values(array_filter(array_column($data['sortOptions'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            self::assertSame(["fieldInstance:$summaryInstance->uid"], $instanceSortOptions);
+
+            // The element listing resolves the shared column by the ID the source's full layouts give it
+            $sharedColumns = array_values(array_filter(array_column($data['tableColumns'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            self::assertCount(1, $sharedColumns);
+            $renderedColumns = array_column(Craft::$app->getElementSources()->getTableAttributes(Entry::class, '*', $sharedColumns), 0);
+            self::assertContains($sharedColumns[0], $renderedColumns);
+        } finally {
+            Event::off(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS);
+            Craft::$app->getProjectConfig()->remove($sourceConfigPath);
+            Craft::$app->getFields()->deleteField($pluginField);
+            Craft::$app->getFields()->deleteField($listenerField);
+            Craft::$app->getFields()->deleteField($sharedField);
+            $request->setIsConsoleRequest($isConsoleRequest);
+            Element::forgetSources();
+            Craft::$app->set('elementSources', $elementSources);
+            if (isset($user->id)) {
+                Craft::$app->getElements()->deleteElement($user, true);
+            }
+            foreach ([$summary, $heading, $empty] as $config) {
+                Craft::$app->getEntries()->deleteSection($config['section']);
+                Craft::$app->getEntries()->deleteEntryType($config['entryType']);
+                Craft::$app->getFields()->deleteField($config['field']);
+            }
+        }
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -123,5 +252,48 @@ class ElementIndexesControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save-elements')));
         return $controller->actionSaveElements();
+    }
+
+    /**
+     * Saves a section whose only entry type has a Plain Text field with the given name.
+     *
+     * @return array{field: PlainText, entryType: EntryType, section: Section}
+     */
+    private function sectionWithField(string $name, PlainText $sharedField, CustomField ...$extraLayoutElements): array
+    {
+        $handle = lcfirst($name);
+        $field = new PlainText(['name' => $name, 'handle' => "{$handle}Field"]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field), json_encode($field->getErrors()));
+
+        $entryType = new EntryType(['name' => $name, 'handle' => "{$handle}EntryType"]);
+        $entryType->setFieldLayout($this->fieldLayout(
+            new CustomField($field, ['uid' => StringHelper::UUID()]),
+            new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'sharedText', 'label' => 'Shared text']),
+            ...$extraLayoutElements,
+        ));
+        self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
+
+        $section = new Section(['name' => $name, 'handle' => "{$handle}Section", 'type' => Section::TYPE_CHANNEL]);
+        $section->setEntryTypes([$entryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => false,
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
+
+        return ['field' => $field, 'entryType' => $entryType, 'section' => $section];
+    }
+
+    private function fieldLayout(CustomField ...$layoutElements): FieldLayout
+    {
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content']);
+        $tab->setLayout($fieldLayout);
+        $tab->setElements($layoutElements);
+        $fieldLayout->setTabs([$tab]);
+
+        return $fieldLayout;
     }
 }

@@ -1475,7 +1475,7 @@ return [
     'Relation ({ex})' => 'Relasjoner ({ex})',
     'Relations don’t store the selected site, so this should only be enabled if some {type} aren’t propagated to all sites.' => 'Relasjoner lagrer ikke valgt nettsted, så dette bør bare aktiveres hvis noen {type} ikke brukes på alle nettsteder.',
     'Release all jobs' => 'Avbryt alle jobber',
-    'Release job' => 'Avbryt jobb',
+    'Release job' => 'Frigi jobb',
     'Release' => 'Avbryt',
     'Reload' => 'Last inn på nytt',
     'Remove files uploaded by other users' => 'Fjern filer som er lastet opp av andre brukere',

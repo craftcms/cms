@@ -115,7 +115,7 @@ class GraphqlController extends Controller
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (is_array($generalConfig->allowedGraphqlOrigins)) {
             if (($origins = $this->request->getOrigin()) !== null) {
-                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $origins)));
+                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $origins)));
                 foreach ($origins as $origin) {
                     if (in_array($origin, $generalConfig->allowedGraphqlOrigins)) {
                         $headers->setDefault('Access-Control-Allow-Origin', $origin);
@@ -526,6 +526,11 @@ class GraphqlController extends Controller
                 throw new NotFoundHttpException('Token not found');
             }
 
+            // Keep a new token's access token when it's sent back after failing validation
+            if (!$token->id) {
+                $accessToken = $token->accessToken;
+            }
+
             $title = trim($token->name ?? '') ?: Craft::t('app', 'Edit GraphQL Token');
         } else {
             $token = new GqlToken();
@@ -596,11 +601,7 @@ class GraphqlController extends Controller
         $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
         $token->schemaId = $this->request->getBodyParam('schema');
 
-        if (($expiryDate = $this->request->getBodyParam('expiryDate')) !== null) {
-            $token->expiryDate = DateTimeHelper::toDateTime($expiryDate) ?: null;
-        }
-
-        if (!$gqlService->saveToken($token)) {
+        if (!$this->_setTokenExpiryDate($token) || !$gqlService->saveToken($token)) {
             return $this->asFailure(
                 Craft::t('app', 'Couldn’t save token.'),
                 routeParams: [
@@ -674,7 +675,7 @@ class GraphqlController extends Controller
      * @throws NotFoundHttpException
      * @since 3.4.0
      */
-    public function actionEditPublicSchema(?GqlSchema $schema = null): YiiResponse
+    public function actionEditPublicSchema(?GqlSchema $schema = null, ?GqlToken $token = null): YiiResponse
     {
         $this->requireAdmin();
 
@@ -684,7 +685,7 @@ class GraphqlController extends Controller
             $schema = $gqlService->getPublicSchema();
         }
 
-        $token = $gqlService->getPublicToken();
+        $token ??= $gqlService->getPublicToken();
         $title = Craft::t('app', 'Edit the public GraphQL schema');
 
         return $this->renderTemplate('graphql/schemas/_edit.twig', [
@@ -709,6 +710,21 @@ class GraphqlController extends Controller
         $schema = $gqlService->getPublicSchema();
         $schema->scope = $this->request->getBodyParam('permissions') ?? [];
 
+        $token = $gqlService->getPublicToken();
+        $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
+
+        // Check the expiry date before saving anything
+        if (!$this->_setTokenExpiryDate($token)) {
+            $this->setFailFlash(Craft::t('app', 'Couldn’t save public schema settings.'));
+
+            Craft::$app->getUrlManager()->setRouteParams([
+                'schema' => $schema,
+                'token' => $token,
+            ]);
+
+            return null;
+        }
+
         if (!$gqlService->saveSchema($schema)) {
             $this->setFailFlash(Craft::t('app', 'Couldn’t save schema.'));
 
@@ -718,13 +734,6 @@ class GraphqlController extends Controller
             ]);
 
             return null;
-        }
-
-        $token = $gqlService->getPublicToken();
-        $token->enabled = (bool)$this->request->getRequiredBodyParam('enabled');
-
-        if (($expiryDate = $this->request->getBodyParam('expiryDate')) !== null) {
-            $token->expiryDate = DateTimeHelper::toDateTime($expiryDate) ?: null;
         }
 
         if (!$gqlService->saveToken($token)) {
@@ -836,5 +845,43 @@ class GraphqlController extends Controller
     private function _generateToken(): string
     {
         return Craft::$app->getSecurity()->generateRandomString(32);
+    }
+
+    /**
+     * Sets a token’s expiry date from the request, or adds an error to the token if the date can’t be read.
+     */
+    private function _setTokenExpiryDate(GqlToken $token): bool
+    {
+        $expiryDate = $this->request->getBodyParam('expiryDate');
+
+        if ($expiryDate === null) {
+            return true;
+        }
+
+        // A blank date clears the expiry, but one that can't be read mustn't
+        $parts = is_array($expiryDate)
+            ? [$expiryDate['datetime'] ?? null, $expiryDate['date'] ?? null, $expiryDate['time'] ?? null]
+            : [$expiryDate];
+        $filledParts = array_filter($parts, fn($part): bool => $part !== null && $part !== '');
+
+        if ($filledParts === []) {
+            $token->expiryDate = null;
+            return true;
+        }
+
+        $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
+
+        // toDateTime() skips parts PHP considers empty, such as '0', and fills in the current date or midnight instead
+        if (array_filter($filledParts, fn($part): bool => empty($part)) || $expiryDateTime === false) {
+            $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
+                'attribute' => $token->getAttributeLabel('expiryDate'),
+            ]));
+
+            return false;
+        }
+
+        $token->expiryDate = $expiryDateTime;
+
+        return true;
     }
 }

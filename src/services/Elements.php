@@ -80,6 +80,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 use UnitEnum;
+use WeakMap;
 use yii\base\Behavior;
 use yii\base\Component;
 use yii\base\Exception;
@@ -570,6 +571,12 @@ class Elements extends Component
      * @var int The number of element saves currently in progress
      */
     private int $_saveDepth = 0;
+
+    /**
+     * @var WeakMap<ElementInterface, callable[]>|null
+     * @see onSaveFailure()
+     */
+    private ?WeakMap $_saveFailureCallbacks = null;
 
     /**
      * @var array<int,class-string<ElementInterface>> Element types memoized by element ID, while element saves are in progress
@@ -1261,6 +1268,20 @@ class Elements extends Component
     public function resumeBulkOp(string $key): void
     {
         $this->bulkKeys[$key] = true;
+    }
+
+    /**
+     * Stops tracking element saves and deletes as part of a bulk operation in this request, without finishing it.
+     *
+     * A batched job calls this after queuing its next batch, so later jobs on the same worker aren’t tracked under
+     * the bulk operation. [[resumeBulkOp()]] resumes it.
+     *
+     * @param string $key The bulk operation key returned by [[beginBulkOp()]].
+     * @internal
+     */
+    public function suspendBulkOp(string $key): void
+    {
+        unset($this->bulkKeys[$key]);
     }
 
     /**
@@ -2963,6 +2984,55 @@ class Elements extends Component
             // Fire "after" events
             foreach ($elements as $element) {
                 $element->afterRestore();
+
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. The element is only back in its structure now, so its URIs can use its parent.
+                if ($element::hasUris()) {
+                    $siteElements = $element::find()
+                        ->id($element->id)
+                        ->siteId(array_column(ElementHelper::supportedSitesForElement($element), 'siteId'))
+                        ->status(null)
+                        ->archived($element->archived)
+                        ->drafts(null)
+                        ->provisionalDrafts(null)
+                        ->revisions(null)
+                        ->all();
+
+                    foreach ($siteElements as $siteElement) {
+                        $oldUri = $siteElement->uri;
+                        try {
+                            $this->setElementUri($siteElement);
+                        } catch (OperationAbortedException) {
+                            // Restoring validation only allows this for disabled elements, which keep their current URI
+                            if ($siteElement->enabled && $siteElement->getEnabledForSite()) {
+                                Craft::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $siteElement->siteId.", __METHOD__);
+                                $transaction->rollBack();
+                                return false;
+                            }
+                        }
+
+                        Db::update(Table::ELEMENTS_SITES, [
+                            'slug' => $siteElement->slug,
+                            'uri' => $siteElement->uri,
+                        ], [
+                            'elementId' => $element->id,
+                            'siteId' => $siteElement->siteId,
+                        ], updateTimestamp: false);
+
+                        // Validation may have indexed another slug
+                        Craft::$app->getSearch()->indexElementAttributes($siteElement);
+
+                        // Descendants restored before the element still have URIs based on its old one
+                        if ($siteElement->uri !== $oldUri) {
+                            try {
+                                $this->updateDescendantSlugsAndUris($siteElement, false);
+                            } catch (OperationAbortedException) {
+                                // Keep the descendants’ current URIs
+                            }
+                        }
+                    }
+                }
+
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
@@ -3821,7 +3891,7 @@ class Elements extends Component
                     if (!empty($map['map']) && $plan->nested !== []) {
                         $this->_eagerLoadElementsInternal(
                             $map['elementType'],
-                            array_map('array_values', $targetElements),
+                            array_map(array_values(...), $targetElements),
                             $plan->nested,
                         );
                     }
@@ -3989,18 +4059,60 @@ class Elements extends Component
             $saveContent,
             &$siteSettingsRecord,
         ): bool {
-            return $this->_saveElementInScope(
-                $element,
-                $runValidation,
-                $propagate,
-                $updateSearchIndex,
-                $supportedSites,
-                $forceTouch,
-                $crossSiteValidate,
-                $saveContent,
-                $siteSettingsRecord,
-            );
+            $this->_saveFailureCallbacks ??= new WeakMap();
+            $outerSaveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? null;
+            unset($this->_saveFailureCallbacks[$element]);
+            $saved = false;
+
+            try {
+                $saved = $this->_saveElementInScope(
+                    $element,
+                    $runValidation,
+                    $propagate,
+                    $updateSearchIndex,
+                    $supportedSites,
+                    $forceTouch,
+                    $crossSiteValidate,
+                    $saveContent,
+                    $siteSettingsRecord,
+                );
+            } finally {
+                $saveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? [];
+
+                if ($outerSaveFailureCallbacks !== null) {
+                    $this->_saveFailureCallbacks[$element] = $outerSaveFailureCallbacks;
+                } else {
+                    unset($this->_saveFailureCallbacks[$element]);
+                }
+
+                if (!$saved) {
+                    foreach ($saveFailureCallbacks as $callback) {
+                        try {
+                            $callback();
+                        } catch (Throwable $e) {
+                            Craft::$app->getErrorHandler()->logException($e);
+                        }
+                    }
+                }
+            }
+
+            return $saved;
         });
+    }
+
+    /**
+     * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
+     * uploaded with it as an asset, in case the save doesn’t succeed.
+     *
+     * The callback runs once the element’s current save returns `false` or throws before it’s committed, and is
+     * discarded once it’s committed. A callback that throws is logged, and the remaining callbacks still run.
+     *
+     * @internal
+     */
+    public function onSaveFailure(ElementInterface $element, callable $callback): void
+    {
+        $this->_saveFailureCallbacks ??= new WeakMap();
+        $this->_saveFailureCallbacks[$element] = [...$this->_saveFailureCallbacks[$element] ?? [], $callback];
     }
 
     /**
@@ -4125,6 +4237,12 @@ class Elements extends Component
                     fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
+
+                // Applying the draft saves the canonical element without validation, which would replace an invalid
+                // title with a placeholder.
+                if ($element::hasTitles() && $element->propagatingFrom?->applyingDraft) {
+                    $names[] = 'title';
+                }
             } else {
                 $names = null;
             }
@@ -4464,6 +4582,10 @@ class Elements extends Component
                     // Track this element in bulk operations
                     $this->trackElementInBulkOps($element);
                 }
+
+                // The element is about to be saved, so nothing done for it may be undone, even if something below throws,
+                // such as a callback that runs once the transaction is committed
+                unset($this->_saveFailureCallbacks[$element]);
 
                 $transaction->commit();
             } catch (Throwable $e) {
