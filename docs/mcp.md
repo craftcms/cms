@@ -18,7 +18,7 @@ When an endpoint is under the control panel, such as `/admin/mcp`, Craft treats 
 
 ## How a request is handled
 
-Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. A `DELETE` request with those headers ends the session. Clients using the stateless protocol send protocol metadata with each request instead of opening a session.
+Every HTTP request builds a new server instance, discovers the capabilities the current request may use, and then handles the JSON-RPC message. Send one message per request: JSON-RPC batches are rejected with a `400` response, including on protocol version `2025-03-26`. Handshake clients start with `initialize`, then send the returned `Mcp-Session-Id` and negotiated `MCP-Protocol-Version` headers on subsequent requests. A `DELETE` request with those headers ends the session. Clients using the stateless protocol send protocol metadata with each request instead of opening a session.
 
 Handshake sessions use Laravel's default cache store, with a one-hour sliding expiration. Configure a persistent store such as Redis or the database, not `array` or `null`. Deployments with more than one instance must share that store, or use session affinity with persistent local storage. Public sessions are separate from authenticated sessions, which are bound to the user's ID and granted MCP scopes. Sessions never replace authentication or preserve capability approvals: permissions, scopes, and public approvals are checked on every request.
 
@@ -314,6 +314,8 @@ Craft resolves the class from the Laravel container for each call, so constructo
 
 Import the SDK's attributes and exceptions from `Mcp\Server\…`, as the examples below do. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
 
+0.10 also splits the SDK's exceptions into server and client classes. The aliased `Mcp\Exception\Exception`, `RuntimeException`, `LogicException`, and `InvalidArgumentException` now only match server errors, so catch `Mcp\Schema\Exception\ExceptionInterface` to handle any SDK error. `Mcp\JsonRpc\MessageFactory` has no alias, because `Mcp\Schema\MessageFactory` changed its API.
+
 ### Tools
 
 This tool lists reviews for an entry:
@@ -377,7 +379,7 @@ readonly class ReviewCapabilities
 The SDK builds the tool's schemas from the method:
 
 - The **input schema** comes from parameter types, defaults, and `@param` descriptions. Use `#[Schema]` to add constraints such as `minimum`, `format`, `items`, or a full `definition`. Backed enums become `enum` schemas.
-- Arguments keep their JSON types. Parameters typed `array` receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, receive JSON objects as `stdClass`.
+- Arguments keep their JSON types. Parameters typed `array` receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, receive JSON objects as `stdClass`. Raw arguments keep nested JSON objects as `stdClass` too, both in `CallToolRequest::$arguments`, read through a `RequestContext` parameter, and in the arguments passed to a custom `ToolHandlerInterface::execute()`. Read nested values from parameters typed `array`, or convert them before indexing them as arrays.
 - The **output schema** comes from the `@return` type. Returning an array produces structured content.
 
 To read raw request details, such as which arguments the client actually sent, add a `Mcp\Server\RequestContext $context` parameter. It is injected and does not appear in the input schema.
