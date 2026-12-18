@@ -255,14 +255,24 @@ describe('Notification', () => {
     expect(icon.querySelector('svg')?.dataset.icon).toBe('info');
   });
 
-  it('closes itself after the notification duration, but not errors', async () => {
+  it('closes itself after the notification duration, but not errors or ones with a control', async () => {
     vi.useFakeTimers();
     const success = await shown('success', 'Saved.');
+    // A save's chip links to what was saved, and asks for nothing
+    const withChip = await shown('success', 'Entry saved.', {
+      details:
+        '<craft-chip><a class="label-link" href="/admin/entries/1">Blank slate</a></craft-chip>',
+    });
+    const withUndo = await shown('notice', 'Moved.', {
+      details: '<craft-button>Undo</craft-button>',
+    });
     const error = await shown('error', 'Couldn’t save.');
 
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(success.element!.isConnected).toBe(false);
+    expect(withChip.element!.isConnected).toBe(false);
+    expect(withUndo.element!.isConnected).toBe(true);
     expect(error.element!.isConnected).toBe(true);
   });
 
