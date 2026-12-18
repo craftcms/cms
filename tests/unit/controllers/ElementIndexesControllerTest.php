@@ -100,7 +100,8 @@ class ElementIndexesControllerTest extends TestCase
         // Both sections' layouts have the same instance of a shared field, which makes one column
         $sharedField = new PlainText(['name' => 'Shared', 'handle' => 'sharedField']);
         self::assertTrue(Craft::$app->getFields()->saveField($sharedField), json_encode($sharedField->getErrors()));
-        $heading = $this->sectionWithField('Heading', $sharedField);
+        // Only Heading's layout has this instance of it, which makes a column of its own
+        $heading = $this->sectionWithField('Heading', $sharedField, new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'privateText', 'label' => 'Private text']));
         $summary = $this->sectionWithField('Summary', $sharedField);
         $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
         self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
@@ -156,9 +157,14 @@ class ElementIndexesControllerTest extends TestCase
             self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
             $data = $controller->actionSourceAttributeInfo()->data;
 
-            $labels = fn(array $options): array => array_values(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin']));
-            self::assertSame(['Summary', 'Plugin'], $labels($data['sortOptions']));
-            self::assertSame(['Summary', 'Plugin'], $labels($data['tableColumns']));
+            // Sort options aren't grouped like columns, so each instance of the shared field has one
+            $labels = function(array $options): array {
+                $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text'])));
+                sort($labels);
+                return $labels;
+            };
+            self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['sortOptions']));
+            self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['tableColumns']));
             self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
 
             // The element listing resolves the shared column by the ID the source's full layouts give it
@@ -233,7 +239,7 @@ class ElementIndexesControllerTest extends TestCase
      *
      * @return array{field: PlainText, entryType: EntryType, section: Section}
      */
-    private function sectionWithField(string $name, PlainText $sharedField): array
+    private function sectionWithField(string $name, PlainText $sharedField, CustomField ...$extraLayoutElements): array
     {
         $handle = lcfirst($name);
         $field = new PlainText(['name' => $name, 'handle' => "{$handle}Field"]);
@@ -243,6 +249,7 @@ class ElementIndexesControllerTest extends TestCase
         $entryType->setFieldLayout($this->fieldLayout(
             new CustomField($field, ['uid' => StringHelper::UUID()]),
             new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'sharedText', 'label' => 'Shared text']),
+            ...$extraLayoutElements,
         ));
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType), json_encode($entryType->getErrors()));
 

@@ -21,7 +21,9 @@ use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
 use craft\elements\exporters\Raw;
+use craft\errors\FieldNotFoundException;
 use craft\events\ElementActionEvent;
+use craft\fields\ContentBlock;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\ElementHelper;
@@ -708,19 +710,31 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        // The fields of the layouts the source offers, and which field each layout element is an instance of
-        $offeredFieldUids = [];
+        // The columns of the layouts the source offers, and which column each layout element belongs to, grouped
+        // the way ElementSources::getTableAttributesForFieldLayouts() groups them
+        $offeredColumnKeys = [];
         $offeredGeneratedFieldUids = [];
-        $elementFieldUids = [];
+        $elementColumnKeys = [];
 
         foreach (Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
             // Layouts that plugins register belong to no section, so they're offered too
             $offered = isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
 
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
-                $elementFieldUids[$layoutElement->uid] = $layoutElement->getFieldUid();
+                try {
+                    $field = $layoutElement->getField();
+                } catch (FieldNotFoundException) {
+                    continue;
+                }
+
+                $columnKey = match (true) {
+                    $field instanceof ContentBlock => "contentBlock|$field->uid|" . ($layoutElement->handle ?? $field->handle),
+                    $layoutElement->handle === null => "field|$field->uid",
+                    default => "fieldInstance|$field->uid|" . $layoutElement->label() . "|$layoutElement->handle",
+                };
+                $elementColumnKeys[$layoutElement->uid] = $columnKey;
                 if ($offered) {
-                    $offeredFieldUids[$layoutElement->getFieldUid()] = true;
+                    $offeredColumnKeys[$columnKey] = true;
                 }
             }
 
@@ -731,18 +745,19 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        return function(string $attribute) use ($offeredFieldUids, $offeredGeneratedFieldUids, $elementFieldUids): bool {
+        return function(string $attribute) use ($offeredColumnKeys, $offeredGeneratedFieldUids, $elementColumnKeys): bool {
             [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
             $uid = explode('.', $uid, 2)[0];
 
-            $fieldUid = match ($type) {
-                'field' => $uid,
-                'fieldInstance', 'contentBlock' => $elementFieldUids[$uid] ?? null,
+            $columnKey = match ($type) {
+                'field' => "field|$uid",
+                'fieldInstance', 'contentBlock' => $elementColumnKeys[$uid] ?? null,
                 default => null,
             };
 
             return match (true) {
-                $fieldUid !== null => isset($offeredFieldUids[$fieldUid]),
+                $columnKey !== null => isset($offeredColumnKeys[$columnKey]),
+                in_array($type, ['fieldInstance', 'contentBlock'], true) => false,
                 $type === 'generatedField' => isset($offeredGeneratedFieldUids[$uid]),
                 default => true,
             };
