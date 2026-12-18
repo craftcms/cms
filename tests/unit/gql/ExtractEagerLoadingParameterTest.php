@@ -345,6 +345,49 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertSame($expectedUsernames, $usernames);
     }
 
+    /**
+     * Test that `_count` counts the elements of every type when the counted field is only selected within a fragment.
+     */
+    public function testCountsCoverElementsOutsideFragments(): void
+    {
+        $relatedField = $this->make(Entries::class, [
+            'id' => 101,
+            'handle' => 'related',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => ['sectionId' => [5]],
+        ]);
+        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
+            'handle' => $handle,
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'getFieldByHandle' => fn(string $fieldHandle) => $fieldHandle === 'related' ? $relatedField : null,
+                'getGeneratedFields' => [],
+            ]),
+        ]), ['news' => 'news', 'blog' => 'blog']);
+
+        $this->tester->mockMethods(Craft::$app, 'entries', [
+            'getAllEntryTypes' => array_values($entryTypes),
+        ]);
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [$relatedField],
+            'getAllLayouts' => array_map(fn(EntryType $entryType): \craft\models\FieldLayout => $entryType->getFieldLayout(), array_values($entryTypes)),
+        ]);
+
+        $documentNode = Parser::parse(new Source('{ entries { _count(field: "related") ... on news_Entry { related { id } }}}', 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $countPlans = array_filter($conditionBuilder->extractQueryConditions()['with'], fn(EagerLoadPlan $plan): bool => $plan->count);
+
+        foreach (['news_Entry', 'blog_Entry'] as $typeName) {
+            $element = $this->make(Entry::class, ['getGqlTypeName' => $typeName]);
+            $plans = array_values(array_filter($countPlans, fn(EagerLoadPlan $plan): bool => $plan->when === null || ($plan->when)($element)));
+            self::assertCount(1, $plans, "$typeName elements get one count");
+            self::assertSame([5], $plans[0]->criteria['sectionId'] ?? null, "$typeName counts are limited by the schema");
+        }
+    }
+
     public static function userRelationFieldGroupArgumentsProvider(): array
     {
         return [
@@ -460,6 +503,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
                 ],
             ],
             'count of an attribute selected in fragments on different types' => [
@@ -480,6 +527,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                     new EagerLoadPlan([
                         'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
                 ],

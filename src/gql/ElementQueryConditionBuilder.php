@@ -7,6 +7,7 @@
 
 namespace craft\gql;
 
+use Closure;
 use Craft;
 use craft\base\Component;
 use craft\base\EagerLoadingFieldInterface;
@@ -677,13 +678,23 @@ class ElementQueryConditionBuilder extends Component
                 ]);
             }
 
-            // If the field isn't selected, count all of its elements that the schema allows
-            if ($countPlans === []) {
+            // Count the elements that no selection covers, limited to the elements the schema allows the field to
+            // return. (Selections within fragments only cover the fragments' types.)
+            $whens = array_map(fn(EagerLoadPlan $plan): ?Closure => $plan->when, array_values($countPlans));
+            if (!in_array(null, $whens, true)) {
                 $countPlans[] = new EagerLoadPlan([
                     'handle' => $countedHandle,
                     'alias' => $countedHandle,
                     'criteria' => $this->_countedFieldCriteria($countedHandle, $context, $fragmentEntity),
                     'count' => true,
+                    'when' => $whens === [] ? null : function(Element $element) use ($whens): bool {
+                        foreach ($whens as $when) {
+                            if ($when($element)) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    },
                 ]);
             }
 
