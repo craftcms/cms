@@ -415,12 +415,15 @@ it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on
         echo (new ReflectionClass(Mcp\Server\Event\ToolListChangedEvent::class))->newInstanceWithoutConstructor() instanceof Mcp\Event\ToolListChangedEvent ? 'event,' : 'missed,';
         $takesServer = fn (Mcp\Server $server): string => 'server,';
         echo $takesServer((new ReflectionClass(Mcp\Server\Server::class))->newInstanceWithoutConstructor());
+        $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
+        $takesRegistry = fn (Mcp\Capability\RegistryInterface $registry): string => 'registry,';
+        echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
         echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
         PHP;
 
     $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
 
-    expect($output)->toBe('caught,caught,instanceof,state,event,server,case');
+    expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,case');
 });
 
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
