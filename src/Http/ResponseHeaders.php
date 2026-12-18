@@ -29,7 +29,7 @@ class ResponseHeaders
     /**
      * The headers that keep browsers and shared caches from storing a response.
      *
-     * @deprecated in 6.0.0. Use `$response->setCache(['private' => true, 'no_store' => true])` instead.
+     * @deprecated in 6.0.0. Use {@see preventCaching()} instead.
      */
     public const array NO_CACHE_HEADERS = [
         'Cache-Control' => self::NO_CACHE_CONTROL,
@@ -38,13 +38,35 @@ class ResponseHeaders
     /**
      * Keeps browsers and shared caches from storing the response, replacing its `Cache-Control` header.
      *
-     * @deprecated in 6.0.0. Use `$response->setCache(['private' => true, 'no_store' => true])` instead.
+     * @deprecated in 6.0.0. Use {@see preventCaching()} instead.
      */
     public static function setNoCacheHeaders(Response $response): void
     {
-        Deprecator::log(__METHOD__, '`ResponseHeaders::setNoCacheHeaders()` is deprecated. Use `$response->setCache([\'private\' => true, \'no_store\' => true])` instead.');
+        Deprecator::log(__METHOD__, '`ResponseHeaders::setNoCacheHeaders()` is deprecated. Use `ResponseHeaders::preventCaching()` instead.');
 
         $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
+    }
+
+    /**
+     * Keeps browsers and shared caches from storing the response, replacing its `Cache-Control` header with
+     * `no-store, private`. Use it on any response, including file downloads, which Symfony makes `public`.
+     *
+     * ```php
+     * return ResponseHeaders::preventCaching(response()->download($path));
+     * ```
+     *
+     * Use `cacheControl()->preventCaching()` when the response doesn’t exist yet.
+     *
+     * @template T of Response
+     *
+     * @param  T  $response
+     * @return T
+     */
+    public static function preventCaching(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     /** @var list<Closure(Response): mixed> */
@@ -85,11 +107,11 @@ class ResponseHeaders
     /**
      * Prevents browsers and shared caches from storing the response, replacing any cache headers queued before it.
      *
-     * @deprecated in 6.0.0. Use `cacheControl()->setPrivate()->setNoStore()` instead.
+     * @deprecated in 6.0.0. Use `cacheControl()->preventCaching()` instead.
      */
     public function noCache(): void
     {
-        Deprecator::log(__METHOD__, '`ResponseHeaders::noCache()` is deprecated. Use `cacheControl()->setPrivate()->setNoStore()` instead.');
+        Deprecator::log(__METHOD__, '`ResponseHeaders::noCache()` is deprecated. Use `cacheControl()->preventCaching()` instead.');
 
         $this->replaceCache(0);
     }

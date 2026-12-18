@@ -214,7 +214,19 @@ it('applies queued cache settings in order, so the last one wins', function (Clo
         $headers->cacheControl()->setSharedMaxAge(60);
         $headers->set('Cache-Control', 'private');
     }, 'private'],
+    'preventCaching() after cache' => [function (ResponseHeaderAccumulator $headers) {
+        $headers->cacheControl()->setPublic()->setSharedMaxAge(60)->setStaleWhileRevalidate(30);
+        $headers->cacheControl()->preventCaching();
+    }, 'no-store, private'],
 ]);
+
+it('replaces the cache headers of any response with preventCaching()', function () {
+    $response = response()->download(__FILE__);
+    $response->setMaxAge(3600)->setSharedMaxAge(600);
+
+    expect(ResponseHeaders::preventCaching($response))->toBe($response)
+        ->and($response->headers->get('Cache-Control'))->toBe('no-store, private');
+});
 
 it('applies default cache directives only when nothing else sets a cache policy', function (Closure $queue, Closure $response, string $cacheControl) {
     $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
