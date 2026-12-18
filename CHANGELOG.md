@@ -10,6 +10,7 @@
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
 - Added `craft\gql\handlers\Language`.
+- Added `craft\fields\linktypes\BaseElementLinkType::elementResolverClass()`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
@@ -69,7 +70,7 @@
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
 
 ## 5.12.6 - 2026-12-10
