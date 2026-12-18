@@ -173,7 +173,7 @@ class ElementIndexesController extends BaseElementsController
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
                 ])
-                ->filter(fn(array $option): bool => !is_string($option['attr']) || $offers($option['attr']))
+                ->filter(fn(array $option): bool => !is_string($option['attr']) || $offers($option['attr'], true))
                 ->values()
                 ->all();
 
@@ -687,12 +687,12 @@ class ElementIndexesController extends BaseElementsController
      * All entries lists only the sections the user can edit, so it leaves out the sort options and columns of fields
      * that only other sections’ entry types have. Everything else, including the attributes that plugins add, stays.
      *
-     * @return callable(string): bool
+     * @return callable(string $attribute, bool $sortOption=): bool
      */
     private function sourceOffersAttribute(): callable
     {
         if ($this->elementType !== Entry::class || $this->sourceKey !== '*') {
-            return fn(string $attribute): bool => true;
+            return fn(string $attribute, bool $sortOption = false): bool => true;
         }
 
         $sectionIds = array_map(intval(...), (array)($this->source['criteria']['sectionId'] ?? []));
@@ -702,6 +702,9 @@ class ElementIndexesController extends BaseElementsController
         foreach (Craft::$app->getEntries()->getAllSections() as $section) {
             $listed = in_array($section->id, $sectionIds, true);
             foreach ($section->getEntryTypes() as $entryType) {
+                if ($entryType->fieldLayoutId === null) {
+                    continue;
+                }
                 if ($listed) {
                     $listedLayoutIds[$entryType->fieldLayoutId] = true;
                 } else {
@@ -715,10 +718,11 @@ class ElementIndexesController extends BaseElementsController
         $offeredColumnKeys = [];
         $offeredGeneratedFieldUids = [];
         $elementColumnKeys = [];
+        $offeredElementUids = [];
 
         foreach (Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
             // Layouts that plugins register belong to no section, so they're offered too
-            $offered = isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
+            $offered = $fieldLayout->id === null || isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
 
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                 try {
@@ -735,6 +739,7 @@ class ElementIndexesController extends BaseElementsController
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
                 if ($offered) {
                     $offeredColumnKeys[$columnKey] = true;
+                    $offeredElementUids[$layoutElement->uid] = true;
                 }
             }
 
@@ -745,9 +750,14 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        return function(string $attribute) use ($offeredColumnKeys, $offeredGeneratedFieldUids, $elementColumnKeys): bool {
+        return function(string $attribute, bool $sortOption = false) use ($offeredColumnKeys, $offeredGeneratedFieldUids, $elementColumnKeys, $offeredElementUids): bool {
             [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
             $uid = explode('.', $uid, 2)[0];
+
+            // Each field instance has its own sort option, which sorts by that instance's values alone
+            if ($sortOption && $type === 'fieldInstance') {
+                return isset($offeredElementUids[$uid]);
+            }
 
             $columnKey = match ($type) {
                 'field' => "field|$uid",

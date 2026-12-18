@@ -11,12 +11,15 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Element;
 use craft\controllers\ElementIndexesController;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineSourceTableAttributesEvent;
 use craft\events\RegisterElementFieldLayoutsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\PlainText;
+use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -103,6 +106,10 @@ class ElementIndexesControllerTest extends TestCase
         // Only Heading's layout has this instance of it, which makes a column of its own
         $heading = $this->sectionWithField('Heading', $sharedField, new CustomField($sharedField, ['uid' => StringHelper::UUID(), 'handle' => 'privateText', 'label' => 'Private text']));
         $summary = $this->sectionWithField('Summary', $sharedField);
+        // An entry type without a layout, which shouldn't take plugin layouts with it
+        $empty = $this->sectionWithField('Empty', $sharedField);
+        Db::update(Table::ENTRYTYPES, ['fieldLayoutId' => null], ['id' => $empty['entryType']->id]);
+        Craft::$app->getEntries()->refreshEntryTypes();
         $pluginField = new PlainText(['name' => 'Plugin', 'handle' => 'pluginField']);
         self::assertTrue(Craft::$app->getFields()->saveField($pluginField), json_encode($pluginField->getErrors()));
         $pluginLayout = $this->fieldLayout(new CustomField($pluginField, ['uid' => StringHelper::UUID()]));
@@ -157,7 +164,6 @@ class ElementIndexesControllerTest extends TestCase
             self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
             $data = $controller->actionSourceAttributeInfo()->data;
 
-            // Sort options aren't grouped like columns, so each instance of the shared field has one
             $labels = function(array $options): array {
                 $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text'])));
                 sort($labels);
@@ -166,6 +172,11 @@ class ElementIndexesControllerTest extends TestCase
             self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['sortOptions']));
             self::assertSame(['Plugin', 'Shared text', 'Summary'], $labels($data['tableColumns']));
             self::assertSame(['pluginColumn', "field:{$summary['field']->uid}"], $data['defaultTableColumns']);
+
+            // Sort options aren't grouped like columns, so only the listed section's instance of the shared field has one
+            $summaryInstance = ArrayHelper::firstWhere($summary['entryType']->getFieldLayout()->getCustomFieldElements(), 'handle', 'sharedText');
+            $instanceSortOptions = array_values(array_filter(array_column($data['sortOptions'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            self::assertSame(["fieldInstance:$summaryInstance->uid"], $instanceSortOptions);
 
             // The element listing resolves the shared column by the ID the source's full layouts give it
             $sharedColumns = array_values(array_filter(array_column($data['tableColumns'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
@@ -183,7 +194,7 @@ class ElementIndexesControllerTest extends TestCase
             if (isset($user->id)) {
                 Craft::$app->getElements()->deleteElement($user, true);
             }
-            foreach ([$summary, $heading] as $config) {
+            foreach ([$summary, $heading, $empty] as $config) {
                 Craft::$app->getEntries()->deleteSection($config['section']);
                 Craft::$app->getEntries()->deleteEntryType($config['entryType']);
                 Craft::$app->getFields()->deleteField($config['field']);
