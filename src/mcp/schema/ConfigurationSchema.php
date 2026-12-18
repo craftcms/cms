@@ -6,8 +6,8 @@ namespace craft\mcp\schema;
 
 use craft\mcp\configuration\ConfigurationTypeInterface;
 use craft\mcp\enums\ConfigurationOperation;
-use Mcp\Capability\Discovery\SchemaGenerator;
 use Mcp\Schema\Tool;
+use Mcp\Server\Capability\Discovery\SchemaGenerator;
 use ReflectionMethod;
 
 /**

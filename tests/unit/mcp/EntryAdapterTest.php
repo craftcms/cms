@@ -12,7 +12,7 @@ use craft\mcp\elements\BaseElementAdapter;
 use craft\mcp\serializers\ElementSerializer;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 class EntryAdapterTest extends TestCase
 {

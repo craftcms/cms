@@ -121,7 +121,7 @@ For example:
 <?php
 
 use craft\mcp\attributes\RequiresPermission;
-use Mcp\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 class MyCapabilities
 {
@@ -133,6 +133,8 @@ class MyCapabilities
     }
 }
 ```
+
+Import the SDK’s attributes and exceptions from `Mcp\Server\…`, as this example does. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
 
 Name tools in lowercase snake_case, prefixed with your plugin handle, such as `my_plugin_site_name` or `my_plugin_orders_list`. Use only lowercase letters, digits, and underscores, and keep names to 64 characters or fewer. The MCP spec also allows dots and hyphens, but not every client accepts them. VS Code and Cursor warn about dots, and claude.ai and the Claude and OpenAI APIs reject them. Craft's own tools follow the same convention, such as `elements_list` and `info_get`.
 

@@ -26,11 +26,12 @@ use craft\services\Elements;
 use craft\services\Mcp as McpService;
 use craft\services\OAuth;
 use craft\services\Users;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Registry\ToolReference;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Registry\ToolReference;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\base\Event;
 use yii\console\Application;
@@ -203,6 +204,15 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertStringNotContainsString('Internal editorial notes.', $brief);
     }
 
+    public function testPluginToolsCanUseMcpSdk09ClassNames(): void
+    {
+        $state = (new CapabilityRegistry([LegacyPluginTools::class]))->definitions();
+        self::assertSame(['legacy_fail', 'legacy_greet'], $this->toolNames($state));
+
+        $this->expectException(ToolCallException::class);
+        (new LegacyPluginTools())->fail();
+    }
+
     private function toolNames(DiscoveryState $state): array
     {
         $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));
@@ -284,5 +294,23 @@ class PluginTools
     public function publicInfo(): string
     {
         return 'public';
+    }
+}
+
+/**
+ * A plugin capability that still imports the mcp/sdk 0.9 class names.
+ */
+class LegacyPluginTools
+{
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_greet')]
+    public function greet(string $name): string
+    {
+        return "Hello, $name!";
+    }
+
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_fail')]
+    public function fail(): string
+    {
+        throw new \Mcp\Exception\ToolCallException('Legacy tool failed.');
     }
 }

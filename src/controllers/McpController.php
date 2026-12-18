@@ -13,7 +13,7 @@ use craft\web\Controller;
 use craft\web\View;
 use GuzzleHttp\Psr7\ServerRequest;
 use League\OAuth2\Server\Exception\OAuthServerException;
-use Mcp\Server;
+use Mcp\Server\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use yii\base\ActionEvent;
 use yii\filters\RateLimiter;

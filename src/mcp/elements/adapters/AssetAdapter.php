@@ -17,7 +17,7 @@ use craft\models\VolumeFolder;
 use craft\services\Assets;
 use craft\services\Assets as Folders;
 use Illuminate\Support\Arr;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

@@ -10,7 +10,7 @@ use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\errors\InvalidElementException;
 use craft\services\Elements;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

@@ -7,14 +7,14 @@ namespace craft\mcp\capabilities;
 use craft\helpers\Json;
 use craft\mcp\attributes\RequiresAdmin;
 use craft\mcp\contentmodel\CheckRegistry;
-use Mcp\Capability\Attribute\McpPrompt;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
