@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Scrub;
+namespace CraftCms\Cms\Database\Sanitize;
 
-use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
+use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
 use CraftCms\Cms\Database\Table;
 use Override;
 
@@ -13,7 +13,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class TransientDataScrubber implements ScrubberInterface
+class TransientDataSanitizer implements SanitizerInterface
 {
     private const array TABLES = [
         Table::QUEUE,
@@ -41,7 +41,7 @@ class TransientDataScrubber implements ScrubberInterface
     }
 
     #[Override]
-    public function operations(ScrubContext $context): array
+    public function operations(SanitizeContext $context): array
     {
         $tables = $context->existingTables(...self::TABLES);
 
@@ -49,7 +49,7 @@ class TransientDataScrubber implements ScrubberInterface
     }
 
     #[Override]
-    public function scrub(ScrubContext $context): void
+    public function sanitize(SanitizeContext $context): void
     {
         $context->emptyTables(...self::TABLES);
     }

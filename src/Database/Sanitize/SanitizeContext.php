@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Scrub;
+namespace CraftCms\Cms\Database\Sanitize;
 
 use Closure;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
@@ -11,17 +11,17 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 
 /**
- * The database a scrub runs against, with helpers for common changes.
+ * The database being sanitized, with helpers for common changes.
  *
- * Every helper skips tables and columns the database doesn't have, so a scrubber can name
+ * Every helper skips tables and columns the database doesn't have, so a sanitizer can name
  * tables that only exist on some installs.
  *
  * @since 6.0.0
  */
-readonly class ScrubContext
+readonly class SanitizeContext
 {
     /**
-     * @param  Connection  $connection  The connection to scrub. It may not be the default connection.
+     * @param  Connection  $connection  The connection to sanitize. It may not be the default connection.
      * @param  string  $unknownPasswordHash  A password hash for a random password nobody knows.
      * @param  string  $randomToken  A random string, generated once per run, for building unguessable values.
      */

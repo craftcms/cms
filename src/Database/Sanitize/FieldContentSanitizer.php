@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Scrub;
+namespace CraftCms\Cms\Database\Sanitize;
 
-use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
+use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Expression;
 use Override;
 
 /**
- * Removes the values of fields that have “Scrub this field’s values” turned on.
+ * Removes the values of fields that have “Sanitize this field’s values” turned on.
  *
  * Values are removed from every element, draft, revision, and nested element. Values are found by
  * the layout elements that use the fields now, and those recorded in `changedfields`. A value stored
@@ -21,7 +21,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class FieldContentScrubber implements ScrubberInterface
+class FieldContentSanitizer implements SanitizerInterface
 {
     #[Override]
     public static function displayName(): string
@@ -30,9 +30,9 @@ class FieldContentScrubber implements ScrubberInterface
     }
 
     #[Override]
-    public function operations(ScrubContext $context): array
+    public function operations(SanitizeContext $context): array
     {
-        $handles = $this->scrubbedFields($context);
+        $handles = $this->sanitizableFields($context);
 
         if ($handles === []) {
             return [];
@@ -42,9 +42,9 @@ class FieldContentScrubber implements ScrubberInterface
     }
 
     #[Override]
-    public function scrub(ScrubContext $context): void
+    public function sanitize(SanitizeContext $context): void
     {
-        $fields = $this->scrubbedFieldRows($context);
+        $fields = $this->sanitizableFieldRows($context);
 
         if ($fields === []) {
             return;
@@ -58,28 +58,28 @@ class FieldContentScrubber implements ScrubberInterface
     }
 
     /**
-     * Returns the handles of fields that should be scrubbed, indexed by UID.
+     * Returns the handles of fields that should be sanitized, indexed by UID.
      *
      * Soft-deleted fields are included, since their values can still be in element content.
      *
      * @return array<string, string>
      */
-    private function scrubbedFields(ScrubContext $context): array
+    private function sanitizableFields(SanitizeContext $context): array
     {
-        return array_column($this->scrubbedFieldRows($context), 'handle', 'uid');
+        return array_column($this->sanitizableFieldRows($context), 'handle', 'uid');
     }
 
     /**
      * @return list<array{id: int, uid: string, handle: string}>
      */
-    private function scrubbedFieldRows(ScrubContext $context): array
+    private function sanitizableFieldRows(SanitizeContext $context): array
     {
-        if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'scrub')) {
+        if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'sanitizable')) {
             return [];
         }
 
         return $context->connection->table(Table::FIELDS)
-            ->where('scrub', true)
+            ->where('sanitizable', true)
             ->orderBy('handle')
             ->get(['id', 'uid', 'handle'])
             ->map(fn (object $row): array => ['id' => (int) $row->id, 'uid' => (string) $row->uid, 'handle' => (string) $row->handle])
@@ -95,7 +95,7 @@ class FieldContentScrubber implements ScrubberInterface
      * @param  list<array{id: int, uid: string, handle: string}>  $fields
      * @return list<string>
      */
-    private function layoutElementUids(ScrubContext $context, array $fields): array
+    private function layoutElementUids(SanitizeContext $context, array $fields): array
     {
         $fieldUids = array_column($fields, 'uid');
         $uids = [];
@@ -143,7 +143,7 @@ class FieldContentScrubber implements ScrubberInterface
         }
     }
 
-    private function contentWithoutKey(ScrubContext $context, string $key): ExpressionContract
+    private function contentWithoutKey(SanitizeContext $context, string $key): ExpressionContract
     {
         $connection = $context->connection;
         $grammar = $connection->getQueryGrammar();

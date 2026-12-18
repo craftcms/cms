@@ -11,12 +11,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasColumn(Table::FIELDS, 'scrub')) {
+        if (Schema::hasColumn(Table::FIELDS, 'sanitizable')) {
             return;
         }
 
         Schema::table(Table::FIELDS, function (Blueprint $table): void {
-            $table->boolean('scrub')->default(false)->after('searchable');
+            $table->boolean('sanitizable')->default(false)->after('searchable');
         });
     }
 

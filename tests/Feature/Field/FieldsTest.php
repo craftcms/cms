@@ -345,27 +345,27 @@ it('localizes a saved relation field’s relations only when it becomes translat
     Queue::assertPushed(LocalizeRelations::class, 1);
 });
 
-it('saves the scrub setting to project config and the fields table', function () {
+it('saves the sanitizable setting to project config and the fields table', function () {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Phone',
         'handle' => 'phone',
-        'scrub' => true,
+        'sanitizable' => true,
     ]);
     $this->fields->saveField($field);
 
-    expect(ProjectConfig::get("fields.$field->uid.scrub"))->toBeTrue()
-        ->and(FieldModel::where('uid', $field->uid)->value('scrub'))->toBeTrue();
+    expect(ProjectConfig::get("fields.$field->uid.sanitizable"))->toBeTrue()
+        ->and(FieldModel::where('uid', $field->uid)->value('sanitizable'))->toBeTrue();
 
     $this->fields->refreshFields();
     $field = $this->fields->getFieldByHandle('phone');
-    expect($field->scrub)->toBeTrue();
+    expect($field->sanitizable)->toBeTrue();
 
-    $field->scrub = false;
+    $field->sanitizable = false;
     $this->fields->saveField($field);
 
-    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('scrub')
-        ->and(FieldModel::where('uid', $field->uid)->value('scrub'))->toBeFalse();
+    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('sanitizable')
+        ->and(FieldModel::where('uid', $field->uid)->value('sanitizable'))->toBeFalse();
 });
 
 it('rejects a field handle that another field in the same context uses', function () {

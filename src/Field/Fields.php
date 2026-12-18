@@ -74,7 +74,7 @@ use function CraftCms\Cms\t;
  *     tip?:string|null,
  *     warning?:string|null,
  *     searchable?:bool,
- *     scrub?:bool,
+ *     sanitizable?:bool,
  *     translationMethod:string,
  *     translationKeyFormat:string|null,
  *     type:string,
@@ -615,7 +615,7 @@ class Fields
             'warning' => $field->warning,
             'searchable' => $field->searchable,
             // Only written when enabled, so existing fields' project config doesn't change.
-            ...($field instanceof Field && $field->scrub ? ['scrub' => true] : []),
+            ...($field instanceof Field && $field->sanitizable ? ['sanitizable' => true] : []),
             'translationMethod' => $field->translationMethod,
             'translationKeyFormat' => $field->translationKeyFormat,
             'type' => $field instanceof MissingField ? $field->expectedType : $field::class,
@@ -1605,8 +1605,8 @@ class Fields
                 $fieldRecord->warning = $data['warning'] ?? null;
             }
             $fieldRecord->searchable = (bool) $searchable;
-            if ($this->hasScrubColumn()) {
-                $fieldRecord->scrub = (bool) ($data['scrub'] ?? false);
+            if ($this->hasSanitizableColumn()) {
+                $fieldRecord->sanitizable = (bool) ($data['sanitizable'] ?? false);
             }
             $fieldRecord->translationMethod = $data['translationMethod'];
             $fieldRecord->translationKeyFormat = $data['translationKeyFormat'];
@@ -1806,17 +1806,17 @@ class Fields
                 'fields.tip',
                 'fields.warning',
             ]))
-            ->when($this->hasScrubColumn(), fn (Builder $query) => $query->addSelect('fields.scrub'));
+            ->when($this->hasSanitizableColumn(), fn (Builder $query) => $query->addSelect('fields.sanitizable'));
     }
 
     /**
-     * Returns whether the `fields` table has its `scrub` column yet.
+     * Returns whether the `fields` table has its `sanitizable` column yet.
      *
      * @todo Remove after the next breakpoint.
      */
-    private function hasScrubColumn(): bool
+    private function hasSanitizableColumn(): bool
     {
-        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'scrub');
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'sanitizable');
     }
 
     /**

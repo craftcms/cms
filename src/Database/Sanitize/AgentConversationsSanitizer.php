@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Scrub;
+namespace CraftCms\Cms\Database\Sanitize;
 
-use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
+use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
 use CraftCms\Cms\Database\Table;
 use Override;
 
@@ -13,7 +13,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class AgentConversationsScrubber implements ScrubberInterface
+class AgentConversationsSanitizer implements SanitizerInterface
 {
     #[Override]
     public static function displayName(): string
@@ -22,13 +22,13 @@ class AgentConversationsScrubber implements ScrubberInterface
     }
 
     #[Override]
-    public function operations(ScrubContext $context): array
+    public function operations(SanitizeContext $context): array
     {
         return $context->hasTable(Table::AGENT_CONVERSATIONS) ? ['Delete all conversations and their messages'] : [];
     }
 
     #[Override]
-    public function scrub(ScrubContext $context): void
+    public function sanitize(SanitizeContext $context): void
     {
         $context->emptyTables(Table::AGENT_CONVERSATION_MESSAGES, Table::AGENT_CONVERSATIONS);
     }
