@@ -19,6 +19,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Http\Controllers\Elements\DeleteElementsController;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
@@ -39,6 +40,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     // Create a test entry for each test
@@ -173,6 +175,26 @@ describe('getActionMenuItems', function () {
         expect($items)->toHaveCount(1);
         expect($items[0]['label'])->toBe('Only Item');
     });
+
+    test('deletes the entry from a provisional draft’s “Delete entry” item', function (string $menu) {
+        $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), provisional: true);
+        $behavior = match ($menu) {
+            'editor' => collect($draft->actionMenuDescriptors())->firstWhere('label', 'Delete entry')['behavior'],
+            'legacy' => collect($draft->getActionMenuItems())->firstWhere('label', 'Delete entry')['action']['detail']['behavior'],
+        };
+
+        expect($behavior['confirm'])->toBe('Are you sure you want to delete this entry?');
+
+        // Building the menu resolves the current request, which the next one would reuse.
+        app()->forgetScopedInstances();
+        postJson(action([DeleteElementsController::class, 'destroy']), [
+            'elementType' => $behavior['elementType'],
+            'elementIds' => [$behavior['elementId']],
+            'siteId' => $behavior['siteId'],
+        ])->assertOk();
+
+        expect(Entry::find()->id($this->entry->id)->status(null)->exists())->toBeFalse();
+    })->with(['editor', 'legacy']);
 
     test('only offers deleting a provisional draft for a site when the canonical entry exists in another site', function () {
         $primarySiteId = Sites::getPrimarySite()->id;

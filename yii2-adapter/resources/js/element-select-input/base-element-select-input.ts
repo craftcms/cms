@@ -26,6 +26,7 @@ import {iconSvg} from '@/common/craft/icon-svg';
 import {elementTypeName} from '@/common/craft/element-types';
 import {isRtl} from '@/common/craft/direction';
 import {getActionUrl} from '@/common/craft/url';
+import '@/modules/element-select-input/element-select-input.css';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {appendBodyHtml, appendHeadHtml} from '@craftcms/ui/utilities/dom';

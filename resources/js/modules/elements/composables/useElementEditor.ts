@@ -1046,6 +1046,7 @@ export function useElementEditor({
       method: 'post' as const,
     }),
     {
+      hasUnsavedChanges,
       keyboardShortcutEnabled: () =>
         Boolean(saveShortcutTarget?.()) || canSaveForShortcut(),
       onSaveShortcut: (event) => {
@@ -1686,35 +1687,6 @@ export function useElementEditor({
         }
       }
     );
-  }
-
-  // Only on a full page. A panel's unsaved changes are the slideout store's to
-  // guard — it prompts on close and on being replaced — and these would fire on
-  // the base page's own navigation, including the reload that follows a
-  // successful save from inside the panel.
-  if (!slideout) {
-    useEventListener(window, 'beforeunload', (event) => {
-      if (hasUnsavedChanges()) {
-        event.preventDefault();
-      }
-    });
-
-    const removeNavigationGuard = router.on('before', (event) => {
-      const visit = event.detail.visit;
-
-      if (
-        visit.method === 'get' &&
-        !visit.prefetch &&
-        hasUnsavedChanges() &&
-        // The visit goes ahead unless this handler cancels it synchronously,
-        // so this can't wait for an in-page dialog.
-        !window.confirm(t('Any changes will be lost if you leave this page.'))
-      ) {
-        event.preventDefault();
-      }
-    });
-
-    onBeforeUnmount(removeNavigationGuard);
   }
 
   onBeforeUnmount(() => uiRefreshes.invalidate());

@@ -5,6 +5,7 @@
   import {router, useForm} from '@inertiajs/vue3';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import {useAppLayout} from '@/common/composables/useAppLayout';
+  import {confirmTabDiscardingChanges} from '@/common/composables/useUnsavedChangesGuard';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
@@ -41,6 +42,13 @@
   const showingGroups = ref(
     Boolean(props.groupsTable) && window.location.hash === '#cp-nav-groups'
   );
+
+  /** The User Groups tab has no Save button, so changes would be left behind. */
+  function onBeforeTabShow(event: Event): void {
+    if (form.isDirty) {
+      confirmTabDiscardingChanges(event, () => (form.nav = props.tree));
+    }
+  }
 
   function onTabShow(event: Event): void {
     showingGroups.value =
@@ -110,7 +118,11 @@
 <template>
   <div :class="groupsTableNode ? 'pb-3' : 'py-3'">
     <LayoutSlot v-if="groupsTableNode" name="content-tabs">
-      <craft-tabs :label="t('CP Navigation')" @craft-tab-show="onTabShow">
+      <craft-tabs
+        :label="t('CP Navigation')"
+        @craft-before-tab-show="onBeforeTabShow"
+        @craft-tab-show="onTabShow"
+      >
         <craft-tab slot="tab" controls="cp-nav-default">{{
           t('Default')
         }}</craft-tab>

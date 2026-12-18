@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,5 @@ use craft\test\fixtures\FieldFixture;
  */
 class FieldsFixture extends FieldFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/fields.php';
 }

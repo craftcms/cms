@@ -42,6 +42,7 @@ use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Utils\AST;
 use InvalidArgumentException;
+use WeakMap;
 
 /**
  * @since 6.0.0
@@ -71,9 +72,15 @@ class ElementQueryConditionBuilder extends Component
      */
     private ?array $_entryTypesByGqlTypeName = null;
 
+    /**
+     * @var WeakMap<EagerLoadPlan, string> The type names of the fragments that plans are selected within
+     */
+    private WeakMap $_fragmentTypeNamesByPlan;
+
     public function __construct($config = [])
     {
         $this->_resolveInfo = Arr::pull($config, 'resolveInfo');
+        $this->_fragmentTypeNamesByPlan = new WeakMap;
 
         if ($this->_resolveInfo) {
             $this->_fragments = $this->_resolveInfo->fragments;
@@ -512,6 +519,7 @@ class ElementQueryConditionBuilder extends Component
                         $plan->alias = $alias ?: $nodeName;
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
+                            $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
@@ -587,26 +595,45 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // For each required count
-        foreach ($countedHandles as $countedHandle) {
-            $foundPlan = false;
+        foreach (array_unique($countedHandles) as $countedHandle) {
+            $countPlans = [];
 
-            // Check if we can just flag an existing plan to load the count as well
+            // Count the elements a selected list of the same field would query, so the count gets the same arguments
+            // (including the ones the schema enforces). Counts get their own plans, rather than flagging the list's plan,
+            // so the list is still eager-loaded with its own limit, and the count is stored under the field's handle
+            // rather than the list's alias, which is where the `_count` field looks for it.
             foreach ($plans as $plan) {
                 // Plans from entry type fragments have the entry type's prefix
-                if ($plan->handle === $countedHandle || str_ends_with((string) $plan->handle, ":$countedHandle")) {
-                    $plan->count = true;
-                    $foundPlan = true;
+                if ($plan->handle !== $countedHandle && ! str_ends_with((string) $plan->handle, ":$countedHandle")) {
+                    continue;
                 }
+
+                // Fragments on different types get their own counts. If the field is selected more than once for the
+                // same type, prefer the arguments of the selection that isn't aliased.
+                $key = $plan->handle.'|'.($this->_fragmentTypeNamesByPlan[$plan] ?? '');
+                if (isset($countPlans[$key]) && $plan->alias !== $plan->handle) {
+                    continue;
+                }
+
+                $countPlans[$key] = new EagerLoadPlan(
+                    handle: $plan->handle,
+                    alias: $plan->handle,
+                    criteria: $plan->criteria,
+                    count: true,
+                    when: $plan->when,
+                );
             }
 
-            // If not, create a new plan.
-            if (! $foundPlan) {
-                $plans[] = new EagerLoadPlan(
+            // If the field isn't selected, count all of its elements
+            if (empty($countPlans)) {
+                $countPlans[] = new EagerLoadPlan(
                     handle: $countedHandle,
                     alias: $countedHandle,
                     count: true,
                 );
             }
+
+            array_push($plans, ...array_values($countPlans));
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema

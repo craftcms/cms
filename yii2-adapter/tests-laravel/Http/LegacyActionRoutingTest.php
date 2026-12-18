@@ -51,6 +51,19 @@ it('ignores the X-Rewrite-Url header', function() {
         ->and($yiiRequest->getIsActionRequest())->toBeFalse();
 });
 
+it('ignores an action param in the body of GET and HEAD requests', function(string $method, string $contentType, string $content) {
+    $request = IlluminateRequest::create('/foo/bar', $method, server: ['CONTENT_TYPE' => $contentType], content: $content);
+    app()->instance('request', $request);
+
+    $yiiRequest = Craft::createObject(\craft\helpers\App::webRequestConfig());
+
+    expect($yiiRequest->getBodyParam('action'))->toBe('users/session-info')
+        ->and($yiiRequest->getIsActionRequest())->toBeFalse();
+})->with(['GET', 'HEAD'])->with([
+    'JSON:API' => ['application/vnd.api+json', '{"action":"users/session-info"}'],
+    'plain text' => ['text/plain', 'action=users/session-info'],
+]);
+
 it('preserves the original URI for legacy action param requests', function() {
     $request = IlluminateRequest::create('/contact?site=en', 'POST', [
         'action' => 'test-plugin/fail',

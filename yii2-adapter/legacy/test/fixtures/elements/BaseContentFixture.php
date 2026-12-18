@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,9 +55,6 @@ abstract class BaseContentFixture extends DbFixture
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -66,9 +64,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         foreach ($this->loadData($this->dataFile) as $key => $data) {
@@ -91,9 +86,6 @@ abstract class BaseContentFixture extends DbFixture
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         $this->_elements = [];
@@ -111,7 +103,6 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Finds an element with the given criteria.
-     *
      */
     protected function findElement(array $data): ?ElementInterface
     {

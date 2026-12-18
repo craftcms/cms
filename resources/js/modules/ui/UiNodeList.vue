@@ -25,6 +25,7 @@
     routeErrorsToOutlets,
     scopedId,
     UiActiveTab,
+    UiBeforeTabShow,
     UiFieldIdScope,
     uiTabPanelId,
     visitControls,
@@ -233,6 +234,17 @@
   // as the sidebar's, leaves the page's selection alone.
   const reportedActiveTab = inject(UiActiveTab, null);
   provide(UiActiveTab, null);
+  const beforeTabShow = inject(UiBeforeTabShow, null);
+  provide(UiBeforeTabShow, null);
+
+  function onBeforeTabShow(event: Event): void {
+    const tab =
+      tabs.value[(event as CustomEvent<{index: number}>).detail.index];
+
+    if (tab) {
+      beforeTabShow?.(tab, event);
+    }
+  }
 
   if (reportedActiveTab) {
     watch(
@@ -405,6 +417,7 @@
         class="ui-node-list__tabs"
         :label="t('Primary fields')"
         :sync-location-hash="isSlideout ? 'false' : null"
+        @craft-before-tab-show="onBeforeTabShow"
         @craft-tab-show="onSelectionChanged"
       >
         <craft-tab

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Tag extends ElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), self::getContentArguments(), [
@@ -41,26 +39,17 @@ class Tag extends ElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $tagGroupFieldArguments = Craft::$app->getGql()->getContentArguments(Craft::$app->getTags()->getAllTagGroups(), TagElement::class);
         return array_merge(parent::getContentArguments(), $tagGroupFieldArguments);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getDraftArguments(): array
     {
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getRevisionArguments(): array
     {
         return [];

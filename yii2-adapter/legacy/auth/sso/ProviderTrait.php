@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ trait ProviderTrait
      */
     public ?string $handle = null;
 
-    /**
-     * @inheritDoc
-     */
     public function getHandle(): string
     {
         return $this->handle;

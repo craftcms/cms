@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class CraftVariable extends ServiceLocator
      */
     public const EVENT_INIT = 'init';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if ($this->hasEventHandlers(self::EVENT_INIT)) {
@@ -44,9 +42,6 @@ class CraftVariable extends ServiceLocator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __call($name, $params)
     {
         if (method_exists(app(), $name)) {
@@ -60,9 +55,6 @@ class CraftVariable extends ServiceLocator
         return app(CoreCraftVariable::class)->$name(...$params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __get($name)
     {
         if (!$this->has($name) && !$this->canGetProperty($name) && !$this->hasMethod($name)) {
@@ -80,9 +72,6 @@ class CraftVariable extends ServiceLocator
         return parent::__get($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __isset($name)
     {
         if ($this->has($name) || $this->canGetProperty($name) || $this->hasMethod($name)) {
@@ -98,9 +87,6 @@ class CraftVariable extends ServiceLocator
         return CoreCraftVariable::hasMacro($name) && $craftVariable->$name() !== null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         // Fire a 'defineBehaviors' event

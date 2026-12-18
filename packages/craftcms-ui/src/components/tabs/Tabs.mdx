@@ -36,6 +36,8 @@ Selection is a **property**, not slotted state. Read or set `selectedIndex` (`se
 
 Do not toggle `selected` on a tab — the strip owns that attribute and will overwrite it.
 
+Before a click, an arrow key, or the overflow menu selects another tab, the strip fires a cancelable `craft-before-tab-show` event with the tab's index in `detail.index`. To ask first, such as before leaving unsaved changes behind, prevent the event, then set `selectedIndex` once the person confirms. Setting `selectedIndex` yourself never fires it.
+
 ## Layout
 
 <Canvas of={TabsStories.Placements} sourceState="shown" />

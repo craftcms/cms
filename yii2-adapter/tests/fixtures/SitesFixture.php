@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,28 +21,16 @@ use CraftCms\Cms\Support\Facades\Sites;
  */
 class SitesFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $modelClass = Site::class;
 
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/sites.php';
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         parent::load();
         Sites::refreshSites();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function unload(): void
     {
         parent::unload();

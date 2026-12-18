@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -64,9 +65,6 @@ class EnvAttributeParserBehavior extends Behavior
      */
     private array $_values;
 
-    /**
-     * @inheritdoc
-     */
     public function events(): array
     {
         return [
@@ -123,7 +121,6 @@ class EnvAttributeParserBehavior extends Behavior
 
     /**
      * Returns the original value of an attribute, or `null` if it wasn’t set to an environment variable or alias.
-     *
      */
     public function getUnparsedAttribute(string $attribute): ?string
     {

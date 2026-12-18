@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,7 +16,6 @@ use CraftCms\Cms\Translation\Locale;
 use yii\base\Exception;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Translation\I18N} instead.
@@ -184,9 +184,6 @@ class I18N extends \yii\i18n\I18N
         return I18NFacade::getEditableLocaleIds()->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function translate($category, $message, $params, $language): ?string
     {
         return I18NFacade::translate($message, $params, $category, $language);

@@ -44,12 +44,12 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Laravel\Passport\Passport;
-use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\EmbeddedResource;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\ResourceLink;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
