@@ -276,15 +276,24 @@ it('applies default cache directives only when nothing else sets a cache policy'
     ],
 ]);
 
-it('skips default cache directives for action requests and authorized requests', function (Request $request) {
+it('applies default cache directives to action requests', function (Request $request) {
+    $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
+
+    $response = $this->middleware->handle($request, fn () => new Response);
+
+    expect($response->headers->get('Cache-Control'))->toBe('public, s-maxage=600');
+})->with([
+    'action path' => fn () => Request::create('/actions/users/session-info'),
+    'action param' => fn () => Request::create('/news?action=users/session-info'),
+]);
+
+it('skips default cache directives for authorized requests', function (Request $request) {
     $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
 
     $response = $this->middleware->handle($request, fn () => new Response);
 
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 })->with([
-    'action path' => fn () => Request::create('/actions/users/session-info'),
-    'action param' => fn () => Request::create('/news?action=users/session-info'),
     'Authorization header' => fn () => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer abc']),
     'basic auth' => fn () => Request::create('/news', server: ['PHP_AUTH_USER' => 'user', 'PHP_AUTH_PW' => 'secret']),
 ]);

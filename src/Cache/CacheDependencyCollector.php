@@ -107,7 +107,7 @@ class CacheDependencyCollector
      * Collections started later are unaffected. Generate temporary URLs inside the `{% cache %}` block that uses them.
      *
      * Craft skips storing the template block or GraphQL result. For an expired response,
-     * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send no-cache headers.
+     * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send `Cache-Control: no-store, private`.
      */
     public function expireNow(): void
     {

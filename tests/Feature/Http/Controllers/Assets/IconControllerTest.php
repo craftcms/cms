@@ -75,7 +75,7 @@ it('returns a blank icon with a 400 for invalid extensions', function (array $qu
         ->assertHeader('Content-Type', 'image/svg+xml');
 
     expect($response->getContent())->toMatch('/<text[^>]*><\/text>/')
-        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+        ->and($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 })->with([
     'punctuation' => [['extension' => 'tar-gz']],
     'array' => [['extension' => ['pdf']]],
