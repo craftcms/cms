@@ -411,19 +411,20 @@ it('only accepts export masks that the field type offers', function () {
         ->and($addresses->sensitive)->toBeTrue();
 });
 
-it('only offers Redact for fields that hold text', function () {
-    $redacted = fn (string $type, string $handle) => $this->fields->saveField($this->fields->createField([
+it('only offers Redact and Hash for fields that hold text', function () {
+    $saved = fn (string $type, string $handle, string $mask) => $this->fields->saveField($this->fields->createField([
         'type' => $type,
         'name' => $handle,
-        'handle' => $handle,
+        'handle' => $handle.ucfirst($mask),
         'sensitive' => true,
-        'exportMask' => Field::EXPORT_MASK_REDACT,
+        'exportMask' => $mask,
     ]));
 
-    expect($redacted(PlainText::class, 'notes'))->toBeTrue()
-        ->and($redacted(Email::class, 'contactEmail'))->toBeTrue()
-        ->and($redacted(Number::class, 'age'))->toBeFalse()
-        ->and($redacted(Lightswitch::class, 'optedIn'))->toBeFalse();
+    expect($saved(PlainText::class, 'notes', Field::EXPORT_MASK_REDACT))->toBeTrue()
+        ->and($saved(Email::class, 'contactEmail', Field::EXPORT_MASK_HASH))->toBeTrue()
+        ->and($saved(Number::class, 'age', Field::EXPORT_MASK_REDACT))->toBeFalse()
+        ->and($saved(Number::class, 'age', Field::EXPORT_MASK_HASH))->toBeFalse()
+        ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
 });
 
 it('rejects a field handle that another field in the same context uses', function () {
