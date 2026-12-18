@@ -131,6 +131,10 @@ The `craft` driver generates transforms with Craft's own image processing. Trans
 | `outputDisk` | The volume's disk | The disk to store generated transforms on, at its root rather than below the volume's subpath. To store them below a path, use a `scoped` disk. |
 | `generateTransformsBeforePageLoad` | `false` | Generate each transform before returning its URL, instead of on its first request. |
 
+Call `asset.transform('card').url` inside the `{% cache %}` block that displays the transform. If the `craft` driver returns
+a temporary URL, Craft skips caching the block so the next render can pick up the permanent URL. If you assign
+the URL to a variable before the block, the block can keep serving the temporary URL until its cache expires.
+
 `outputDisk` applies to every volume that uses the transformer, including volumes without public URLs. Their
 transforms are served through Craft's action URL, but the files are only as private as the output disk. If the output
 disk is publicly readable, point it at a private disk, or give private volumes a second `craft` transformer without an

@@ -36,7 +36,7 @@ export function focusDialogStart(
     return;
   }
 
-  const preferField = autofocusPreferred() && !isMobileBrowser(true);
+  const preferField = prefersFieldFocus();
 
   if (!heading) {
     const field = preferField ? autofocusField(container) : null;
@@ -152,6 +152,41 @@ function* composedDescendants(root: Element | ShadowRoot): Generator<Element> {
 function focusIsWithin(container: HTMLElement): boolean {
   const root = container.getRootNode() as Document | ShadowRoot;
   return containsFocus(container) && root.activeElement !== container;
+}
+
+/**
+ * Whether {@link focusDialogStart} focuses a field rather than the heading:
+ * the user hasn't turned on "Disable autofocus" (`Craft.autofocusPreferred`),
+ * and this isn't a mobile or tablet browser, where focusing a field pops up
+ * the on-screen keyboard.
+ */
+function prefersFieldFocus(): boolean {
+  return autofocusPreferred() && !isPhoneOrTablet();
+}
+
+/**
+ * Whether a short form focuses its first field on open, whatever the
+ * autofocus preference: one whose first field comes straight after its
+ * heading, with nothing to read in between, such as a prompt or a widget's
+ * settings. Screen readers announce the heading with the field's label, so
+ * nothing is skipped. Not on mobile and tablet browsers, where the heading
+ * takes focus instead, so no on-screen keyboard pops up. A screen that opens
+ * with instructions or other context uses {@link focusDialogStart} instead.
+ */
+export function shortFormFocusesField(): boolean {
+  return !isPhoneOrTablet();
+}
+
+/**
+ * Whether this is a phone or tablet, counting an iPad, whose Safari says
+ * it's a Mac unless the mobile site is asked for: a Mac doesn't have a
+ * touch screen.
+ */
+function isPhoneOrTablet(): boolean {
+  return (
+    isMobileBrowser(true) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
 }
 
 function autofocusPreferred(): boolean {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
-use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Entries;
@@ -20,9 +20,14 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -168,7 +173,7 @@ it('cannot move an entry to a section that does not support its type', function 
 });
 
 it('can reassign entries to a new author', function () {
-    Event::fake([ElementCachesInvalidated::class]);
+    Event::fake([CacheTagsInvalidated::class]);
 
     $oldAuthor = User::factory()->create();
     $newAuthor = User::factory()->create();
@@ -194,7 +199,7 @@ it('can reassign entries to a new author', function () {
         ->pluck('authorId')
         ->all())->toBe([$unchangedAuthor->id]);
 
-    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->tags === ['element::'.EntryElement::class]);
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['element::'.EntryElement::class]);
 });
 
 it('cannot reassign entries to the same author', function () {
@@ -553,6 +558,223 @@ it('keeps another site’s URI when the new section’s URI would collide there'
         ->and(elementUri($entry->id, $otherSiteId))->toBe('old-b/moving')
         ->and(elementUri($existing->id, $otherSiteId))->toBe('new-b/fixed');
 });
+
+it('takes an entry’s drafts and revisions out of the sites its new section doesn’t support', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'new/{slug}']);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    $draft = app(Drafts::class)->createDraft($entry);
+    $archivedDraft = app(Drafts::class)->createDraft($entry, newAttributes: ['archived' => true]);
+    $revisionId = Revisions::createRevision($entry, force: true);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementSiteIds([$entry->id]))->toBe([$primarySiteId])
+        ->and(elementSiteIds([$draft->id]))->toBe([$primarySiteId])
+        ->and(elementSiteIds([$revisionId]))->toBe([$primarySiteId])
+        ->and(elementSiteIds([$archivedDraft->id]))->toBe([$primarySiteId])
+        ->and(DB::table(Table::ENTRIES)->where('id', $archivedDraft->id)->value('sectionId'))->toBe($newSection->id);
+});
+
+it('keeps a trashed entry’s sites when moving it', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $uriFormats = fn (string $prefix): array => [$primarySiteId => "$prefix-a/{slug}", $otherSiteId => "$prefix-b/{slug}"];
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, $uriFormats('old'));
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, $uriFormats('new'));
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    Elements::deleteElement($entry);
+
+    $this->entries->moveEntryToSection(EntryElement::find()->id($entry->id)->trashed()->one(), $newSection);
+
+    expect(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
+});
+
+it('keeps a Custom propagation entry’s other sites when archiving it', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'a/{slug}',
+        $otherSiteId => 'b/{slug}',
+    ], PropagationMethod::Custom);
+    $entry = saveEntryWithSlug($section, $entryType, 'archiving', [$primarySiteId, $otherSiteId]);
+
+    $entry = $this->entries->getEntryById($entry->id);
+    $entry->archived = true;
+    expect(Elements::saveElement($entry))->toBeTrue()
+        ->and(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
+});
+
+it('takes drafts out of sites only they were saved in when their entry moves', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ], PropagationMethod::Custom);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'new/{slug}']);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId]);
+    $draft = app(Drafts::class)->createDraft($entry);
+    DB::table(Table::ELEMENTS_SITES)->insert([
+        'elementId' => $draft->id,
+        'siteId' => $otherSiteId,
+        'slug' => 'moving',
+        'enabled' => true,
+        'dateCreated' => Query::prepareDateForDb(now()),
+        'dateUpdated' => Query::prepareDateForDb(now()),
+        'uid' => (string) Str::uuid(),
+    ]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementSiteIds([$draft->id]))->toBe([$primarySiteId]);
+});
+
+it('takes drafts out of their preferred site when their entry’s new section drops it', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$otherSiteId => 'new/{slug}']);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    $draft = app(Drafts::class)->createDraft($entry);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id, $otherSiteId), $newSection);
+
+    expect(elementSiteIds([$draft->id]))->toBe([$otherSiteId]);
+});
+
+it('keeps an archived draft’s sites when its entry moves between Custom propagation sections', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    $thirdSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ], PropagationMethod::Custom);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+        $thirdSiteId => 'new-c/{slug}',
+    ], PropagationMethod::Custom);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    $archivedDraft = app(Drafts::class)->createDraft($entry, newAttributes: ['archived' => true]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementSiteIds([$archivedDraft->id]))->toBe([$primarySiteId, $otherSiteId]);
+});
+
+it('takes trashed drafts out of the sites their entry’s new section doesn’t support', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'new/{slug}']);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    $trashedDraft = app(Drafts::class)->createDraft($entry);
+    Elements::deleteElement($trashedDraft);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementSiteIds([$trashedDraft->id]))->toBe([$primarySiteId]);
+});
+
+it('makes drafts searchable in the sites only their entry’s new section supports', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'old/{slug}']);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId]);
+    $draft = app(Drafts::class)->createDraft($entry);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(EntryElement::find()->drafts()->siteId($otherSiteId)->search('moving')->ids())->toBe([$draft->id]);
+});
+
+it('stores generated field values in the sites a moved entry is added to', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $fieldLayout = EntryTypes::getEntryTypeById($entryType->id)->getFieldLayout();
+    $fieldLayout->setGeneratedFields([
+        ['uid' => 'generated', 'handle' => 'siteTitle', 'template' => '{{ object.title }} {{ object.siteId }}'],
+    ]);
+    expect(Fields::saveLayout($fieldLayout))->toBeTrue();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'old/{slug}']);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    $content = DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSiteId)->value('content');
+    expect(Json::decode($content)['generated'] ?? null)->toBe("moving $otherSiteId");
+});
+
+it('adds a moved entry to the sites only its new section supports', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'old/{slug}']);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementUri($entry->id, $otherSiteId))->toBe('new-b/moving')
+        ->and(EntryElement::find()->siteId($otherSiteId)->search('moving')->ids())->toBe([$entry->id]);
+});
+
+/**
+ * @param  int[]  $elementIds
+ * @return int[]
+ */
+function elementSiteIds(array $elementIds): array
+{
+    return DB::table(Table::ELEMENTS_SITES)
+        ->whereIn('elementId', $elementIds)
+        ->distinct()
+        ->orderBy('siteId')
+        ->pluck('siteId')
+        ->all();
+}
 
 it('updates child URIs when moving an entry out of a structure', function () {
     $siteId = Sites::getPrimarySite()->id;

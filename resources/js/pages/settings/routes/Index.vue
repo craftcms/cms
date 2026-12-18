@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useInertiaReorder} from '@/common/composables/useInertiaReorder';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
@@ -51,7 +52,11 @@
     if (
       !result ||
       (result === true &&
-        !confirm(t('Are you sure you want to delete this route?')))
+        !(await confirmInDialog({
+          label: t('Delete route'),
+          message: t('Are you sure you want to delete this route?'),
+          confirmLabel: t('Delete'),
+        })))
     ) {
       return;
     }

@@ -55,7 +55,7 @@
     "league/commonmark": "^2.8",
     "league/flysystem-path-prefixing": "^3.31",
     "league/uri": "^7.0",
-    "mcp/sdk": "~0.9.0",
+    "mcp/sdk": "~0.10.0",
     "moneyphp/money": "^4.0",
     "phpoffice/phpspreadsheet": "^5.3",
     "pragmarx/google2fa": "^9.0",
@@ -72,7 +72,7 @@
     "twig/twig": "~3.31.1",
     "voku/portable-ascii": "^2.0",
     "web-auth/webauthn-lib": "~5.3.18",
-    "webonyx/graphql-php": "~15.53.0",
+    "webonyx/graphql-php": "~15.54.6",
     "yiisoft/arrays": "^3.2",
     "yiisoft/html": "^4.1",
     "yiisoft/translator": "^3.2",
@@ -138,7 +138,8 @@
       "CraftCms\\Cms\\": "src/"
     },
     "files": [
-      "src/helpers.php"
+      "src/helpers.php",
+      "src/Mcp/legacy-sdk-aliases.php"
     ]
   },
   "autoload-dev": {
@@ -213,6 +214,8 @@
         "Assets": "CraftCms\\Cms\\Support\\Facades\\Assets",
         "AuthMethods": "CraftCms\\Cms\\Support\\Facades\\AuthMethods",
         "BulkOps": "CraftCms\\Cms\\Support\\Facades\\BulkOps",
+        "CacheDependencyCollector": "CraftCms\\Cms\\Support\\Facades\\CacheDependencyCollector",
+        "CacheInvalidator": "CraftCms\\Cms\\Support\\Facades\\CacheInvalidator",
         "Conditions": "CraftCms\\Cms\\Support\\Facades\\Conditions",
         "DeltaRegistry": "CraftCms\\Cms\\Support\\Facades\\DeltaRegistry",
         "Deprecator": "CraftCms\\Cms\\Support\\Facades\\Deprecator",

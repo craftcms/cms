@@ -697,6 +697,7 @@
       :refreshable="payload.refreshable"
       :sidebar-tab-outlets="sidebarTabOutlets"
       :tabs-outlet="tabsOutlet"
+      :always-show-tabs="payload.alwaysShowTabs"
       :layout="layout"
       :class="stacked ? layoutClasses({direction: 'vertical'}) : undefined"
       :style="stacked ? layoutStyle({gap: payload.gap}) : undefined"

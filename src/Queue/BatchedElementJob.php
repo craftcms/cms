@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Queue;
 
+use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Facades\BulkOps;
@@ -87,5 +88,15 @@ abstract class BatchedElementJob extends BatchedJob
     protected function after(): void
     {
         BulkOps::end($this->bulkOpKey);
+    }
+
+    #[\Override]
+    protected function spawnNextBatch(): void
+    {
+        // Store this batch’s watched events first, as another worker could take the next batch and end the bulk
+        // operation before this one’s `JobProcessed` listener stores them
+        app(BulkOpDeferrals::class)->persistPending();
+
+        parent::spawnNextBatch();
     }
 }

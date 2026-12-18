@@ -4,9 +4,14 @@
    * controls inside it, and shows the errors it gets back on them. Renders no
    * `<form>`, since the screen may already be one, and forms can't nest.
    */
+  import {t} from '@craftcms/ui';
   import {mergeDataIntoQueryString} from '@inertiajs/core';
   import {router} from '@inertiajs/vue3';
   import {http, isHttpError} from '@craftcms/ui/utilities/api/http';
+  import {
+    confirmInDialog,
+    confirmationTitleFrom,
+  } from '@craftcms/ui/utilities/confirm-dialog';
   import {computed, nextTick, provide, ref, useTemplateRef} from 'vue';
   import {firstMessages} from '@/common/slideouts/errors';
   import {firstFocusableWithin} from '@/common/utils/dom';
@@ -135,11 +140,28 @@
     }
   }
 
-  function submit(): void {
+  async function submit(): Promise<void> {
     const {action, method, params, confirm, navigates} = props.node.props;
 
-    if (processing.value || (confirm && !window.confirm(confirm))) {
+    if (processing.value) {
       return;
+    }
+
+    if (confirm) {
+      // Named after the control that submitted the form, if any.
+      const label =
+        confirmationTitleFrom(document.activeElement) || t('Confirm action');
+
+      if (
+        !(await confirmInDialog({
+          label,
+          message: confirm,
+          confirmLabel: t('Continue'),
+          variant: 'primary',
+        }))
+      ) {
+        return;
+      }
     }
 
     const data = {...controlValues(), ...params};
@@ -217,7 +239,7 @@
     }
 
     event.preventDefault();
-    submit();
+    void submit();
   }
 
   provide(UiFormKey, {processing, submit});

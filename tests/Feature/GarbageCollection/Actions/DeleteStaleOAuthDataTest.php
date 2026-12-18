@@ -2,18 +2,22 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteStaleOAuthData;
-use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 
 it('deletes stale OAuth credentials and registered clients that can no longer be used', function () {
+    // Passport writes `expires_at` in the system time zone, so test one west of UTC
+    Cms::config()->timezone = 'America/Los_Angeles';
+    Cms::setDefaultTimezone();
+
     $userId = User::query()->firstOrFail()->id;
     $clients = app(ClientRepository::class);
-    $past = Query::prepareDateForDb(now()->subHour());
-    $future = Query::prepareDateForDb(now()->addHour());
+    $past = now()->subHour()->toDateTimeString();
+    $future = now()->addHour()->toDateTimeString();
 
     $client = function (string $name, bool $revoked = false, bool $authorized = true, string $age = '2 days') use ($clients): string {
         $id = (string) $clients->createAuthorizationCodeGrantClient($name, ['https://client.example/callback'], false)->getKey();

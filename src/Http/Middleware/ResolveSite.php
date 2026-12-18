@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Config as ConfigHelper;
@@ -52,7 +51,7 @@ readonly class ResolveSite
 
         // A site token can select a disabled site, so caches must not serve its response to visitors without the token.
         if ($response instanceof Response && Context::getHidden(self::HAD_SITE_TOKEN_KEY) === true) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            $response->headers->set('Cache-Control', 'no-store, private');
         }
 
         return $response;

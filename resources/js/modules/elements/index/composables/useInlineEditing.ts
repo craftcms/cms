@@ -1,4 +1,5 @@
 import {serializeFormInputs, t} from '@craftcms/ui';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {firstFocusableWithin} from '@/common/utils/dom';
 import type {CellContext} from '@tanstack/vue-table';
 import type {CraftTableFeatures} from '@/common/table/craftTable';
@@ -111,7 +112,7 @@ export function useInlineEditing<Row extends InlineEditableRow>(options: {
     initialInputs = '';
   }
 
-  function cancel(): void {
+  async function cancel(): Promise<void> {
     const container = options.container.value;
     if (!container) {
       return;
@@ -119,7 +120,11 @@ export function useInlineEditing<Row extends InlineEditableRow>(options: {
 
     if (
       initialInputs !== serializeFormInputs(container) &&
-      !window.confirm(t('Are you sure you want to cancel your changes?'))
+      !(await confirmInDialog({
+        label: t('Discard changes'),
+        message: t('Are you sure you want to cancel your changes?'),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       return;
     }

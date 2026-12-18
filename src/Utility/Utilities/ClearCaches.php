@@ -6,9 +6,13 @@ namespace CraftCms\Cms\Utility\Utilities;
 
 use Closure;
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
+use CraftCms\Cms\Image\ImageTransformer;
+use CraftCms\Cms\Image\PreloadedTransformIndexes;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -305,7 +309,10 @@ class ClearCaches extends Utility
                 'label' => t('Asset transform index'),
                 'info' => t('Record of generated image transforms'),
                 'action' => function (): void {
-                    DB::table(Table::IMAGETRANSFORMINDEX)->truncate();
+                    // Truncating resets the sequence and can make an old private URL point to another asset.
+                    DB::table(Table::IMAGETRANSFORMINDEX)->delete();
+                    app(PreloadedTransformIndexes::class)->clear();
+                    app(CacheInvalidator::class)->invalidateTagsOrFail(ImageTransformer::INDEX_CACHE_TAG);
                 },
             ],
             [
@@ -342,7 +349,7 @@ class ClearCaches extends Utility
             'template' => t('Template caches'),
         ];
 
-        if (Cms::config()->gql->enabled) {
+        if (app(GqlSettings::class)->enabled) {
             $options['graphql'] = t('GraphQL queries');
         }
 

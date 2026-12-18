@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Composer\InstalledVersions;
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
+use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
@@ -20,9 +22,12 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
+use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -70,6 +75,9 @@ if (PHP_OS_FAMILY !== 'Windows' && version_compare(InstalledVersions::getVersion
 
 // MCP routes follow the MCP settings, and tests start from cached routes registered before any settings existed.
 pest()->beforeEach(fn () => enableMcp())->in('Feature/Mcp');
+
+// GraphQL is disabled by default, and its routes follow its settings.
+pest()->beforeEach(fn () => enableGql())->in('Feature/Gql', 'Feature/Http/Controllers/Gql', 'Feature/Console/Commands/Gql');
 
 // Tests that exercise the external MCP server explicitly clear this cache.
 pest()->beforeEach(fn () => cache()->put('craftcms-mcp-tools', []))->in('Feature/Ai');
@@ -134,6 +142,20 @@ function enableMcp(array $settings = []): void
     Route::setRoutes($routes);
     app(UrlGenerator::class)->setRoutes($routes);
     app(RouteRegistrar::class)->register();
+}
+
+/**
+ * Enables the GraphQL API and re-registers its routes for the new settings.
+ *
+ * @param  array{enabled?: bool, authenticatedEnabled?: bool, route?: string}  $settings
+ */
+function enableGql(array $settings = []): void
+{
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings['enabled'] ?? true);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', $settings['authenticatedEnabled'] ?? true);
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', $settings['route'] ?? '/graphql');
+    app(GqlRouteRegistrar::class)->refresh();
 }
 
 // Read capture swaps PHP's file:// stream wrapper for one written in PHP, so
@@ -394,4 +416,36 @@ function passportKey(): OpenSSLAsymmetricKey
     static $key = openssl_pkey_new(['private_key_bits' => 2048]);
 
     return $key;
+}
+
+/**
+ * Makes the dependency cache store fail to invalidate tags, and fakes exception reporting.
+ */
+function failCacheStore(): void
+{
+    Exceptions::fake();
+    // Only invalidation fails; everything else still reaches the real store.
+    $store = Mockery::mock(DependencyCache::store())->makePartial();
+    $store->shouldReceive('deleteMultiple')->andThrow(new RuntimeException('Cache store unavailable'));
+    DependencyCache::partialMock()->shouldReceive('store')->andReturn($store);
+}
+
+/**
+ * Starts a collection that {@see stopCacheCollection()} stops.
+ */
+function startCacheCollection(bool $withNextStatusChange = true): void
+{
+    app(CacheDependencyCollector::class)->start($withNextStatusChange);
+}
+
+/**
+ * @return array{TagDependency|null, int|null}
+ */
+function stopCacheCollection(): array
+{
+    $dependencyCollector = app(CacheDependencyCollector::class);
+    $dependencies = $dependencyCollector->current() ?? throw new RuntimeException('No collection is open.');
+    $dependencyCollector->stop($dependencies);
+
+    return [$dependencies->getTagDependency(), $dependencies->getDuration()];
 }

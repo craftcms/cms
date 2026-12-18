@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Listeners;
 
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Element;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template as TemplateLayoutElement;
+use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\RouteRegistrar as McpRouteRegistrar;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
@@ -77,7 +78,7 @@ class PrepareCraftForNextOperation
     {
         // Tasks, ticks, and requests to the stdio MCP server don't terminate the app, so cache tags they left pending
         // would otherwise wait for the next flush.
-        $app->make(ElementCaches::class)->invalidatePendingTags();
+        $app->make(CacheInvalidator::class)->invalidatePendingTags();
 
         // Memoized for a request, and they depend on its user, site, or language, or on content that can change.
         Element::forgetSources();
@@ -94,7 +95,8 @@ class PrepareCraftForNextOperation
         $app->make(SiteGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
-        // After MCP's, since Settings → Routes routes yield to the endpoints it registers
+        // Before the Settings → Routes routes, which yield to the endpoints these register
+        $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();
         $app->make(ProjectConfigRoutes::class)->refresh();
 

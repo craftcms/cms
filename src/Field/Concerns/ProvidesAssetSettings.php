@@ -110,8 +110,15 @@ trait ProvidesAssetSettings
     public function getAssetSelectionCondition(): ?ElementConditionInterface
     {
         if ($this->_assetSelectionCondition !== null && ! $this->_assetSelectionCondition instanceof ConditionInterface) {
+            $config = is_string($this->_assetSelectionCondition)
+                ? ['class' => $this->_assetSelectionCondition]
+                : $this->_assetSelectionCondition;
+
+            // Conditions saved without an element type, as the migration that added them saves them, are for assets too
+            $config['elementType'] ??= Asset::class;
+
             /** @var ElementConditionInterface $condition */
-            $condition = Conditions::createCondition($this->_assetSelectionCondition);
+            $condition = Conditions::createCondition($config);
             if (! empty($condition->getConditionRules()->getRules())) {
                 $this->_assetSelectionCondition = $condition;
             } else {

@@ -22,6 +22,12 @@ vi.mock('@craftcms/ui/utilities/api/http', async () => ({
   http: {request},
 }));
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', async () => ({
+  ...(await vi.importActual('@craftcms/ui/utilities/confirm-dialog')),
+  confirmInDialog,
+}));
+
 vi.mock('@/modules/messages', async () => ({
   ...(await vi.importActual('@/modules/messages')),
   showMessagesFromResponse,
@@ -168,17 +174,21 @@ it('shows its submit buttons loading while the request runs', async () => {
 });
 
 it('sends nothing unless its confirmation is accepted', async () => {
-  const confirm = vi.fn().mockReturnValue(false);
-  vi.stubGlobal('confirm', confirm);
+  confirmInDialog.mockResolvedValue(false);
   const container = await mount([form({confirm: 'Sure?'}, [button('go')])]);
 
   buttonIn(container, 'go').click();
-  expect(confirm).toHaveBeenCalledWith('Sure?');
+  await vi.waitFor(() =>
+    expect(confirmInDialog).toHaveBeenCalledWith(
+      expect.objectContaining({message: 'Sure?'})
+    )
+  );
+  await nextTick();
   expect(visit).not.toHaveBeenCalled();
 
-  confirm.mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   buttonIn(container, 'go').click();
-  expect(visit).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(visit).toHaveBeenCalledOnce());
 });
 
 it('leaves a submit button outside a form to submit the screen', async () => {

@@ -17,9 +17,12 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -539,4 +542,48 @@ it('renders each site’s own blocks for owners fetched across sites', function 
 
         expect(Json::encode($ui))->toContain("Block for site $owner->siteId");
     }
+});
+
+it('gives a new owner’s posted blocks each site’s own owner URI', function () {
+    $primarySite = Sites::getPrimarySite();
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    $blockType = EntryType::factory()->create(['handle' => 'uriBlock', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'uriMatrix',
+        'type' => Matrix::class,
+        'settings' => [
+            'entryTypes' => [$blockType->id],
+            'siteSettings' => [
+                $primarySite->uid => ['uriFormat' => '{owner.uri}/{slug}'],
+                $secondSite->uid => ['uriFormat' => '{owner.uri}/{slug}'],
+            ],
+        ],
+    ]);
+    Fields::refreshFields();
+    $ownerType = EntryType::factory()->withField($matrixField)->create();
+    EntryTypes::refreshEntryTypes();
+    $section = createSectionWithUriFormats(SectionType::Channel, $ownerType, [
+        $primarySite->id => 'first/{slug}',
+        $secondSite->id => 'second/{slug}',
+    ]);
+
+    $owner = new EntryElement([
+        'siteId' => $primarySite->id,
+        'sectionId' => $section->id,
+        'typeId' => $ownerType->id,
+        'title' => 'Group',
+        'slug' => 'group',
+    ]);
+    $owner->setFieldValueFromRequest('uriMatrix', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Block', 'slug' => 'block']],
+        'sortOrder' => ['new1'],
+    ]);
+    // The control panel validates a new owner in every site it's saved to
+    expect(Elements::saveElement($owner, crossSiteValidate: true))->toBeTrue();
+
+    $blockId = entryQuery()->ownerId($owner->id)->fieldId($matrixField->id)->status(null)->one()->id;
+
+    expect(elementUri($blockId, $primarySite->id))->toBe('first/group/block')
+        ->and(elementUri($blockId, $secondSite->id))->toBe('second/group/block');
 });

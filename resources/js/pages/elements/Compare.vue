@@ -10,6 +10,7 @@
    * screen takes over the whole window until it's closed.
    */
   import '@craftcms/ui/components/empty/empty';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import '@craftcms/ui/components/indicator/indicator';
   import {router} from '@inertiajs/vue3';
   import {useElementSize, useEventListener} from '@vueuse/core';
@@ -646,7 +647,11 @@
       side,
       async () =>
         (await (editors[otherSide(side)]?.settleChanges() ?? true)) ||
-        window.confirm(t('Any changes will be lost if you leave this page.')),
+        confirmInDialog({
+          label: t('Discard changes'),
+          message: t('Any changes will be lost if you leave this page.'),
+          confirmLabel: t('Discard'),
+        }),
     ])
   ) as Record<CompareSide, () => Promise<boolean>>;
 

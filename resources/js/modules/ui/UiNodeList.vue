@@ -9,6 +9,7 @@
     type FunctionalComponent,
     onBeforeUnmount,
     onMounted,
+    provide,
     ref,
     shallowRef,
     watch,
@@ -23,6 +24,8 @@
     nodeHasErrors,
     routeErrorsToOutlets,
     scopedId,
+    UiActiveTab,
+    UiBeforeTabShow,
     UiFieldIdScope,
     uiTabPanelId,
     visitControls,
@@ -52,6 +55,8 @@
       sidebarTabOutlets?: SidebarTabOutlets;
       /** Where the tab strip renders, rather than above the fields. */
       tabsOutlet?: HTMLElement | null;
+      /** Whether the tab strip shows even when there's only one tab. */
+      alwaysShowTabs?: boolean;
       /** See {@link UiNodeListLayout}. */
       layout?: UiNodeListLayout;
       /** Attributes for each field group, such as `separated`. */
@@ -178,6 +183,11 @@
       )
   );
 
+  /** A lone tab has no strip, unless the UI asks for one. */
+  const showsTabs = computed(
+    () => tabs.value.length > (props.alwaysShowTabs ? 0 : 1)
+  );
+
   /**
    * The first of the sidebar tabs shown as ordinary ones, after the others,
    * which starts their group at the end of the strip.
@@ -220,6 +230,34 @@
     {immediate: true}
   );
 
+  // Only the outermost list reports, so a nested UI's tabs don't stand in for the page's. A list without tabs, such
+  // as the sidebar's, leaves the page's selection alone.
+  const reportedActiveTab = inject(UiActiveTab, null);
+  provide(UiActiveTab, null);
+  const beforeTabShow = inject(UiBeforeTabShow, null);
+  provide(UiBeforeTabShow, null);
+
+  function onBeforeTabShow(event: Event): void {
+    const tab =
+      tabs.value[(event as CustomEvent<{index: number}>).detail.index];
+
+    if (tab) {
+      beforeTabShow?.(tab, event);
+    }
+  }
+
+  if (reportedActiveTab) {
+    watch(
+      [activeTab, () => tabs.value.length],
+      ([uid, count]) => {
+        if (count > 0) {
+          reportedActiveTab.value = uid;
+        }
+      },
+      {immediate: true}
+    );
+  }
+
   /**
    * The tabs whose fields have been rendered. Rendering every tab's fields up
    * front is most of what opening a form with several tabs costs, so only the
@@ -243,7 +281,7 @@
 
   function isDeferred(node: UiNodePayload): boolean {
     return (
-      tabs.value.length > 1 &&
+      showsTabs.value &&
       node.component === 'craft:tab' &&
       node.uid != null &&
       !renderedTabs.value.has(node.uid)
@@ -345,7 +383,7 @@
   }
 
   function panelAttributes(node: UiNodePayload): {id?: string} {
-    if (tabs.value.length <= 1 || node.component !== 'craft:tab' || !node.uid) {
+    if (!showsTabs.value || node.component !== 'craft:tab' || !node.uid) {
       return {};
     }
 
@@ -374,11 +412,12 @@
 <template>
   <!-- UiNodeList -->
   <component :is="root" v-bind="rootAttributes">
-    <Teleport v-if="tabs.length > 1" :to="tabsOutlet" :disabled="!tabsOutlet">
+    <Teleport v-if="showsTabs" :to="tabsOutlet" :disabled="!tabsOutlet">
       <craft-tabs
         class="ui-node-list__tabs"
         :label="t('Primary fields')"
         :sync-location-hash="isSlideout ? 'false' : null"
+        @craft-before-tab-show="onBeforeTabShow"
         @craft-tab-show="onSelectionChanged"
       >
         <craft-tab
@@ -484,7 +523,8 @@
   /* The tab strip spaces itself from the panels, so the gap would double it. */
   .ui-node-list > .ui-node-list__tabs {
     margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
     );
   }
 

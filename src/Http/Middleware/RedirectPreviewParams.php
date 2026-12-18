@@ -13,9 +13,7 @@ use Illuminate\Http\Request;
  * same URL without the param, so leaked preview URLs end up at a page shared caches can store. {@see HandleTokenRequest}
  * rejects unknown and expired tokens before this runs.
  *
- * Action requests are left alone, as they always get no-cache headers, and {@see HandleActionRequest} has already
- * replaced their URI. It runs inside {@see SetHeaders}, so the redirect gets the same cache and robots headers as any
- * other response.
+ * Skips actions because {@see HandleActionRequest} may have rewritten their URI.
  *
  * @since 6.0.0
  */
@@ -50,8 +48,7 @@ readonly class RedirectPreviewParams
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
         $response = new RedirectResponse((string) preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url), 301);
 
-        // Shared caches can store it, so crawlers that keep requesting a leaked URL don't reach Craft. SetHeaders and
-        // ResolveSite still send no-cache headers for control panel and site token requests.
+        // CollectCacheDependencies and ResolveSite still prevent caching control panel and site token responses.
         return $response->setPublic();
     }
 }

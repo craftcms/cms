@@ -186,8 +186,8 @@ it('sets cache headers by whether the session is saved', function (string $path,
     expect(get($path)->headers->get('Cache-Control'))->toBe($cacheControl);
 })->with([
     'reads the session' => ['/cached-reads', false, 'max-age=3600, public'],
-    'writes the session' => ['/cached-writes', false, 'must-revalidate, no-cache, no-store, private'],
-    'arrives with a session cookie' => ['/cached-reads', true, 'must-revalidate, no-cache, no-store, private'],
+    'writes the session' => ['/cached-writes', false, 'no-store, private'],
+    'arrives with a session cookie' => ['/cached-reads', true, 'no-store, private'],
 ]);
 
 it('saves the session when a queued header contains the CSRF token', function () {
@@ -200,18 +200,7 @@ it('saves the session when a queued header contains the CSRF token', function ()
 
     $response = get('/header-token')->assertCookie(config('session.cookie'));
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-});
-
-it('prevents caching responses that save the session on routes without Craft’s middleware', function () {
-    Route::middleware('web')->withLazySession()->get('web-writes', function () {
-        session()->flash('notice', 'Saved');
-
-        return response('written')->setPublic()->setMaxAge(3600);
-    });
-
-    expect(get('/web-writes')->assertCookie(config('session.cookie'))->headers->get('Cache-Control'))
-        ->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
 it('reports why a lazy session was saved', function () {

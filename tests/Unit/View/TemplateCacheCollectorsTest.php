@@ -8,9 +8,12 @@ use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\Cms\View\TemplateCacheCollectors;
 
-it('contains its core collectors', function () {
-    expect(app(TemplateCacheCollectors::class)->types())
-        ->toContain(DependencyCollector::class, ResourceCollector::class);
+it('keeps dependencies out of the registry and reserves their key', function () {
+    $registry = app(TemplateCacheCollectors::class);
+
+    expect($registry->types())->toContain(ResourceCollector::class)
+        ->not->toContain(DependencyCollector::class)
+        ->and(fn () => $registry->register(DependencyCollector::class))->toThrow(InvalidArgumentException::class);
 });
 
 it('rejects collectors that do not implement the contract', function () {
