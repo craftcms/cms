@@ -35,6 +35,7 @@
 - Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error. ([#21842](https://github.com/craftcms/cms/pull/21842))
 - Fixed a bug where new elements’ nested entries could get another site’s URI when the element was saved from the control panel. ([#21854](https://github.com/craftcms/cms/pull/21854))
 - Fixed a bug where restored elements kept their old URIs, even when they no longer matched the URI format or another element had taken them. ([#21854](https://github.com/craftcms/cms/pull/21854))
+- Fixed a bug where the `savable` and `editable` entry query params and the Savable and Viewable entry condition rules excluded users’ own drafts unless they could also save or view the canonical entry. ([#21857](https://github.com/craftcms/cms/pull/21857))
 - Fixed a bug where entries’ titles were required when the Title field was on a tab that wasn’t shown to the user. ([#21858](https://github.com/craftcms/cms/pull/21858))
 - Fixed a bug where “Delete entry” asked to confirm deleting a draft when the entry had unsaved changes. ([#21862](https://github.com/craftcms/cms/pull/21862))
 - Fixed a bug where `_count` fields could change the related elements a GraphQL query returned, or return `null` when the related elements were aliased. ([#21845](https://github.com/craftcms/cms/pull/21845))
