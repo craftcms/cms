@@ -145,7 +145,9 @@ it('shows complete, safe, accessible diagnostics after the real install menu clo
   expect(region.querySelector('img')).toBeNull();
   expect(region.getAttribute('tabindex')).toBe('0');
   expect(region.getAttribute('aria-label')).toBe('An error occurred.');
-  expect(useAnnouncer().announcement.value).toBe('An error occurred.');
+  expect(useAnnouncer().announcement.value).toBe(
+    'An error occurred. <img src=x onerror=alert(1)>'
+  );
   expect(visit).not.toHaveBeenCalled();
 });
 
@@ -187,6 +189,9 @@ it('swaps the row’s menu for a spinner during a request, then updates the row 
   expect(cell.querySelector('craft-spinner')).not.toBeNull();
   expect(getComputedStyle(menu).visibility).toBe('hidden');
   expect(container.querySelectorAll('craft-spinner')).toHaveLength(1);
+  expect(cell.querySelector('craft-spinner')!.label).toBe(
+    'Running “Install” for alpha'
+  );
 
   resolveRequest(
     new Response(
@@ -313,6 +318,9 @@ it('uses a fallback when an error has no message', async () => {
   await mount();
   await state('alpha', 'error');
   expect(messages()).toEqual(['Request failed']);
+  expect(useAnnouncer().announcement.value).toBe(
+    'An error occurred. Request failed'
+  );
 });
 
 it('does not steal focus on failure', async () => {

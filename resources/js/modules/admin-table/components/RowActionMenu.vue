@@ -10,7 +10,14 @@
    * `craft-state-change` still bubbles up to the table. It keeps its space,
    * so the row doesn't shift.
    */
-  import {nextTick, ref, shallowRef, useTemplateRef, watch} from 'vue';
+  import {
+    computed,
+    nextTick,
+    ref,
+    shallowRef,
+    useTemplateRef,
+    watch,
+  } from 'vue';
   import {t} from '@craftcms/ui';
   import ActionMenu, {
     type ActionItems,
@@ -20,9 +27,21 @@
 
   const props = defineProps<{
     actions: ActionItems;
+    /** The row's name, so the spinner can say what's running on what. */
+    name?: string;
   }>();
 
   const busy = ref(false);
+  /** The label of the item whose request is running. */
+  const runningAction = ref('');
+  const spinnerLabel = computed(() =>
+    props.name && runningAction.value
+      ? t('Running “{action}” for {name}', {
+          action: runningAction.value,
+          name: props.name,
+        })
+      : t('Loading')
+  );
 
   /**
    * The items stay as they were while a request runs. If the row changed
@@ -55,6 +74,8 @@
     }
 
     if (state === 'loading') {
+      runningAction.value =
+        (event.target as HTMLElement | null)?.textContent?.trim() ?? '';
       const refocus =
         hasFocus() ||
         !document.activeElement ||
@@ -82,7 +103,7 @@
     <craft-spinner
       v-if="busy"
       ref="spinner"
-      :label="t('Loading')"
+      :label="spinnerLabel"
     ></craft-spinner>
     <ActionMenu
       v-bind="$attrs"

@@ -110,8 +110,11 @@
     }
 
     if (event.detail?.state === 'error') {
-      errors.push(event.detail.message ?? t('Request failed'));
-      announce(errorSummary);
+      const message: string = event.detail.message ?? t('Request failed');
+      errors.push(message);
+      // Focus stays in the row, so say what failed, not only that something
+      // did. Its first line, since a server error can run to pages.
+      announce(`${errorSummary} ${message.split('\n')[0]}`);
     }
 
     updateRow(event);

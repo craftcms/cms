@@ -135,7 +135,7 @@
 </script>
 
 <template>
-  <RowActionMenu :actions="actions" />
+  <RowActionMenu :actions="actions" :name="plugin.name" />
 </template>
 
 <style scoped lang="scss"></style>
