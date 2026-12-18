@@ -22,21 +22,12 @@ use craft\web\View;
  */
 class UploadsAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'uploads.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);

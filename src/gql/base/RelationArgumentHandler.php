@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
 
 /**
- * Class RelationArgumentHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -71,9 +70,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $idSets;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         if (!array_key_exists($this->argumentName, $argumentList)) {
@@ -121,9 +117,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $argumentList;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         // Recursively parse nested arguments.

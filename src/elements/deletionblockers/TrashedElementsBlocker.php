@@ -19,9 +19,6 @@ use craft\helpers\Cp;
  */
 class TrashedElementsBlocker extends BaseResolvableDeletionBlocker
 {
-    /**
-     * @inheritdoc
-     */
     public bool $expandDetails = false;
 
     private int $count;

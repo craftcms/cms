@@ -55,9 +55,6 @@ class LinkTest extends TestCase
 O:26:"craft\fields\data\LinkData":12:{s:9:"urlSuffix";N;s:6:"target";s:6:"_blank";s:5:"title";N;s:5:"class";N;s:2:"id";N;s:3:"rel";N;s:9:"ariaLabel";N;s:8:"download";b:0;s:33:"~craft\fields\data\LinkData~label";s:7:"Example";s:36:"~craft\fields\data\LinkData~filename";N;s:33:"~craft\fields\data\LinkData~value";s:19:"https://example.com";s:36:"~craft\fields\data\LinkData~linkType";O:26:"craft\fields\linktypes\Url":9:{s:27:"~yii\base\Component~_events";a:0:{}s:35:"~yii\base\Component~_eventWildcards";a:0:{}s:30:"~yii\base\Component~_behaviors";a:0:{}s:23:"~yii\base\Model~_errors";N;s:27:"~yii\base\Model~_validators";N;s:25:"~yii\base\Model~_scenario";s:7:"default";s:21:"allowRootRelativeUrls";b:0;s:12:"allowAnchors";b:0;s:18:"allowCustomSchemes";b:0;}}
 TXT;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -152,6 +153,42 @@ class AssetsControllerTest extends TestCase
         $newAsset = Asset::find()->id($response->data['newAssetId'])->one();
         self::assertSame(227, $newAsset->width);
         self::assertSame(460, $newAsset->height);
+    }
+
+    /**
+     * @dataProvider renameFolderFailureDataProvider
+     */
+    public function testRenameFolderReturnsFailureResponse(string $folder, string $newName, string $error): void
+    {
+        $assetsService = Craft::$app->getAssets();
+        $root = $assetsService->getFolderById(1000);
+        $folders = [
+            'root' => $root,
+            'subfolder' => $assetsService->ensureFolderByFullPathAndVolume('subfolder', $root->getVolume()),
+        ];
+        $assetsService->ensureFolderByFullPathAndVolume('sibling', $root->getVolume());
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'folderId' => $folders[$folder]->id,
+            'newName' => $newName,
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $response = (new AssetsController('assets', Craft::$app))->actionRenameFolder();
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame($error, $response->data['message'] ?? null);
+        self::assertSame($folders[$folder]->name, $assetsService->getFolderById($folders[$folder]->id)->name);
+    }
+
+    public static function renameFolderFailureDataProvider(): array
+    {
+        return [
+            'sibling name' => ['subfolder', 'sibling', 'A folder with the name “sibling” already exists in the folder.'],
+            'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
+        ];
     }
 
     private function createAsset(VolumeFolder $folder, string $filename, string $contents): Asset

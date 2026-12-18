@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -111,9 +112,6 @@ class TextField extends BaseNativeField
      */
     public ?int $max = null;
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -124,9 +122,6 @@ class TextField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/text.twig', [
@@ -166,25 +161,16 @@ class TextField extends BaseNativeField
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function baseInputName(): string
     {
         return $this->name ?? parent::baseInputName();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function errorKey(): string
     {
         return $this->name ?? parent::errorKey();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

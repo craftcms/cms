@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,9 +22,6 @@ use Craft;
  */
 class SubdivisionRepository extends BaseSubdivisionRepository
 {
-    /**
-     * @inheritdoc
-     */
     public function getList(array $parents, $locale = null): array
     {
         // get the list of subdivisions from commerceguys/addressing

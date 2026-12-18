@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,56 +30,37 @@ use GraphQL\Type\Definition\Type;
  */
 class Users extends BaseRelationField
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Users');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'user-group';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function elementType(): string
     {
         return User::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add a user');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', UserQuery::class, ElementCollection::class, User::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryUsers($schema);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -93,7 +75,6 @@ class Users extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -120,9 +101,6 @@ class Users extends BaseRelationField
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = User::createCondition();

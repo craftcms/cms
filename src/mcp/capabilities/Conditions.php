@@ -43,9 +43,9 @@ class Conditions
         string $context,
         #[Schema(description: 'element-sources, and field-layout without fieldLayout: element type reference handle, such as entry or asset, its plural, or its PHP class.')]
         ?string $elementType = null,
-        #[Schema(format: 'uuid', description: 'field-layout: the UID of the layout, as fieldLayout.uid in configuration_get. Its fields become available to element rules.')]
+        #[Schema(description: 'field-layout: the UID of the layout, as fieldLayout.uid in configuration_get. Its fields become available to element rules.', format: 'uuid')]
         ?string $fieldLayout = null,
-        #[Schema(enum: ['element', 'user'], description: 'field-layout: element for elementCondition, which tests the element being edited, or user for userCondition, which tests the current user, admins included. Conditions only hide tabs and fields in the edit form; they don’t restrict permissions.')]
+        #[Schema(description: 'field-layout: element for elementCondition, which tests the element being edited, or user for userCondition, which tests the current user, admins included. Conditions only hide tabs and fields in the edit form; they don’t restrict permissions.', enum: ['element', 'user'])]
         string $condition = 'element',
         #[Schema(description: 'relation-selection: UID or handle of an existing relation field.')]
         ?string $field = null,

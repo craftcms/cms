@@ -11,9 +11,6 @@ use craft\db\Table;
  */
 class m230511_000000_field_layout_configs extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if ($this->db->columnExists(Table::FIELDLAYOUTS, 'config')) {
@@ -40,9 +37,6 @@ class m230511_000000_field_layout_configs extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230511_000000_field_layout_configs cannot be reverted.\n";

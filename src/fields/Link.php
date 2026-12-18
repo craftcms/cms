@@ -85,33 +85,21 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
      */
     private static array $_eagerLoadableTypes = [];
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Link');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'link';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', LinkData::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array
     {
         return [
@@ -210,9 +198,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
      */
     public bool $fullGraphqlData = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['types'], $config['typeSettings'])) {
@@ -256,9 +241,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -266,9 +248,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -349,17 +328,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return UrlType::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -512,9 +485,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // if this was set due to propagateAll for a fresh element (as opposed to the translation method),
@@ -659,7 +629,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     }
 
     /**
-     * @inheritdoc
      * @since 5.13.0
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -778,7 +747,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     /**
      * Localize the value of the link field when linking to an element.
-     *
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {
@@ -800,17 +768,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $linkTypes = $this->getLinkTypes();
@@ -1028,9 +990,6 @@ JS;
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -1067,9 +1026,6 @@ JS;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         if (parent::isValueEmpty($value, $element)) {
@@ -1085,26 +1041,17 @@ JS;
         return $linkType->isValueEmpty($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return LinkFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var LinkData|null $value */
         return $value?->getLink() ?? '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -1115,9 +1062,6 @@ JS;
         return $this->getPreviewHtml($value, new EntryElement());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         if (!$this->fullGraphqlData) {
@@ -1127,9 +1071,6 @@ JS;
         return LinkDataType::generateType($this);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         if (!$this->fullGraphqlData) {
@@ -1148,9 +1089,6 @@ JS;
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         $targetIds = [];
@@ -1164,7 +1102,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class PaginateTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): PaginateNode
     {
         $lineno = $token->getLine();
@@ -49,9 +47,6 @@ class PaginateTokenParser extends AbstractTokenParser
         return new PaginateNode($nodes, [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'paginate';

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -218,17 +219,11 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue(string $value, ?string &$error = null): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(string $value): bool
     {
         // check if the element we're linking to still exists (e.g. it wasn't deleted)
@@ -258,9 +253,6 @@ JS, [
             ->exists();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(ElementInterface|int|string $value): string
     {
         if ($value instanceof ElementInterface) {

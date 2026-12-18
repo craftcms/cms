@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -485,7 +486,6 @@ class AssetIndexer extends Component
 
     /**
      * Returns the next item to index in an indexing session.
-     *
      */
     public function getNextIndexEntry(AssetIndexingSession $session): ?AssetIndexData
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -426,7 +427,6 @@ class StringHelper extends \yii\helpers\StringHelper
 
     /**
      * Attempts to convert a string to UTF-8 and clean any non-valid UTF-8 characters.
-     *
      */
     public static function convertToUtf8(string $str): string
     {

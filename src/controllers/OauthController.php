@@ -79,9 +79,6 @@ class OauthController extends Controller
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bindActionParams($action, $params): array
     {
         // Site action URLs identify the resource with `oauthResource`, because clients send their RFC 8707 resource
@@ -230,8 +227,10 @@ class OauthController extends Controller
             $prompts = preg_split('/\s+/', trim((string)$this->request->getQueryParam('prompt', '')), flags: PREG_SPLIT_NO_EMPTY);
             $session = Craft::$app->getSession();
             $userSession = Craft::$app->getUser();
-            if (!in_array('accessCp', $definition->permissions, true)) {
-                $general = Craft::$app->getConfig()->getGeneral();
+            $general = Craft::$app->getConfig()->getGeneral();
+            // Resources without `accessCp` use the front-end login, except on control panel requests in headless mode,
+            // where the site may not serve a Craft login
+            if (!in_array('accessCp', $definition->permissions, true) && (!$general->headlessMode || !$this->request->getIsCpRequest())) {
                 $loginPath = $general->getLoginPath() ?: $general->actionTrigger . '/users/login';
                 $userSession->loginUrl = UrlHelper::isFullUrl($loginPath) ? $loginPath : $this->siteHostUrl(UrlHelper::siteUrl($loginPath));
 

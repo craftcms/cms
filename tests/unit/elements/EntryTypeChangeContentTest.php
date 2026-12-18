@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,9 +42,6 @@ class EntryTypeChangeContentTest extends TestCase
     private Section $section;
     private int $relatedId;
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -88,9 +86,6 @@ class EntryTypeChangeContentTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         $entriesService = Craft::$app->getEntries();

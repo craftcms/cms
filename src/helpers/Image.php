@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use TypeError;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Image
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -132,7 +131,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
      */
     public static function canManipulateAsImage(string $extension): bool
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Category extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh

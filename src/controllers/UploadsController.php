@@ -28,9 +28,6 @@ use yii\web\Response;
  */
 class UploadsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         // Guests need an Uploads::EVENT_AUTHORIZE_UPLOAD handler's approval
         'start' => self::ALLOW_ANONYMOUS_LIVE,
@@ -40,9 +37,6 @@ class UploadsController extends Controller
         'transfer' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -58,9 +52,6 @@ class UploadsController extends Controller
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // The token in the URL authorizes the request, and clients such as curl don't send CSRF tokens

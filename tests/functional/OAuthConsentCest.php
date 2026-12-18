@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -80,7 +81,7 @@ class OAuthConsentCest
     public function testControlPanelDomainLoginContinuesOnFrontEnd(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
-        $original = ['baseCpUrl' => $general->baseCpUrl, 'cpTrigger' => $general->cpTrigger, 'omitScriptNameInUrls' => $general->omitScriptNameInUrls, 'loginPath' => $general->loginPath];
+        $original = ['baseCpUrl' => $general->baseCpUrl, 'cpTrigger' => $general->cpTrigger, 'omitScriptNameInUrls' => $general->omitScriptNameInUrls, 'loginPath' => $general->loginPath, 'headlessMode' => $general->headlessMode];
         $loginUrl = UrlHelper::siteUrl($general->getLoginPath() ?: "$general->actionTrigger/users/login");
         $params = $this->authorizeParams();
         $I->stopFollowingRedirects();
@@ -92,6 +93,20 @@ class OAuthConsentCest
             $I->amOnPage("/$general->cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
             $I->seeResponseCodeIsRedirection();
             $I->assertSame($loginUrl, Craft::$app->getResponse()->getHeaders()->get('Location'));
+
+            // Headless sites may not serve the front-end login, so guests log in to the control panel instead
+            $general->headlessMode = true;
+            // Control panel requests start with the control panel login, but tests share the user component
+            Craft::$app->getUser()->loginUrl = UrlHelper::cpUrl('login');
+            $I->amOnPage("/$general->cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
+            $I->seeResponseCodeIsRedirection();
+            $I->assertSame(UrlHelper::cpUrl('login'), Craft::$app->getResponse()->getHeaders()->get('Location'));
+
+            // …but front-end authorizations still use the front-end login
+            $I->amOnPage("/$general->actionTrigger/oauth/authorize?" . http_build_query(['oauthResource' => 'mcp'] + $params));
+            $I->seeResponseCodeIsRedirection();
+            $I->assertSame($loginUrl, Craft::$app->getResponse()->getHeaders()->get('Location'));
+            $general->headlessMode = false;
 
             // When it has its own domain, guests continue the authorization on the front end first
             $general->baseCpUrl = 'https://cp.example.com';

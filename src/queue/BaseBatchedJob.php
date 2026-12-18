@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\queue;
 
 use Craft;
 use craft\base\Batchable;
+use craft\events\BulkOpEvent;
 use craft\helpers\ConfigHelper;
 use craft\helpers\Queue as QueueHelper;
 use craft\i18n\Translation;
@@ -62,9 +64,6 @@ abstract class BaseBatchedJob extends BaseJob
     private ?Batchable $_data = null;
     private ?int $_totalItems = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -109,9 +108,6 @@ abstract class BaseBatchedJob extends BaseJob
         return (int)ceil($this->totalItems() / $this->batchSize);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $items = $this->data()->getSlice($this->itemOffset, $this->batchSize);
@@ -168,6 +164,14 @@ abstract class BaseBatchedJob extends BaseJob
         if ($this->itemOffset < $this->totalItems()) {
             $nextJob = clone $this;
             $nextJob->batchIndex++;
+            // Store this batch’s deferred bulk operation events first, as another worker could take the next batch
+            // and end the bulk operation before this request ends
+            BulkOpEvent::storeTriggers();
+            // The next batch resumes the bulk operation, so nothing else on this worker, including the queue’s push
+            // handlers, should be tracked under it
+            if ($this instanceof BaseBatchedElementJob) {
+                Craft::$app->getElements()->suspendBulkOp($this->bulkOpKey);
+            }
             QueueHelper::push($nextJob, $this->priority, 0, $this->ttr, $queue);
         } else {
             $this->after();
@@ -241,9 +245,6 @@ abstract class BaseBatchedJob extends BaseJob
     {
     }
 
-    /**
-     * @inheritdoc
-     */
     final public function getDescription(): ?string
     {
         $description = $this->description ?? $this->defaultDescription();

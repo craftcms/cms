@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,16 +24,11 @@ use yii\base\InvalidArgumentException;
 use ZipArchive;
 
 /**
- * Class FileHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class FileHelper extends \yii\helpers\FileHelper
 {
-    /**
-     * @inheritdoc
-     */
     public static $mimeMagicFile = '@app/config/mimeTypes.php';
 
     /**
@@ -46,9 +42,6 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     private static array $_filesToBeDeleted = [];
 
-    /**
-     * @inheritdoc
-     */
     public static function normalizePath($path, $ds = DIRECTORY_SEPARATOR): string
     {
         // Remove any file protocol wrappers
@@ -146,9 +139,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return $path !== $parentPath && str_starts_with("$path/", "$parentPath/");
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function copyDirectory($src, $dst, $options = []): void
     {
         $options['fileMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultFileMode;
@@ -158,9 +148,6 @@ class FileHelper extends \yii\helpers\FileHelper
         parent::copyDirectory($src, $dst, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
         $mode ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
@@ -168,9 +155,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return parent::createDirectory($path, $mode, $recursive);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function removeDirectory($dir, $options = []): void
     {
         try {
@@ -350,9 +334,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getMimeType($file, $magicFile = null, $checkExtension = true): ?string
     {
         try {
@@ -544,7 +525,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.16
      */
     public static function unlink($path): bool

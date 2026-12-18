@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -1483,7 +1484,6 @@ class Fields extends Component
     /**
      * Sets a new field version, so the CustomFieldBehavior class
      * will get regenerated on the next request.
-     *
      */
     public function updateFieldVersion(): void
     {
@@ -1687,7 +1687,6 @@ class Fields extends Component
 
     /**
      * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     *
      */
     private function _getSearchParams(string $term): array
     {
@@ -1744,7 +1743,6 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving layouts.
-     *
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {
@@ -1770,7 +1768,6 @@ class Fields extends Component
 
     /**
      * Returns a field record for a given UID
-     *
      */
     private function _getFieldRecord(string $uid, bool $withTrashed = false): FieldRecord
     {

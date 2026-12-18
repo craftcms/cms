@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,9 +120,6 @@ class Entry extends BaseElementLinkType
         return $criteria;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementSelectConfig(): array
     {
         $config = parent::elementSelectConfig();

@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m261118_120000_index_addresses_by_owner extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->createIndexIfMissing(Table::ADDRESSES, ['primaryOwnerId'], false);
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m261118_120000_index_addresses_by_owner cannot be reverted.\n";

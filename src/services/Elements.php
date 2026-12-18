@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -587,9 +588,6 @@ class Elements extends Component
      */
     private array $_elementTypesById = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();
@@ -1271,6 +1269,20 @@ class Elements extends Component
     public function resumeBulkOp(string $key): void
     {
         $this->bulkKeys[$key] = true;
+    }
+
+    /**
+     * Stops tracking element saves and deletes as part of a bulk operation in this request, without finishing it.
+     *
+     * A batched job calls this after queuing its next batch, so later jobs on the same worker aren’t tracked under
+     * the bulk operation. [[resumeBulkOp()]] resumes it.
+     *
+     * @param string $key The bulk operation key returned by [[beginBulkOp()]].
+     * @internal
+     */
+    public function suspendBulkOp(string $key): void
+    {
+        unset($this->bulkKeys[$key]);
     }
 
     /**
@@ -2973,6 +2985,55 @@ class Elements extends Component
             // Fire "after" events
             foreach ($elements as $element) {
                 $element->afterRestore();
+
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. The element is only back in its structure now, so its URIs can use its parent.
+                if ($element::hasUris()) {
+                    $siteElements = $element::find()
+                        ->id($element->id)
+                        ->siteId(array_column(ElementHelper::supportedSitesForElement($element), 'siteId'))
+                        ->status(null)
+                        ->archived($element->archived)
+                        ->drafts(null)
+                        ->provisionalDrafts(null)
+                        ->revisions(null)
+                        ->all();
+
+                    foreach ($siteElements as $siteElement) {
+                        $oldUri = $siteElement->uri;
+                        try {
+                            $this->setElementUri($siteElement);
+                        } catch (OperationAbortedException) {
+                            // Restoring validation only allows this for disabled elements, which keep their current URI
+                            if ($siteElement->enabled && $siteElement->getEnabledForSite()) {
+                                Craft::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $siteElement->siteId.", __METHOD__);
+                                $transaction->rollBack();
+                                return false;
+                            }
+                        }
+
+                        Db::update(Table::ELEMENTS_SITES, [
+                            'slug' => $siteElement->slug,
+                            'uri' => $siteElement->uri,
+                        ], [
+                            'elementId' => $element->id,
+                            'siteId' => $siteElement->siteId,
+                        ], updateTimestamp: false);
+
+                        // Validation may have indexed another slug
+                        Craft::$app->getSearch()->indexElementAttributes($siteElement);
+
+                        // Descendants restored before the element still have URIs based on its old one
+                        if ($siteElement->uri !== $oldUri) {
+                            try {
+                                $this->updateDescendantSlugsAndUris($siteElement, false);
+                            } catch (OperationAbortedException) {
+                                // Keep the descendants’ current URIs
+                            }
+                        }
+                    }
+                }
+
                 $element->trashed = false;
                 $element->dateDeleted = null;
                 $element->deletedWithOwner = null;
@@ -4724,7 +4785,6 @@ class Elements extends Component
     /**
      * Executes the given callback function within an element save scope, which lasts until the outermost
      * element save completes.
-     *
      */
     private function _ensureSaveScope(callable $callback): mixed
     {
@@ -4805,7 +4865,6 @@ class Elements extends Component
      *
      * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
      * states, so it follows this element’s; `trashed(null)` matches either.
-     *
      */
     private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
     {

@@ -120,7 +120,10 @@
     "psr-4": {
       "craft\\": "src/",
       "yii2tech\\ar\\softdelete\\": "lib/ar-softdelete/src/"
-    }
+    },
+    "files": [
+      "src/mcp/legacy-sdk-aliases.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {

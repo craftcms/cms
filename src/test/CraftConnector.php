@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use yii\mail\MessageInterface;
 use yii\web\Application;
 
 /**
- * Class CraftConnector
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0
@@ -30,9 +29,6 @@ class CraftConnector extends Yii2
 {
     protected array $emails = [];
 
-    /**
-     * @inheritdoc
-     */
     public function getEmails(): array
     {
         return $this->emails;
@@ -57,9 +53,6 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function mockMailer(array $config): array
     {
         $config = parent::mockMailer($config);
@@ -107,9 +100,6 @@ class CraftConnector extends Yii2
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function resetApplication($closeSession = true): void
     {
         parent::resetApplication($closeSession);

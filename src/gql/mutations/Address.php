@@ -25,9 +25,6 @@ use GraphQL\Type\Definition\Type;
  */
 class Address extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         $mutationList = [];

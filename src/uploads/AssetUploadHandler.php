@@ -56,9 +56,6 @@ use yii\web\ServerErrorHttpException;
  */
 class AssetUploadHandler implements UploadHandlerInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function authorize(array $params, ?string $filename, ?int $size, ?User $user): array
     {
         $this->assertFile($filename, $size);
@@ -115,9 +112,6 @@ class AssetUploadHandler implements UploadHandlerInterface
         ], fn($value): bool => $value !== null);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stagingVolumeUid(array $params): ?string
     {
         $folder = ($params['operation'] ?? 'upload') === 'replace'
@@ -127,9 +121,6 @@ class AssetUploadHandler implements UploadHandlerInterface
         return $folder->volumeId ? $folder->getVolume()->uid : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function complete(array $params, StagedUpload $upload): array
     {
         if ($params['operation'] === 'replace') {

@@ -31,6 +31,7 @@ use Mcp\Server\Capability\Attribute\McpTool;
 use Mcp\Server\Capability\Discovery\DiscovererInterface;
 use Mcp\Server\Capability\Discovery\DiscoveryState;
 use Mcp\Server\Capability\Registry\ToolReference;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\base\Event;
 use yii\console\Application;
@@ -203,6 +204,52 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertStringNotContainsString('Internal editorial notes.', $brief);
     }
 
+    public function testPluginToolsCanUseMcpSdk09ClassNames(): void
+    {
+        $state = (new CapabilityRegistry([LegacyPluginTools::class]))->definitions();
+        self::assertSame(['legacy_fail', 'legacy_greet'], $this->toolNames($state));
+
+        $this->expectException(ToolCallException::class);
+        (new LegacyPluginTools())->fail();
+    }
+
+    /**
+     * `catch` blocks, `instanceof` checks, and type declarations don't trigger autoloading, so they must work in a fresh process where
+     * nothing has used the mcp/sdk 0.9 names yet.
+     */
+    public function testMcpSdk09NamesWorkInCatchAndInstanceofOnFirstUse(): void
+    {
+        $code = <<<'PHP'
+            require $argv[1];
+            try {
+                throw new Mcp\Server\Exception\ToolCallException('x');
+            } catch (Mcp\Exception\ToolCallException) {
+                echo 'caught,';
+            }
+            try {
+                throw new Mcp\Client\Exception\ConnectionException('x');
+            } catch (Mcp\Exception\ExceptionInterface) {
+                echo 'caught,';
+            }
+            $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
+            echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn() => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof,' : 'missed,';
+            echo new Mcp\Server\Capability\Discovery\DiscoveryState() instanceof Mcp\Capability\Discovery\DiscoveryState ? 'state,' : 'missed,';
+            echo (new ReflectionClass(Mcp\Server\Event\ToolListChangedEvent::class))->newInstanceWithoutConstructor() instanceof Mcp\Event\ToolListChangedEvent ? 'event,' : 'missed,';
+            $takesServer = fn(Mcp\Server $server): string => 'server,';
+            echo $takesServer((new ReflectionClass(Mcp\Server\Server::class))->newInstanceWithoutConstructor());
+            $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
+            $takesRegistry = fn(Mcp\Capability\RegistryInterface $registry): string => 'registry,';
+            echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
+            $logger = (new ReflectionClass(Mcp\Server\Capability\Logger\ClientLogger::class))->newInstanceWithoutConstructor();
+            $takesLogger = fn(Mcp\Capability\Logger\ClientLogger $logger): string => 'logger,';
+            echo $logger instanceof Mcp\Capability\Logger\ClientLogger ? $takesLogger($logger) : 'missed,';
+            echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
+            PHP;
+
+        $output = shell_exec(sprintf('%s -r %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($code), escapeshellarg(dirname(__DIR__, 3) . '/vendor/autoload.php')));
+        self::assertSame('caught,caught,instanceof,state,event,server,registry,logger,case', $output);
+    }
+
     private function toolNames(DiscoveryState $state): array
     {
         $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));
@@ -284,5 +331,23 @@ class PluginTools
     public function publicInfo(): string
     {
         return 'public';
+    }
+}
+
+/**
+ * A plugin capability that still imports the mcp/sdk 0.9 class names.
+ */
+class LegacyPluginTools
+{
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_greet')]
+    public function greet(string $name): string
+    {
+        return "Hello, $name!";
+    }
+
+    #[\Mcp\Capability\Attribute\McpTool(name: 'legacy_fail')]
+    public function fail(): string
+    {
+        throw new \Mcp\Exception\ToolCallException('Legacy tool failed.');
     }
 }

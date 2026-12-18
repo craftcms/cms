@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,7 +30,6 @@ use yii\base\NotSupportedException;
 use yii\db\Exception as DbException;
 
 /**
- * @inheritdoc
  * @property MysqlQueryBuilder|PgsqlQueryBuilder $queryBuilder The query builder for the current DB connection.
  * @property MysqlSchema|PgsqlSchema $schema The schema information for the database opened by this connection.
  * @property bool $supportsMb4 Whether the database supports 4+ byte characters.
@@ -152,7 +152,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @throws DbConnectException if there are any issues
      * @throws Throwable
      */
@@ -192,7 +191,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.11
      */
     public function close(): void
@@ -384,7 +382,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether a table exists.
-     *
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -466,9 +463,6 @@ class Connection extends \yii\db\Connection
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function trigger($name, ?Event $event = null)
     {
         if (
@@ -485,7 +479,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a FK, index, or PK name.
-     *
      */
     private function _objectName(string $prefix): string
     {

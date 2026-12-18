@@ -12,7 +12,7 @@ Endpoints are paths relative to the site's base URL. The authenticated endpoints
 
 Both servers can share an endpoint. Requests to it with an `Authorization` header go to the authenticated server, and requests without one go to the public server. Clients then can't discover how to sign in at that endpoint, so give OAuth clients the authorization endpoint. It always requires an access token, and Craft's OAuth discovery metadata describes it. It can also be the same as the authenticated endpoint, when the public server doesn't share that endpoint.
 
-HTTP endpoints support both the `initialize` handshake used by protocol versions through `2025-11-25` and the per-request metadata used by `2026-07-28`. Send JSON-RPC messages with POST. Handshake clients must return the `Mcp-Session-Id` response header on subsequent requests and can end their session with DELETE. Opening an HTTP endpoint in a browser shows its URL and setup instructions for common AI assistants; other GET requests receive a `405` response. Stdio uses the SDK's session-based transport. It omits capabilities marked `RequiresHttp`; restart the process after changing permissions, instruction configuration, or the content model externally.
+HTTP endpoints support both the `initialize` handshake used by protocol versions through `2025-11-25` and the per-request metadata used by `2026-07-28`. Send JSON-RPC messages with POST, one message per request. JSON-RPC batches are rejected with a `400` response, including on protocol version `2025-03-26`. Handshake clients must return the `Mcp-Session-Id` response header on subsequent requests and can end their session with DELETE. Opening an HTTP endpoint in a browser shows its URL and setup instructions for common AI assistants; other GET requests receive a `405` response. Stdio uses the SDK's session-based transport. It omits capabilities marked `RequiresHttp`; restart the process after changing permissions, instruction configuration, or the content model externally.
 
 HTTP handshake sessions use Craft's configured cache and expire after an hour without a write. Sessions are isolated between the public and authenticated endpoints, users, and token scopes. Multi-instance deployments must use a shared cache backend or route each session to the same instance. Clearing the cache requires handshake clients to initialize again. MCP sessions do not replace OAuth authentication or current permission checks.
 
@@ -133,6 +133,12 @@ class MyCapabilities
     }
 }
 ```
+
+Import the SDK’s attributes and exceptions from `Mcp\Server\…`, as this example does. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
+
+0.10 also splits the SDK’s exceptions into server and client classes. The aliased `Mcp\Exception\Exception`, `RuntimeException`, `LogicException`, and `InvalidArgumentException` now only match server errors, so catch `Mcp\Schema\Exception\ExceptionInterface` to handle any SDK error. `Mcp\JsonRpc\MessageFactory` has no alias, because `Mcp\Schema\MessageFactory` changed its API.
+
+Tool arguments keep their JSON types in 0.10. Parameters typed `array` still receive arrays at every level, but untyped parameters, and those typed `mixed`, `object`, or `stdClass`, now receive JSON objects as `stdClass` instead of arrays. Raw arguments keep nested JSON objects as `stdClass` too, both in `CallToolRequest::$arguments`, read through a `RequestContext` parameter, and in the arguments passed to a custom `ToolHandlerInterface::execute()`. Read nested values from parameters typed `array`, or convert them before indexing them as arrays.
 
 Name tools in lowercase snake_case, prefixed with your plugin handle, such as `my_plugin_site_name` or `my_plugin_orders_list`. Use only lowercase letters, digits, and underscores, and keep names to 64 characters or fewer. The MCP spec also allows dots and hyphens, but not every client accepts them. VS Code and Cursor warn about dots, and claude.ai and the Claude and OpenAI APIs reject them. Craft's own tools follow the same convention, such as `elements_list` and `info_get`.
 
