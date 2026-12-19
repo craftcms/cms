@@ -19,9 +19,9 @@ use craft\web\TemplateResponseFormatter;
 use craft\web\View;
 use UnitTester;
 use yii\base\Action;
-use yii\filters\AccessControl;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
+use yii\filters\AccessControl;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 
