@@ -13,6 +13,7 @@ beforeEach(function(): void {
         'controllerMap' => [
             'steps' => HyphenatedActionIdTestController::class,
             'mapped' => HyphenatedMappedActionTestController::class,
+            'invalid-key' => HyphenatedInvalidAllowAnonymousKeyTestController::class,
             'filtered' => HyphenatedFilteredActionTestController::class,
             'mapped-normalized' => HyphenatedMappedNormalizedTestController::class,
             'custom-filter' => HyphenatedCustomFilterTestController::class,
@@ -58,6 +59,10 @@ it('keeps an allowAnonymous key with the mapped action that uses it', function()
 
 it('doesn’t apply a mapped action’s allowAnonymous key to an inline action', function(): void {
     $this->get('/actions/test-plugin/mapped/step2')->assertForbidden();
+});
+
+it('doesn’t apply an allowAnonymous key that was never a valid action ID', function(): void {
+    $this->get('/actions/test-plugin/invalid-key/2fa')->assertForbidden();
 });
 
 it('doesn’t resolve a hyphenated ID that an action filter treats differently', function(): void {
@@ -501,5 +506,15 @@ class HyphenatedBeforeActionSetupTestController extends \craft\web\Controller
     public function actionStep2(): string
     {
         return 'ran step2';
+    }
+}
+
+class HyphenatedInvalidAllowAnonymousKeyTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = ['-2fa'];
+
+    public function action2fa(): string
+    {
+        return 'ran 2fa';
     }
 }
