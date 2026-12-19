@@ -14,6 +14,9 @@ beforeEach(function(): void {
             'steps' => HyphenatedActionIdTestController::class,
             'mapped' => HyphenatedMappedActionTestController::class,
             'filtered' => HyphenatedFilteredActionTestController::class,
+            'mapped-normalized' => HyphenatedMappedNormalizedTestController::class,
+            'custom-filter' => HyphenatedCustomFilterTestController::class,
+            'access-rule' => HyphenatedAccessRuleTestController::class,
         ],
     ]);
 });
@@ -50,6 +53,18 @@ it('doesn’t resolve a hyphenated ID that an action filter treats differently',
 
 it('resolves hyphenated IDs that action filters treat alike', function(): void {
     $this->get('/actions/test-plugin/filtered/step-3')->assertOk()->assertSee('ran step3');
+});
+
+it('doesn’t resolve a hyphenated ID to a mapped action', function(): void {
+    $this->get('/actions/test-plugin/mapped-normalized/step-2')->assertNotFound();
+});
+
+it('doesn’t resolve a hyphenated ID past a filter with its own activation logic', function(): void {
+    $this->get('/actions/test-plugin/custom-filter/step-2')->assertNotFound();
+});
+
+it('doesn’t resolve a hyphenated ID that an access rule names', function(): void {
+    $this->get('/actions/test-plugin/access-rule/step-2')->assertNotFound();
 });
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
@@ -109,5 +124,58 @@ class HyphenatedFilteredActionTestController extends \craft\web\Controller
     public function actionStep3(): string
     {
         return 'ran step3';
+    }
+}
+
+class HyphenatedMappedNormalizedTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function actions(): array
+    {
+        return ['step2' => HyphenatedMappedTestAction::class];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran inline';
+    }
+}
+
+class HyphenatedCustomActivationFilter extends \yii\base\ActionFilter
+{
+    protected function isActive($action): bool
+    {
+        return parent::isActive($action) && $action->id !== 'step2';
+    }
+}
+
+class HyphenatedCustomFilterTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [HyphenatedCustomActivationFilter::class];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedAccessRuleTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [['class' => \yii\filters\AccessControl::class, 'rules' => [['allow' => false, 'actions' => ['step-2']]]]];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
     }
 }
