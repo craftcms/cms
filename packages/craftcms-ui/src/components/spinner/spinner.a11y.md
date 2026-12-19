@@ -21,7 +21,7 @@
 ### Color and contrast
 
 - [ ] The arc (`currentcolor` at 80% opacity) reaches 3:1 against the surface. Per WCAG 1.4.11 (Non-text Contrast). Not yet verified.
-- [ ] In forced-colors mode, the arc stays visible and still reads as a partial ring. Per WCAG 1.4.11 (Non-text Contrast). Not yet verified. The ring is two colored and two transparent borders, which forced colors may recolor.
+- [x] In forced-colors mode, the arc stays visible and still reads as a partial ring. Per WCAG 1.4.11 (Non-text Contrast). Verified by `keeps the gap in its ring in forced colors` in `spinner.browser.test.ts`.
 
 ### Motion
 

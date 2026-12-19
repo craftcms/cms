@@ -45,3 +45,26 @@ it('shows the focus ring when it takes focus from the keyboard', async () => {
   expect(style.outlineStyle).toBe('solid');
   expect(style.outlineColor).toBe(ringColor);
 });
+
+it('keeps the gap in its ring in forced colors', async () => {
+  const spinner = await createSpinner();
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{name: 'forced-colors', value: 'active'}],
+  });
+  expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'forced-color-adjust: none; color: CanvasText; background-color: Canvas';
+  document.body.append(probe);
+  const {color: text, backgroundColor: canvas} = getComputedStyle(probe);
+
+  const arc = getComputedStyle(
+    spinner.shadowRoot!.querySelector('.spinner')!,
+    '::before'
+  );
+  expect(arc.borderRightColor).toBe(text);
+  expect(arc.borderBottomColor).toBe(text);
+  expect(arc.borderTopColor).toBe(canvas);
+  expect(arc.borderLeftColor).toBe(canvas);
+});
