@@ -44,7 +44,7 @@ it('serves originals from the source filesystem', function(): void {
     ]))
         ->assertOk()
         ->assertStreamedContent('original-bytes')
-        ->assertHeader('Cache-Control', 'max-age=31536000, public');
+        ->assertHeader('Cache-Control', 'max-age=86400, public');
 
     // A shared cache could replay a session cookie to other visitors.
     expect($response->headers->getCookies())->toBe([]);
