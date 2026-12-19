@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Tells HTTP cache integrations whether they can cache a response, when it expires and which tags apply.
  *
  * {@see CollectCacheDependencies} runs on routes in the `craft` group and those that opt in.
- * It collects dependencies for GET and HEAD requests outside the control panel. Craft doesn't send a tag header.
+ * It collects dependencies for GET and HEAD requests. Craft doesn't send a tag header.
  *
  * HTTP cache integrations should evaluate the response after {@see CollectCacheDependencies} and session middleware
  * have run, and before Craft stops collecting dependencies at termination.

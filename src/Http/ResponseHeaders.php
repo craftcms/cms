@@ -13,10 +13,10 @@ use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Queues headers for the response to the current request, for code that runs before the response exists,
+ * Holds headers for the response to the current request, for code that runs before the response exists,
  * such as templates.
  *
- * {@see SetHeaders} applies everything queued, in order, so when two calls set the same header, the
+ * {@see SetHeaders} applies them in the order they were set, so when two calls set the same header, the
  * last one wins. Directives set with {@see cacheControl()} combine with earlier ones instead.
  *
  * @since 6.0.0
@@ -29,7 +29,7 @@ class ResponseHeaders
     /**
      * The headers that keep browsers and shared caches from storing a response.
      *
-     * @deprecated in 6.0.0. Use `$response->setCache(['private' => true, 'no_store' => true])` instead.
+     * @deprecated in 6.0.0. Use {@see preventCaching()} instead.
      */
     public const array NO_CACHE_HEADERS = [
         'Cache-Control' => self::NO_CACHE_CONTROL,
@@ -38,17 +38,39 @@ class ResponseHeaders
     /**
      * Keeps browsers and shared caches from storing the response, replacing its `Cache-Control` header.
      *
-     * @deprecated in 6.0.0. Use `$response->setCache(['private' => true, 'no_store' => true])` instead.
+     * @deprecated in 6.0.0. Use {@see preventCaching()} instead.
      */
     public static function setNoCacheHeaders(Response $response): void
     {
-        Deprecator::log(__METHOD__, '`ResponseHeaders::setNoCacheHeaders()` is deprecated. Use `$response->setCache([\'private\' => true, \'no_store\' => true])` instead.');
+        Deprecator::log(__METHOD__, '`ResponseHeaders::setNoCacheHeaders()` is deprecated. Use `ResponseHeaders::preventCaching()` instead.');
 
         $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
     }
 
+    /**
+     * Keeps browsers and shared caches from storing the response, replacing its `Cache-Control` header with
+     * `no-store, private`. Use it on any response, including file downloads, which Symfony makes `public`.
+     *
+     * ```php
+     * return ResponseHeaders::preventCaching(response()->download($path));
+     * ```
+     *
+     * Use `cacheControl()->preventCaching()` when the response doesn’t exist yet.
+     *
+     * @template T of Response
+     *
+     * @param  T  $response
+     * @return T
+     */
+    public static function preventCaching(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
     /** @var list<Closure(Response): mixed> */
-    private array $queue = [];
+    private array $pending = [];
 
     /** @var list<Closure(Response): mixed> */
     private array $defaults = [];
@@ -62,10 +84,11 @@ class ResponseHeaders
      *
      * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and the response has no
      * `Expires` header and no `Cache-Control` directives once everything else is applied, whether this class, a
-     * controller or middleware set them. ETags, `Last-Modified` and `Vary` don’t count. They also skip action requests
-     * and requests with an `Authorization` header.
-     * A layout template can use them to cache pages that don’t choose their own policy, without caching redirects
-     * or error pages.
+     * controller or middleware set them. ETags, `Last-Modified` and `Vary` don’t count. They also skip requests with an
+     * `Authorization` header.
+     * A layout template or HTTP cache integration can use them to cache pages that don’t set their own cache
+     * directives, without caching redirects or error pages. On Craft’s routes, their lifetimes are capped at the
+     * earliest cache dependency expiry like any others.
      *
      * ```php
      * ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
@@ -77,26 +100,26 @@ class ResponseHeaders
             if ($default) {
                 $this->defaults[] = $callback;
             } else {
-                $this->queue[] = $callback;
+                $this->pending[] = $callback;
             }
         });
     }
 
     /**
-     * Prevents browsers and shared caches from storing the response, replacing any cache headers queued before it.
+     * Prevents browsers and shared caches from storing the response, replacing any cache headers set before it.
      *
-     * @deprecated in 6.0.0. Use `cacheControl()->setPrivate()->setNoStore()` instead.
+     * @deprecated in 6.0.0. Use `cacheControl()->preventCaching()` instead.
      */
     public function noCache(): void
     {
-        Deprecator::log(__METHOD__, '`ResponseHeaders::noCache()` is deprecated. Use `cacheControl()->setPrivate()->setNoStore()` instead.');
+        Deprecator::log(__METHOD__, '`ResponseHeaders::noCache()` is deprecated. Use `cacheControl()->preventCaching()` instead.');
 
         $this->replaceCache(0);
     }
 
     /**
      * Lets browsers and shared caches store the response for the given number of seconds, replacing any cache
-     * headers queued before it. A duration of 0 or less works like {@see noCache()}.
+     * headers set before it. A duration of 0 or less works like {@see noCache()}.
      *
      * @deprecated in 6.0.0. Use `cacheControl()->setPublic()->setMaxAge()` instead.
      */
@@ -108,18 +131,18 @@ class ResponseHeaders
     }
 
     /**
-     * Replaces the cache headers queued so far, so the response can be cached for the given number of seconds, or
+     * Replaces the cache headers set so far, so the response can be cached for the given number of seconds, or
      * isn’t cached when the duration is 0 or less.
      */
     private function replaceCache(int $duration): void
     {
         if ($duration <= 0) {
-            $this->queue[] = fn (Response $response) => $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
+            $this->pending[] = fn (Response $response) => $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
 
             return;
         }
 
-        $this->queue[] = function (Response $response) use ($duration): void {
+        $this->pending[] = function (Response $response) use ($duration): void {
             $response->headers->remove('Cache-Control');
             $response->headers->remove('Pragma');
             $response->headers->remove('Expires');
@@ -136,7 +159,7 @@ class ResponseHeaders
      */
     public function set(string $key, string|array|null $values, bool $replace = true): void
     {
-        $this->queue[] = fn (Response $response) => $response->headers->set($key, $values, $replace);
+        $this->pending[] = fn (Response $response) => $response->headers->set($key, $values, $replace);
     }
 
     /**
@@ -150,34 +173,33 @@ class ResponseHeaders
     }
 
     /**
-     * Queues a callback that changes the response in other ways, such as its status code or cookies.
+     * Adds a callback that changes the response in other ways, such as its status code or cookies.
      *
      * @param  Closure(Response): mixed  $callback
      */
     public function modify(Closure $callback): void
     {
-        $this->queue[] = $callback;
+        $this->pending[] = $callback;
     }
 
     /**
-     * Applies everything queued to the response, in the order it was queued, and then the default cache directives
+     * Applies the pending headers and callbacks to the response, in the order they were set, and then the default cache directives
      * if `Response::isSuccessful()` is `true`, nothing else set the response’s `Cache-Control` or `Expires` header,
-     * and the request isn’t an action request and has no `Authorization` header.
+     * and the request has no `Authorization` header.
      *
-     * Action responses can be personal without setting a cookie, and RFC 9111 §3.5 lets shared caches store a response
-     * to a request with `Authorization` when it has `public` or `s-maxage`, so those responses need their own policy.
+     * RFC 9111 §3.5 lets shared caches store a response to a request with `Authorization` when it has `public` or
+     * `s-maxage`, so those responses need to set their own cache directives.
      *
      * @internal
      */
     public function applyTo(Response $response, Request $request): void
     {
-        foreach ($this->queue as $callback) {
+        foreach ($this->pending as $callback) {
             $callback($response);
         }
 
         if (
             $this->defaults === [] ||
-            $request->isActionRequest() ||
             $request->headers->has('Authorization') ||
             ! $response->isSuccessful() ||
             $response->headers->has('Expires') ||
@@ -192,13 +214,13 @@ class ResponseHeaders
     }
 
     /**
-     * Forgets everything queued so far, such as when an exception replaces the response it was queued for.
+     * Forgets everything set so far, such as when an exception replaces the response it was set for.
      *
      * @internal
      */
     public function reset(): void
     {
-        $this->queue = [];
+        $this->pending = [];
         $this->defaults = [];
     }
 }

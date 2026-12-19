@@ -110,6 +110,7 @@ it('renders db update page for cp request when craft update pending', function (
         ->toContain('Complete the Update')
         ->toContain(sprintf('action="%s"', cp_url('updates')))
         ->not->toContain('name="action"')
+        ->and($response->headers->get('Cache-Control'))->toBe('no-store, private')
         ->and(File::exists($staleView))->toBeFalse();
 });
 
