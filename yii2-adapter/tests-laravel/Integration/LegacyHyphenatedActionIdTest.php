@@ -17,6 +17,11 @@ beforeEach(function(): void {
             'mapped-normalized' => HyphenatedMappedNormalizedTestController::class,
             'custom-filter' => HyphenatedCustomFilterTestController::class,
             'access-rule' => HyphenatedAccessRuleTestController::class,
+            'verbs' => HyphenatedVerbFilterTestController::class,
+            'prefixed-filter' => HyphenatedPrefixedFilterTestController::class,
+            'ignoring-filter' => HyphenatedIgnoringFilterTestController::class,
+            'conditional-filter' => HyphenatedConditionalFilterTestController::class,
+            'action-behaviors' => HyphenatedActionBehaviorsTestController::class,
         ],
     ]);
 });
@@ -66,6 +71,32 @@ it('doesn’t resolve a hyphenated ID past a filter with its own activation logi
 it('doesn’t resolve a hyphenated ID that an access rule names', function(): void {
     $this->get('/actions/test-plugin/access-rule/step-2')->assertNotFound();
 });
+
+it('doesn’t resolve a hyphenated ID that a verb filter names', function(): void {
+    $this->get('/actions/test-plugin/verbs/step-2')->assertNotFound();
+});
+
+it('doesn’t resolve a hyphenated ID past an access rule with a match callback', function(): void {
+    $this->get('/actions/test-plugin/verbs/step-4')->assertNotFound();
+});
+
+it('doesn’t resolve a hyphenated ID past a filter with its own action ID logic', function(): void {
+    $this->get('/actions/test-plugin/prefixed-filter/step-2')->assertNotFound();
+});
+
+it('doesn’t resolve a hyphenated ID past a filter whose activation logic ignores only/except', function(): void {
+    $this->get('/actions/test-plugin/ignoring-filter/step-2')->assertNotFound();
+});
+
+// Craft's conditional filters check only/except first, so they can't apply when neither ID matches them
+it('resolves a hyphenated ID that no conditional filter applies to', function(): void {
+    $this->get('/actions/test-plugin/conditional-filter/step-2')->assertOk()->assertSee('ran step2');
+});
+
+// runAction() sets the action before it attaches behaviors, so behaviors() can depend on it
+it('applies behaviors that depend on the action to both forms of an action ID', function(string $id): void {
+    $this->get("/actions/test-plugin/action-behaviors/$id")->assertForbidden();
+})->with(['step-2', 'step2']);
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
 {
@@ -172,6 +203,103 @@ class HyphenatedAccessRuleTestController extends \craft\web\Controller
     public function behaviors(): array
     {
         return [['class' => \yii\filters\AccessControl::class, 'rules' => [['allow' => false, 'actions' => ['step-2']]]]];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedVerbFilterTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [
+            ['class' => \yii\filters\VerbFilter::class, 'actions' => ['step-2' => ['POST']]],
+            ['class' => \yii\filters\AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn() => true]]],
+        ];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+
+    public function actionStep4(): string
+    {
+        return 'ran step4';
+    }
+}
+
+abstract class HyphenatedSingleFilterTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    abstract protected function filter(): \yii\base\ActionFilter;
+
+    public function behaviors(): array
+    {
+        return ['filter' => $this->filter()];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedPrefixedFilterTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new class(['only' => ['secured/step-2']]) extends \yii\base\ActionFilter {
+            protected function getActionId($action): string
+            {
+                return 'secured/' . parent::getActionId($action);
+            }
+        };
+    }
+}
+
+class HyphenatedIgnoringFilterTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new class(['only' => ['unrelated']]) extends \yii\base\ActionFilter {
+            protected function isActive($action): bool
+            {
+                return $action->id === 'step-2';
+            }
+        };
+    }
+}
+
+class HyphenatedConditionalFilterTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new class(['only' => ['unrelated'], 'when' => fn() => true]) extends \yii\base\ActionFilter {
+            use \craft\filters\ConditionalFilterTrait;
+        };
+    }
+}
+
+class HyphenatedActionBehaviorsTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return $this->action?->id === 'step2' ? [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [['allow' => false]],
+                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+            ],
+        ] : [];
     }
 
     public function actionStep2(): string
