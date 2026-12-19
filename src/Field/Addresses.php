@@ -95,7 +95,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     {
         return [
             ...parent::exportMasks(),
-            ['label' => t('Keep country and region'), 'info' => t('Keep each address’s country and administrative area, and remove the rest.'), 'value' => self::EXPORT_MASK_KEEP_REGION],
+            ['label' => t('Keep country and administrative area'), 'info' => t('Keep each address’s country and administrative area, and remove the rest.'), 'value' => self::EXPORT_MASK_KEEP_REGION],
         ];
     }
 
