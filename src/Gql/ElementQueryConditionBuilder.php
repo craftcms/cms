@@ -593,9 +593,16 @@ class ElementQueryConditionBuilder extends Component
                 );
             }
 
-            // If the field isn't selected, count all of its elements that the schema allows
-            if ($countPlans === []) {
-                array_push($countPlans, ...$this->_countOnlyPlans($countedHandle, $context, $fragmentEntity));
+            // Count the elements that no selection covers, limited to the elements the schema allows the field to
+            // return. (Selections within fragments only cover the fragments' types.)
+            $whens = array_map(fn (EagerLoadPlan $plan): ?Closure => $plan->when, array_values($countPlans));
+            if (! in_array(null, $whens, true)) {
+                array_push($countPlans, ...$this->_countOnlyPlans(
+                    $countedHandle,
+                    $context,
+                    $fragmentEntity,
+                    $whens === [] ? null : (fn (Element $element): bool => array_all($whens, fn ($when): bool => ! $when($element))),
+                ));
             }
 
             array_push($plans, ...array_values($countPlans));
