@@ -941,6 +941,10 @@ JS, [
     {
         $status = $component->getStatus();
 
+        if ($status === null) {
+            return null;
+        }
+
         if ($status === 'draft') {
             return self::statusIndicatorHtml('draft');
         }

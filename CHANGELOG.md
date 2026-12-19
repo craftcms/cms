@@ -15,9 +15,12 @@
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21763](https://github.com/craftcms/cms/pull/21763))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
 - Fixed a bug where MCP tools could silently drop or delete nested elements in fields other than Matrix, such as Neo. ([#21779](https://github.com/craftcms/cms/issues/21779), [#21795](https://github.com/craftcms/cms/pull/21795))
 - Fixed a bug where applying a draft could replace a blank title in another enabled site with a placeholder, rather than reporting the error. ([#21810](https://github.com/craftcms/cms/pull/21810))
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
+- Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801))
+- Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21888](https://github.com/craftcms/cms/pull/21888))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
 - Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))
@@ -46,6 +49,9 @@
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722), [#21871](https://github.com/craftcms/cms/pull/21871))
 - Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
+- Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21880](https://github.com/craftcms/cms/pull/21880))
+- Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780))
+- Fixed a bug where `queue/run` and `queue/listen` held idle database connections while child processes ran jobs. ([#21868](https://github.com/craftcms/cms/pull/21868))
 
 ## 5.12.6 - 2026-12-10
 
