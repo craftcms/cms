@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Moderate',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
     'Affects {versions}' => 'Affects {versions}',
+    'Running “{action}” for {name}' => 'Running “{action}” for {name}',
     '1 job' => '1 job',
     'Access the control panel when the system is offline' => 'Access the control panel when the system is offline',
     'Access the site when the system is off' => 'Access the site when the system is off',

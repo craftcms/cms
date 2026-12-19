@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Умеренный',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{исправление безопасности} =2{исправления безопасности} =3{исправления безопасности} =4{исправления безопасности} one{исправление безопасности} few{исправления безопасности} many{исправлений безопасности} other{исправлений безопасности}} в версии {version}',
     'Affects {versions}' => 'Затронутые версии: {versions}',
+    'Running “{action}” for {name}' => 'Выполняется «{action}» для {name}',
     '1 job' => '1 задание',
     'Access the control panel when the system is offline' => 'Доступ к панели управления при работе в автономном режиме',
     'Access the site when the system is off' => 'Доступ к сайту в автономном режиме',

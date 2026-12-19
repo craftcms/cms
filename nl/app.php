@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Gemiddeld',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{beveiligingsoplossing} other{beveiligingsoplossingen}} in {version}',
     'Affects {versions}' => 'Betreft {versions}',
+    'Running “{action}” for {name}' => '“{action}” wordt uitgevoerd voor {name}',
     '1 job' => '1 taak',
     'Access the control panel when the system is offline' => 'Toegang tot het configuratiescherm wanneer het systeem offline is',
     'Access the site when the system is off' => 'Toegang tot de site wanneer het systeem is uitgeschakeld',

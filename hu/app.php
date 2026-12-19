@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Mérsékelt',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{biztonsági javítás} other{biztonsági javítás}} a(z) {version} verzióban',
     'Affects {versions}' => 'Érintett verziók: {versions}',
+    'Running “{action}” for {name}' => '„{action}” folyamatban: {name}',
     '1 job' => '1 feladat',
     'Access the control panel when the system is offline' => 'A vezérlőpult elérése, amikor a rendszer offline',
     'Access the site when the system is off' => 'Lépjen be az oldalra, amikor a rendszer ki van kapcsolva',

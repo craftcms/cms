@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Μέτριο',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{διόρθωση ασφαλείας} other{διορθώσεις ασφαλείας}} στην έκδοση {version}',
     'Affects {versions}' => 'Επηρεάζει τις εκδόσεις {versions}',
+    'Running “{action}” for {name}' => 'Εκτέλεση «{action}» για {name}',
     '1 job' => '1 εργασία',
     'Access the control panel when the system is offline' => 'Πρόσβαση στον πίνακα ελέγχου όταν το σύστημα είναι εκτός λειτουργίας',
     'Access the site when the system is off' => 'Πρόσβαση στον ιστότοπο όταν το σύστημα είναι κλειστό',

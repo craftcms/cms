@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Orta',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} sürümünde {num, number} {num, plural, =1{güvenlik düzeltmesi} other{güvenlik düzeltmesi}}',
     'Affects {versions}' => 'Etkilenen sürümler: {versions}',
+    'Running “{action}” for {name}' => '{name} için “{action}” çalıştırılıyor',
     '1 job' => '1 iş',
     'Access the control panel when the system is offline' => 'Sistem çevrimdışıyken kontrol paneline erişin',
     'Access the site when the system is off' => 'Sistem kapalıyken siteye giriş yapabilme',

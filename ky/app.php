@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Орточо',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} версиясында {num, number} {num, plural, =1{коопсуздук оңдоосу} other{коопсуздук оңдоосу}}',
     'Affects {versions}' => 'Таасир эткен версиялар: {versions}',
+    'Running “{action}” for {name}' => '{name} үчүн «{action}» аткарылууда',
     '1 job' => '1 тапшырма',
     'Access the control panel when the system is offline' => 'Система офлайн болгондо башкаруу панелине кирүү',
     'Access the site when the system is off' => 'Система өчүк болгондо сайтка кирүү',

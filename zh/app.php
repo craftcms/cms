@@ -3958,6 +3958,7 @@ return [
     'Moderate' => '中',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} 中的 {num, number} 个{num, plural, =1{安全修复} other{安全修复}}',
     'Affects {versions}' => '受影响的版本：{versions}',
+    'Running “{action}” for {name}' => '正在为 {name} 运行“{action}”',
     '1 job' => '1 个作业',
     'Access the control panel when the system is offline' => '系统离线时访问控制面板',
     'Access the site when the system is off' => '当系统关闭时访问此站点',

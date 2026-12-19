@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'בינונית',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{תיקון אבטחה אחד} =2{שני תיקוני אבטחה} other{{num, number} תיקוני אבטחה}} בגרסה {version}',
     'Affects {versions}' => 'גרסאות מושפעות: {versions}',
+    'Running “{action}” for {name}' => 'הפעולה “{action}” מתבצעת עבור {name}',
     '1 job' => 'עבודה 1',
     'Access the control panel when the system is offline' => 'גש ללוח הבקרה כאשר המערכת אינה מקוונת',
     'Access the site when the system is off' => 'כניסה לאתר כאשר המערכת מכובה.',

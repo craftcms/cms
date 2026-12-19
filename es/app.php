@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Moderado',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{corrección de seguridad} other{correcciones de seguridad}} en {version}',
     'Affects {versions}' => 'Afecta a {versions}',
+    'Running “{action}” for {name}' => 'Ejecutando “{action}” para {name}',
     '1 job' => '1 trabajo',
     'Access the control panel when the system is offline' => 'Acceder al panel de control con el sistema desconectado',
     'Access the site when the system is off' => 'Accede al sitio cuando el sistema esté apagado',

@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Mierne',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{bezpečnostná oprava} =2{bezpečnostné opravy} =3{bezpečnostné opravy} =4{bezpečnostné opravy} one{bezpečnostná oprava} few{bezpečnostné opravy} many{bezpečnostnej opravy} other{bezpečnostných opráv}} vo verzii {version}',
     'Affects {versions}' => 'Týka sa verzií {versions}',
+    'Running “{action}” for {name}' => 'Prebieha „{action}“ pre {name}',
     '1 job' => '1 úloha',
     'Access the control panel when the system is offline' => 'Prístup k ovládaciemu panelu, keď je systém offline',
     'Access the site when the system is off' => 'Prístup k webu, keď je systém vypnutý',

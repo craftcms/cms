@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Umiarkowana',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{poprawka zabezpieczeń} =2{poprawki zabezpieczeń} =3{poprawki zabezpieczeń} =4{poprawki zabezpieczeń} one{poprawka zabezpieczeń} few{poprawki zabezpieczeń} many{poprawek zabezpieczeń} other{poprawek zabezpieczeń}} w wersji {version}',
     'Affects {versions}' => 'Dotyczy wersji {versions}',
+    'Running “{action}” for {name}' => 'Wykonywanie „{action}” dla {name}',
     '1 job' => '1 zadanie',
     'Access the control panel when the system is offline' => 'Dostęp do panelu sterowania, gdy system jest wyłączony',
     'Access the site when the system is off' => 'Dostęp do witryny, kiedy system jest wyłączony',

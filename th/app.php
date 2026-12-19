@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'ปานกลาง',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{การแก้ไขด้านความปลอดภัย} other{การแก้ไขด้านความปลอดภัย}} {num, number} รายการใน {version}',
     'Affects {versions}' => 'เวอร์ชันที่ได้รับผลกระทบ: {versions}',
+    'Running “{action}” for {name}' => 'กำลังดำเนินการ “{action}” สำหรับ {name}',
     '1 job' => '1 งาน',
     'Access the control panel when the system is offline' => 'การเข้าถึงแผงควบคุมเมื่อระบบออฟไลน์',
     'Access the site when the system is off' => 'การเข้าถึงเว็บไซต์เมื่อระบบปิด',

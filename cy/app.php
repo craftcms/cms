@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Cymedrol',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{atgyweiriad diogelwch} other{o atgyweiriadau diogelwch}} yn {version}',
     'Affects {versions}' => 'Yn effeithio ar {versions}',
+    'Running “{action}” for {name}' => 'Wrthi’n rhedeg “{action}” ar gyfer {name}',
     '1 job' => '1 dasg',
     'Access the control panel when the system is offline' => 'Cyrchu’r panel rheoli pan fo’r system all-lein',
     'Access the site when the system is off' => 'Cyrchu’r wefan pan fo’r system wedi’i diffodd',

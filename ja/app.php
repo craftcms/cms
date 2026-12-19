@@ -3958,6 +3958,7 @@ return [
     'Moderate' => '中',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} の{num, plural, =1{セキュリティ修正} other{セキュリティ修正}} {num, number} 件',
     'Affects {versions}' => '影響を受けるバージョン：{versions}',
+    'Running “{action}” for {name}' => '{name}の「{action}」を実行中',
     '1 job' => '1件のジョブ',
     'Access the control panel when the system is offline' => 'システムがオフラインの場合にコントロールパネルにアクセスする',
     'Access the site when the system is off' => 'システムがオフの場合にサイトにアクセスする',

@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Miðlungs',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{öryggisleiðrétting} one{öryggisleiðrétting} other{öryggisleiðréttingar}} í {version}',
     'Affects {versions}' => 'Hefur áhrif á {versions}',
+    'Running “{action}” for {name}' => 'Keyrir „{action}“ fyrir {name}',
     '1 job' => '1 keyrsla',
     'Access the control panel when the system is offline' => 'Fáðu aðgang að stjórnborðinu þegar kerfið er ótengt',
     'Access the site when the system is off' => 'Opnaðu vefinn þegar slökkt er á kerfinu',

@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Moderat',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sikkerhetsrettelse} other{sikkerhetsrettelser}} i {version}',
     'Affects {versions}' => 'Påvirker {versions}',
+    'Running “{action}” for {name}' => 'Kjører «{action}» for {name}',
     '1 job' => '1 jobb',
     'Access the control panel when the system is offline' => 'Tilgang til kontrollpanelet når systemet er offline',
     'Access the site when the system is off' => 'Tilgang til nettstedet når systemet er stengt',

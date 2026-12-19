@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'متوسط',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{اصلاحیه امنیتی} other{اصلاحیه امنیتی}} در نسخه {version}',
     'Affects {versions}' => 'نسخه‌های تحت تأثیر: {versions}',
+    'Running “{action}” for {name}' => 'در حال اجرای «{action}» برای {name}',
     '1 job' => '1 کار',
     'Access the control panel when the system is offline' => 'دسترسی به صفحه کنترل وقتی سیستم آفلاین است',
     'Access the site when the system is off' => 'دسترسی به سایت در زمان نگهداری سیستم',

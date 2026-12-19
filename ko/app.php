@@ -3958,6 +3958,7 @@ return [
     'Moderate' => '보통',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version}의 {num, plural, =1{보안 수정} other{보안 수정}} {num, number}건',
     'Affects {versions}' => '영향을 받는 버전: {versions}',
+    'Running “{action}” for {name}' => '{name}에 대해 “{action}” 실행 중',
     '1 job' => '1개 작업',
     'Access the control panel when the system is offline' => '시스템이 오프라인일 때 제어판에 액세스',
     'Access the site when the system is off' => '시스템이 꺼졌을 때 사이트에 접근하기',

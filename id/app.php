@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Sedang',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{perbaikan keamanan} other{perbaikan keamanan}} di {version}',
     'Affects {versions}' => 'Memengaruhi {versions}',
+    'Running “{action}” for {name}' => 'Menjalankan “{action}” untuk {name}',
     '1 job' => '1 tugas',
     'Access the control panel when the system is offline' => 'Akses panel kontrol saat sistem offline',
     'Access the site when the system is off' => 'Akses situs saat sistem nonaktif',

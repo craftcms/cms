@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'Umjereno',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sigurnosna ispravka} =2{sigurnosne ispravke} =3{sigurnosne ispravke} =4{sigurnosne ispravke} one{sigurnosna ispravka} few{sigurnosne ispravke} other{sigurnosnih ispravaka}} u verziji {version}',
     'Affects {versions}' => 'Odnosi se na {versions}',
+    'Running “{action}” for {name}' => 'Izvršava se „{action}“ za {name}',
     '1 job' => '1 zadatak',
     'Access the control panel when the system is offline' => 'Pristup upravljačkoj ploči kada je sustav izvan mreže',
     'Access the site when the system is off' => 'Pristup web-mjestu kada je sustav isključen',

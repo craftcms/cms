@@ -3958,6 +3958,7 @@ return [
     'Moderate' => 'متوسطة',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{إصلاح أمني واحد} =2{إصلاحان أمنيان} few{{num, number} إصلاحات أمنية} many{{num, number} إصلاحًا أمنيًا} other{{num, number} إصلاحات أمنية}} في الإصدار {version}',
     'Affects {versions}' => 'الإصدارات المتأثرة: {versions}',
+    'Running “{action}” for {name}' => 'جارٍ تنفيذ “{action}” لـ {name}',
     '1 job' => 'مهمة واحدة',
     'Access the control panel when the system is offline' => 'الوصول إلى لوحة التحكم عندما يكون النظام غير متصل بالإنترنت',
     'Access the site when the system is off' => 'الوصول إلى الموقع عندما يكون النظام متوقف',
