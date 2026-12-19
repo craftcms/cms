@@ -33,7 +33,7 @@ class CodeOwnership
      * because they only pass calls through.
      */
     private const array PASS_THROUGH_PACKAGES = [
-        'craftcms/cms',
+        Cms::PACKAGE_NAME,
         'craftcms/yii2-adapter',
         'laravel/framework',
         'twig/twig',
