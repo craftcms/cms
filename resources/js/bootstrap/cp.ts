@@ -243,7 +243,7 @@ const Cp = {
     registerSubmitShortcut();
 
     // Craft CMS Canary shows admins its updates, and checks for them if the scheduler isn't
-    const craftApp = (usePage().props.craft as CraftData | undefined)?.app;
+    const craftApp = (usePage()?.props?.craft as CraftData | undefined)?.app;
     if (craftApp?.canaryUpdate) {
       startCanaryAutoUpdates(craftApp.canaryUpdate, craftApp.canaryVersion);
     }
