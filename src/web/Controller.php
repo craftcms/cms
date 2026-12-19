@@ -14,6 +14,7 @@ use craft\base\Identifiable;
 use craft\base\ModelInterface;
 use craft\elements\User;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use craft\helpers\Cp;
 use craft\helpers\Json;
 use craft\helpers\UrlHelper;
@@ -119,15 +120,25 @@ abstract class Controller extends \yii\web\Controller
                     throw new InvalidArgumentException("Invalid \$allowAnonymous value for key \"$k\"");
                 }
                 if (is_int($k)) {
-                    $normalized[$v] = self::ALLOW_ANONYMOUS_LIVE;
-                } else {
-                    $normalized[$k] = $v;
+                    $k = $v;
+                    $v = self::ALLOW_ANONYMOUS_LIVE;
                 }
+                // Match the action IDs that createAction() gives legacy hyphenated IDs
+                $k = App::normalizeActionId($k);
+                $normalized[$k] = ($normalized[$k] ?? 0) | $v;
             }
             $this->allowAnonymous = $normalized;
         }
 
         parent::init();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn(string $id) => parent::createAction($id));
     }
 
     /**

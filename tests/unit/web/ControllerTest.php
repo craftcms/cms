@@ -13,6 +13,7 @@ use Craft;
 use craft\test\mockclasses\controllers\TestController;
 use craft\test\TestCase;
 use craft\test\TestSetup;
+use craft\web\Controller;
 use craft\web\Response;
 use craft\web\TemplateResponseFormatter;
 use craft\web\View;
@@ -46,6 +47,40 @@ class ControllerTest extends TestCase
         });
 
         self::assertTrue($this->controller->beforeAction(new Action('allow-anonymous', $this->controller)));
+    }
+
+    /**
+     * Yii 2.0.56 returns 404 for action IDs with a hyphen before a digit or underscore. Craft still resolves them, under
+     * the ID Yii accepts, so access checks see the same ID for either form.
+     */
+    public function testLegacyHyphenatedActionIds(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
+        $controller = new class('test', Craft::$app) extends Controller {
+            protected array|bool|int $allowAnonymous = ['step-2'];
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionTest_1(): void
+            {
+            }
+        };
+
+        foreach (['step-2', 'step2'] as $id) {
+            $action = $controller->createAction($id);
+            self::assertSame('step2', $action?->id, $id);
+            self::assertTrue($controller->beforeAction($action), $id);
+        }
+
+        self::assertSame('test_1', $controller->createAction('test-_1')?->id);
+        self::assertNull($controller->createAction('step--2'));
+        self::assertNotEmpty(array_filter(array_keys(Craft::$app->getDeprecator()->getRequestLogs()), fn(string $key): bool => str_starts_with($key, 'action:test/step-2-')));
+
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+            $controller->beforeAction($controller->createAction('test-_1'));
+        });
     }
 
     /**
