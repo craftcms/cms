@@ -17,15 +17,15 @@ permissions:
   contents: write
   pull-requests: write
 
-concurrency:
-  group: canary-sync
-  cancel-in-progress: false
-
 jobs:
   sync:
     if: >-
       github.repository == 'craftcms/cms' && vars.CANARY_UPSTREAM_BRANCH != '' &&
       (github.event_name == 'workflow_dispatch' || github.ref_name == vars.CANARY_UPSTREAM_BRANCH)
+    # On the job, so pushes to other branches, which skip it, can't take a pending sync's place in the group
+    concurrency:
+      group: canary-sync
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -50,8 +50,10 @@ jobs:
           if ! git merge -q --no-ff --no-edit "origin/$UPSTREAM"; then
             conflicts=$(git diff --name-only --diff-filter=U | sed 's/^/- /')
             git merge --abort
-            git push -q -f origin "origin/$UPSTREAM:refs/heads/sync/6.x-canary-src"
+            # An open pull request may already hold a person's resolution, so its branch is left alone. They can merge
+            # the newer upstream commits into it, or the next sync after it merges will.
             if [ -z "$(gh pr list --head sync/6.x-canary-src --state open --json number -q '.[].number')" ]; then
+              git push -q -f origin "origin/$UPSTREAM:refs/heads/sync/6.x-canary-src"
               gh pr create --base 6.x-canary-src --head sync/6.x-canary-src \
                 --title "Merge $UPSTREAM into Canary" \
                 --body "Merging \`$UPSTREAM\` into \`6.x-canary-src\` conflicts in these files, so it needs a person to resolve it:
