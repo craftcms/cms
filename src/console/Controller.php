@@ -10,6 +10,7 @@ namespace craft\console;
 
 use craft\console\controllers\ResaveController;
 use craft\events\DefineConsoleActionsEvent;
+use craft\helpers\App;
 use craft\helpers\Console;
 use craft\helpers\FileHelper;
 use craft\helpers\Json;
@@ -158,6 +159,14 @@ class Controller extends YiiController
 
             $this->_actions[$id] = $action;
         }
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn(string $id) => parent::createAction($id));
     }
 
     /**
