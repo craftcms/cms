@@ -356,6 +356,27 @@ class ControllerTest extends TestCase
             self::assertNull($controller->createAction('step-2'));
         }
 
+        // behaviors() sees the action belong to the controller, as it does during the request
+        foreach ([
+            fn(Controller $controller): bool => $controller->action?->controller === $controller,
+            fn(Controller $controller): bool => Craft::$app->requestedAction?->controller === $controller,
+        ] as $condition) {
+            $controller = new class('test', Craft::$app) extends Controller {
+                public ?\Closure $condition = null;
+
+                public function behaviors(): array
+                {
+                    return ($this->condition)($this) ? ['verbs' => ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]]] : [];
+                }
+
+                public function actionStep2(): void
+                {
+                }
+            };
+            $controller->condition = $condition;
+            self::assertNull($controller->createAction('step-2'));
+        }
+
         // Behaviors attach after beforeAction() setup, so checking the alias must not attach them early
         $controller = new class('test', Craft::$app) extends Controller {
             public bool $secure = false;
