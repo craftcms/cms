@@ -1204,7 +1204,26 @@ class App
         $behaviorsProperty = new \ReflectionProperty(\yii\base\Component::class, '_behaviors');
 
         foreach ($owners as $owner) {
-            $behaviors = ($behaviorsProperty->getValue($owner) !== null ? $owner : clone $owner)->getBehaviors();
+            if ($behaviorsProperty->getValue($owner) !== null) {
+                $behaviors = $owner->getBehaviors();
+            } elseif ($owner === $controller && $controller->action !== null) {
+                // Give the clone its own copy of the action, as the current and requested action, so behaviors() sees
+                // the same action-controller relationship it does during the request
+                $inspected = clone $controller;
+                $inspected->action = clone $controller->action;
+                $inspected->action->controller = $inspected; // @phpstan-ignore assign.propertyType (Action's controller template is covariant)
+                $requestedAction = Craft::$app->requestedAction;
+                if ($requestedAction === $controller->action) {
+                    Craft::$app->requestedAction = $inspected->action;
+                }
+                try {
+                    $behaviors = $inspected->getBehaviors();
+                } finally {
+                    Craft::$app->requestedAction = $requestedAction;
+                }
+            } else {
+                $behaviors = (clone $owner)->getBehaviors();
+            }
             foreach ($behaviors as $behavior) {
                 // VerbFilter isn't an ActionFilter, but it looks up the action ID too
                 if ($behavior instanceof \yii\filters\VerbFilter) {

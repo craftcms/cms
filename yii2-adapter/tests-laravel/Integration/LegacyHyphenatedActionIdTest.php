@@ -31,6 +31,8 @@ beforeEach(function(): void {
             'optional-auth' => HyphenatedOptionalAuthTestController::class,
             'composite-auth' => HyphenatedCompositeAuthTestController::class,
             'before-action' => HyphenatedBeforeActionSetupTestController::class,
+            'own-action' => HyphenatedOwnActionTestController::class,
+            'own-requested-action' => HyphenatedOwnRequestedActionTestController::class,
         ],
     ]);
 });
@@ -143,6 +145,11 @@ it('doesn’t resolve a hyphenated ID whose auth optional actions differ', funct
 it('applies behaviors that depend on beforeAction() setup to both forms of an action ID', function(string $id): void {
     $this->get("/actions/test-plugin/before-action/$id")->assertForbidden();
 })->with(['step-2', 'step2']);
+
+// behaviors() sees the action belong to the controller, as it does during the request
+it('doesn’t resolve a hyphenated ID when behaviors that depend on the action’s controller treat it differently', function(string $route): void {
+    $this->get("/actions/test-plugin/$route/step-2")->assertNotFound();
+})->with(['own-action', 'own-requested-action']);
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
 {
@@ -516,5 +523,33 @@ class HyphenatedInvalidAllowAnonymousKeyTestController extends \craft\web\Contro
     public function action2fa(): string
     {
         return 'ran 2fa';
+    }
+}
+
+class HyphenatedOwnActionTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return $this->ownsAction() ? ['verbs' => ['class' => \yii\filters\VerbFilter::class, 'actions' => ['step-2' => ['POST']]]] : [];
+    }
+
+    protected function ownsAction(): bool
+    {
+        return $this->action?->controller === $this;
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedOwnRequestedActionTestController extends HyphenatedOwnActionTestController
+{
+    protected function ownsAction(): bool
+    {
+        return Craft::$app->requestedAction?->controller === $this;
     }
 }
