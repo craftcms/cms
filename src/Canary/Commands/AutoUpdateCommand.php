@@ -35,7 +35,7 @@ class AutoUpdateCommand extends Command
         }
 
         try {
-            $version = $autoUpdater->update();
+            $version = $autoUpdater->update(automatic: true);
         } catch (Throwable $e) {
             $this->components->error("Couldn’t update Craft CMS Canary: {$e->getMessage()}");
 
@@ -43,7 +43,7 @@ class AutoUpdateCommand extends Command
         }
 
         if ($version === null) {
-            $this->components->info('Craft CMS Canary '.Cms::CANARY_VERSION.' is up to date, or another update is running.');
+            $this->components->info('Craft CMS Canary '.Cms::CANARY_VERSION.' is up to date, updated within the last hour, or another update is running.');
 
             return self::SUCCESS;
         }

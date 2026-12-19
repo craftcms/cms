@@ -194,6 +194,52 @@ it('leaves the database alone and skips a build that Composer can’t install, u
     expect($autoUpdater->availableUpdate(refresh: true))->toBe('6.0.0-beta.4-20261220.2');
 });
 
+it('installs a build on its own only an hour after the last install started, unless someone asks', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    $this->backups->shouldReceive('backup')->andReturn(storage_path('backups/canary.sql'));
+    $this->composer->shouldReceive('install')->twice();
+    $autoUpdater = canaryAutoUpdater();
+
+    expect($autoUpdater->canAutoUpdate())->toBeTrue()
+        ->and($autoUpdater->update(automatic: true))->toBe('6.0.0-beta.4-20261220.1')
+        ->and($autoUpdater->canAutoUpdate())->toBeFalse();
+
+    // A newer build a minute later waits, but can still be installed by hand
+    $this->travel(1)->minutes();
+    fakeCanaryPackagist(['dev-6.x-canary' => NEWER_REF]);
+    Cache::forget('craft.canary.latest');
+
+    expect($autoUpdater->update(automatic: true))->toBeNull()
+        ->and($autoUpdater->availableUpdate())->toBe('6.0.0-beta.4-20261220.2')
+        ->and($autoUpdater->update())->toBe('6.0.0-beta.4-20261220.2');
+
+    $this->travel(61)->minutes();
+
+    expect($autoUpdater->canAutoUpdate())->toBeTrue();
+});
+
+it('asks Packagist only for changes since its last answer', function () {
+    $lastModified = 'Sat, 19 Dec 2026 23:10:02 GMT';
+    Http::swap(new Factory(app(Dispatcher::class)));
+    Http::fake([
+        AutoUpdater::PACKAGIST_URL => Http::sequence()
+            ->push(['packages' => ['craftcms/cms' => [['version' => 'dev-6.x-canary', 'source' => ['reference' => NEW_REF]]]]], 200, ['Last-Modified' => $lastModified])
+            ->push('', 304),
+        'raw.githubusercontent.com/*' => Http::response("<?php\n    public const string CANARY_VERSION = '6.0.0-beta.4-20261220.1';\n"),
+    ]);
+    $autoUpdater = canaryAutoUpdater();
+
+    expect($autoUpdater->availableUpdate())->toBe('6.0.0-beta.4-20261220.1')
+        ->and($autoUpdater->availableUpdate(refresh: true))->toBe('6.0.0-beta.4-20261220.1');
+
+    $packagist = Http::recorded(fn ($request) => $request->url() === AutoUpdater::PACKAGIST_URL)->values();
+    expect($packagist)->toHaveCount(2)
+        ->and($packagist[0][0]->hasHeader('If-Modified-Since'))->toBeFalse()
+        ->and($packagist[1][0]->header('If-Modified-Since'))->toBe([$lastModified]);
+    // GitHub's answer for a build doesn't change, so it's asked once
+    Http::assertSentCount(3);
+});
+
 it('waits for Composer without skipping the build', function () {
     fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
     $this->composer->shouldReceive('getIsAvailable')->andReturnFalse();

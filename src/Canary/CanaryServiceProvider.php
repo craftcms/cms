@@ -23,7 +23,7 @@ class CanaryServiceProvider extends ServiceProvider
             $schedule
                 ->command(AutoUpdateCommand::class)
                 ->name('craft:canary:auto-update')
-                ->hourly()
+                ->everyFiveMinutes()
                 ->when(fn (): bool => $this->app->make(AutoUpdater::class)->isEnabled())
                 // The update holds its own lock, so this only keeps the scheduler from starting a second process
                 ->withoutOverlapping(30)

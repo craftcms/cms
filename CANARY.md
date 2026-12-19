@@ -28,7 +28,7 @@ php artisan craft:up
 
 Add `craftcms/yii2-adapter` to the update if the project requires it.
 
-Canary also updates itself while admin changes and updates are allowed. The scheduler checks Packagist every hour, or an open control panel does while the scheduler isn't running. Each update backs up the database, runs `composer update`, and runs migrations, and puts the Composer files back if anything fails. To turn auto-updates off, set the `CRAFT_CANARY_AUTO_UPDATES` environment variable to `false`.
+Canary also updates itself while admin changes and updates are allowed. The scheduler checks Packagist every five minutes, or an open control panel does while the scheduler isn't running, and installs a new build at most once an hour. Admins can install one sooner from About Craft. Each update backs up the database, runs `composer update`, and runs migrations, and puts the Composer files back if anything fails. To turn auto-updates off, set the `CRAFT_CANARY_AUTO_UPDATES` environment variable to `false`.
 
 ## Switching back to Craft CMS
 

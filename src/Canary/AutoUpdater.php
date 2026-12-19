@@ -33,6 +33,9 @@ use function Illuminate\Support\artisan_binary;
  * Canary isn't tagged. Sites install its build branch, such as `dev-6.x-canary`, and a build is newer whenever
  * Packagist lists a different commit for that branch than the installed one.
  *
+ * The scheduler and the control panel check every five minutes, but only install a build on their own once an hour,
+ * so a busy day's builds don't keep the site in maintenance mode. Someone can install one from About Craft at any time.
+ *
  * Every trigger shares one cache lock, so only one update runs at a time. Setting the `CRAFT_CANARY_AUTO_UPDATES`
  * environment variable to `false` turns auto-updates off. It isn't a config setting, because `craftcms/cms` would
  * reject a config file that sets it after a site switches back.
@@ -68,13 +71,24 @@ class AutoUpdater
 
     private const string BACKUPS_KEY = 'craft.canary.backups';
 
+    private const string LAST_INSTALL_KEY = 'craft.canary.lastInstall';
+
+    private const string PACKAGIST_KEY = 'craft.canary.packagist';
+
+    private const string VERSION_KEY_PREFIX = 'craft.canary.version.';
+
     private const string UPDATING_KEY = 'craft.canary.updating';
 
     /**
      * How long Packagist's newest build is cached, so triggers that check at once share one request. The
-     * scheduler and the control panel each check hourly.
+     * scheduler and the control panel each check every five minutes.
      */
-    private const int CACHE_SECONDS = 300;
+    private const int CACHE_SECONDS = 60;
+
+    /**
+     * How long after an install starts before another can start on its own.
+     */
+    public const int AUTO_UPDATE_SECONDS = 3600;
 
     /**
      * How long the update lock lasts, which must outlast Composer, the backup and migrations.
@@ -130,12 +144,17 @@ class AutoUpdater
      * Updates to the newest Canary build, unless Composer isn't available, another update is running, or there's
      * nothing to install.
      *
+     * @param  bool  $automatic  Whether no one asked for it, so it waits until an hour after the last install started
      * @return string|null The version it updated to
      *
      * @throws Throwable if the update fails. Composer files and the database are restored first.
      */
-    public function update(): ?string
+    public function update(bool $automatic = false): ?string
     {
+        if ($automatic && ! $this->canAutoUpdate()) {
+            return null;
+        }
+
         // Not a failure of the build, so it isn't recorded as one
         if ($reason = $this->composer->getUnavailableReason()) {
             Log::warning("Couldn’t update Craft CMS Canary: $reason", [__METHOD__]);
@@ -162,6 +181,16 @@ class AutoUpdater
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Whether an hour has passed since the last install started, so the scheduler or a tab can install a build.
+     */
+    public function canAutoUpdate(): bool
+    {
+        $lastInstall = Cache::get(self::LAST_INSTALL_KEY);
+
+        return $lastInstall === null || now()->getTimestamp() - $lastInstall >= self::AUTO_UPDATE_SECONDS;
     }
 
     /**
@@ -219,6 +248,7 @@ class AutoUpdater
         $migrating = false;
 
         Cache::put(self::UPDATING_KEY, $version, self::LOCK_SECONDS);
+        Cache::forever(self::LAST_INSTALL_KEY, now()->getTimestamp());
         $this->maintenance->startUpdate();
 
         try {
@@ -390,16 +420,40 @@ class AutoUpdater
     /**
      * The newest build of a Canary branch on Packagist, cached so every trigger shares one request.
      *
+     * Packagist answers a request with `If-Modified-Since` with an empty `304 Not Modified` while no branch or release
+     * has changed, so it only sends the whole file after a push.
+     *
      * @return array{reference: string, version: string}|null
      */
     private function latestBuild(string $branch): ?array
     {
         return Cache::remember(self::LATEST_KEY, self::CACHE_SECONDS, function () use ($branch): ?array {
+            $previous = Cache::get(self::PACKAGIST_KEY);
+
+            if (($previous['branch'] ?? null) !== $branch) {
+                $previous = null;
+            }
+
             try {
-                $versions = Http::timeout(10)
+                $response = Http::timeout(10)
+                    ->withHeaders($previous !== null ? ['If-Modified-Since' => $previous['lastModified']] : [])
                     ->get(self::PACKAGIST_URL)
-                    ->throw()
-                    ->json('packages.'.self::PACKAGE, []);
+                    ->throw();
+
+                if ($previous !== null && $response->status() === 304) {
+                    $reference = $previous['reference'];
+                } else {
+                    $reference = $this->packagistReference($response->json('packages.'.self::PACKAGE, []), $branch);
+                    $lastModified = $response->header('Last-Modified');
+
+                    if ($lastModified !== '') {
+                        Cache::forever(self::PACKAGIST_KEY, [
+                            'branch' => $branch,
+                            'lastModified' => $lastModified,
+                            'reference' => $reference,
+                        ]);
+                    }
+                }
             } catch (Throwable $e) {
                 Log::warning("Couldn’t check Packagist for Craft CMS Canary updates: {$e->getMessage()}", [__METHOD__]);
                 Cache::forever(self::CHECK_FAILED_KEY, true);
@@ -409,8 +463,6 @@ class AutoUpdater
 
             Cache::forever(self::CHECKED_KEY, microtime(true));
             Cache::forget(self::CHECK_FAILED_KEY);
-
-            $reference = $this->packagistReference($versions, $branch);
 
             return $reference !== null
                 ? ['reference' => $reference, 'version' => $this->canaryVersionAt($reference)]
@@ -452,14 +504,23 @@ class AutoUpdater
     }
 
     /**
-     * The Canary version a build sets in its `Cms.php`, or its short commit hash if GitHub doesn't say.
+     * The Canary version a build sets in its `Cms.php`, or its short commit hash if GitHub doesn't say. A build's
+     * version never changes, so it's cached for a day once GitHub says it.
      */
     private function canaryVersionAt(string $reference): string
     {
+        $key = self::VERSION_KEY_PREFIX.$reference;
+
+        if (is_string($version = Cache::get($key))) {
+            return $version;
+        }
+
         try {
             $source = Http::timeout(10)->get(sprintf(self::SOURCE_URL, $reference))->throw()->body();
 
             if (preg_match("/const string CANARY_VERSION = '([^']+)'/", $source, $match)) {
+                Cache::put($key, $match[1], 86400);
+
                 return $match[1];
             }
         } catch (Throwable $e) {

@@ -25,8 +25,9 @@ class AutoUpdateController
     ) {}
 
     /**
-     * Finds a newer build, and says when Packagist last answered and whether it didn't answer the last check. `refresh` asks Packagist again, as when someone
-     * checks for updates in About Craft CMS.
+     * Finds a newer build, and says when Packagist last answered, whether it didn't answer the last check, and whether
+     * a tab may install the build on its own yet. `refresh` asks Packagist again, as when someone checks for updates in
+     * About Craft CMS.
      */
     public function check(Request $request): JsonResponse
     {
@@ -36,6 +37,7 @@ class AutoUpdateController
                 : null,
             'checkedAt' => $this->autoUpdater->checkedAt(),
             'checkFailed' => $this->autoUpdater->checkFailed(),
+            'canAutoUpdate' => $this->autoUpdater->canAutoUpdate(),
         ]);
     }
 
@@ -47,7 +49,11 @@ class AutoUpdateController
         return new JsonResponse($this->autoUpdater->status());
     }
 
-    public function update(): JsonResponse
+    /**
+     * Installs the newest build. `automatic` is set by tabs that update in the background, which wait an hour after
+     * the last install started, rather than by someone pressing Update.
+     */
+    public function update(Request $request): JsonResponse
     {
         abort_unless($this->autoUpdater->isEnabled(), 403, 'Auto-updates are disabled for this install.');
 
@@ -56,7 +62,7 @@ class AutoUpdateController
         set_time_limit(0);
 
         try {
-            $version = $this->autoUpdater->update();
+            $version = $this->autoUpdater->update(automatic: $request->boolean('automatic'));
         } catch (Throwable $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }

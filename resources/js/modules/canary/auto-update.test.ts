@@ -73,7 +73,8 @@ it('doesn’t check for updates while the scheduler is running', async () => {
 
 it('installs a newer release, telling this browser’s other tabs', async () => {
   respond({
-    'check-for-update': () => Promise.resolve({data: {version: next}}),
+    'check-for-update': () =>
+      Promise.resolve({data: {version: next, canAutoUpdate: true}}),
     update: () => Promise.resolve({data: {version: next}}),
   });
   const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
@@ -87,6 +88,26 @@ it('installs a newer release, telling this browser’s other tabs', async () => 
     {status: 'updating', version: next},
     {status: 'updated', version: next},
   ]);
+  // So the server holds it to one an hour
+  expect(post).toHaveBeenCalledWith(
+    '/actions/canary/update',
+    {automatic: true},
+    {timeout: 0}
+  );
+});
+
+it('only finds a newer build until an hour has passed since the last install', async () => {
+  respond({
+    'check-for-update': () =>
+      Promise.resolve({data: {version: next, canAutoUpdate: false}}),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData({poll: true}), loaded);
+
+  await vi.waitFor(() => expect(canaryUpdate.available).toBe(next));
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(canaryUpdate.current.status).toBe('idle');
 });
 
 it('shares the build a check finds until it installs', async () => {
@@ -109,7 +130,8 @@ it('shares the build a check finds until it installs', async () => {
 
 it('shows the server’s error when the update fails', async () => {
   respond({
-    'check-for-update': () => Promise.resolve({data: {version: next}}),
+    'check-for-update': () =>
+      Promise.resolve({data: {version: next, canAutoUpdate: true}}),
     update: () =>
       Promise.reject(
         Object.assign(new Error('Request failed with status code 500'), {

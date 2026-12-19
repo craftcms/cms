@@ -6,10 +6,11 @@ import {getActionUrl} from '@/common/craft/url';
 import {broadcast, onBroadcast} from '@/common/craft/broadcast';
 
 /**
- * How often a tab checks for a newer Craft CMS Canary release, the same as the
- * scheduler. Tabs only check while the scheduler isn't running.
+ * How often a tab checks for a newer Craft CMS Canary build, the same as the
+ * scheduler. Tabs only check while the scheduler isn't running, and only
+ * install a build once the server says an hour has passed since the last.
  */
-export const CHECK_INTERVAL = 60 * 60 * 1000;
+export const CHECK_INTERVAL = 5 * 60 * 1000;
 
 /**
  * How often a tab asks whether an update it can't hear about, such as one the
@@ -163,13 +164,14 @@ function poll(): Promise<never> {
 }
 
 /**
- * Asks for a newer release and installs it, as tabs do in the background.
+ * Asks for a newer build and installs it, as tabs do in the background, once
+ * the server says it's been an hour since the last install.
  */
 async function checkForUpdate(): Promise<void> {
-  const {version} = await findUpdate();
+  const {version, canAutoUpdate} = await findUpdate();
 
-  if (version) {
-    await installUpdate(version);
+  if (version && canAutoUpdate) {
+    await installUpdate(version, {automatic: true});
   }
 }
 
@@ -185,9 +187,11 @@ async function checkForUpdate(): Promise<void> {
 export async function findUpdate({refresh = false} = {}): Promise<{
   version: string | null;
   answered: boolean;
+  /** Whether a tab may install it on its own yet. */
+  canAutoUpdate: boolean;
 }> {
   if (state.current.status === 'updating') {
-    return {version: null, answered: false};
+    return {version: null, answered: false, canAutoUpdate: false};
   }
 
   try {
@@ -195,6 +199,7 @@ export async function findUpdate({refresh = false} = {}): Promise<{
       version: string | null;
       checkedAt: number | null;
       checkFailed: boolean;
+      canAutoUpdate?: boolean;
     }>(
       getActionUrl('canary/check-for-update'),
       refresh ? {refresh: true} : undefined
@@ -203,19 +208,27 @@ export async function findUpdate({refresh = false} = {}): Promise<{
     state.checkFailed = response.data.checkFailed;
     state.available = response.data.version;
 
-    return {version: response.data.version, answered: !state.checkFailed};
+    return {
+      version: response.data.version,
+      answered: !state.checkFailed,
+      canAutoUpdate: response.data.canAutoUpdate ?? false,
+    };
   } catch {
-    return {version: null, answered: false};
+    return {version: null, answered: false, canAutoUpdate: false};
   }
 }
 
 /**
- * Installs the newest release, which `findUpdate()` found to be `version`,
- * and shares how it went with this browser's other tabs.
+ * Installs the newest build, which `findUpdate()` found to be `version`,
+ * and shares how it went with this browser's other tabs. `automatic` is for
+ * background updates, which the server holds to one an hour.
  *
  * @internal
  */
-export async function installUpdate(version: string): Promise<void> {
+export async function installUpdate(
+  version: string,
+  {automatic = false} = {}
+): Promise<void> {
   if (state.current.status === 'updating') {
     return;
   }
@@ -226,7 +239,7 @@ export async function installUpdate(version: string): Promise<void> {
   try {
     const response = await http.post<{version: string | null}>(
       getActionUrl('canary/update'),
-      undefined,
+      automatic ? {automatic: true} : undefined,
       {timeout: 0}
     );
 
