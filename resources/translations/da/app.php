@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Moderat',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sikkerhedsrettelse} other{sikkerhedsrettelser}} i {version}',
     'Affects {versions}' => 'Påvirker {versions}',
+    'Running “{action}” for {name}' => 'Kører “{action}” for {name}',
 ];

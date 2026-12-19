@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Sedang',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{perbaikan keamanan} other{perbaikan keamanan}} di {version}',
     'Affects {versions}' => 'Memengaruhi {versions}',
+    'Running “{action}” for {name}' => 'Menjalankan “{action}” untuk {name}',
 ];
