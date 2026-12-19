@@ -1709,16 +1709,26 @@ class App
             return null;
         }
 
-        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply
-        if (!self::actionFiltersMatchAlike($controller, $id, $normalizedId)) {
+        $action = $create($normalizedId);
+        if ($action === null) {
             return null;
         }
 
-        $action = $create($normalizedId);
-        if ($action !== null) {
-            $route = $controller->getUniqueId() . "/$id";
-            Craft::$app->getDeprecator()->log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
+        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply.
+        // runAction() sets the action before it attaches behaviors, so behaviors() sees the same action here.
+        $previousAction = $controller->action;
+        $controller->action = $action;
+        try {
+            $filtersMatch = self::actionFiltersMatchAlike($controller, $id, $normalizedId);
+        } finally {
+            $controller->action = $previousAction;
         }
+        if (!$filtersMatch) {
+            return null;
+        }
+
+        $route = $controller->getUniqueId() . "/$id";
+        Craft::$app->getDeprecator()->log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
 
         return $action;
     }

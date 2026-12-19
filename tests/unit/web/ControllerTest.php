@@ -248,6 +248,20 @@ class ControllerTest extends TestCase
             }
         };
         self::assertSame('step2', $controller->createAction('step-2')?->id);
+
+        // Behaviors can depend on the action, which runAction() sets before attaching them
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return $this->action?->id === 'step2' ? ['verbs' => ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]]] : [];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+        self::assertNull($controller->action);
     }
 
     /**
