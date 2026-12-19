@@ -24,6 +24,7 @@ use yii\base\ActionFilter;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\filters\AccessControl;
+use yii\filters\AccessRule;
 use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -285,6 +286,44 @@ class ControllerTest extends TestCase
                     'conditional' => new class(['only' => ['unrelated']]) extends ActionIdIgnoringFilter {
                         use ConditionalFilterTrait;
                     },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        // VerbFilter uppercases verbs and ignores their order
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [['class' => VerbFilter::class, 'actions' => ['step-2' => ['post', 'get'], 'step2' => ['GET', 'POST']]]];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertSame('step2', $controller->createAction('step-2')?->id);
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    [
+                        'class' => AccessControl::class,
+                        'rules' => [
+                            new class(['allow' => false]) extends AccessRule {
+                                protected function matchCustom($action): bool
+                                {
+                                    return $action->id === 'step-2';
+                                }
+                            },
+                            ['allow' => true],
+                        ],
+                    ],
                 ];
             }
 

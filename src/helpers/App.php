@@ -1712,7 +1712,16 @@ class App
             foreach ($owner->getBehaviors() as $behavior) {
                 // VerbFilter isn't an ActionFilter, but it looks up the action ID too
                 if ($behavior instanceof \yii\filters\VerbFilter) {
-                    $verbs = fn(string $id) => $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                    // Compare the verbs the way VerbFilter checks them: uppercased, in any order
+                    $verbs = function(string $id) use ($behavior): ?array {
+                        $verbs = $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                        if ($verbs === null) {
+                            return null;
+                        }
+                        $verbs = array_unique(array_map(strtoupper(...), $verbs));
+                        sort($verbs);
+                        return $verbs;
+                    };
                     if ($verbs($id1) !== $verbs($id2)) {
                         return false;
                     }
@@ -1785,11 +1794,7 @@ class App
                             return false;
                         }
                         // Match callbacks and custom rule classes may check the action ID
-                        if (
-                            isset($rule->matchCallback) ||
-                            (new \ReflectionMethod($rule, 'matchAction'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class ||
-                            (new \ReflectionMethod($rule, 'allows'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class
-                        ) {
+                        if (isset($rule->matchCallback) || $rule::class !== \yii\filters\AccessRule::class) {
                             return false;
                         }
                     }
