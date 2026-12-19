@@ -1,7 +1,7 @@
 name: Canary sync
 
 # Merges the branch Craft CMS Canary is based on, named by the CANARY_UPSTREAM_BRANCH repository variable, into
-# 6.x-canary-src each time it's pushed to. That push starts a Canary release. See CANARY.md on 6.x-canary-src.
+# 6.x-canary-src each time it's pushed to, then starts a Canary release. See CANARY.md on 6.x-canary-src.
 # A merge that conflicts opens a pull request for a person to resolve instead.
 
 on:
@@ -12,7 +12,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # Pushes the merge, opens a pull request for conflicts, and starts the release
+  actions: write
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: canary-sync
@@ -30,12 +33,10 @@ jobs:
         with:
           ref: 6.x-canary-src
           fetch-depth: 0
-          # Pushes made with the workflow's own token don't start Canary release
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
 
       - name: Merge
         env:
-          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           UPSTREAM: ${{ vars.CANARY_UPSTREAM_BRANCH }}
         run: |
           git config user.name 'github-actions[bot]'
@@ -61,3 +62,5 @@ jobs:
           fi
 
           git push -q origin HEAD:6.x-canary-src
+          # Pushes made with the workflow's own token don't start other workflows
+          gh workflow run canary-release.yml --ref 6.x-canary-src
