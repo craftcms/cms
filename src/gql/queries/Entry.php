@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,7 +10,6 @@ namespace craft\gql\queries;
 
 use Craft;
 use craft\gql\arguments\elements\Entry as EntryArguments;
-use craft\gql\base\ObjectType;
 use craft\gql\base\Query;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\interfaces\elements\Entry as EntryInterface;
@@ -25,16 +25,11 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends Query
 {
-    /**
-     * @inheritdoc
-     */
     public static function getQueries(bool $checkToken = true): array
     {
         if ($checkToken && !GqlHelper::canQueryEntries()) {
@@ -43,7 +38,7 @@ class Entry extends Query
 
         /** @var EntryGqlType[] $entryTypeGqlTypes */
         $entryTypeGqlTypes = array_map(
-            fn(EntryType $entryType): ObjectType => EntryTypeGenerator::generateType($entryType),
+            EntryTypeGenerator::generateType(...),
             ArrayHelper::index(
                 GqlHelper::getSchemaContainedEntryTypes(),
                 fn(EntryType $entryType): ?int => $entryType->id

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class ImagesTest extends TestCase
         self::assertSame($expected, $this->images->checkMemoryForImage($this->path . $filePath));
     }
 
-    /**
-     *
-     */
     public function testLoadImageSvg(): void
     {
         $path = $this->path . 'svg-pcts.svg';
@@ -96,9 +94,6 @@ class ImagesTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testRotateImageByExifData(): void
     {
         $this->_skipIfNoImagick();
@@ -249,9 +244,6 @@ class ImagesTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -272,9 +264,6 @@ class ImagesTest extends TestCase
         copy($this->path . 'example-gif.gif', $this->sandboxPath . 'example-gif.gif');
     }
 
-    /**
-     *
-     */
     private function _skipIfNoImagick(): void
     {
         if (!($this->images->getIsImagick())) {
@@ -282,9 +271,6 @@ class ImagesTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     private function _skipIfNoExif(): void
     {
         if (!extension_loaded('exif')) {

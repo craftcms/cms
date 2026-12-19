@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,17 +16,12 @@ use Twig\Node\NodeCaptureInterface;
 use yii\base\NotSupportedException;
 
 /**
- * Class RegisterResourceNode
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 #[YieldReady]
 class RegisterResourceNode extends Node implements NodeCaptureInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $method = $this->getAttribute('method');

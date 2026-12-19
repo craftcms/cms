@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -61,7 +62,6 @@ class ExtractEagerLoadingParameterTest extends TestCase
             Craft::$app,
             'fields',
             [
-                'getAllLayouts' => [],
                 'getAllFields' => [
                     $this->make(Entries::class, [
                         'handle' => 'entryField',
@@ -118,6 +118,28 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'getEagerLoadingGqlConditions' => null,
                     ]),
                 ],
+                // Layouts that give fields handles other than their global ones
+                'getAllLayouts' => array_map(fn(array $layoutFields) => $this->make(FieldLayout::class, [
+                    'provider' => isset($layoutFields['provider']) ? $this->make(EntryType::class, ['handle' => $layoutFields['provider']]) : null,
+                    'type' => $layoutFields['type'] ?? Entry::class,
+                    'getFieldByHandle' => fn(string $handle) => $layoutFields['fields'][$handle] ?? null,
+                ]), [
+                    ['provider' => 'rename', 'fields' => [
+                        'renamedImages' => $this->make(Assets::class, ['handle' => 'renamedImages', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [5, 7]]]),
+                        'mixed' => $this->make(Assets::class, ['handle' => 'mixed', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [5, 7]]]),
+                    ]],
+                    ['provider' => 'other', 'fields' => [
+                        'mixed' => $this->make(Entries::class, ['handle' => 'mixed', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5], 'typeId' => [2]]]),
+                    ]],
+                    // Only users resolve `photo` before custom fields
+                    ['provider' => 'photos', 'fields' => [
+                        'photo' => $this->make(Assets::class, ['handle' => 'photo', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [3]]]),
+                    ]],
+                    ['type' => User::class, 'fields' => [
+                        'photo' => $this->make(Assets::class, ['handle' => 'photo', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['volumeId' => [9]]]),
+                        'owner' => $this->make(Entries::class, ['handle' => 'owner', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5], 'typeId' => [2]]]),
+                    ]],
+                ]),
             ]
         );
     }
@@ -180,9 +202,9 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param string $query The query string
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
      * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
-     * @param bool $canQueryDrafts Whether the schema can query drafts
      * @throws SyntaxError
      * @dataProvider customFieldsNamedLikeAttributesProvider
+     * @param bool $canQueryDrafts Whether the schema can query drafts
      */
     public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true): void
     {
@@ -208,45 +230,32 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $overriddenField->handle = 'drafts';
         $renamedField = clone $relatedField;
         $renamedField->handle = 'relatedItems';
-        $scopedField = clone $draftsField;
-        $scopedField->handle = 'scopedItems';
-        $shadowField = clone $draftsField;
-        $shadowField->handle = 'shadow';
-        $photoField = clone $draftsField;
-        $photoField->handle = 'relatedPhotos';
         $layoutFields = [
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
-            // `relatedItems` is another field's handle in the `rename` layout
-            'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
-            // `related` is another field's global handle
-            'shadow' => ['related' => $shadowField],
-            // No field has `photo` as its global handle
-            'photo' => ['photo' => $photoField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
+            'secret' => [
+                'drafts' => $this->make(Entries::class, ['id' => 104, 'handle' => 'drafts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
+                'authors' => $this->make(Entries::class, ['id' => 105, 'handle' => 'authors', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [9]]]),
+            ],
             'plain' => [],
             'generated' => [],
         ];
-        $entryTypes = array_map(function(string $handle) use ($layoutFields) {
-            $fieldLayout = $this->make(FieldLayout::class, [
+        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
+            'handle' => $handle,
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'type' => Entry::class,
                 'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
                 'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
-            ]);
-            $fieldLayout->provider = $this->make(EntryType::class, [
-                'handle' => $handle,
-                'getFieldLayout' => $fieldLayout,
-            ]);
-            return $fieldLayout->provider;
-        }, array_combine(array_keys($layoutFields), array_keys($layoutFields)));
+            ]),
+        ]), array_combine(array_keys($layoutFields), array_keys($layoutFields)));
 
         $this->tester->mockMethods(Craft::$app, 'entries', [
             'getAllEntryTypes' => array_values($entryTypes),
         ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
-            // Until an entry type loads its field layout, the layout has no provider, so handles are resolved through
-            // the entry types' field layouts, as the eager-loader resolves them
-            'getAllLayouts' => [],
+            'getAllLayouts' => array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), array_values($entryTypes)),
             'getAllFields' => [
                 $draftsField,
                 $relatedField,
@@ -361,6 +370,49 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertSame($expectedUsernames, $usernames);
     }
 
+    /**
+     * Test that `_count` counts the elements of every type when the counted field is only selected within a fragment.
+     */
+    public function testCountsCoverElementsOutsideFragments(): void
+    {
+        $relatedField = $this->make(Entries::class, [
+            'id' => 101,
+            'handle' => 'related',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => ['sectionId' => [5]],
+        ]);
+        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
+            'handle' => $handle,
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'getFieldByHandle' => fn(string $fieldHandle) => $fieldHandle === 'related' ? $relatedField : null,
+                'getGeneratedFields' => [],
+            ]),
+        ]), ['news' => 'news', 'blog' => 'blog']);
+
+        $this->tester->mockMethods(Craft::$app, 'entries', [
+            'getAllEntryTypes' => array_values($entryTypes),
+        ]);
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [$relatedField],
+            'getAllLayouts' => array_map(fn(EntryType $entryType): \craft\models\FieldLayout => $entryType->getFieldLayout(), array_values($entryTypes)),
+        ]);
+
+        $documentNode = Parser::parse(new Source('{ entries { _count(field: "related") ... on news_Entry { related { id } }}}', 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], '[EntryInterface]'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+        $countPlans = array_filter($conditionBuilder->extractQueryConditions()['with'], fn(EagerLoadPlan $plan): bool => $plan->count);
+
+        foreach (['news_Entry', 'blog_Entry'] as $typeName) {
+            $element = $this->make(Entry::class, ['getGqlTypeName' => $typeName]);
+            $plans = array_values(array_filter($countPlans, fn(EagerLoadPlan $plan): bool => $plan->when === null || ($plan->when)($element)));
+            self::assertCount(1, $plans, "$typeName elements get one count");
+            self::assertSame([5], $plans[0]->criteria['sectionId'] ?? null, "$typeName counts are limited by the schema");
+        }
+    }
+
     public static function userRelationFieldGroupArgumentsProvider(): array
     {
         return [
@@ -469,10 +521,72 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
                         'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
                         }, 'siteIds' => [],
                     ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
                 ],
+            ],
+            'count of an attribute selected in fragments on different types' => [
+                '{ entry { _count(field: "drafts") ... on plain_Entry { drafts(id: 1) { id } } ... on rename_Entry { drafts(id: 2) { id } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a field with a built-in handle in a root fragment' => [
+                '{ entry { ... on secret_Entry { _count(field: "drafts") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
+            ],
+            'count of a field with an entry type’s built-in handle in a root fragment' => [
+                '{ entry { ... on secret_Entry { _count(field: "authors") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'secret:authors', 'alias' => 'secret:authors', 'count' => true, 'criteria' => ['sectionId' => [9]], 'siteIds' => []])],
+            ],
+            // A custom field with the handle doesn't make a schema that can't query drafts eager-load (or count) them
+            "drafts attribute beside a custom field elsewhere, for a schema that can't query drafts" => [
+                '{ entry { _count(field: "drafts") drafts(title: "x*") { id } }}',
+                [],
+                [self::countsNothing('drafts')],
+                false,
+            ],
+            "drafts attribute beside a custom field elsewhere in a fragment, for a schema that can't query drafts" => [
+                '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } }}}}',
+                [self::countsNothing('drafts')],
+                null,
+                false,
+            ],
+            'count of a built-in handle that a global field also has' => [
+                '{ entry { _count(field: "drafts") }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'count' => true, 'siteIds' => []])],
             ],
             'count of a built-in handle in a root fragment' => [
                 '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
@@ -505,56 +619,6 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                 ],
-            ],
-            // A custom field with the handle doesn't make a schema that can't query drafts eager-load (or count) them
-            "drafts attribute beside a custom field elsewhere, for a schema that can't query drafts" => [
-                '{ entry { _count(field: "drafts") drafts(title: "x*") { id } }}',
-                [],
-                [],
-                false,
-            ],
-            "drafts attribute beside a custom field elsewhere in a fragment, for a schema that can't query drafts" => [
-                '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } }}}}',
-                [],
-                null,
-                false,
-            ],
-            "custom field named like an attribute, for a schema that can't query drafts" => [
-                '{ entry { blocks { ... on custom_Entry { _count(field: "drafts") drafts(id: 1) { id } }}}}',
-                [
-                    new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
-                        }, 'siteIds' => [],
-                    ]),
-                ],
-                null,
-                false,
-            ],
-            // Counts are limited to what the schema allows for the field the eager-loader resolves the handle to
-            'count of a layout handle that no field has globally' => [
-                '{ entry { _count(field: "scopedItems") }}',
-                [],
-                [new EagerLoadPlan(['handle' => 'scopedItems', 'alias' => 'scopedItems', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
-            ],
-            'count of a handle with a provider prefix' => [
-                '{ entry { _count(field: "scoped:relatedItems") }}',
-                [],
-                [new EagerLoadPlan(['handle' => 'scoped:relatedItems', 'alias' => 'scoped:relatedItems', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
-            ],
-            'count of a global handle that a field layout gives another field' => [
-                '{ entry { _count(field: "related") }}',
-                [],
-                [new EagerLoadPlan(['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
-            ],
-            'layout handle named like a built-in relation of another element type' => [
-                '{ entry { _count(field: "photo") photo(id: 1) { id } }}',
-                [],
-                [new EagerLoadPlan(['handle' => 'photo', 'alias' => 'photo', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'siteIds' => []])],
-            ],
-            'count of a layout handle that different fields have' => [
-                '{ entry { _count(field: "relatedItems") }}',
-                [],
-                [],
             ],
         ];
     }
@@ -794,18 +858,83 @@ GQL;
             [
                 '{ entries { _count(field: "assetField") assetField { filename }}}',
                 [],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'renamedImages', 'count' => true, 'alias' => 'renamedImages', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "rename:renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'rename:renamedImages', 'count' => true, 'alias' => 'rename:renamedImages', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "photo") }}',
+                [],
+                // Users count their own photos, and other elements count the custom field's assets
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'photo', 'count' => true, 'alias' => 'photo', 'criteria' => ['volumeId' => [3]], 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "owner") }}',
+                [],
+                // Nested elements count their owners, and other elements count the custom field's entries
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'owner', 'count' => true, 'alias' => 'owner', 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'owner', 'count' => true, 'alias' => 'owner', 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'when' => function(): void {
+                    }, 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "unknown:renamedImages") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'unknown:renamedImages', 'count' => true, 'alias' => 'unknown:renamedImages', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "mixed") }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'mixed', 'count' => true, 'alias' => 'mixed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "assetField") }}',
+                [],
                 ['with' => [new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             [
-                // Counting a field without selecting it is still limited to what the schema allows
-                '{ entries { _count(field: "entryField") id }}',
+                '{ entries { _count(field: "assetField") foo: assetField { filename }}}',
+                [],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'assetField', 'alias' => 'foo', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "entryField") }}',
                 [],
                 ['with' => [new EagerLoadPlan(['handle' => 'entryField', 'count' => true, 'alias' => 'entryField', 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             [
-                '{ entries { _count(field: "neverAllowed") id }}',
+                '{ entries { _count(field: "neverAllowed") }}',
                 [],
                 ['with' => [new EagerLoadPlan(['handle' => 'neverAllowed', 'count' => true, 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
                 '[EntryInterface]',
@@ -882,24 +1011,6 @@ GQL;
     }
 
     /**
-     * Test that counting a built-in relation doesn't apply the schema conditions of a custom field with the same handle.
-     */
-    public function testCountOfBuiltInRelationNamedLikeCustomField(): void
-    {
-        $this->tester->mockMethods(Craft::$app, 'fields', [
-            'getAllLayouts' => [],
-            'getAllFields' => [
-                $this->make(Entries::class, ['id' => 101, 'handle' => 'author', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5]]]),
-            ],
-        ]);
-
-        // Schema 1000 can query all users
-        $this->testEagerLoadingParameterExtraction('{ entries { _count(field: "author") }}', [], [
-            'with' => [new EagerLoadPlan(['handle' => 'author', 'alias' => 'author', 'count' => true, 'siteIds' => []])],
-        ], '[EntryInterface]');
-    }
-
-    /**
      * Test that fields queried on a union of entry types, such as a section's entries query, are resolved as entries'
      * fields, so a custom field named like a built-in relation of another element type gets the field's schema scope.
      */
@@ -932,7 +1043,10 @@ GQL;
         ]);
 
         self::assertEquals([
-            'with' => [new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'siteIds' => []])],
+            'with' => [
+                new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'siteIds' => []]),
+                new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'siteIds' => []]),
+            ],
         ], $conditionBuilder->extractQueryConditions());
     }
 
@@ -977,59 +1091,61 @@ GQL;
 
     public static function customFieldsNamedLikeBuiltInRelationsProvider(): array
     {
-        $plan = fn(string $handle): EagerLoadPlan => new EagerLoadPlan([
-            'handle' => $handle, 'alias' => $handle, 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'siteIds' => [],
-        ]);
+        // The selected field, and its count
+        $plans = fn(string $handle): array => [
+            new EagerLoadPlan(['handle' => $handle, 'alias' => $handle, 'criteria' => ['id' => 1, 'sectionId' => [5]], 'siteIds' => []]),
+            new EagerLoadPlan(['handle' => $handle, 'alias' => $handle, 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'siteIds' => []]),
+        ];
 
         return [
             'author on assets' => [
                 '{ assets { _count(field: "author") author(id: 1) { id }}}',
-                ['with' => [$plan('author')]],
+                ['with' => $plans('author')],
                 '[AssetInterface]',
             ],
             'author on related assets' => [
                 '{ entries { images { _count(field: "author") author(id: 1) { id }}}}',
-                ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => [$plan('author')], 'siteIds' => []])]],
+                ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => $plans('author'), 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             'author on the children of related assets' => [
                 '{ entries { images { children { _count(field: "author") author(id: 1) { id }}}}}',
                 ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => [
-                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'nested' => [$plan('author')], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'nested' => $plans('author'), 'siteIds' => []]),
                 ], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             'author on addresses' => [
                 '{ entries { contactAddresses { _count(field: "author") author(id: 1) { id }}}}',
-                ['with' => [new EagerLoadPlan(['handle' => 'contactAddresses', 'alias' => 'contactAddresses', 'nested' => [$plan('author')], 'siteIds' => []])]],
+                ['with' => [new EagerLoadPlan(['handle' => 'contactAddresses', 'alias' => 'contactAddresses', 'nested' => $plans('author'), 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             'uploader on entries' => [
                 '{ entries { _count(field: "uploader") uploader(id: 1) { id }}}',
-                ['with' => [$plan('uploader')]],
+                ['with' => $plans('uploader')],
                 '[EntryInterface]',
             ],
             // On the element types that have them, the built-in relations are still left out
             'author on entries' => [
                 '{ entries { _count(field: "author") author(id: 1) { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('author')]],
                 '[EntryInterface]',
             ],
             'author on the children of related entries' => [
                 '{ assets { relatedEntries { children { _count(field: "author") author(id: 1) { id }}}}}',
                 ['with' => [new EagerLoadPlan(['handle' => 'relatedEntries', 'alias' => 'relatedEntries', 'nested' => [
-                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'nested' => [self::countsNothing('author')], 'siteIds' => []]),
                 ], 'siteIds' => []])]],
                 '[AssetInterface]',
             ],
             'uploader on user photos' => [
                 '{ users { photo { _count(field: "uploader") uploader(id: 1) { id }}}}',
-                ['with' => [new EagerLoadPlan(['handle' => 'photo', 'alias' => 'photo', 'siteIds' => []])]],
+                ['with' => [new EagerLoadPlan(['handle' => 'photo', 'alias' => 'photo', 'nested' => [self::countsNothing('uploader')], 'siteIds' => []])]],
                 '[UserInterface]',
             ],
             'uploader on assets' => [
                 '{ assets { _count(field: "uploader") uploader(id: 1) { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('uploader')]],
                 '[AssetInterface]',
             ],
         ];
@@ -1048,34 +1164,45 @@ GQL;
         $this->testEagerLoadingParameterExtraction($query, [], $expectedParameters, $returnType);
     }
 
+    /**
+     * Returns a count plan that matches nothing, as built-in relations the schema doesn't define get.
+     */
+    private static function countsNothing(string $handle): EagerLoadPlan
+    {
+        return new EagerLoadPlan(['handle' => $handle, 'alias' => $handle, 'criteria' => ['id' => ['and', 1, 2]], 'count' => true, 'siteIds' => []]);
+    }
+
     public static function specialNodesOutsideSchemaProvider(): array
     {
         return [
             [
                 '{ entries { _count(field: "author") authorsCount: _count(field: "authors") author(email: "x*", admin: true) { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('author'), self::countsNothing('authors')]],
                 '[EntryInterface]',
             ],
             [
                 '{ assets { _count(field: "uploader") uploader(email: "x*") { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('uploader')]],
                 '[AssetInterface]',
             ],
             [
                 '{ entries { _count(field: "drafts") drafts(title: "x*") { id draftCreator(email: "x*") { id }} revisions(title: "x*") { id revisionCreator(email: "x*") { id }} currentRevision(title: "x*") { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('drafts')]],
                 '[EntryInterface]',
             ],
             [
                 // `photo` is only defined for schemas that can query the user photo volume
                 '{ users { _count(field: "photo") photo(filename: "x*") { id }}}',
-                ['with' => []],
+                ['with' => [self::countsNothing('photo')]],
                 '[UserInterface]',
             ],
             [
                 // Special nodes that every schema defines are still eager-loaded and counted
                 '{ entries { _count(field: "children") children(title: "x*") { id }}}',
-                ['with' => [new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'count' => true, 'siteIds' => []])]],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'count' => true, 'siteIds' => []]),
+                ]],
                 '[EntryInterface]',
             ],
         ];

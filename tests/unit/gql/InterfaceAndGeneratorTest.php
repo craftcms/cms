@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -71,7 +72,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'volumes',
             [
-                'getAllVolumes' => fn(): array => static::mockVolumes(),
+                'getAllVolumes' => static::mockVolumes(...),
             ]
         );
 
@@ -90,7 +91,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'globals',
             [
-                'getAllSets' => fn(): array => static::mockGlobalSets(),
+                'getAllSets' => static::mockGlobalSets(...),
             ]
         );
 
@@ -98,7 +99,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'categories',
             [
-                'getAllGroups' => fn(): array => static::mockCategoryGroups(),
+                'getAllGroups' => static::mockCategoryGroups(...),
             ]
         );
 
@@ -106,7 +107,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'tags',
             [
-                'getAllTagGroups' => fn(): array => static::mockTagGroups(),
+                'getAllTagGroups' => static::mockTagGroups(...),
             ]
         );
     }
@@ -193,7 +194,7 @@ class InterfaceAndGeneratorTest extends TestCase
     public static function interfaceDataProvider(): array
     {
         return [
-            [AssetInterface::class, fn(): array => static::mockVolumes(), AssetElement::gqlTypeName(...)],
+            [AssetInterface::class, static::mockVolumes(...), AssetElement::gqlTypeName(...)],
             [
                 EntryInterface::class,
                 fn(): array => array_filter(array_map(fn(array $context) => $context['entryType'], static::mockEntryContexts())),
@@ -201,8 +202,8 @@ class InterfaceAndGeneratorTest extends TestCase
                 EntryTypeGenerator::generateType(...),
                 false,
             ],
-            [CategoryInterface::class, fn(): array => static::mockCategoryGroups(), CategoryElement::gqlTypeName(...)],
-            [TagInterface::class, fn(): array => static::mockTagGroups(), TagElement::gqlTypeName(...)],
+            [CategoryInterface::class, static::mockCategoryGroups(...), CategoryElement::gqlTypeName(...)],
+            [TagInterface::class, static::mockTagGroups(...), TagElement::gqlTypeName(...)],
         ];
     }
 

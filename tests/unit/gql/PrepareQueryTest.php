@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,9 +49,6 @@ class PrepareQueryTest extends TestCase
     private UserGroup $_userGroup;
 
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         // Mock the GQL token
@@ -79,9 +77,6 @@ class PrepareQueryTest extends TestCase
         $this->_setupUsers();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         $this->_volume->delete();

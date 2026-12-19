@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,9 +91,6 @@ class Controller extends YiiController
      */
     private ?string $_actionId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __isset($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -102,9 +100,6 @@ class Controller extends YiiController
         return parent::__isset($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __get($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -114,9 +109,6 @@ class Controller extends YiiController
         return parent::__get($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($this->_isCustomOption($name)) {
@@ -128,7 +120,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -170,7 +161,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      * @return array<string,class-string|array{class:class-string,label:string,...}>
      */
     public function actions(): array
@@ -178,9 +168,6 @@ class Controller extends YiiController
         return array_map(fn(array $action): string|array => $action['action'], $this->_actions);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = $this->traitOptions($actionID);
@@ -192,9 +179,6 @@ class Controller extends YiiController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function run($route, $params = [])
     {
         // Pass along the common params
@@ -208,9 +192,6 @@ class Controller extends YiiController
         return parent::run($route, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function runAction($id, $params = []): int
     {
         $this->_actionId = $id;
@@ -237,9 +218,6 @@ class Controller extends YiiController
         return Console::output($string);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stdout($string)
     {
         if ($this->isColorEnabled()) {
@@ -251,9 +229,6 @@ class Controller extends YiiController
         return Console::stdout($string);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionHelpSummary($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -264,9 +239,6 @@ class Controller extends YiiController
         return parent::getActionHelpSummary($action);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionHelp($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -276,9 +248,6 @@ class Controller extends YiiController
         return parent::getActionHelp($action);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionArgsHelp($action): array
     {
         $args = parent::getActionArgsHelp($action);
@@ -294,9 +263,6 @@ class Controller extends YiiController
         return $args;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionOptionsHelp($action): array
     {
         $options = parent::getActionOptionsHelp($action);
@@ -363,7 +329,6 @@ class Controller extends YiiController
 
     /**
      * Returns whether the given option is defined by a custom action.
-     *
      */
     private function _isCustomOption(string $name): bool
     {

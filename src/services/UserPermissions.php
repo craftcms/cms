@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -195,7 +196,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user group has a given permission.
-     *
      */
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
@@ -215,7 +215,7 @@ class UserPermissions extends Component
         Craft::$app->requireEdition(CmsEdition::Team);
 
         // Lowercase the permissions
-        $permissions = array_map('strtolower', $permissions);
+        $permissions = array_map(strtolower(...), $permissions);
 
         // Filter out any orphaned permissions, keeping stored ones that aren't registered right now
         $permissions = array_merge(
@@ -251,7 +251,6 @@ class UserPermissions extends Component
 
     /**
      * Returns all of a given user’s permissions.
-     *
      */
     public function getPermissionsByUserId(int $userId): array
     {
@@ -325,7 +324,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user has a given permission.
-     *
      */
     public function doesUserHavePermission(int $userId, string $checkPermission): bool
     {
@@ -360,7 +358,7 @@ class UserPermissions extends Component
         ]);
 
         // Lowercase the permissions
-        $permissions = array_map('strtolower', $permissions);
+        $permissions = array_map(strtolower(...), $permissions);
 
         // Filter out any orphaned permissions
         $groupPermissions = $this->getGroupPermissionsByUserId($userId);
@@ -907,7 +905,7 @@ class UserPermissions extends Component
      */
     private function _storedUnregisteredPermissions(array $postedPermissions, array $storedPermissions): array
     {
-        $storedPermissions = array_map('strtolower', $storedPermissions);
+        $storedPermissions = array_map(strtolower(...), $storedPermissions);
 
         return array_values(array_unique(array_filter(
             $postedPermissions,
@@ -949,7 +947,6 @@ class UserPermissions extends Component
 
     /**
      * Returns a permission record based on its name. If a record doesn't exist, it will be created.
-     *
      */
     private function _getPermissionRecordByName(string $permissionName): UserPermissionRecord
     {

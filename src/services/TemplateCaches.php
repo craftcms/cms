@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -196,7 +197,7 @@ class TemplateCaches extends Component
 
         if ($withResources) {
             // Parse the JS/CSS code and tag attributes out of the <script> and <style> tags
-            $bufferedScripts = array_map(fn(array $tags): array => $this->_parseInlineResourceTags($tags), $bufferedScripts);
+            $bufferedScripts = array_map($this->_parseInlineResourceTags(...), $bufferedScripts);
             $bufferedCss = $this->_parseInlineResourceTags($bufferedCss);
             $bufferedJsFiles = array_map(fn(array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
             $bufferedCssFiles = $this->_parseExternalResourceTags($bufferedCssFiles, 'href');
@@ -269,7 +270,6 @@ class TemplateCaches extends Component
     /**
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
-     *
      */
     private function _parseSelfClosingTags(array $tags): array
     {

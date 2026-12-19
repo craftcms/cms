@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -306,14 +307,14 @@ GQL, debugMode: true);
     public static function conditionalFieldDataProvider(): array
     {
         return [
-            [fn(): array => EntryInterface::getFieldDefinitions(), 'site', 'settings.sites'],
-            [fn(): array => EntryInterface::getFieldDefinitions(), 'section', 'settings.sections'],
-            [fn(): array => EntryInterface::getFieldDefinitions(), 'type', 'settings.entrytypes'],
-            [fn(): array => AssetInterface::getFieldDefinitions(), 'volume', 'settings.volumes'],
-            [fn(): array => UserInterface::getFieldDefinitions(), 'groups', 'settings.usergroups'],
-            [fn(): array => CategoryInterface::getFieldDefinitions(), 'group', 'settings.categorygroups'],
-            [fn(): array => TagInterface::getFieldDefinitions(), 'group', 'settings.taggroups'],
-            [fn(): array => SectionGqlType::getFieldDefinitions(), 'entryTypes', 'settings.entrytypes'],
+            [EntryInterface::getFieldDefinitions(...), 'site', 'settings.sites'],
+            [EntryInterface::getFieldDefinitions(...), 'section', 'settings.sections'],
+            [EntryInterface::getFieldDefinitions(...), 'type', 'settings.entrytypes'],
+            [AssetInterface::getFieldDefinitions(...), 'volume', 'settings.volumes'],
+            [UserInterface::getFieldDefinitions(...), 'groups', 'settings.usergroups'],
+            [CategoryInterface::getFieldDefinitions(...), 'group', 'settings.categorygroups'],
+            [TagInterface::getFieldDefinitions(...), 'group', 'settings.taggroups'],
+            [SectionGqlType::getFieldDefinitions(...), 'entryTypes', 'settings.entrytypes'],
         ];
     }
 

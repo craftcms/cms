@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -61,8 +62,8 @@ class GeneralMutationResolverTest extends TestCase
             'three' => ['four', 'five'],
         ];
         $valueNormalizers = [
-            'reverseArgument' => fn(string $value): string => strrev($value),
-            'allCaps' => fn(string $value): string => strtoupper($value),
+            'reverseArgument' => strrev(...),
+            'allCaps' => strtoupper(...),
         ];
 
         $this->resolver = new EntryMutationResolver($testData, $valueNormalizers);

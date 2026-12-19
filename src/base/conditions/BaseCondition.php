@@ -76,9 +76,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
      */
     private ?array $_selectableConditionRules = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -92,9 +89,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createConditionRule(array|string $config): ConditionRuleInterface
     {
         if (is_string($config)) {
@@ -107,9 +101,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return Craft::$app->getConditions()->createConditionRule($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSelectableConditionRules(): array
     {
         if (!isset($this->_selectableConditionRules)) {
@@ -160,17 +151,11 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConditionRules(): array
     {
         return $this->_conditionRules->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setConditionRules(array $rules): void
     {
         $this->_conditionRules = Collection::make();
@@ -199,9 +184,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         $this->_selectableConditionRules = null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addConditionRule(ConditionRuleInterface $rule): void
     {
         if (!$this->validateConditionRule($rule)) {
@@ -217,7 +199,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
     /**
      * Ensures that a rule can be added to this condition.
-     *
      */
     protected function validateConditionRule(ConditionRuleInterface $rule): bool
     {
@@ -236,9 +217,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
@@ -252,9 +230,6 @@ JS, [$view->namespaceInputId($this->id)]);
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderInnerHtml(bool $autofocusAddButton = false): string
     {
         $view = Craft::$app->getView();
@@ -568,9 +543,6 @@ JS,
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -578,17 +550,11 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderConfig(): array
     {
         return $this->config();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge($this->config(), [

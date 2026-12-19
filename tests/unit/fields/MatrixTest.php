@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,6 +15,7 @@ use craft\events\DefineEntryTypesForFieldEvent;
 use craft\fields\Matrix;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use DateTime;
 
 /**
  * Unit tests for the Matrix custom field.
@@ -22,9 +24,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class MatrixTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -142,6 +141,51 @@ class MatrixTest extends TestCase
             'cards' => [Matrix::VIEW_MODE_CARDS, true],
             'cards grid' => [Matrix::VIEW_MODE_CARDS_GRID, true],
             'index' => [Matrix::VIEW_MODE_INDEX, false],
+        ];
+    }
+
+    #[DataProvider('routeForElementDataProvider')]
+    public function testRouteForElementRequiresLiveEntries(array $dates, bool $previewing, bool $routed): void
+    {
+        $owner = new Entry([
+            'id' => 999999,
+            'sectionId' => 1013,
+            'typeId' => 1013,
+            'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+            'title' => 'Matrix owner',
+        ]);
+
+        $field = $owner->getFieldLayout()->getFieldByHandle('matrixCardsField');
+        self::assertInstanceOf(Matrix::class, $field);
+
+        $entry = new Entry([
+            'fieldId' => $field->id,
+            'typeId' => 1016,
+            'siteId' => $owner->siteId,
+            'title' => 'Nested entry',
+            'postDate' => new DateTime('-1 day'),
+            ...$dates,
+        ]);
+        $entry->setOwner($owner);
+        $entry->previewing = $previewing;
+
+        $route = $field->getRouteForElement($entry);
+
+        if ($routed) {
+            self::assertSame('templates/render', $route[0]);
+            self::assertSame($entry, $route[1]['variables']['entry']);
+        } else {
+            self::assertNull($route);
+        }
+    }
+
+    public static function routeForElementDataProvider(): array
+    {
+        return [
+            'live' => [[], false, true],
+            'pending' => [['postDate' => new DateTime('+1 day')], false, false],
+            'expired' => [['expiryDate' => new DateTime('-1 hour')], false, false],
+            'previewing pending' => [['postDate' => new DateTime('+1 day')], true, true],
         ];
     }
 }

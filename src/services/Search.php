@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -114,9 +115,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -718,7 +716,7 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row): array => array_values($row), $rows);
+        $values = array_map(array_values(...), $rows);
 
         for ($try = 0; $try < 3; $try++) {
             try {
@@ -1156,7 +1154,6 @@ SQL;
 
     /**
      * Whether or not to do a full text search or not.
-     *
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {

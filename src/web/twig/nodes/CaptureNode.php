@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class CaptureNode extends Node
         parent::__construct(['body' => $body], [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $useYield = $compiler->getEnvironment()->useYield();

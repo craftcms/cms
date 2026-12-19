@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,20 +14,16 @@ use craft\elements\db\EntryQuery;
 use craft\elements\ElementCollection;
 use craft\elements\Entry as EntryElement;
 use craft\gql\base\ElementResolver;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh
@@ -54,7 +51,13 @@ class Entry extends ElementResolver
                     return $field && isset($types[$field::class]) ? $field->id : null;
                 }, $pairs['nestedentryfields']));
                 if ($fieldIds !== []) {
-                    $condition[] = ['in', 'entries.fieldId', $fieldIds];
+                    // Only nested entries with an owner the schema could query
+                    $condition[] = ['and', ['in', 'entries.fieldId', $fieldIds], ElementHelper::publicOwnerCondition(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                    )];
                 }
             }
 

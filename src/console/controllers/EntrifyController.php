@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -65,9 +66,6 @@ class EntrifyController extends Controller
     private EntryType $_entryType;
     private User $_author;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -81,9 +79,6 @@ class EntrifyController extends Controller
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -707,8 +702,8 @@ class EntrifyController extends Controller
     {
         // Normalize the permission map
         $map = array_combine(
-            array_map('strtolower', array_keys($map)),
-            array_map(fn($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(strtolower(...), array_keys($map)),
+            array_map(fn($newPermissions): array => array_map(strtolower(...), (array)$newPermissions), $map)
         );
 
         $this->do('Updating user permissions', function() use ($map, $updateUserGroups): void {

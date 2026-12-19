@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -103,7 +104,7 @@ class SearchTest extends TestCase
 
         // One row for each searchable attribute
         $searchIndex = $this->_searchIndexRows($user->id);
-        $attributes = array_map('strtolower', ElementHelper::searchableAttributes($user));
+        $attributes = array_map(strtolower(...), ElementHelper::searchableAttributes($user));
         sort($attributes);
         $indexedAttributes = array_column($searchIndex, 'attribute');
         sort($indexedAttributes);
@@ -136,7 +137,7 @@ class SearchTest extends TestCase
         }
 
         // The event fired once per searchable attribute
-        self::assertSame(array_map('strtolower', ElementHelper::searchableAttributes($user)), $firedFor);
+        self::assertSame(array_map(strtolower(...), ElementHelper::searchableAttributes($user)), $firedFor);
 
         $searchIndex = $this->_searchIndexRows($user->id);
         self::assertNotContains('lastname', array_column($searchIndex, 'attribute'));
@@ -235,9 +236,6 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

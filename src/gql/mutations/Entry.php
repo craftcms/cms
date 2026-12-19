@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Entry extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         $mutationList = [];

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -94,8 +95,6 @@ class Craft extends Yii2
     protected array $requiredEvents = [];
 
     /**
-     * Craft constructor.
-     *
      * We need to merge the config settings here as this is the earliest point in the instance's existence.
      * Doing it in _initialize() won't work as the config variables have already been added.
      */
@@ -107,9 +106,6 @@ class Craft extends Yii2
         parent::__construct($moduleContainer, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _initialize(): void
     {
         parent::_initialize();
@@ -120,9 +116,6 @@ class Craft extends Yii2
         self::$instance = $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _beforeSuite($settings = []): void
     {
         parent::_beforeSuite($settings);
@@ -134,9 +127,6 @@ class Craft extends Yii2
         TestSetup::removeProjectConfigFolders(CRAFT_CONFIG_PATH . DIRECTORY_SEPARATOR . 'project');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _afterSuite(): void
     {
         parent::_afterSuite();

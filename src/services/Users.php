@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -203,6 +204,17 @@ class Users extends Component
      */
     public function ensureUserByEmail(string $email): User
     {
+        // Validate the email before looking it up, so it can only match an address exactly,
+        // and not be used as a query param pattern (e.g. `*`, `not`, or `:notempty:`)
+        $newUser = new User();
+        $newUser->email = $email;
+
+        if (!$newUser->validate(['email'])) {
+            throw new InvalidArgumentException($newUser->getFirstError('email'));
+        }
+
+        $email = Db::escapeParam($newUser->email);
+
         /** @var User|null $user */
         $user = User::find()
             ->email($email)
@@ -223,12 +235,7 @@ class Users extends Component
             return $user;
         }
 
-        $user = new User();
-        $user->email = $email;
-
-        if (!$user->validate(['email'])) {
-            throw new InvalidArgumentException($user->getFirstError('email'));
-        }
+        $user = $newUser;
 
         if (!Craft::$app->getElements()->saveElement($user, false)) {
             throw new Exception('Unable to save user: ' . implode(', ', $user->getFirstErrors()));
@@ -1296,7 +1303,6 @@ class Users extends Component
      * setting, and if it is set to a valid duration, it will delete any user
      * accounts that were created that duration ago, and have still not
      * activated their account.
-     *
      */
     public function purgeExpiredPendingUsers(): void
     {
@@ -1628,7 +1634,6 @@ class Users extends Component
 
     /**
      * Determines if a user is within their invalid login window.
-     *
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {

@@ -16,9 +16,6 @@ use Illuminate\Support\Collection;
  */
 class m230524_220029_global_entry_types extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::SECTIONS_ENTRYTYPES);
@@ -148,7 +145,7 @@ class m230524_220029_global_entry_types extends Migration
                 continue;
             }
 
-            $scope = array_flip(array_map('strtolower', $schemaConfig['scope']));
+            $scope = array_flip(array_map(strtolower(...), $schemaConfig['scope']));
 
             foreach ($sectionConfigs as $sectionUid => $sectionConfig) {
                 if (empty($sectionConfig['entryTypes'])) {
@@ -187,9 +184,6 @@ class m230524_220029_global_entry_types extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230524_220029_global_entry_types cannot be reverted.\n";

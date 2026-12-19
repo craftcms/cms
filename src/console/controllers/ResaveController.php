@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -266,9 +267,6 @@ class ResaveController extends Controller
      */
     public bool $ifInvalid = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -326,9 +324,6 @@ class ResaveController extends Controller
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -903,7 +898,6 @@ class ResaveController extends Controller
     /**
      * Returns whether all options passed to an action are supported.
      * Used by resave/all command.
-     *
      */
     private function doesActionSupportsAllOptions(string $actionId, array $params): bool
     {
@@ -919,7 +913,6 @@ class ResaveController extends Controller
 
     /**
      * Returns an array of options that are not supported by the action.
-     *
      */
     private function getUnsupportedOptions(string $actionId, array $params): array
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -117,17 +118,11 @@ class Site extends Model implements Chippable, Stringable
      */
     private ?string $_language = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): string|int|null
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->getName());
@@ -237,9 +232,6 @@ class Site extends Model implements Chippable, Stringable
         $this->_language = $language;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -250,9 +242,6 @@ class Site extends Model implements Chippable, Stringable
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeValidate(): bool
     {
         if (!parent::beforeValidate()) {
@@ -266,9 +255,6 @@ class Site extends Model implements Chippable, Stringable
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -287,9 +273,6 @@ class Site extends Model implements Chippable, Stringable
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();

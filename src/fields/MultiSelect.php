@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,45 +22,24 @@ use craft\helpers\Cp;
  */
 class MultiSelect extends BaseOptionsField
 {
-    /**
-     * @inheritdoc
-     */
     protected static bool $multi = true;
 
-    /**
-     * @inheritdoc
-     */
     protected static bool $optgroups = true;
 
-    /**
-     * @inheritdoc
-     */
     protected static bool $optionIcons = true;
 
-    /**
-     * @inheritdoc
-     */
     protected static bool $optionColors = true;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Multi-select');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'list-check';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         /** @var MultiOptionsFieldData $value */
@@ -78,9 +58,6 @@ class MultiSelect extends BaseOptionsField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
         return Cp::selectizeHtml([
@@ -95,9 +72,6 @@ class MultiSelect extends BaseOptionsField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function optionsSettingLabel(): string
     {
         return Craft::t('app', 'Multi-select Options');

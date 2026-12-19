@@ -16,9 +16,6 @@ use craft\services\ProjectConfig;
  */
 class m240302_212719_solo_preview_targets extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (Craft::$app->edition === CmsEdition::Solo) {
@@ -60,9 +57,6 @@ class m240302_212719_solo_preview_targets extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m240302_212719_solo_preview_targets cannot be reverted.\n";

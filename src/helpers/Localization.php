@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use yii\base\InvalidArgumentException;
 use yii\i18n\MissingTranslationEvent;
 
 /**
- * Class Localization
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -35,7 +34,7 @@ class Localization
         $language = strtolower(str_replace('_', '-', $language));
 
         $allLanguages = Craft::$app->getI18n()->getAllLocaleIds();
-        $lcLanguages = array_map('strtolower', $allLanguages);
+        $lcLanguages = array_map(strtolower(...), $allLanguages);
         $allLanguages = array_combine($lcLanguages, $allLanguages);
 
         if (!isset($allLanguages[$language])) {

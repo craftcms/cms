@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,6 +24,7 @@ use craft\events\RegisterComponentTypesEvent;
 use craft\fields\conditions\LinkFieldConditionRule;
 use craft\fields\data\LinkData;
 use craft\fields\linktypes\Asset;
+use craft\fields\linktypes\BaseElementLinkType;
 use craft\fields\linktypes\BaseLinkType;
 use craft\fields\linktypes\BaseTextLinkType;
 use craft\fields\linktypes\Category;
@@ -37,12 +39,15 @@ use craft\gql\types\generators\LinkDataType;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\Cp;
+use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\helpers\Template;
+use craft\models\Site;
 use craft\validators\ArrayValidator;
 use craft\validators\StringValidator;
 use GraphQL\Type\Definition\InputObjectType;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use yii\base\InvalidArgumentException;
@@ -73,33 +78,21 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     private static array $_types;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Link');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'link';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', LinkData::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array
     {
         return [
@@ -198,9 +191,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
      */
     public bool $fullGraphqlData = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['types'], $config['typeSettings'])) {
@@ -244,9 +234,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -254,9 +241,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -337,17 +321,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return UrlType::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -500,9 +478,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // if this was set due to propagateAll for a fresh element (as opposed to the translation method),
@@ -544,11 +519,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 'target' => (!empty($value['target']) && in_array('target', $this->advancedFields)) ? $value['target'] : null,
                 'title' => (!empty($value['title']) && in_array('title', $this->advancedFields)) ? $value['title'] : null,
                 'class' => (!empty($value['class']) && in_array('class', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $class): string => Html::id($class), explode(' ', $value['class']))))
+                    ? (implode(' ', array_map(Html::id(...), explode(' ', $value['class']))))
                     : null,
                 'id' => (!empty($value['id']) && in_array('id', $this->advancedFields)) ? Html::id($value['id']) : null,
                 'rel' => (!empty($value['rel']) && in_array('rel', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $rel): string => Html::id($rel), explode(' ', $value['rel']))))
+                    ? (implode(' ', array_map(Html::id(...), explode(' ', $value['rel']))))
                     : null,
                 'ariaLabel' => (!empty($value['ariaLabel']) && in_array('ariaLabel', $this->advancedFields)) ? $value['ariaLabel'] : null,
                 'download' => (!empty($value['download']) && in_array('download', $this->advancedFields)) ? (bool)$value['download'] : null,
@@ -595,7 +570,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     /**
      * Localize the value of the link field when linking to an element.
-     *
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {
@@ -617,17 +591,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $linkTypes = $this->getLinkTypes();
@@ -845,9 +813,6 @@ JS;
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -884,9 +849,6 @@ JS;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         if (parent::isValueEmpty($value, $element)) {
@@ -902,26 +864,17 @@ JS;
         return $linkType->isValueEmpty($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return LinkFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         /** @var LinkData|null $value */
         return $value?->getLink() ?? '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -932,21 +885,62 @@ JS;
         return $this->getPreviewHtml($value, new EntryElement());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
-        if (!$this->fullGraphqlData) {
-            return parent::getContentGqlType();
-        }
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
 
-        return LinkDataType::generateType($this);
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && !$this->canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
     }
 
     /**
-     * @inheritdoc
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
      */
+    private function canQueryLinkedElementWithGql(LinkData $value): bool
+    {
+        $element = $value->getElement();
+        if (!$element) {
+            return true;
+        }
+
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $value->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
+        }
+
+        $allowedSiteIds = array_map(fn(Site $site): int => $site->id, Gql::getAllowedSites());
+        if (!in_array($element->siteId, $allowedSiteIds)) {
+            return false;
+        }
+
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
+        if (Gql::canQueryInactiveElements()) {
+            $arguments['status'] = null;
+        }
+
+        $query = $resolverClass::prepareRootQuery($arguments);
+        return $query instanceof ElementQueryInterface && $query->exists();
+    }
+
     public function getContentGqlMutationArgumentType(): Type|array
     {
         if (!$this->fullGraphqlData) {
@@ -965,9 +959,6 @@ JS;
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRelationTargetIds(ElementInterface $element): array
     {
         $targetIds = [];
@@ -981,7 +972,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

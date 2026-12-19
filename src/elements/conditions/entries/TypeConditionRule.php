@@ -18,25 +18,16 @@ use craft\elements\Entry;
  */
 class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Entry Type');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['type', 'typeId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributes($values, $safeOnly = true): void
     {
         if (array_key_exists('entryTypeUid', $values)) {
@@ -56,9 +47,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
@@ -66,9 +54,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
         $query->typeId($this->paramValue(fn($uid) => $entriesService->getEntryTypeByUid($uid)->id ?? null));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

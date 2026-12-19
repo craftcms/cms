@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,9 +46,6 @@ class GeneralConfig extends BaseConfig
      */
     public const SNAKE_CASE = 'snake';
 
-    /**
-     * @inheritdoc
-     */
     protected static array $renamedSettings = [
         'activateAccountFailurePath' => 'invalidUserTokenPath',
         'allowAutoUpdates' => 'allowUpdates',
@@ -62,9 +60,6 @@ class GeneralConfig extends BaseConfig
         'validationKey' => 'securityKey',
     ];
 
-    /**
-     * @inheritdoc
-     */
     protected ?string $filename = Config::CATEGORY_GENERAL;
 
     /**
@@ -3542,9 +3537,6 @@ class GeneralConfig extends BaseConfig
 
     private ?DateInterval $_rememberedUserSessionDuration = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         try {
@@ -3555,7 +3547,6 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -3803,7 +3794,7 @@ class GeneralConfig extends BaseConfig
      */
     public function allowedFileExtensions(array $value): self
     {
-        $this->allowedFileExtensions = array_map('strtolower', $value);
+        $this->allowedFileExtensions = array_map(strtolower(...), $value);
         return $this;
     }
 
@@ -4862,7 +4853,7 @@ class GeneralConfig extends BaseConfig
     public function extraAllowedFileExtensions(?array $value): self
     {
         if (is_array($value)) {
-            $this->allowedFileExtensions = array_merge($this->allowedFileExtensions, array_map('strtolower', $value));
+            $this->allowedFileExtensions = array_merge($this->allowedFileExtensions, array_map(strtolower(...), $value));
         }
 
         $this->extraAllowedFileExtensions = null;

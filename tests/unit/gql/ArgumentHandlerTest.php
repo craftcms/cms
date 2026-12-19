@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -179,6 +180,44 @@ class ArgumentHandlerTest extends TestCase
         $relatedTo(['nope']);
     }
 
+    /**
+     * Test that the `language` argument only resolves to sites the active schema can read.
+     *
+     * @param string[] $allowedSiteHandles
+     * @param string|string[] $language
+     * @param string[] $expectedSiteHandles
+     */
+    #[DataProvider('languageArgumentHandlerProvider')]
+    public function testLanguageArgumentHandler(array $allowedSiteHandles, string|array $language, array $expectedSiteHandles): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $scope = array_map(fn(string $handle): string => sprintf('sites.%s:read', $sitesService->getSiteByHandle($handle)->uid), $allowedSiteHandles);
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
+        try {
+            $arguments = (new ArgumentManager())->prepareArguments(['language' => $language]);
+        } finally {
+            Craft::$app->getGql()->setActiveSchema(null);
+        }
+
+        $expectedSiteIds = array_map(fn(string $handle): int => $sitesService->getSiteByHandle($handle)->id, $expectedSiteHandles);
+
+        self::assertArrayNotHasKey('language', $arguments);
+        self::assertSame($expectedSiteIds ?: [99999], $arguments['siteId']);
+    }
+
+    public static function languageArgumentHandlerProvider(): array
+    {
+        // testSite1 is en-US; testSite2 and testSite3 are both nl.
+        return [
+            'excludes a disallowed site with the same language' => [['testSite1', 'testSite2'], ['nl'], ['testSite2']],
+            'string value' => [['testSite1', 'testSite2'], 'nl', ['testSite2']],
+            'not only negates within allowed sites' => [['testSite1', 'testSite2'], ['not', 'nl'], ['testSite1']],
+            'keeps every allowed site with the language' => [['testSite2', 'testSite3'], ['nl'], ['testSite2', 'testSite3']],
+            'no allowed site has the language' => [['testSite1'], ['nl'], []],
+        ];
+    }
+
     public function relationArgumentHandlerProvider(): array
     {
         $getIds = function(string $elementClass, array $criteria = []) {
@@ -310,7 +349,6 @@ class ArgumentHandlerTest extends TestCase
 
     /**
      * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
-     *
      */
     #[DataProvider('unsafeRelationOrderByProvider')]
     public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void

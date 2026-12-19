@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Assets
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -94,7 +93,7 @@ class Assets
     {
         $volume = $asset->getVolume();
         $pathParts = explode('/', $asset->folderPath . ($uri ?? $asset->getFilename()));
-        $path = implode('/', array_map('rawurlencode', $pathParts));
+        $path = implode('/', array_map(rawurlencode(...), $pathParts));
         $rootUrl = $volume->getRootUrl() ?? '';
         $url = $rootUrl . $path;
 
@@ -381,7 +380,6 @@ class Assets
 
     /**
      * Returns the label of a given file kind.
-     *
      */
     public static function getFileKindLabel(string $kind): string
     {
@@ -936,7 +934,6 @@ class Assets
 
     /**
      * Returns whether the given filesystem is used to store temporary asset uploads.
-     *
      */
     public static function isTempUploadFs(FsInterface $fs): bool
     {

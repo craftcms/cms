@@ -22,25 +22,17 @@ use yii\i18n\PhpMessageSource;
 use yii\web\HttpException;
 
 /**
- * Class MonologTarget
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @property-read string $contextMessage
  * @since 4.0.0
  */
 class MonologTarget extends PsrTarget
 {
-    /**
-     * @inheritdoc
-     */
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $maskVars = [
         '_SERVER.HTTP_AUTHORIZATION',
         '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
@@ -114,7 +106,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function setLogger(Logger|LoggerInterface $logger): void
@@ -153,7 +144,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * Context is logged via {@see self::export} method, so it can be added using Monolog.
-     * @inheritdoc
      */
     protected function getContextMessage(): string
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use yii\console\ExitCode;
  */
 class EnvController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'show';
 
     /**
@@ -32,7 +30,6 @@ class EnvController extends Controller
      *
      *     php craft env CRAFT_DEV_MODE
      *     php craft env CRAFT_DEV_MODE=true
-     *
      */
     public function actionShow(string $name): int
     {
@@ -51,7 +48,6 @@ class EnvController extends Controller
      * Sets an environment variable in the `.env` file.
      *
      *     php craft env/set CRAFT_DEV_MODE true
-     *
      */
     public function actionSet(string $name, string $value = ''): int
     {
@@ -75,7 +71,6 @@ class EnvController extends Controller
      * Removes an environment variable from the `.env` file.
      *
      *     php craft env/remove CRAFT_DEV_MODE
-     *
      */
     public function actionRemove(string $name): int
     {

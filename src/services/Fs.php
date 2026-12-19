@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -64,7 +65,6 @@ class Fs extends Component
     // -------------------------------------------------------------------------
     /**
      * Returns the config for the given filesystem.
-     *
      */
     public function createFilesystemConfig(FsInterface $fs): array
     {
@@ -148,7 +148,6 @@ class Fs extends Component
 
     /**
      * Returns a filesystem by its handle.
-     *
      */
     public function getFilesystemByHandle(string $handle): ?FsInterface
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,9 +31,6 @@ class LocalizationHelperTest extends TestCase
         self::assertSame($expected, Localization::normalizeLanguage($language));
     }
 
-    /**
-     *
-     */
     public function testLanguageNormalizationExceptions(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {

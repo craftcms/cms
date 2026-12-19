@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -366,7 +367,6 @@ class ElementCollection extends Collection
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function countBy($countBy = null)
@@ -375,7 +375,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function collapse()
@@ -384,7 +383,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @param int|float $depth
      * @return Collection
      */
@@ -394,7 +392,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException
      */
     public function flip()
@@ -403,7 +400,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function keys()
@@ -412,7 +408,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function pad($size, $value)
@@ -421,7 +416,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function pluck($value, $key = null)
@@ -430,7 +424,6 @@ class ElementCollection extends Collection
     }
 
     /**
-     * @inheritdoc
      * @return Collection
      */
     public function zip($items)

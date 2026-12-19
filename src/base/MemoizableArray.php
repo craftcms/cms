@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -55,8 +56,6 @@ class MemoizableArray implements IteratorAggregate, Countable
     private array $_memoized = [];
 
     /**
-     * Constructor
-     *
      * @param array $elements The items to be memoized
      * @param callable|null $normalizer A method that the items should be normalized with when first returned by
      * [[all()]] or [[firstWhere()]].
@@ -73,7 +72,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $elements;
         }
 
-        return array_values(array_map(fn($key): mixed => $this->normalizeByKey($key), array_keys($elements)));
+        return array_values(array_map($this->normalizeByKey(...), array_keys($elements)));
     }
 
     private function normalizeByKey(int|string|null $key): mixed
@@ -169,7 +168,6 @@ class MemoizableArray implements IteratorAggregate, Countable
 
     /**
      * Generates a memoization key.
-     *
      */
     private function _memKey(string $method, string $key, mixed $value, bool $strict): string
     {

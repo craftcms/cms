@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,8 +9,6 @@
 namespace craft\helpers;
 
 /**
- * Class Path
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -17,7 +16,6 @@ class Path
 {
     /**
      * Ensures that a relative path never goes deeper than its root directory.
-     *
      */
     public static function ensurePathIsContained(string $path): bool
     {

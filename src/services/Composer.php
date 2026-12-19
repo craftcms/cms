@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -136,7 +137,7 @@ class Composer extends Component
     {
         $this->backupComposerFiles();
 
-        $packages = array_map('strtolower', $packages);
+        $packages = array_map(strtolower(...), $packages);
 
         // Get composer.json
         $jsonPath = $this->getJsonPath();
