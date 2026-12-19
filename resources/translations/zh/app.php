@@ -3960,4 +3960,5 @@ return [
     'Moderate' => '中',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} 中的 {num, number} 个{num, plural, =1{安全修复} other{安全修复}}',
     'Affects {versions}' => '受影响的版本：{versions}',
+    'Running “{action}” for {name}' => '正在为 {name} 运行“{action}”',
 ];

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -97,9 +98,6 @@ abstract class Controller extends \yii\web\Controller
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -115,7 +113,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[$allowAnonymous]] is set to an invalid value
      */
     public function init(): void
@@ -750,7 +747,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @param string|array|null $url
      * @param int $statusCode
      * @return YiiResponse

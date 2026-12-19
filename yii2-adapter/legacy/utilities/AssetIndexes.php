@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -63,9 +64,6 @@ class AssetIndexes extends Utility
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::volumes();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function ui(): ?\CraftCms\Cms\Ui\Ui
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::ui();

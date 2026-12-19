@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,27 +21,15 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
  */
 class EntryTypeFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/entry-types.php';
 
-    /**
-     * @inheritdoc
-     */
     public $modelClass = EntryType::class;
 
-    /**
-     * @inheritdoc
-     */
     public function afterLoad(): void
     {
         EntryTypes::refreshEntryTypes();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterUnload(): void
     {
         EntryTypes::refreshEntryTypes();

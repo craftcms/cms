@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp\Http\Controllers;
 
 use CraftCms\Cms\Auth\AuthenticationViews;
+use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
+use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Mcp\Settings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -23,6 +25,8 @@ readonly class EndpointPageController
 {
     public function __construct(
         private AuthenticationViews $views,
+        private PersonalAccessTokens $tokens,
+        private TerminalCommands $terminalCommands,
     ) {}
 
     /** Shows the authorization endpoint's URL, which MCP clients that sign in with OAuth should use. */
@@ -46,6 +50,9 @@ readonly class EndpointPageController
             'url' => $url,
             'serverName' => $serverName,
             'isPublic' => $isPublic,
+            // The public server doesn't use OAuth
+            'hasKeys' => $isPublic || $this->tokens->hasKeys(),
+            'keysCommand' => $this->terminalCommands->artisan('passport:keys'),
         ];
 
         return $this->views->render(

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -121,7 +122,6 @@ class CpModalResponseBehavior extends Behavior
      *
      * @param callable|string|Stringable|null $value
      * @return Response
-
      */
     public function contentHtml(callable|string|Stringable|null $value): Response
     {

@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type CraftButton from './button.js';
 import './button.js';
+import * as confirmDialog from '@src/utilities/confirm-dialog';
 import {
   computeAccessibleDescription,
   computeAccessibleName,
@@ -497,6 +498,43 @@ describe('craft-button action feedback', () => {
       expect(element.actionState).toBe('idle');
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('loads only once its request is sent, and passes on the response when it succeeds', async () => {
+    let answer!: (confirmed: boolean) => void;
+    vi.spyOn(confirmDialog, 'confirmInDialog').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const body = {plugin: {handle: 'seo', isEnabled: false}};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(body)))
+    );
+
+    try {
+      const element = await createButton({
+        action: '{"type":"http","url":"/actions/x","confirm":"Sure?"}',
+      });
+      const details: Array<{state: string; data?: unknown}> = [];
+      element.addEventListener('craft-state-change', (event) => {
+        details.push((event as CustomEvent).detail);
+      });
+
+      const run = element.triggerAction();
+      await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+      expect(element.actionState).toBe('idle');
+
+      answer(true);
+      await run;
+
+      expect(details.map(({state}) => state)).toEqual(['loading', 'success']);
+      expect(details[1]?.data).toEqual(body);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
     }
   });
 

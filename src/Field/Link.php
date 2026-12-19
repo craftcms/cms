@@ -545,7 +545,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         return $query instanceof ElementQueryInterface && $query->exists();
     }
 
-    /** @return Type|array{name: string, type: Type, description: string|null} */
+    /** @return Type|array{name: string, type: Type, description: string|null, inputSchema?: array<string, mixed>} */
     #[Override]
     public function getContentGqlMutationArgumentType(): Type|array
     {
@@ -553,7 +553,13 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
             return parent::getContentGqlMutationArgumentType();
         }
 
-        return LinkDataInput::getType();
+        return [
+            'name' => $this->handle,
+            'type' => LinkDataInput::getType(),
+            'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
+        ];
     }
 
     public function getReferenceTargetIds(ElementInterface $element): array
@@ -582,6 +588,21 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     /** @return array<string, mixed> */
     public function getInputSchema(): array
     {
-        return GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+        if (! $this->fullGraphqlData) {
+            return GqlInputSchema::fromType(parent::getContentGqlMutationArgumentType());
+        }
+
+        $schema = GqlInputSchema::fromType(LinkDataInput::getType());
+
+        // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+        $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+        if (in_array('download', $this->advancedFields)) {
+            $accepted[] = 'filename';
+        }
+        $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        // MCP merges link values with the current ones
+        $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
+
+        return $schema;
     }
 }

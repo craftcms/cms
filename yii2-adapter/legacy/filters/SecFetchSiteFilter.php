@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,9 +38,6 @@ class SecFetchSiteFilter extends ActionFilter
 
     public ?array $safeMethods = null;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         $this->setDefaults();

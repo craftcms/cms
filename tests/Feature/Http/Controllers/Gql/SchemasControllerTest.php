@@ -293,20 +293,18 @@ it('shows the public schema’s settings on the settings screen', function () {
         ->and($response->inertiaProps('ui.values.publicSchemaScope'))->toBe(Gql::getPublicSchema()->scope);
 });
 
-it('shows the saved settings in the fields that turning the API on reveals', function () {
+it('shows every tab and setting while the API is disabled', function () {
     Gql::getPublicToken();
     enableGql(['enabled' => false, 'route' => '/saved-endpoint']);
 
-    $values = postJson(action([GqlSettingsController::class, 'renderUi']), [
-        'values' => ['enabled' => true],
-        'scope' => [],
-    ])->assertOk()->json('ui.values');
+    $response = get(action([GqlSettingsController::class, 'index']))->assertOk();
+    $nodes = $response->inertiaProps('ui.nodes');
 
-    expect($values)->toMatchArray([
-        'enabled' => true,
-        'route' => '/saved-endpoint',
-        'publicSchemaScope' => Gql::getPublicSchema()->scope,
-    ]);
+    expect(collect($nodes)->pluck('uid')->all())
+        ->toBe(['graphql-settings', 'graphql-public-schema-tab', 'graphql-schemas-tab'])
+        ->and(collect(flattenUiNodes($nodes))->pluck('control.path.0')->filter()->values()->all())
+        ->toContain('enabled', 'authenticatedEnabled', 'route', 'publicSchemaEnabled', 'publicSchemaScope')
+        ->and($response->inertiaProps('ui.values.route'))->toBe('/saved-endpoint');
 });
 
 it('saves the public schema’s scope and expiry date from the settings screen', function () {

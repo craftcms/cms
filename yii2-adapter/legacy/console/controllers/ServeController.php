@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,8 +30,5 @@ class ServeController extends BaseServeController
      */
     public $docroot = '@webroot';
 
-    /**
-     * @inheritdoc
-     */
     public $router = '@craftcms/bootstrap/router.php';
 }
