@@ -20,7 +20,6 @@ use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
-use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table as UiTable;
@@ -36,7 +35,6 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\RenderContext;
 use Inertia\Response as InertiaResponse;
-use IntlDateFormatter;
 use Symfony\Component\HttpFoundation\Response;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 use Tpetry\QueryExpressions\Operator\Comparison\IsNull;
@@ -79,14 +77,13 @@ class ReleasesController
             ->paginate($request->limit(), pageName: Cms::config()->routing->getPageTriggerParam(), page: $request->page())
             ->appends($request->except(Cms::config()->routing->getPageTriggerParam()));
 
-        $formatter = new IntlDateFormatter(I18N::getFormattingLocale()->id, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, Cms::timezone(), IntlDateFormatter::TRADITIONAL);
         $actor = $request->craftUser();
         $readiness = Gate::any(['manageReleases', 'publishReleases'])
             ? $this->releases->checkReadinessOfMany($paginator->getCollection()->filter(
                 fn (Release $release): bool => in_array($release->status, [ReleaseStatus::Draft, ReleaseStatus::Scheduled], true),
             ), $actor)
             : [];
-        $rows = $paginator->getCollection()->map(function (Release $release) use ($formatter, $readiness): array {
+        $rows = $paginator->getCollection()->map(function (Release $release) use ($readiness): array {
             $date = $release->publishedAt ?? $release->targetDate;
             $canDelete = $release->status->isMutable() && Gate::allows('manage', $release);
             $blocked = isset($readiness[$release->id]) && $readiness[$release->id]->itemErrors !== [];
@@ -102,12 +99,7 @@ class ReleasesController
                         'fill' => Color::Red->value,
                     ]) : null,
                 ])), ['class' => 'flex flex-wrap gap-xs'])],
-                'date' => $date === null ? t('Not set') : ['html' => Html::tag('time',
-                    Html::encode(($formatted = $formatter->format($date))
-                        ? $formatted.' '.DateTimeHelper::timeZoneAbbreviation(Cms::timezone(), $date)
-                        : t('Not set')),
-                    ['datetime' => $date->toIso8601String()],
-                )],
+                'date' => $date === null ? t('Not set') : ['html' => ReleaseViewModel::dateHtml($date)],
                 'itemCount' => (int) $release->items_count,
                 '_deletable' => $canDelete,
                 '_deleteUrl' => $canDelete ? route('craft.cp.releases.destroy', $release) : null,

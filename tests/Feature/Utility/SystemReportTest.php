@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Console\SchedulerHeartbeat;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
@@ -41,4 +42,13 @@ it('shows when the scheduler last ran, and warns when it hasn’t run recently',
         ->toContain('PDT (2 hours ago)')
         ->toContain('label="Not running"')
         ->toContain($warning);
+});
+
+it('marks when the scheduler last ran with the formatting locale’s language, and says how long ago in the interface’s', function () {
+    Date::setTestNow('2026-10-01 12:00:00');
+    app(SchedulerHeartbeat::class)->record();
+    Date::setTestNow('2026-10-01 12:02:00');
+
+    expect(I18N::withLocale('de-DE', 'el-GR', fn () => systemReportHtml()))
+        ->toMatch('/<span lang="el-GR">[^<]*μ\.μ\.<\/span> PDT \(vor 2 Minuten\)/u');
 });

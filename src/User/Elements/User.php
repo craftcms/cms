@@ -2223,7 +2223,7 @@ XML;
 
                 return $formatter->asDuration($duration);
             },
-            t('Created at') => $formatter->asDatetime($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true),
+            t('Created at') => $formatter->dateTimeHtml($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true),
             t('Last login') => function () use ($formatter) {
                 if ($this->pending) {
                     return false;
@@ -2232,14 +2232,14 @@ XML;
                     return t('Never');
                 }
 
-                return $formatter->asDatetime($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
+                return $formatter->dateTimeHtml($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Last login fail') => function () use ($formatter) {
                 if (! $this->isLocked() || ! $this->lastInvalidLoginDate) {
                     return false;
                 }
 
-                return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
+                return $formatter->dateTimeHtml($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Login fail count') => function () use ($formatter) {
                 if (! $this->isLocked()) {

@@ -1,5 +1,4 @@
-import {formatNumber} from './format.js';
-import type {WindowWithCraft} from '../types/globals.js';
+import {formatNumber, interfaceLanguage} from './format.js';
 
 type TranslationStore = Record<string, Record<string, string>>;
 
@@ -79,11 +78,7 @@ let pluralRules: Intl.PluralRules | null = null;
  * `other`) for a number in the control panel's language.
  */
 function pluralCategory(n: number): string {
-  const language =
-    (typeof window === 'undefined'
-      ? undefined
-      : (window as WindowWithCraft).Craft?.language ||
-        document.documentElement.lang) || 'en';
+  const language = interfaceLanguage();
 
   if (pluralRulesLanguage !== language) {
     pluralRulesLanguage = language;

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-  import {formatDate, t} from '@craftcms/ui';
+  import {t} from '@craftcms/ui';
   import {computed, ref, useId, watch} from 'vue';
   import {
     developer as developerRoute,
     plugin as pluginRoute,
   } from '@actions/PluginStore/PluginStoreController';
   import CpLink from '@/common/components/CpLink.vue';
+  import CraftDate from '@/common/components/Date.vue';
   import EditionPurchase from './EditionPurchase.vue';
   import InstallCommands from './InstallCommands.vue';
   import PartnerBadge from './PartnerBadge.vue';
@@ -131,7 +132,7 @@
           </div>
           <div>
             <dt class="cp-group-heading">{{ t('Last release') }}</dt>
-            <dd>{{ formatDate(apiDate(plugin.lastUpdate)) }}</dd>
+            <dd><CraftDate :value="apiDate(plugin.lastUpdate)" /></dd>
           </div>
         </dl>
       </div>

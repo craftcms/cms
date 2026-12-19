@@ -1,6 +1,7 @@
 <script setup lang="ts">
-  import {formatDate, t} from '@craftcms/ui';
+  import {t} from '@craftcms/ui';
   import {onScopeDispose, shallowRef} from 'vue';
+  import CraftDate from '@/common/components/Date.vue';
   import SecurityAdvisoriesBadge from '@/common/components/SecurityAdvisoriesBadge.vue';
   import {getPluginChangelog} from '../api';
   import {apiDate} from '../dates';
@@ -42,7 +43,7 @@
           </a>
         </h2>
         <div class="changelog__date">
-          {{ formatDate(apiDate(release.date)) }}
+          <CraftDate :value="apiDate(release.date)" />
         </div>
         <div
           v-if="release.critical || release.securityAdvisories?.length"

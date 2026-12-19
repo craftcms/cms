@@ -3,6 +3,7 @@
   import MarkdownHtml from '@/common/components/MarkdownHtml.vue';
   import MessageBubble from '@/common/components/MessageBubble.vue';
   import {usePhotoColors} from '@/common/composables/usePhotoColors';
+  import ActivityTime from '@/modules/activity/components/ActivityTime.vue';
   import ActivityTimelineActor from '@/modules/activity/components/ActivityTimelineActor.vue';
 
   type WorkflowReviewData = CraftCms.Cms.Workflow.Data.WorkflowReviewData;
@@ -32,13 +33,7 @@
       />
       {{ event.description }}
     </div>
-    <time
-      slot="meta"
-      :datetime="event.occurredAt"
-      :title="event.formattedOccurredAt.full"
-    >
-      {{ event.formattedOccurredAt.time }}
-    </time>
+    <ActivityTime slot="meta" :event="event" />
     <MessageBubble v-if="event.noteHtml" :style="photoColors">
       <MarkdownHtml :html="event.noteHtml" />
     </MessageBubble>

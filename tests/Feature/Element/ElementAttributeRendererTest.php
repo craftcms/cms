@@ -6,8 +6,11 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementAttributeRenderer;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Date;
 use Twig\Markup;
 
 use function Pest\Laravel\actingAs;
@@ -246,3 +249,17 @@ it('announces that link attribute links open in a new window', function () {
         ->toContain('<span class="sr-only">View</span><span class="sr-only">Opens in a new window</span></a>')
         ->not->toContain('aria-label=');
 });
+
+it('marks dates with their language when it isn’t the control panel’s', function (string $date, ?string $lang) {
+    $this->travelTo(Date::parse('2026-11-12 12:00', 'UTC'));
+    Entry::factory()->state(['postDate' => $date])->create();
+    $entry = EntryElement::find()->status(null)->one();
+
+    $html = I18N::withLocale('ro', 'en-US', fn (): string => $this->renderer->render($entry, 'postDate'));
+
+    expect(Html::parseTagAttributes($html)['lang'] ?? null)->toBe($lang);
+})->with([
+    'time with a day period' => ['2026-11-12 10:00:00', 'en-US'],
+    'weekday' => ['2026-11-09 10:00:00', null],
+    'numeric date' => ['2026-11-04 10:00:00', null],
+]);
