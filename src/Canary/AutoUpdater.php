@@ -79,6 +79,8 @@ class AutoUpdater
 
     private const string UPDATING_KEY = 'craft.canary.updating';
 
+    private const string LATEST_BUILD_KEY = 'craft.canary.latestBuild';
+
     /**
      * How long Packagist's newest build is cached, so triggers that check at once share one request. The
      * scheduler and the control panel each check every five minutes.
@@ -91,9 +93,15 @@ class AutoUpdater
     public const int AUTO_UPDATE_SECONDS = 3600;
 
     /**
-     * How long the update lock lasts, which must outlast Composer, the backup and migrations.
+     * How long Composer and migrations get, together, before the update stops them and rolls back. It's well short of
+     * the lock, so a rollback finishes while the lock is still held.
      */
-    private const int LOCK_SECONDS = 1800;
+    private const int UPDATE_SECONDS = 7200;
+
+    /**
+     * How long the update lock lasts: the update, and an hour for the backup and a rollback.
+     */
+    private const int LOCK_SECONDS = 10800;
 
     /**
      * How many auto-update database backups are kept.
@@ -194,46 +202,50 @@ class AutoUpdater
     }
 
     /**
-     * What the control panel shows about updates: the version being installed, the last update, and a build that
-     * failed to install, unless another build has been installed since.
+     * What the control panel shows about updates: the version being installed, the last update, a build that failed
+     * to install unless another build has been installed since, the newest build the last check found, the installed
+     * commit, and whether a page should check for updates itself, which it only does while the scheduler isn't
+     * running.
      *
      * @return array{
      *     updating: string|null,
-     *     lastUpdate: array{from: string, to: string, time: float}|null,
+     *     lastUpdate: array{from: string, to: string, reference: string, time: float}|null,
      *     failed: array{version: string, reference: string, error: string, time: float}|null,
      *     checkedAt: float|null,
      *     checkFailed: bool,
+     *     available: string|null,
+     *     reference: string|null,
+     *     poll: bool,
      * }
      */
     public function status(): array
     {
+        $installed = $this->installedBuild();
         $failed = Cache::get(self::FAILED_KEY);
+        $latest = Cache::get(self::LATEST_BUILD_KEY);
 
         return [
             'updating' => Cache::get(self::UPDATING_KEY),
             'lastUpdate' => Cache::get(self::LAST_UPDATE_KEY),
-            'failed' => $failed !== null && $failed['reference'] !== ($this->installedBuild()['reference'] ?? null) ? $failed : null,
+            'failed' => $failed !== null && $failed['reference'] !== ($installed['reference'] ?? null) ? $failed : null,
             'checkedAt' => $this->checkedAt(),
             'checkFailed' => $this->checkFailed(),
+            'available' => $installed !== null && ($latest['branch'] ?? null) === $installed['branch']
+                ? $this->newerThan($installed, $latest)['version'] ?? null
+                : null,
+            'reference' => $installed['reference'] ?? null,
+            'poll' => ! $this->schedulerHeartbeat->isRunning(),
         ];
     }
 
     /**
-     * The control panel's page data for an admin, with whether the page should check for updates itself, which it
-     * only does while the scheduler isn't running.
+     * The control panel's page data for an admin, while auto-updates are on.
      *
-     * @return array{poll: bool, updating: string|null, lastUpdate: array{from: string, to: string, time: float}|null, failed: array{version: string, reference: string, error: string, time: float}|null, checkedAt: float|null, checkFailed: bool}|null
+     * @return array{updating: string|null, lastUpdate: array{from: string, to: string, reference: string, time: float}|null, failed: array{version: string, reference: string, error: string, time: float}|null, checkedAt: float|null, checkFailed: bool, available: string|null, reference: string|null, poll: bool}|null
      */
     public function pageData(): ?array
     {
-        if (! $this->isEnabled()) {
-            return null;
-        }
-
-        return [
-            'poll' => ! $this->schedulerHeartbeat->isRunning(),
-            ...$this->status(),
-        ];
+        return $this->isEnabled() ? $this->status() : null;
     }
 
     /**
@@ -241,43 +253,74 @@ class AutoUpdater
      */
     private function install(array $build): void
     {
-        $version = $build['version'];
         $from = Cms::CANARY_VERSION;
-        $backup = $this->generalConfig->backups->shouldBackUpOnUpdate() ? $this->backup() : null;
+        $startedAt = now()->getTimestamp();
+        $deadline = $startedAt + self::UPDATE_SECONDS;
+        // What Composer installed, which can be a newer build than the check found
+        $installed = $build;
         $composerChanged = false;
         $migrating = false;
 
-        Cache::put(self::UPDATING_KEY, $version, self::LOCK_SECONDS);
-        Cache::forever(self::LAST_INSTALL_KEY, now()->getTimestamp());
+        Cache::put(self::UPDATING_KEY, $build['version'], self::LOCK_SECONDS);
+        Cache::forever(self::LAST_INSTALL_KEY, $startedAt);
+        // Before the backup, so changes saved while it's taken can't be lost to a restore. Admins and requests already
+        // under way can still write, which Craft's own updater allows too.
         $this->maintenance->startUpdate();
 
         try {
-            $composerChanged = true;
-            $this->composer->install($this->requirements($build['branch']));
-            $migrating = true;
-            $this->migrate();
+            $backup = $this->generalConfig->backups->shouldBackUpOnUpdate() ? $this->backup() : null;
         } catch (Throwable $e) {
-            Log::error("Couldn’t update Craft CMS Canary to $version: {$e->getMessage()}", [__METHOD__]);
-            Cache::forever(self::FAILED_KEY, [
-                'version' => $version,
-                'reference' => $build['reference'],
-                'error' => $e->getMessage(),
-                'time' => microtime(true),
-            ]);
+            // Not a failure of the build, so it isn't recorded as one
+            $this->finish();
+
+            throw $e;
+        }
+
+        try {
+            $composerChanged = true;
+            $this->composer->install($this->requirements($build['branch']), function () use ($deadline): void {
+                if (now()->getTimestamp() >= $deadline) {
+                    throw new RuntimeException('Composer didn’t finish in time.');
+                }
+            });
+            $installed = $this->resolvedBuild($build);
+            $migrating = true;
+            $this->migrate($deadline);
+        } catch (Throwable $e) {
+            Log::error("Couldn’t update Craft CMS Canary to {$installed['version']}: {$e->getMessage()}", [__METHOD__]);
 
             // Until migrations run, the database is as it was. Restoring it would only log everyone out, as backups leave
             // out the sessions table.
-            $this->restore($migrating ? $backup : null, $composerChanged);
+            $recoveryError = $this->recover($migrating, $backup, $composerChanged);
+
+            if ($recoveryError !== null) {
+                $e = new RuntimeException(sprintf(
+                    'Couldn’t update Craft CMS Canary to %s: %s It couldn’t roll back either: %s The site stays in maintenance mode until the update is finished with `php artisan craft:up` or the backup is restored, and `php artisan up` is run.',
+                    $installed['version'],
+                    rtrim($e->getMessage(), '.').'.',
+                    rtrim($recoveryError->getMessage(), '.').'.',
+                ), previous: $e);
+                Log::error($e->getMessage(), [__METHOD__]);
+            }
+
+            // After the restore, which replaces the cache table's rows when the cache is in the database
+            Cache::forever(self::LAST_INSTALL_KEY, $startedAt);
+            Cache::forever(self::FAILED_KEY, [
+                'version' => $installed['version'],
+                'reference' => $installed['reference'],
+                'error' => $e->getMessage(),
+                'time' => microtime(true),
+            ]);
+            $this->finish(endMaintenance: $recoveryError === null);
 
             throw $e;
-        } finally {
-            $this->maintenance->finishUpdate();
-            Cache::forget(self::UPDATING_KEY);
         }
 
+        $this->finish();
         Cache::forever(self::LAST_UPDATE_KEY, [
             'from' => $from,
-            'to' => $version,
+            'to' => $installed['version'],
+            'reference' => $installed['reference'],
             'time' => microtime(true),
         ]);
         Cache::forget(self::LATEST_KEY);
@@ -289,6 +332,50 @@ class AutoUpdater
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    private function finish(bool $endMaintenance = true): void
+    {
+        if ($endMaintenance) {
+            $this->maintenance->finishUpdate();
+        }
+
+        Cache::forget(self::UPDATING_KEY);
+    }
+
+    /**
+     * The build Composer installed, read from the project's `installed.json`, since this process still has the old
+     * package list. It's the checked build, unless a newer one was published before Composer resolved the branch.
+     *
+     * @param  array{branch: string, reference: string, version: string}  $build
+     * @return array{branch: string, reference: string, version: string}
+     */
+    private function resolvedBuild(array $build): array
+    {
+        try {
+            $installed = Json::decodeFromFile(join_paths(
+                dirname($this->composer->getJsonPath()),
+                $this->composer->getConfig()['config']['vendor-dir'] ?? 'vendor',
+                'composer',
+                'installed.json',
+            ));
+        } catch (Throwable $e) {
+            report($e);
+
+            return $build;
+        }
+
+        foreach ($installed['packages'] ?? $installed as $package) {
+            if (($package['name'] ?? null) === self::PACKAGE) {
+                $reference = $package['source']['reference'] ?? $package['dist']['reference'] ?? null;
+
+                return is_string($reference) && $reference !== $build['reference']
+                    ? [...$build, 'reference' => $reference, 'version' => $this->canaryVersionAt($reference)]
+                    : $build;
+            }
+        }
+
+        return $build;
     }
 
     /**
@@ -312,9 +399,9 @@ class AutoUpdater
     /**
      * Runs pending migrations in a fresh process, so they run against the newly installed code.
      */
-    private function migrate(): void
+    private function migrate(int $deadline): void
     {
-        Process::forever()->run([
+        Process::timeout(max(60, $deadline - now()->getTimestamp()))->run([
             PHP::executable() ?? 'php',
             base_path(artisan_binary()),
             'craft:migrate:all',
@@ -343,13 +430,26 @@ class AutoUpdater
         return $file;
     }
 
-    private function restore(?string $backup, bool $composerChanged): void
+    /**
+     * Rolls back a failed update: the database first, if migrations started, then the Composer files, which only go
+     * back once the database matches them.
+     *
+     * @return Throwable|null Why it couldn't roll back
+     */
+    private function recover(bool $migrating, ?string $backup, bool $composerChanged): ?Throwable
     {
-        if ($backup !== null) {
+        if ($migrating) {
+            if ($backup === null) {
+                return new RuntimeException('Backups on update are turned off, so there’s no backup to restore.');
+            }
+
             try {
-                $this->backups->restore($backup);
+                // In the format it was backed up in, such as PostgreSQL's custom format
+                $this->backups->restore($backup, restoreFormat: $this->generalConfig->backups->commandFormat);
             } catch (Throwable $e) {
                 report($e);
+
+                return $e;
             }
         }
 
@@ -358,14 +458,18 @@ class AutoUpdater
                 $this->revertComposerChanges();
             } catch (Throwable $e) {
                 report($e);
+
+                return $e;
             }
         }
+
+        return null;
     }
 
     /**
      * Puts back the `composer.json` and `composer.lock` that {@see Composer::install()} backed up, and installs them.
      */
-    private function revertComposerChanges(): void
+    protected function revertComposerChanges(): void
     {
         $backupsDir = Path::composerBackups();
         $jsonBackup = join_paths($backupsDir, 'composer.json');
@@ -404,8 +508,18 @@ class AutoUpdater
             Cache::forget(self::LATEST_KEY);
         }
 
-        $latest = $this->latestBuild($installed['branch']);
+        return $this->newerThan($installed, $this->latestBuild($installed['branch']));
+    }
 
+    /**
+     * A build, unless it's the installed one or failed to install.
+     *
+     * @param  array{branch: string, reference: string}  $installed
+     * @param  array{reference: string, version: string}|null  $latest
+     * @return array{branch: string, reference: string, version: string}|null
+     */
+    private function newerThan(array $installed, ?array $latest): ?array
+    {
         if (
             $latest === null
             || $latest['reference'] === $installed['reference']
@@ -414,7 +528,7 @@ class AutoUpdater
             return null;
         }
 
-        return ['branch' => $installed['branch'], ...$latest];
+        return ['branch' => $installed['branch'], 'reference' => $latest['reference'], 'version' => $latest['version']];
     }
 
     /**
@@ -464,9 +578,14 @@ class AutoUpdater
             Cache::forever(self::CHECKED_KEY, microtime(true));
             Cache::forget(self::CHECK_FAILED_KEY);
 
-            return $reference !== null
+            $latest = $reference !== null
                 ? ['reference' => $reference, 'version' => $this->canaryVersionAt($reference)]
                 : null;
+
+            // For pages to show, without checking again
+            Cache::forever(self::LATEST_BUILD_KEY, $latest !== null ? ['branch' => $branch, ...$latest] : null);
+
+            return $latest;
         });
     }
 

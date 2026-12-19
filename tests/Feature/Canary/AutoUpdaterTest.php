@@ -68,6 +68,8 @@ function canaryAutoUpdater(string $branch = 'dev-6.x-canary', string $ref = INST
         app(Maintenance::class),
         app(SchedulerHeartbeat::class),
     ])->makePartial()->shouldAllowMockingProtectedMethods();
+    // It would write the project's composer.json, so tests only see that it's called
+    $autoUpdater->shouldReceive('revertComposerChanges')->byDefault();
     $autoUpdater->shouldReceive('installedBuild')->andReturnUsing(
         fn () => preg_match('/^dev-\d+\.x-canary$/', $branch) ? ['branch' => $branch, 'reference' => $ref] : null,
     );
@@ -146,7 +148,7 @@ it('updates the Canary packages the project requires, and runs migrations in a f
     $this->composer->shouldReceive('install')->once()->with([
         'craftcms/cms' => 'dev-6.x-canary',
         'craftcms/yii2-adapter' => 'dev-6.x-canary as 6.0.999.x-dev',
-    ]);
+    ], Mockery::type('callable'));
     $autoUpdater = canaryAutoUpdater();
 
     expect($autoUpdater->update())->toBe('6.0.0-beta.4-20261220.1');
@@ -163,14 +165,67 @@ it('restores the database when a build’s migrations fail', function () {
     Process::fake(['*' => Process::result(errorOutput: 'Migration failed.', exitCode: 1)]);
     $backup = storage_path('backups/canary.sql');
     $this->backups->shouldReceive('backup')->once()->andReturn($backup);
-    $this->backups->shouldReceive('restore')->once()->with($backup);
+    app(GeneralConfig::class)->backups->commandFormat = 'custom';
+    // A database cache loses its rows to the restore, as backups leave out the cache table's data
+    $this->backups->shouldReceive('restore')->once()
+        ->withArgs(fn (string $file, $connection = null, ?string $format = null) => $file === $backup && $format === 'custom')
+        ->andReturnUsing(fn () => Cache::flush());
     $this->composer->shouldReceive('install')->once();
     $autoUpdater = canaryAutoUpdater();
+    $autoUpdater->shouldReceive('revertComposerChanges')->once();
 
-    expect(fn () => $autoUpdater->update())->toThrow(Throwable::class);
+    try {
+        expect(fn () => $autoUpdater->update())->toThrow(Throwable::class);
+    } finally {
+        app(GeneralConfig::class)->backups->commandFormat = null;
+    }
 
-    expect($autoUpdater->availableUpdate())->toBeNull()
+    expect(app(Maintenance::class)->isEnabled())->toBeFalse()
+        ->and($autoUpdater->availableUpdate())->toBeNull()
+        ->and($autoUpdater->canAutoUpdate())->toBeFalse()
         ->and($autoUpdater->status()['failed'])->toMatchArray(['version' => '6.0.0-beta.4-20261220.1', 'reference' => NEW_REF]);
+});
+
+it('stays in maintenance mode, and keeps the Composer files, when it can’t restore the database', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    Process::fake(['*' => Process::result(errorOutput: 'Migration failed.', exitCode: 1)]);
+    $this->backups->shouldReceive('backup')->once()->andReturn(storage_path('backups/canary.sql'));
+    $this->backups->shouldReceive('restore')->once()->andThrow(new RuntimeException('pg_restore failed.'));
+    $this->composer->shouldReceive('install')->once();
+    $autoUpdater = canaryAutoUpdater();
+    $autoUpdater->shouldNotReceive('revertComposerChanges');
+
+    try {
+        expect(fn () => $autoUpdater->update())->toThrow(RuntimeException::class, 'pg_restore failed.');
+        expect(app(Maintenance::class)->isEnabled())->toBeTrue()
+            ->and($autoUpdater->status())->updating->toBeNull();
+    } finally {
+        app(Maintenance::class)->set(false, null);
+    }
+});
+
+it('turns on maintenance mode before backing up the database', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    $this->backups->shouldReceive('backup')->once()->andReturnUsing(function () {
+        expect(app(Maintenance::class)->isEnabled())->toBeTrue();
+
+        return storage_path('backups/canary.sql');
+    });
+    $this->composer->shouldReceive('install')->once();
+
+    expect(canaryAutoUpdater()->update())->toBe('6.0.0-beta.4-20261220.1')
+        ->and(app(Maintenance::class)->isEnabled())->toBeFalse();
+});
+
+it('tells pages about the newest build the last check found', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    $autoUpdater = canaryAutoUpdater();
+
+    expect($autoUpdater->status())->available->toBeNull()->reference->toBe(INSTALLED_REF);
+
+    $autoUpdater->availableUpdate();
+
+    expect($autoUpdater->status())->available->toBe('6.0.0-beta.4-20261220.1');
 });
 
 it('leaves the database alone and skips a build that Composer can’t install, until a newer one', function () {
