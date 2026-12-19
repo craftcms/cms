@@ -6,7 +6,9 @@ use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\BaseRelationField;
@@ -23,6 +25,7 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\ElementQueryConditionBuilder;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -168,6 +171,8 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
     EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+    Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -245,6 +250,16 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     $overriddenField->handle = 'drafts';
     $renamedField = clone $relatedField;
     $renamedField->handle = 'relatedItems';
+    $secretField = new class(['id' => 105, 'handle' => 'drafts', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [9]];
+        }
+    };
+    $secretAuthorsField = clone $secretField;
+    $secretAuthorsField->id = 106;
+    $secretAuthorsField->handle = 'authors';
 
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'custom' => ['drafts' => $draftsField],
@@ -252,6 +267,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         'rename' => ['relatedItems' => $renamedField],
         'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
         'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
+        'secret' => ['drafts' => $secretField, 'authors' => $secretAuthorsField],
         'plain' => [],
         'generated' => [],
     ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
@@ -323,6 +339,18 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'nested' => [], 'count' => true],
         ],
+    ],
+    'count of a field with a built-in handle in a root fragment' => [
+        '{ entry { ... on secret_Entry { _count(field: "drafts") } } }',
+        [['handle' => 'secret:drafts', 'alias' => 'secret:drafts', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
+    ],
+    'count of a field with an entry type’s built-in handle in a root fragment' => [
+        '{ entry { ... on secret_Entry { _count(field: "authors") } } }',
+        [['handle' => 'secret:authors', 'alias' => 'secret:authors', 'criteria' => ['sectionId' => [9]], 'nested' => [], 'count' => true]],
+    ],
+    'count of a built-in handle that a global field also has' => [
+        '{ entry { _count(field: "drafts") } }',
+        [['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => [], 'count' => true]],
     ],
     'count of a built-in handle in a root fragment' => [
         '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
@@ -523,4 +551,100 @@ it('keeps the and and not operators of a Users field’s group argument', functi
     'users in another group' => ['group: "group3"', []],
     'users in a nonexistent group' => ['group: "nonexistent"', []],
     'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
+]);
+
+it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria, ?array $expectedUserCriteria = null) {
+    $images = new class(['handle' => 'images', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['volumeId' => [5]];
+        }
+    };
+    $secrets = new class(['handle' => 'secrets', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): ?array
+        {
+            return null;
+        }
+    };
+    $sections = new class(['handle' => 'mixed', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [5]];
+        }
+    };
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([$images, $secrets]));
+
+    // Layouts that give fields handles other than their global ones
+    $layout = function (string $providerHandle, array $fields, string $type = Entry::class): FieldLayout {
+        $fieldLayout = Mockery::mock(FieldLayout::class);
+        $fieldLayout->provider = new EntryType(['handle' => $providerHandle]);
+        $fieldLayout->type = $type;
+        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $fields[$handle] ?? null);
+
+        return $fieldLayout;
+    };
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect([
+        $layout('article', ['photos' => $images, 'mixed' => $images]),
+        $layout('page', ['mixed' => $sections]),
+        // Only users resolve `photo` before custom fields
+        $layout('photos', ['photo' => $images]),
+        $layout('users', ['photo' => $sections, 'owner' => $sections], User::class),
+    ]));
+
+    // An element type that defines a layout in code, which `getAllLayouts()` doesn’t return
+    $codeDefinedType = (new class extends Entry
+    {
+        /** @var FieldLayout[] */
+        public static array $layouts = [];
+
+        public static function fieldLayouts(?string $source): array
+        {
+            return self::$layouts;
+        }
+    })::class;
+    $codeDefinedType::$layouts = [$layout('code', ['codeDefined' => $images])];
+    Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([$codeDefinedType]);
+
+    $document = Parser::parse("query { entries { $selections } }");
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'entries', 'type' => Type::listOf(new ObjectType(['name' => 'EntryInterface', 'fields' => []]))]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['entries'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan) => $plan->count));
+
+    // The criteria of the count plans that apply to an element of the given type
+    $criteriaFor = fn (Element $element): array => array_values(array_map(
+        fn (EagerLoadPlan $plan): array => $plan->criteria,
+        array_filter($countPlans, fn (EagerLoadPlan $plan): bool => $plan->when === null || ($plan->when)($element)),
+    ));
+
+    expect($criteriaFor(new Entry))->toBe([$expectedCriteria]);
+    if ($expectedUserCriteria !== null) {
+        expect($criteriaFor(new User))->toBe([$expectedUserCriteria]);
+    }
+})->with([
+    'count only' => ['_count(field: "images")', ['volumeId' => [5]]],
+    'count of a selected field' => ['_count(field: "images") images { id }', ['volumeId' => [5]]],
+    'count of a field the schema doesn’t allow' => ['_count(field: "secrets")', ['id' => ['and', 1, 2]]],
+    'count of a field by its layout handle' => ['_count(field: "photos")', ['volumeId' => [5]]],
+    'count of a field by its provider-prefixed handle' => ['_count(field: "article:photos")', ['volumeId' => [5]]],
+    'count of a handle that’s different fields in different layouts' => ['_count(field: "mixed")', ['id' => ['and', 1, 2]]],
+    'count of a field whose layout handle is built into another element type' => ['_count(field: "photo")', ['volumeId' => [5]], []],
+    'count of a provider-prefixed handle that resolves to no field' => ['_count(field: "unknown:photos")', ['id' => ['and', 1, 2]]],
+    'count of a field in a layout defined in code' => ['_count(field: "codeDefined")', ['volumeId' => [5]]],
+    'count of a field whose handle is built into nested elements' => ['_count(field: "owner")', [], ['sectionId' => [5]]],
 ]);
