@@ -19,6 +19,7 @@ use craft\web\TemplateResponseFormatter;
 use craft\web\View;
 use UnitTester;
 use yii\base\Action;
+use yii\base\ActionFilter;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\filters\AccessControl;
@@ -109,6 +110,61 @@ class ControllerTest extends TestCase
 
         self::assertNull($controller->createAction('step-2'));
         self::assertSame('step2', $controller->createAction('step2')?->id);
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
+    }
+
+    /**
+     * Hyphenated IDs aren't resolved to mapped actions, through filters with their own activation logic, or past access
+     * rules that name them.
+     */
+    public function testLegacyHyphenatedActionIdGuards(): void
+    {
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function actions(): array
+            {
+                return ['step2' => Action::class];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    new class() extends ActionFilter {
+                        protected function isActive($action): bool
+                        {
+                            return parent::isActive($action) && $action->id !== 'step2';
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [['class' => AccessControl::class, 'rules' => [['allow' => false, 'actions' => ['step-2']]]]];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
         self::assertSame('step3', $controller->createAction('step-3')?->id);
     }
 

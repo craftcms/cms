@@ -1704,6 +1704,11 @@ class App
             return null;
         }
 
+        // Only restore inline actions, so the alias never runs an action from actions() that it didn't run before
+        if (isset($controller->actions()[$normalizedId])) {
+            return null;
+        }
+
         // Yii's action filters match the action ID, so resolving the alias must not change which of them apply
         if (!self::actionFiltersMatchAlike($controller, $id, $normalizedId)) {
             return null;
@@ -1719,7 +1724,8 @@ class App
     }
 
     /**
-     * Returns whether the action filters attached to a controller and its modules apply to two of its action IDs alike.
+     * Returns whether the action filters attached to a controller and its modules treat two of its action IDs alike. Filters
+     * with their own activation logic count as different when they apply to either ID.
      */
     private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
     {
@@ -1754,8 +1760,26 @@ class App
                     return (empty($behavior->only) || $matchesAny($behavior->only)) && !$matchesAny($behavior->except);
                 };
 
-                if ($matches($id1) !== $matches($id2)) {
+                $active = $matches($id1);
+                if ($active !== $matches($id2)) {
                     return false;
+                }
+                if (!$active) {
+                    continue;
+                }
+
+                // Filters with their own activation logic, such as conditional filters, may check the action ID
+                if ((new \ReflectionMethod($behavior, 'isActive'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                    return false;
+                }
+
+                // Access rules match the action ID too
+                if ($behavior instanceof \yii\filters\AccessControl) {
+                    foreach ($behavior->rules as $rule) {
+                        if ($rule instanceof \yii\filters\AccessRule && in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                            return false;
+                        }
+                    }
                 }
             }
         }
