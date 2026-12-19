@@ -1273,14 +1273,11 @@ class App
                 // Access rules match the action ID too
                 if ($behavior instanceof \yii\filters\AccessControl) {
                     foreach ($behavior->rules as $rule) {
-                        if (!$rule instanceof \yii\filters\AccessRule) {
-                            continue;
-                        }
-                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                        // Custom rule objects, custom rule classes, and match callbacks may check the action ID
+                        if (!$rule instanceof \yii\filters\AccessRule || $rule::class !== \yii\filters\AccessRule::class || isset($rule->matchCallback)) {
                             return false;
                         }
-                        // Match callbacks and custom rule classes may check the action ID
-                        if (isset($rule->matchCallback) || $rule::class !== \yii\filters\AccessRule::class) {
+                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
                             return false;
                         }
                     }

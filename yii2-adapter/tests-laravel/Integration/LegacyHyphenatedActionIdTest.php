@@ -26,6 +26,7 @@ beforeEach(function(): void {
             'conditional-parent' => HyphenatedConditionalParentFilterTestController::class,
             'verb-case' => HyphenatedVerbCaseTestController::class,
             'custom-rule' => HyphenatedCustomAccessRuleTestController::class,
+            'rule-object' => HyphenatedAccessRuleObjectTestController::class,
         ],
     ]);
 });
@@ -118,6 +119,11 @@ it('resolves a hyphenated ID whose verbs differ only in case and order', functio
 
 it('doesn’t resolve a hyphenated ID past a custom access rule class', function(): void {
     $this->get('/actions/test-plugin/custom-rule/step-2')->assertNotFound();
+});
+
+// AccessControl accepts any rule object with an allows() method
+it('doesn’t resolve a hyphenated ID past a custom access rule object', function(): void {
+    $this->get('/actions/test-plugin/rule-object/step-2')->assertNotFound();
 });
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
@@ -398,6 +404,34 @@ class HyphenatedCustomAccessRuleTestController extends \craft\web\Controller
                         protected function matchCustom($action): bool
                         {
                             return $action->id === 'step-2';
+                        }
+                    },
+                    ['allow' => true],
+                ],
+            ],
+        ];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedAccessRuleObjectTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [
+            [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    new class() {
+                        public function allows($action, $user, $request): ?bool
+                        {
+                            return $action->id === 'step-2' ? false : null;
                         }
                     },
                     ['allow' => true],
