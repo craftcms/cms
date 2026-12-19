@@ -42,9 +42,10 @@ class FallbackTransformController
         $useOriginal = $transformString === 'original';
 
         if ($useOriginal && ($sourceDisk = $asset->getVolume()->sourceDisk()) instanceof LocalFilesystemAdapter) {
+            // The URL outlives a deleted asset, so caches shouldn't hold it for long, like native token transforms.
             return response()->file($sourceDisk->path($asset->getPath()), [
                 'Content-Disposition' => 'inline; filename="' . $asset->getFilename() . '"',
-                'Cache-Control' => 'public, max-age=31536000',
+                'Cache-Control' => 'public, max-age=86400',
             ]);
         }
 
@@ -74,9 +75,10 @@ class FallbackTransformController
 
         $responseFilename = sprintf('%s.%s', $asset->getFilename(false), $extension);
 
+        // The URL outlives a deleted asset, so caches shouldn't hold it for long, like native token transforms.
         return response()->file($path, [
             'Content-Disposition' => 'inline; filename="' . $responseFilename . '"',
-            'Cache-Control' => 'public, max-age=31536000',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 }
