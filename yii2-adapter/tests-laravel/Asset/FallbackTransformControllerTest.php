@@ -66,7 +66,8 @@ it('serves existing fallback transform files', function(): void {
         'transform' => Crypt::encrypt("{$asset->id},{$transformString}"),
     ]))
         ->assertOk()
-        ->assertStreamedContent('transform-bytes');
+        ->assertStreamedContent('transform-bytes')
+        ->assertHeader('Cache-Control', 'max-age=86400, public');
 });
 
 it('picks the transform from the query string, not the request body', function(): void {
