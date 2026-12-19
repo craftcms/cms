@@ -144,7 +144,7 @@ class FieldEditViewModel extends ViewModel
         if ($this->field->sensitive && count($this->field::exportMasks()) > 1) {
             $privacyNodes[] = Group::make('field-export-mask', [
                 UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
-                    ->instructions(t('How should exports handle this field’s values?')),
+                    ->instructions(t('How should this field’s values be exported?')),
             ])->dependsOn('sensitive');
         }
 
