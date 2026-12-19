@@ -1,0 +1,190 @@
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import type {CanaryUpdatePageData} from './auto-update';
+
+const post = vi.hoisted(() => vi.fn());
+const broadcast = vi.hoisted(() => vi.fn());
+const broadcastHandlers = vi.hoisted(
+  () => [] as Array<(message: {event: string; state: unknown}) => void>
+);
+
+vi.mock('@craftcms/ui/utilities/api/http', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  http: {post},
+}));
+vi.mock('@/common/craft/url', () => ({
+  getActionUrl: (action: string) => `/actions/${action}`,
+}));
+vi.mock('@/common/craft/broadcast', () => ({
+  broadcast,
+  onBroadcast: (_event: string, handler: (message: any) => void) => {
+    broadcastHandlers.push(handler);
+    return () => {};
+  },
+}));
+vi.mock('@inertiajs/vue3', () => ({router: {on: vi.fn()}}));
+
+const loaded = '6.0.0-beta.4-20261219.3';
+const next = '6.0.0-beta.4-20261219.4';
+
+function pageData(
+  data: Partial<CanaryUpdatePageData> = {}
+): CanaryUpdatePageData {
+  return {
+    poll: false,
+    updating: null,
+    lastUpdate: null,
+    failed: null,
+    checkedAt: null,
+    checkFailed: false,
+    ...data,
+  };
+}
+
+/** Answers each action with its own response. */
+function respond(responses: Record<string, () => Promise<unknown>>) {
+  post.mockImplementation((url: string) => {
+    const action = url.replace('/actions/canary/', '');
+    return responses[action]?.() ?? Promise.reject(new Error(url));
+  });
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  // No Web Locks in this environment, so a polling tab checks straight away
+  vi.stubGlobal('navigator', {...navigator, locks: undefined});
+});
+
+afterEach(() => {
+  post.mockReset();
+  broadcast.mockReset();
+  broadcastHandlers.length = 0;
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it('doesn’t check for updates while the scheduler is running', async () => {
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData({poll: false}), loaded);
+
+  expect(post).not.toHaveBeenCalled();
+  expect(canaryUpdate.current.status).toBe('idle');
+});
+
+it('installs a newer release, telling this browser’s other tabs', async () => {
+  respond({
+    'check-for-update': () => Promise.resolve({data: {version: next}}),
+    update: () => Promise.resolve({data: {version: next}}),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData({poll: true}), loaded);
+
+  await vi.waitFor(() =>
+    expect(canaryUpdate.current).toEqual({status: 'updated', version: next})
+  );
+  expect(broadcast.mock.calls.map(([message]) => message.state)).toEqual([
+    {status: 'updating', version: next},
+    {status: 'updated', version: next},
+  ]);
+});
+
+it('shares the build a check finds until it installs', async () => {
+  respond({
+    'check-for-update': () =>
+      Promise.resolve({
+        data: {version: next, checkedAt: 1, checkFailed: false},
+      }),
+    update: () => Promise.resolve({data: {version: next}}),
+  });
+  const {findUpdate, installUpdate, canaryUpdate} =
+    await import('./auto-update');
+
+  await findUpdate({refresh: true});
+  expect(canaryUpdate.available).toBe(next);
+
+  await installUpdate(next);
+  expect(canaryUpdate.available).toBeNull();
+});
+
+it('shows the server’s error when the update fails', async () => {
+  respond({
+    'check-for-update': () => Promise.resolve({data: {version: next}}),
+    update: () =>
+      Promise.reject(
+        Object.assign(new Error('Request failed with status code 500'), {
+          response: {data: {error: 'Your requirements could not be resolved.'}},
+        })
+      ),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData({poll: true}), loaded);
+
+  await vi.waitFor(() =>
+    expect(canaryUpdate.current).toEqual({
+      status: 'failed',
+      version: next,
+      error: 'Your requirements could not be resolved.',
+    })
+  );
+});
+
+it('follows an update another tab in this browser runs', async () => {
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+  startCanaryAutoUpdates(pageData(), loaded);
+
+  broadcastHandlers.forEach((handler) =>
+    handler({
+      event: 'canary-update',
+      state: {status: 'updating', version: next},
+    })
+  );
+  expect(canaryUpdate.current).toEqual({status: 'updating', version: next});
+
+  broadcastHandlers.forEach((handler) =>
+    handler({event: 'canary-update', state: {status: 'updated', version: next}})
+  );
+  expect(canaryUpdate.current).toEqual({status: 'updated', version: next});
+});
+
+it('asks the server until an update it can’t hear about finishes', async () => {
+  vi.useFakeTimers();
+  let finished = false;
+  respond({
+    status: () =>
+      Promise.resolve({
+        data: finished
+          ? pageData({
+              lastUpdate: {from: loaded, to: next, time: 1},
+            })
+          : pageData({updating: next}),
+      }),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate, STATUS_INTERVAL} =
+    await import('./auto-update');
+
+  // The scheduler started it
+  startCanaryAutoUpdates(pageData({updating: next}), loaded);
+  expect(canaryUpdate.current).toEqual({status: 'updating', version: next});
+
+  await vi.advanceTimersByTimeAsync(STATUS_INTERVAL);
+  expect(canaryUpdate.current.status).toBe('updating');
+
+  finished = true;
+  await vi.advanceTimersByTimeAsync(STATUS_INTERVAL);
+  expect(canaryUpdate.current).toEqual({status: 'updated', version: next});
+});
+
+it('only shows an update to tabs that loaded before it', async () => {
+  const lastUpdate = {from: loaded, to: next, time: 1};
+
+  let {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+  startCanaryAutoUpdates(pageData({lastUpdate}), loaded);
+  expect(canaryUpdate.current).toEqual({status: 'updated', version: next});
+
+  vi.resetModules();
+  ({startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update'));
+  startCanaryAutoUpdates(pageData({lastUpdate}), next);
+  expect(canaryUpdate.current.status).toBe('idle');
+});

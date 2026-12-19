@@ -5,13 +5,21 @@
    * marks it while there are updates or trials to act on.
    *
    * `labelled`, as in the global footer, it reads “Craft CMS”, the edition
-   * badge, and the Craft CMS Canary version, and opens upward.
+   * badge, and the Craft CMS Canary version, and opens upward. After the
+   * version comes Canary's update status, if there's one to show, in place of
+   * the dot.
    */
   import {t} from '@craftcms/ui';
+  import {computed} from 'vue';
   import AboutCraft from '@/common/components/AboutCraft.vue';
+  import CanaryUpdateStatus from '@/common/components/CanaryUpdateStatus.vue';
   import EditionBadge from '@/common/components/EditionBadge.vue';
   import useAboutCraftInfo from '@/common/composables/useAboutCraftInfo';
   import useCraftData from '@/common/composables/useCraftData';
+  import {
+    canaryUpdate,
+    describeCanaryUpdate,
+  } from '@/modules/canary/auto-update';
 
   const props = defineProps<{
     labelled?: boolean;
@@ -19,6 +27,11 @@
 
   const {app} = useCraftData();
   const {info, load} = useAboutCraftInfo();
+
+  /** Whether Canary's update status takes the dot's place. */
+  const showsCanaryUpdate = computed(
+    () => props.labelled && canaryUpdate.current.status !== 'idle'
+  );
 </script>
 
 <template>
@@ -65,9 +78,10 @@
           >{{ app.canaryVersion }} (<span lang="en">Canary</span>)</span
         >
       </template>
+      <CanaryUpdateStatus v-if="showsCanaryUpdate" />
       <!-- After the version, rather than on the badge's corner. -->
       <craft-badge-indicator
-        v-if="app.needsAttention && props.labelled"
+        v-else-if="app.needsAttention && props.labelled"
         class="about-craft-trigger__trailing-dot"
         :alt-text="t('Needs attention')"
       ></craft-badge-indicator>
@@ -79,6 +93,10 @@
   <craft-tooltip for="about-craft-trigger" invoker-relation="description">
     {{ t('About Craft CMS') }}
   </craft-tooltip>
+  <!-- Present from the start, so screen readers announce what changes in it -->
+  <span v-if="props.labelled" class="sr-only" role="status">{{
+    describeCanaryUpdate(canaryUpdate.current)
+  }}</span>
 </template>
 
 <style scoped>

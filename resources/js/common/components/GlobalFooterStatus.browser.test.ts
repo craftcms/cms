@@ -5,11 +5,20 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {createApp, nextTick, reactive, type App} from 'vue';
 import GlobalFooterStatus from './GlobalFooterStatus.vue';
 
-const state = vi.hoisted(() => ({page: null as any}));
+const state = vi.hoisted(() => ({
+  page: null as any,
+  canary: {current: {status: 'idle'}} as any,
+}));
 
 vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
   usePage: () => state.page,
+}));
+vi.mock('@/modules/canary/auto-update', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  get canaryUpdate() {
+    return state.canary;
+  },
 }));
 
 let app: App | null = null;
@@ -18,6 +27,7 @@ afterEach(() => {
   app?.unmount();
   app = null;
   document.body.innerHTML = '';
+  state.canary.current = {status: 'idle'};
 });
 
 /** Mounts the status in a column as wide as its content, as the footer's is. */
@@ -113,4 +123,24 @@ it('reads “Craft CMS”, the edition, and the version, then the dot that marks
     getComputedStyle(host.querySelector('.about-craft-trigger__badge')!)
       .maskImage
   ).toBe('none');
+});
+
+it('shows a Canary update’s spinner as tall as the badges, and centered with them', async () => {
+  state.canary.current = {
+    status: 'updating',
+    version: '6.0.0-beta.2-20261220.1',
+  };
+  const host = await mount(true);
+  const spinner = () =>
+    host.querySelector<HTMLElement>('.canary-update-status craft-spinner');
+  const badge = () => host.querySelector<HTMLElement>('craft-badge');
+  await vi.waitFor(() => expect(spinner()?.offsetWidth).toBeGreaterThan(0));
+  await vi.waitFor(() => expect(badge()?.offsetWidth).toBeGreaterThan(0));
+  const mark = spinner()!.getBoundingClientRect();
+  const pill = badge()!.getBoundingClientRect();
+
+  expect(pill.height).toBeGreaterThan(10);
+  expect(mark.height).toBeCloseTo(pill.height, 0);
+  expect(mark.width).toBeCloseTo(pill.height, 0);
+  expect(mark.top).toBeCloseTo(pill.top, 0);
 });

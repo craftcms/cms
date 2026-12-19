@@ -116,6 +116,12 @@
     margin: 0;
     padding: 0;
     list-style: none;
+
+    /* Flex, so each badge is centered in the row. Inline, it would sit on
+       the line's baseline, half a pixel below the center. */
+    > li {
+      display: flex;
+    }
   }
 
   /* As tall as the edition badge beside them, with text as large, the same

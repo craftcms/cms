@@ -1,6 +1,7 @@
 import {computed, type Ref} from 'vue';
 import {toRefs} from '@vueuse/core';
 import {usePage} from '@inertiajs/vue3';
+import type {CanaryUpdatePageData} from '@/modules/canary/auto-update';
 import type {BreadcrumbItem} from '@/common/types';
 import type {CreatableSection} from '@/modules/elements/composables/useCreatableEntryTypes';
 
@@ -53,6 +54,12 @@ export interface CraftData {
      * @internal
      */
     canaryVersion: string;
+    /**
+     * Craft CMS Canary's updates, for admins while auto-updates are on.
+     *
+     * @internal
+     */
+    canaryUpdate: CanaryUpdatePageData | null;
     edition: {
       name: 'Solo' | 'Team' | 'Pro' | 'Enterprise';
       handle: 'solo' | 'team' | 'pro' | 'enterprise';
