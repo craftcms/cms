@@ -9,6 +9,7 @@
 namespace craft\console;
 
 use craft\events\DefineConsoleActionsEvent;
+use craft\helpers\App;
 use craft\helpers\Console;
 use craft\helpers\FileHelper;
 use CraftCms\Cms\Support\Json;
@@ -149,6 +150,14 @@ class Controller extends YiiController
 
             $this->_actions[$id] = $action;
         }
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn(string $id) => parent::createAction($id));
     }
 
     /**

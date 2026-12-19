@@ -36,6 +36,7 @@ use CraftCms\Cms\Email\Data\EmailSettings;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\ProjectConfig\ProjectConfig as ProjectConfigService;
 use CraftCms\Cms\Support\Env;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\PHP;
 use CraftCms\Cms\Support\Str;
@@ -1112,5 +1113,45 @@ class App
         } catch (DbException) {
             return Craft::$app->getCache()->get($assetManager->getCacheKeyForPathHash($hash));
         }
+    }
+
+    /**
+     * Normalizes an action or controller ID that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`.
+     *
+     * @internal
+     */
+    public static function normalizeActionId(string $id): string
+    {
+        return preg_replace('/-(?=[0-9_])/', '', $id);
+    }
+
+    /**
+     * Creates a controller action, resolving IDs that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore. The action gets the normalized ID, so access checks see the same ID for either form, and the old
+     * form is logged as deprecated.
+     *
+     * @param callable(string):(\yii\base\Action|null) $create The controller’s parent `createAction()` method
+     * @internal
+     */
+    public static function createAction(\yii\base\Controller $controller, string $id, callable $create): ?\yii\base\Action
+    {
+        $action = $create($id);
+        if ($action !== null || !preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+            return $action;
+        }
+
+        $normalizedId = static::normalizeActionId($id);
+        if ($normalizedId === $id) {
+            return null;
+        }
+
+        $action = $create($normalizedId);
+        if ($action !== null) {
+            $route = $controller->getUniqueId() . "/$id";
+            Deprecator::log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
+        }
+
+        return $action;
     }
 }

@@ -10,6 +10,7 @@ namespace craft\web;
 
 use Craft;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
@@ -130,15 +131,25 @@ abstract class Controller extends \yii\web\Controller
                     throw new InvalidArgumentException("Invalid \$allowAnonymous value for key \"$k\"");
                 }
                 if (is_int($k)) {
-                    $normalized[$v] = self::ALLOW_ANONYMOUS_LIVE;
-                } else {
-                    $normalized[$k] = $v;
+                    $k = $v;
+                    $v = self::ALLOW_ANONYMOUS_LIVE;
                 }
+                // Match the action IDs that createAction() gives legacy hyphenated IDs
+                $k = App::normalizeActionId($k);
+                $normalized[$k] = ($normalized[$k] ?? 0) | $v;
             }
             $this->allowAnonymous = $normalized;
         }
 
         parent::init();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn(string $id) => parent::createAction($id));
     }
 
     /**
