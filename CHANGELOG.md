@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
