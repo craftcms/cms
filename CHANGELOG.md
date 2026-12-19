@@ -59,6 +59,7 @@
 - Added `CraftCms\Cms\Http\ResponseHeaders::set()`. ([#21782](https://github.com/craftcms/cms/pull/21782))
 - Added `CraftCms\Cms\Http\ResponseHeaders::preventCaching()` and `CraftCms\Cms\Http\CacheControl::preventCaching()`. ([#21841](https://github.com/craftcms/cms/pull/21841))
 - Added `CraftCms\Cms\Http\CacheControl::setMustRevalidate()`, `setNoCache()`, `setNoStore()`, `setNoTransform()`, and `setProxyRevalidate()`. ([#21782](https://github.com/craftcms/cms/pull/21782))
+- Renamed the `CraftCms\Cms\Http\CacheControl` constructor’s `$queue` argument to `$addPending`, and marked the constructor as internal. ([#21841](https://github.com/craftcms/cms/pull/21841))
 - Deprecated `CraftCms\Cms\Http\ResponseHeaders::add()`. `set()` should be used instead. ([#21782](https://github.com/craftcms/cms/pull/21782))
 - Deprecated `CraftCms\Cms\Http\ResponseHeaders::noCache()` and `setCache()`. `cacheControl()` should be used instead. ([#21782](https://github.com/craftcms/cms/pull/21782))
 - Deprecated `CraftCms\Cms\Http\ResponseHeaders::NO_CACHE_HEADERS` and `setNoCacheHeaders()`. `preventCaching()` should be used instead. ([#21782](https://github.com/craftcms/cms/pull/21782))
