@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updated `yiisoft/yii2` to 2.0.56. Action IDs with a hyphen before a digit or underscore, such as `step-2`, are deprecated and resolve to the ID without that hyphen, such as `step2`, and sites using PostgreSQL should stop processes running the previous Craft version before starting upgraded ones, as [Yii’s upgrade notes](https://github.com/yiisoft/yii2/blob/2.0.56/framework/UPGRADE.md#upgrade-from-yii-2055) describe. ([#21897](https://github.com/craftcms/cms/pull/21897))
+- Updated `yiisoft/yii2` to 2.0.56. Action IDs with a hyphen before a digit or underscore, such as `step-2`, are deprecated and resolve to the ID without that hyphen, such as `step2`, and sites using PostgreSQL should stop processes running the previous Craft version before starting upgraded ones, as [Yii’s upgrade notes](https://github.com/yiisoft/yii2/blob/2.0.56/framework/UPGRADE.md#upgrade-from-yii-2055) describe. ([#21900](https://github.com/craftcms/cms/pull/21900))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
