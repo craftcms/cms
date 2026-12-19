@@ -52,6 +52,17 @@ export default css`
     opacity: 0.8;
   }
 
+  /* Forced colors would paint the transparent borders too, closing the ring. */
+  @media (forced-colors: active) {
+    .spinner:before {
+      forced-color-adjust: none;
+      border-color: Canvas;
+      border-inline-end-color: CanvasText;
+      border-block-end-color: CanvasText;
+      opacity: 1;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .spinner:before {
       animation: none;
