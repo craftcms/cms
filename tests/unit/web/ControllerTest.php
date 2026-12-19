@@ -424,6 +424,19 @@ class ControllerTest extends TestCase
         $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
             $controller->beforeAction($controller->createAction('step2'));
         });
+
+        // Keys that were never valid action IDs don't name an action
+        $controller = new class('test', Craft::$app) extends Controller {
+            protected array|bool|int $allowAnonymous = ['-2fa'];
+
+            public function action2fa(): void
+            {
+            }
+        };
+
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+            $controller->beforeAction($controller->createAction('2fa'));
+        });
     }
 
     /**

@@ -1631,12 +1631,17 @@ class App
 
     /**
      * Normalizes an action or controller ID that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
-     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`.
+     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`. IDs that Yii never accepted, such as
+     * `-2fa`, are returned unchanged.
      *
      * @internal
      */
     public static function normalizeActionId(string $id): string
     {
+        if (!preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+            return $id;
+        }
+
         return preg_replace('/-(?=[0-9_])/', '', $id);
     }
 
@@ -1655,7 +1660,7 @@ class App
         }
 
         $action = $create($id);
-        if ($action !== null || !preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+        if ($action !== null) {
             return $action;
         }
 
