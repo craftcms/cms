@@ -19,6 +19,7 @@ use craft\helpers\Cp;
 use craft\helpers\Json;
 use craft\helpers\UrlHelper;
 use yii\base\Action;
+use yii\base\InlineAction;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
@@ -120,12 +121,10 @@ abstract class Controller extends \yii\web\Controller
                     throw new InvalidArgumentException("Invalid \$allowAnonymous value for key \"$k\"");
                 }
                 if (is_int($k)) {
-                    $k = $v;
-                    $v = self::ALLOW_ANONYMOUS_LIVE;
+                    $normalized[$v] = self::ALLOW_ANONYMOUS_LIVE;
+                } else {
+                    $normalized[$k] = $v;
                 }
-                // Match the action IDs that createAction() gives legacy hyphenated IDs
-                $k = App::normalizeActionId($k);
-                $normalized[$k] = ($normalized[$k] ?? 0) | $v;
             }
             $this->allowAnonymous = $normalized;
         }
@@ -207,6 +206,17 @@ abstract class Controller extends \yii\web\Controller
             $allowAnonymous = $this->allowAnonymous;
         } else {
             $allowAnonymous = $this->allowAnonymous[$action->id] ?? self::ALLOW_ANONYMOUS_NEVER;
+
+            // Also honor keys that name an inline action the way Yii 2.0.55 and earlier allowed, such as `step-2`
+            // for `step2`, unless that key is an action of its own
+            if ($action instanceof InlineAction) {
+                $actionMap = $this->actions();
+                foreach ($this->allowAnonymous as $key => $value) {
+                    if (!isset($actionMap[$key]) && $key !== $action->id && App::normalizeActionId($key) === $action->id) {
+                        $allowAnonymous |= $value;
+                    }
+                }
+            }
         }
 
         if (!($test & $allowAnonymous)) {

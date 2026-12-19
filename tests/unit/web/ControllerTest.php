@@ -81,6 +81,35 @@ class ControllerTest extends TestCase
         $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
             $controller->beforeAction($controller->createAction('test-_1'));
         });
+
+        $controller->defaultAction = 'step-2';
+        self::assertSame('step2', $controller->createAction('')?->id);
+    }
+
+    /**
+     * An `allowAnonymous` key that names an action from `actions()` stays with that action.
+     */
+    public function testLegacyHyphenatedAllowAnonymousKeyForMappedAction(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
+        $controller = new class('test', Craft::$app) extends Controller {
+            protected array|bool|int $allowAnonymous = ['step-2'];
+
+            public function actions(): array
+            {
+                return ['step-2' => Action::class];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+
+        self::assertTrue($controller->beforeAction($controller->createAction('step-2')));
+
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+            $controller->beforeAction($controller->createAction('step2'));
+        });
     }
 
     /**

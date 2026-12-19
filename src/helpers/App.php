@@ -1690,6 +1690,10 @@ class App
      */
     public static function createAction(\yii\base\Controller $controller, string $id, callable $create): ?\yii\base\Action
     {
+        if ($id === '') {
+            $id = $controller->defaultAction;
+        }
+
         $action = $create($id);
         if ($action !== null || !preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
             return $action;
