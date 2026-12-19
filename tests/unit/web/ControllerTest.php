@@ -19,6 +19,7 @@ use craft\web\TemplateResponseFormatter;
 use craft\web\View;
 use UnitTester;
 use yii\base\Action;
+use yii\filters\AccessControl;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\web\BadRequestHttpException;
@@ -84,6 +85,31 @@ class ControllerTest extends TestCase
 
         $controller->defaultAction = 'step-2';
         self::assertSame('step2', $controller->createAction('')?->id);
+    }
+
+    /**
+     * A hyphenated ID that an action filter treats differently from the normalized ID isn't resolved.
+     */
+    public function testLegacyHyphenatedActionIdNamedByActionFilter(): void
+    {
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [['class' => AccessControl::class, 'only' => ['step-2'], 'rules' => []]];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+        };
+
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame('step2', $controller->createAction('step2')?->id);
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
     }
 
     /**

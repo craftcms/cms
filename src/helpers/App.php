@@ -1704,6 +1704,11 @@ class App
             return null;
         }
 
+        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply
+        if (!self::actionFiltersMatchAlike($controller, $id, $normalizedId)) {
+            return null;
+        }
+
         $action = $create($normalizedId);
         if ($action !== null) {
             $route = $controller->getUniqueId() . "/$id";
@@ -1711,5 +1716,50 @@ class App
         }
 
         return $action;
+    }
+
+    /**
+     * Returns whether the action filters attached to a controller and its modules apply to two of its action IDs alike.
+     */
+    private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
+    {
+        $owners = [$controller];
+        for ($module = $controller->module; $module !== null; $module = $module->module) {
+            $owners[] = $module;
+        }
+
+        foreach ($owners as $owner) {
+            foreach ($owner->getBehaviors() as $behavior) {
+                if (!$behavior instanceof \yii\base\ActionFilter) {
+                    continue;
+                }
+
+                $matches = function(string $id) use ($controller, $owner, $behavior): bool {
+                    // Mirror ActionFilter::getActionId()
+                    if ($owner instanceof \yii\base\Module) {
+                        $mid = $owner->getUniqueId();
+                        $id = $controller->getUniqueId() . "/$id";
+                        if ($mid !== '') {
+                            $id = substr($id, strlen($mid) + 1);
+                        }
+                    }
+                    $matchesAny = function(array $patterns) use ($id): bool {
+                        foreach ($patterns as $pattern) {
+                            if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+                    return (empty($behavior->only) || $matchesAny($behavior->only)) && !$matchesAny($behavior->except);
+                };
+
+                if ($matches($id1) !== $matches($id2)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
