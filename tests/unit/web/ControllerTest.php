@@ -23,6 +23,7 @@ use yii\base\ActionFilter;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 
@@ -166,6 +167,31 @@ class ControllerTest extends TestCase
         };
         self::assertNull($controller->createAction('step-2'));
         self::assertSame('step3', $controller->createAction('step-3')?->id);
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]],
+                    ['class' => AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn(): true => true]]],
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+
+            public function actionStep4(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
+        self::assertNull($controller->createAction('step-4'));
     }
 
     /**

@@ -1736,6 +1736,15 @@ class App
 
         foreach ($owners as $owner) {
             foreach ($owner->getBehaviors() as $behavior) {
+                // VerbFilter isn't an ActionFilter, but it looks up the action ID too
+                if ($behavior instanceof \yii\filters\VerbFilter) {
+                    $verbs = fn(string $id) => $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                    if ($verbs($id1) !== $verbs($id2)) {
+                        return false;
+                    }
+                    continue;
+                }
+
                 if (!$behavior instanceof \yii\base\ActionFilter) {
                     continue;
                 }
@@ -1776,7 +1785,18 @@ class App
                 // Access rules match the action ID too
                 if ($behavior instanceof \yii\filters\AccessControl) {
                     foreach ($behavior->rules as $rule) {
-                        if ($rule instanceof \yii\filters\AccessRule && in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                        if (!$rule instanceof \yii\filters\AccessRule) {
+                            continue;
+                        }
+                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                            return false;
+                        }
+                        // Match callbacks and custom rule classes may check the action ID
+                        if (
+                            isset($rule->matchCallback) ||
+                            (new \ReflectionMethod($rule, 'matchAction'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class ||
+                            (new \ReflectionMethod($rule, 'allows'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class
+                        ) {
                             return false;
                         }
                     }
