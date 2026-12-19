@@ -10,16 +10,21 @@ namespace crafttests\unit\web;
 
 use Codeception\Test\Unit;
 use Craft;
+use craft\filters\ConditionalFilterTrait;
 use craft\test\mockclasses\controllers\TestController;
 use craft\test\TestCase;
 use craft\test\TestSetup;
+use craft\web\Controller;
 use craft\web\Response;
 use craft\web\TemplateResponseFormatter;
 use craft\web\View;
 use UnitTester;
 use yii\base\Action;
+use yii\base\ActionFilter;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 
@@ -46,6 +51,243 @@ class ControllerTest extends TestCase
         });
 
         self::assertTrue($this->controller->beforeAction(new Action('allow-anonymous', $this->controller)));
+    }
+
+    /**
+     * Yii 2.0.56 returns 404 for action IDs with a hyphen before a digit or underscore. Craft still resolves them, under
+     * the ID Yii accepts, so access checks see the same ID for either form.
+     */
+    public function testLegacyHyphenatedActionIds(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
+        $controller = new class('test', Craft::$app) extends Controller {
+            protected array|bool|int $allowAnonymous = ['step-2'];
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionTest_1(): void
+            {
+            }
+        };
+
+        foreach (['step-2', 'step2'] as $id) {
+            $action = $controller->createAction($id);
+            self::assertSame('step2', $action?->id, $id);
+            self::assertTrue($controller->beforeAction($action), $id);
+        }
+
+        self::assertSame('test_1', $controller->createAction('test-_1')?->id);
+        self::assertNull($controller->createAction('step--2'));
+        self::assertNotEmpty(array_filter(array_keys(Craft::$app->getDeprecator()->getRequestLogs()), fn(string $key): bool => str_starts_with($key, 'action:test/step-2-')));
+
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+            $controller->beforeAction($controller->createAction('test-_1'));
+        });
+
+        $controller->defaultAction = 'step-2';
+        self::assertSame('step2', $controller->createAction('')?->id);
+    }
+
+    /**
+     * A hyphenated ID that an action filter treats differently from the normalized ID isn't resolved.
+     */
+    public function testLegacyHyphenatedActionIdNamedByActionFilter(): void
+    {
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [['class' => AccessControl::class, 'only' => ['step-2'], 'rules' => []]];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+        };
+
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame('step2', $controller->createAction('step2')?->id);
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
+    }
+
+    /**
+     * Hyphenated IDs aren't resolved to mapped actions, through filters with their own action ID or activation logic, or past access
+     * rules that name them.
+     */
+    public function testLegacyHyphenatedActionIdGuards(): void
+    {
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function actions(): array
+            {
+                return ['step2' => Action::class];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    new class() extends ActionFilter {
+                        protected function isActive($action): bool
+                        {
+                            return parent::isActive($action) && $action->id !== 'step2';
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [['class' => AccessControl::class, 'rules' => [['allow' => false, 'actions' => ['step-2']]]]];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]],
+                    ['class' => AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn(): true => true]]],
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+
+            public function actionStep3(): void
+            {
+            }
+
+            public function actionStep4(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame('step3', $controller->createAction('step-3')?->id);
+        self::assertNull($controller->createAction('step-4'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'prefixed' => new class(['only' => ['secured/step-2']]) extends ActionFilter {
+                        protected function getActionId($action): string
+                        {
+                            return 'secured/' . parent::getActionId($action);
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'custom' => new class(['only' => ['unrelated']]) extends ActionFilter {
+                        protected function isActive($action): bool
+                        {
+                            return $action->id === 'step-2';
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        // Craft's conditional filters check only/except first, so they can't apply when neither ID matches them
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'conditional' => new class(['only' => ['unrelated'], 'when' => fn(): true => true]) extends ActionFilter {
+                        use ConditionalFilterTrait;
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertSame('step2', $controller->createAction('step-2')?->id);
+
+        // Behaviors can depend on the action, which runAction() sets before attaching them
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return $this->action?->id === 'step2' ? ['verbs' => ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]]] : [];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+        self::assertNull($controller->action);
+    }
+
+    /**
+     * An `allowAnonymous` key that names an action from `actions()` stays with that action.
+     */
+    public function testLegacyHyphenatedAllowAnonymousKeyForMappedAction(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
+        $controller = new class('test', Craft::$app) extends Controller {
+            protected array|bool|int $allowAnonymous = ['step-2'];
+
+            public function actions(): array
+            {
+                return ['step-2' => Action::class];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+
+        self::assertTrue($controller->beforeAction($controller->createAction('step-2')));
+
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+            $controller->beforeAction($controller->createAction('step2'));
+        });
     }
 
     /**

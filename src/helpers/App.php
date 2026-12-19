@@ -1628,4 +1628,168 @@ class App
             return Craft::$app->getCache()->get($assetManager->getCacheKeyForPathHash($hash));
         }
     }
+
+    /**
+     * Normalizes an action or controller ID that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`.
+     *
+     * @internal
+     */
+    public static function normalizeActionId(string $id): string
+    {
+        return preg_replace('/-(?=[0-9_])/', '', $id);
+    }
+
+    /**
+     * Creates a controller action, resolving IDs that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore. The action gets the normalized ID, so access checks see the same ID for either form, and the old
+     * form is logged as deprecated.
+     *
+     * @param callable(string):(\yii\base\Action|null) $create The controller’s parent `createAction()` method
+     * @internal
+     */
+    public static function createAction(\yii\base\Controller $controller, string $id, callable $create): ?\yii\base\Action
+    {
+        if ($id === '') {
+            $id = $controller->defaultAction;
+        }
+
+        $action = $create($id);
+        if ($action !== null || !preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+            return $action;
+        }
+
+        $normalizedId = static::normalizeActionId($id);
+        if ($normalizedId === $id) {
+            return null;
+        }
+
+        // Only restore inline actions, so the alias never runs an action from actions() that it didn't run before
+        if (isset($controller->actions()[$normalizedId])) {
+            return null;
+        }
+
+        $action = $create($normalizedId);
+        if ($action === null) {
+            return null;
+        }
+
+        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply.
+        // runAction() sets the action before it attaches behaviors, so behaviors() sees the same action here.
+        $previousAction = $controller->action;
+        $controller->action = $action;
+        try {
+            $filtersMatch = self::actionFiltersMatchAlike($controller, $id, $normalizedId);
+        } finally {
+            $controller->action = $previousAction;
+        }
+        if (!$filtersMatch) {
+            return null;
+        }
+
+        $route = $controller->getUniqueId() . "/$id";
+        Craft::$app->getDeprecator()->log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
+
+        return $action;
+    }
+
+    /**
+     * Returns whether the action filters attached to a controller and its modules treat two of its action IDs alike. Filters
+     * with their own action ID or activation logic count as different, unless they're Craft's conditional filters and
+     * neither ID activates them.
+     */
+    private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
+    {
+        $owners = [$controller];
+        for ($module = $controller->module; $module !== null; $module = $module->module) {
+            $owners[] = $module;
+        }
+
+        foreach ($owners as $owner) {
+            foreach ($owner->getBehaviors() as $behavior) {
+                // VerbFilter isn't an ActionFilter, but it looks up the action ID too
+                if ($behavior instanceof \yii\filters\VerbFilter) {
+                    $verbs = fn(string $id) => $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                    if ($verbs($id1) !== $verbs($id2)) {
+                        return false;
+                    }
+                    continue;
+                }
+
+                if (!$behavior instanceof \yii\base\ActionFilter) {
+                    continue;
+                }
+
+                // A custom getActionId() changes the IDs that only/except see
+                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                    return false;
+                }
+
+                // A custom isActive() may ignore only/except, except Craft's conditional filters, which check them first
+                $isActive = new \ReflectionMethod($behavior, 'isActive');
+                $customIsActive = $isActive->getDeclaringClass()->name !== \yii\base\ActionFilter::class;
+                if ($customIsActive && !in_array($isActive->getFileName(), [
+                    (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
+                    (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
+                ], true)) {
+                    return false;
+                }
+
+                $matches = function(string $id) use ($controller, $owner, $behavior): bool {
+                    // Mirror ActionFilter::getActionId()
+                    if ($owner instanceof \yii\base\Module) {
+                        $mid = $owner->getUniqueId();
+                        $id = $controller->getUniqueId() . "/$id";
+                        if ($mid !== '') {
+                            $id = substr($id, strlen($mid) + 1);
+                        }
+                    }
+                    $matchesAny = function(array $patterns) use ($id): bool {
+                        foreach ($patterns as $pattern) {
+                            if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+                    return (empty($behavior->only) || $matchesAny($behavior->only)) && !$matchesAny($behavior->except);
+                };
+
+                $active = $matches($id1);
+                if ($active !== $matches($id2)) {
+                    return false;
+                }
+                if (!$active) {
+                    continue;
+                }
+
+                // Conditional filters' `when` callbacks may check the action ID
+                if ($customIsActive) {
+                    return false;
+                }
+
+                // Access rules match the action ID too
+                if ($behavior instanceof \yii\filters\AccessControl) {
+                    foreach ($behavior->rules as $rule) {
+                        if (!$rule instanceof \yii\filters\AccessRule) {
+                            continue;
+                        }
+                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                            return false;
+                        }
+                        // Match callbacks and custom rule classes may check the action ID
+                        if (
+                            isset($rule->matchCallback) ||
+                            (new \ReflectionMethod($rule, 'matchAction'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class ||
+                            (new \ReflectionMethod($rule, 'allows'))->getDeclaringClass()->name !== \yii\filters\AccessRule::class
+                        ) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
 }
