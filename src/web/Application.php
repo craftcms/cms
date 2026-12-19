@@ -314,7 +314,7 @@ class Application extends \yii\web\Application
                         $auth = $this->getAuth();
                         $user = $userSession->getIdentity();
                         if ($auth->is2faRequired($user) && !$auth->hasActiveMethod($user)) {
-                            return $this->runAction('users/setup-2fa');
+                            return $this->runAction('users/setup2fa');
                         }
                     }
 
