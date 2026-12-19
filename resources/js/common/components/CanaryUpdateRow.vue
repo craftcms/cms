@@ -10,7 +10,14 @@
    */
   import {useIntervalFn, useNow} from '@vueuse/core';
   import {formattingLocale, t} from '@craftcms/ui';
-  import {computed, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue';
+  import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    ref,
+    useId,
+    useTemplateRef,
+  } from 'vue';
   import {
     canaryUpdate,
     findUpdate,
@@ -48,6 +55,7 @@
   const announcement = ref('');
   let clearTimer: ReturnType<typeof setTimeout> | undefined;
   const checkButton = useTemplateRef<HTMLElement>('checkButton');
+  const checkButtonId = `canary-update-check-${useId()}`;
   const updateButton = useTemplateRef<HTMLElement>('updateButton');
   const titleEl = useTemplateRef<HTMLElement>('titleEl');
 
@@ -69,17 +77,22 @@
 
     checking.value = true;
     announce(t('Checking for updates…'));
+    // Read now, as the button can go as soon as the check shares what it found
+    const hadFocus = isFocused(checkButton.value);
 
     try {
       const {answered} = await findUpdate({refresh: true});
       requestFailed.value = !answered && !canaryUpdate.checkFailed;
-      // Read before the result shows: with a release to install, the button
-      // goes, handing its focus to the one that installs it.
-      const hadFocus = isFocused(checkButton.value);
       announce(title.value);
+      await nextTick();
 
-      if (available.value && hadFocus) {
-        await nextTick();
+      // With a build to install, the button's gone, so its focus goes to the
+      // one that installs it, unless someone moved it elsewhere meanwhile.
+      const focusLost =
+        !document.activeElement ||
+        document.activeElement === document.body ||
+        isFocused(checkButton.value);
+      if (available.value && hadFocus && focusLost) {
         updateButton.value?.focus();
       }
     } finally {
@@ -246,16 +259,23 @@
       <!-- Spins in place while it checks, keeping its size and focus -->
       <craft-button
         v-else
+        :id="checkButtonId"
         ref="checkButton"
         type="button"
         icon="arrows-rotate"
         variant="plain"
         flush
         class="canary-update-row__check"
-        :aria-label="t('Check for updates')"
         .loading="checking"
         @click="check()"
       ></craft-button>
+      <!-- Names the button, and shows sighted people what it does -->
+      <craft-tooltip
+        v-if="!available && current.status !== 'updated'"
+        :for="checkButtonId"
+        invoker-relation="label"
+        >{{ t('Check for updates') }}</craft-tooltip
+      >
     </template>
   </AboutCraftRow>
 </template>

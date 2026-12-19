@@ -250,8 +250,13 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
 
         // Craft CMS Canary auto-updates
         Route::middleware(RequireAdminChanges::class)->group(function (): void {
-            Route::post('canary/check-for-update', [AutoUpdateController::class, 'check']);
-            Route::post('canary/status', [AutoUpdateController::class, 'status']);
+            // Tabs ask these in the background, which mustn't keep an idle session alive
+            Route::middleware(StartSessionWithoutPersistence::class)
+                ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])
+                ->group(function (): void {
+                    Route::post('canary/check-for-update', [AutoUpdateController::class, 'check']);
+                    Route::post('canary/status', [AutoUpdateController::class, 'status']);
+                });
             Route::post('canary/update', [AutoUpdateController::class, 'update']);
         });
         // Refetched whenever an element is saved, which can be before the save's redirect lands, so it reads the

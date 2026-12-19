@@ -1,4 +1,4 @@
-import {reactive, readonly} from 'vue';
+import {reactive, readonly, ref} from 'vue';
 import {t} from '@craftcms/ui';
 import {router} from '@inertiajs/vue3';
 import {http} from '@craftcms/ui/utilities/api/http';
@@ -24,18 +24,32 @@ const BROADCAST_EVENT = 'canary-update';
 /** The server's account of updates, from the page data or `canary/status`. */
 export interface CanaryUpdateStatus {
   updating: string | null;
-  lastUpdate: {from: string; to: string; time: number} | null;
-  failed: {version: string; error: string; time: number} | null;
+  lastUpdate: {
+    from: string;
+    to: string;
+    /** The commit it installed. */
+    reference?: string;
+    time: number;
+  } | null;
+  failed: {
+    version: string;
+    reference?: string;
+    error: string;
+    time: number;
+  } | null;
   /** When Packagist last answered a check, as a Unix timestamp. */
   checkedAt: number | null;
   /** Whether Packagist didn't answer the last check. */
   checkFailed: boolean;
-}
-
-export interface CanaryUpdatePageData extends CanaryUpdateStatus {
-  /** Whether this page should check for updates, as the scheduler isn't. */
+  /** The newer build the last check found, if any. */
+  available?: string | null;
+  /** The installed commit. */
+  reference?: string | null;
+  /** Whether a page should check for updates, as the scheduler isn't. */
   poll: boolean;
 }
+
+export type CanaryUpdatePageData = CanaryUpdateStatus;
 
 export type CanaryUpdateState =
   | {status: 'idle'}
@@ -90,7 +104,8 @@ export function describeCanaryUpdate(current: CanaryUpdateState): string {
   }
 }
 
-let started = false;
+/** Reactive, so views already on the page switch to Canary's updates. */
+const started = ref(false);
 
 /**
  * Whether this tab tracks Craft CMS Canary updates: auto-updates are on and
@@ -99,12 +114,17 @@ let started = false;
  * @internal
  */
 export function canaryAutoUpdatesStarted(): boolean {
-  return started;
+  return started.value;
 }
 /** The version the page loaded with, which the tab runs until it reloads. */
 let loadedVersion = '';
+/** The commit the page loaded with, when the server says. */
+let loadedReference: string | null = null;
 let runningHere = false;
 let watching = false;
+/** Whether the server last said this browser should check, as the scheduler isn't. */
+let shouldPoll = false;
+let lockRequested = false;
 
 /**
  * Tracks Craft CMS Canary updates for an admin's tab, and checks for them
@@ -120,20 +140,26 @@ export function startCanaryAutoUpdates(
   data: CanaryUpdatePageData,
   version: string
 ): void {
-  if (started) {
+  if (started.value) {
     return;
   }
 
-  started = true;
+  started.value = true;
   loadedVersion = version;
+  loadedReference = data.reference ?? null;
   applyStatus(data);
 
-  // Tabs in this browser hear each other's updates as they happen.
-  onBroadcast(BROADCAST_EVENT, (message) =>
-    setState(message.state as CanaryUpdateState)
-  );
+  // Tabs in this browser hear each other's updates as they happen. If the tab
+  // running one closes, the server finishes it anyway, so this tab asks.
+  onBroadcast(BROADCAST_EVENT, (message) => {
+    setState(message.state as CanaryUpdateState);
+    if (state.current.status === 'updating' && !runningHere) {
+      void watch();
+    }
+  });
 
-  // Other browsers' updates, and the scheduler's, show up in later visits.
+  // Other browsers' updates, and the scheduler's, show up in later visits,
+  // and every few minutes in between.
   router.on('navigate', (event) => {
     const craft = event.detail.page.props.craft as
       | {app?: {canaryUpdate?: CanaryUpdatePageData | null}}
@@ -142,23 +168,53 @@ export function startCanaryAutoUpdates(
       applyStatus(craft.app.canaryUpdate);
     }
   });
+  setInterval(() => {
+    // The tab that checks hears about updates as it checks
+    if (!holdsLock && state.current.status !== 'updating') {
+      void refreshStatus();
+    }
+  }, CHECK_INTERVAL);
+}
 
-  if (!data.poll) {
+/** Whether this tab is the one in the browser that checks. */
+let holdsLock = false;
+
+/**
+ * Starts checking from this browser once the server says the scheduler isn't
+ * running. Only one tab per install checks, holding a Web Lock until it
+ * closes.
+ */
+function startPolling(): void {
+  if (lockRequested) {
     return;
   }
+
+  lockRequested = true;
 
   if (!navigator.locks) {
     void poll();
     return;
   }
 
-  void navigator.locks.request(LOCK_NAME, () => poll());
+  // Per install, as installs at different paths on one host share an origin
+  void navigator.locks.request(`${LOCK_NAME}:${getActionUrl('canary')}`, () =>
+    poll()
+  );
 }
 
 /** Never settles, so the tab keeps the lock until it closes. */
 function poll(): Promise<never> {
-  void checkForUpdate();
-  setInterval(() => void checkForUpdate(), CHECK_INTERVAL);
+  holdsLock = true;
+  const tick = () => {
+    // Skipped while the scheduler runs, which can start after the page loads
+    if (shouldPoll) {
+      void checkForUpdate();
+    } else {
+      void refreshStatus();
+    }
+  };
+  tick();
+  setInterval(tick, CHECK_INTERVAL);
 
   return new Promise(() => {});
 }
@@ -278,25 +334,50 @@ function setState(next: CanaryUpdateState): void {
   }
 }
 
+/** Whether an update finished since this page loaded, by commit if known. */
+function updatedSinceLoad(
+  lastUpdate: NonNullable<CanaryUpdateStatus['lastUpdate']>
+): boolean {
+  return loadedReference && lastUpdate.reference
+    ? lastUpdate.reference !== loadedReference
+    : lastUpdate.to !== loadedVersion;
+}
+
 function applyStatus(status: CanaryUpdateStatus): void {
   state.checkedAt = status.checkedAt ?? state.checkedAt;
   state.checkFailed = status.checkFailed ?? state.checkFailed;
+
+  if (status.poll !== undefined) {
+    shouldPoll = status.poll;
+    if (shouldPoll) {
+      startPolling();
+    }
+  }
 
   if (status.updating) {
     setState({status: 'updating', version: status.updating});
     if (!runningHere) {
       void watch();
     }
-  } else if (status.lastUpdate && status.lastUpdate.to !== loadedVersion) {
-    setState({status: 'updated', version: status.lastUpdate.to});
   } else if (status.failed) {
+    // The server clears it once a newer build installs, so it's the latest news
     setState({
       status: 'failed',
       version: status.failed.version,
       error: status.failed.error,
     });
+  } else if (status.lastUpdate && updatedSinceLoad(status.lastUpdate)) {
+    setState({status: 'updated', version: status.lastUpdate.to});
   } else if (state.current.status !== 'updating') {
     setState({status: 'idle'});
+  }
+
+  if (
+    status.available !== undefined &&
+    state.current.status !== 'updating' &&
+    state.current.status !== 'updated'
+  ) {
+    state.available = status.available;
   }
 }
 

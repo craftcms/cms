@@ -10,6 +10,12 @@ const canary = vi.hoisted(() => ({
   installUpdate: vi.fn(),
 }));
 const post = vi.hoisted(() => vi.fn());
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock('@/common/announcer', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  announce,
+}));
 
 vi.mock('@/modules/canary/auto-update', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -84,8 +90,6 @@ async function mount(
 
 const footerButton = (host: HTMLElement) =>
   host.querySelector('#about-craft-trigger')!;
-const statusRegion = (host: HTMLElement) =>
-  host.querySelector(':scope > [role="status"]')?.textContent?.trim();
 
 it('shows the dot after the version while there’s no update to show', async () => {
   const host = await mount({status: 'idle'}, AboutCraftMenu, {labelled: true});
@@ -94,7 +98,7 @@ it('shows the dot after the version while there’s no update to show', async ()
     footerButton(host).querySelector('.about-craft-trigger__trailing-dot')
   ).not.toBeNull();
   expect(footerButton(host).querySelector('.canary-update-status')).toBeNull();
-  expect(statusRegion(host)).toBe('');
+  expect(announce).not.toHaveBeenCalled();
 });
 
 it('shows a spinner in the dot’s place while an update installs, and announces it', async () => {
@@ -111,7 +115,12 @@ it('shows a spinner in the dot’s place while an update installs, and announces
   );
   // Named in the button, and announced from outside it
   expect(button.textContent).toContain(`Updating Craft CMS Canary to ${next}`);
-  expect(statusRegion(host)).toBe(`Updating Craft CMS Canary to ${next}`);
+  // Announced as it changes, rather than left in a region to be read again
+  canary.state.current = {status: 'updated', version: next};
+  await nextTick();
+  expect(announce).toHaveBeenCalledWith(
+    `Craft CMS Canary was updated to ${next}`
+  );
 });
 
 it('shows an arrow in a blue circle after an update, or a warning when one failed', async () => {
@@ -142,7 +151,9 @@ it('keeps the header’s edition button as it is', async () => {
   const host = await mount({status: 'updating', version: next}, AboutCraftMenu);
 
   expect(footerButton(host).querySelector('.canary-update-status')).toBeNull();
-  expect(statusRegion(host)).toBeUndefined();
+  canary.state.current = {status: 'updated', version: next};
+  await nextTick();
+  expect(announce).not.toHaveBeenCalled();
 });
 
 const info = {
@@ -193,6 +204,32 @@ it('only says a build is available when checking, in every About Craft CMS on th
 
   other.querySelector<HTMLElement>('.canary-update-row__update')!.click();
   expect(canary.installUpdate).toHaveBeenCalledWith(next);
+});
+
+it('labels the check button with a tooltip, and hands its focus to Update when a check finds a build', async () => {
+  canary.started = true;
+  canary.findUpdate.mockImplementation(async () => {
+    // Shared before the check resolves, so the button goes first
+    canary.state.available = next;
+    await nextTick();
+    return {version: next, answered: true};
+  });
+  const host = await mount({status: 'idle'}, AboutCraft, {info});
+  const check = host.querySelector<HTMLElement>('.canary-update-row__check')!;
+  const tooltip = host.querySelector('craft-tooltip[invoker-relation="label"]');
+
+  expect(check.getAttribute('aria-label')).toBeNull();
+  expect(tooltip?.getAttribute('for')).toBe(check.id);
+  expect(tooltip?.textContent).toContain('Check for updates');
+
+  check.focus();
+  check.click();
+
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(
+      host.querySelector('.canary-update-row__update')
+    )
+  );
 });
 
 it('doesn’t claim it’s up to date when Packagist didn’t answer', async () => {

@@ -10,7 +10,8 @@
    * the dot.
    */
   import {t} from '@craftcms/ui';
-  import {computed} from 'vue';
+  import {computed, watch} from 'vue';
+  import {announce} from '@/common/announcer';
   import AboutCraft from '@/common/components/AboutCraft.vue';
   import CanaryUpdateStatus from '@/common/components/CanaryUpdateStatus.vue';
   import EditionBadge from '@/common/components/EditionBadge.vue';
@@ -31,6 +32,17 @@
   /** Whether Canary's update status takes the dot's place. */
   const showsCanaryUpdate = computed(
     () => props.labelled && canaryUpdate.current.status !== 'idle'
+  );
+
+  // Announced as it changes, then cleared, so it isn't read again later. The
+  // status button's name still says it.
+  watch(
+    () => describeCanaryUpdate(canaryUpdate.current),
+    (message) => {
+      if (props.labelled) {
+        announce(message);
+      }
+    }
   );
 </script>
 
@@ -93,10 +105,6 @@
   <craft-tooltip for="about-craft-trigger" invoker-relation="description">
     {{ t('About Craft CMS') }}
   </craft-tooltip>
-  <!-- Present from the start, so screen readers announce what changes in it -->
-  <span v-if="props.labelled" class="sr-only" role="status">{{
-    describeCanaryUpdate(canaryUpdate.current)
-  }}</span>
 </template>
 
 <style scoped>

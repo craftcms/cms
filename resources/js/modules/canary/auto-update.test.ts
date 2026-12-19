@@ -210,3 +210,106 @@ it('only shows an update to tabs that loaded before it', async () => {
   startCanaryAutoUpdates(pageData({lastUpdate}), next);
   expect(canaryUpdate.current.status).toBe('idle');
 });
+
+it('asks the server how an update another tab started ends, if that tab closes', async () => {
+  vi.useFakeTimers();
+  respond({
+    status: () =>
+      Promise.resolve({
+        data: pageData({lastUpdate: {from: loaded, to: next, time: 1}}),
+      }),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate, STATUS_INTERVAL} =
+    await import('./auto-update');
+  startCanaryAutoUpdates(pageData(), loaded);
+
+  // No 'updated' broadcast follows, as the tab that sent this closed
+  broadcastHandlers.forEach((handler) =>
+    handler({
+      event: 'canary-update',
+      state: {status: 'updating', version: next},
+    })
+  );
+  await vi.advanceTimersByTimeAsync(STATUS_INTERVAL);
+
+  expect(canaryUpdate.current).toEqual({status: 'updated', version: next});
+});
+
+it('starts checking once the scheduler stops, and sees the scheduler’s updates meanwhile', async () => {
+  vi.useFakeTimers();
+  let status = pageData({poll: false, updating: next});
+  respond({
+    status: () => Promise.resolve({data: status}),
+    'check-for-update': () =>
+      Promise.resolve({
+        data: {version: null, checkedAt: 2, checkFailed: false},
+      }),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate, CHECK_INTERVAL} =
+    await import('./auto-update');
+  const checks = () =>
+    post.mock.calls.filter(([url]) => url.endsWith('check-for-update')).length;
+
+  // Idle while the scheduler runs, until it starts an update
+  startCanaryAutoUpdates(pageData({poll: false}), loaded);
+  await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
+  expect(canaryUpdate.current).toEqual({status: 'updating', version: next});
+  expect(checks()).toBe(0);
+
+  // Then the scheduler stops
+  status = pageData({poll: true});
+  await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
+  await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
+  expect(checks()).toBeGreaterThan(0);
+});
+
+it('scopes its Web Lock to the install', async () => {
+  const request = vi.fn(() => new Promise(() => {}));
+  vi.stubGlobal('navigator', {...navigator, locks: {request}});
+  const {startCanaryAutoUpdates} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData({poll: true}), loaded);
+
+  expect(request).toHaveBeenCalledWith(
+    'craft-canary-auto-update:/actions/canary',
+    expect.any(Function)
+  );
+});
+
+it('knows an update happened by its commit, as its label can be a short hash', async () => {
+  const lastUpdate = {
+    from: loaded,
+    to: '2222222',
+    reference: 'b'.repeat(40),
+    time: 1,
+  };
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  // A page loaded since, with that commit installed
+  startCanaryAutoUpdates(
+    pageData({lastUpdate, reference: 'b'.repeat(40)}),
+    '6.0.0-beta.4-20261219.4'
+  );
+
+  expect(canaryUpdate.current.status).toBe('idle');
+});
+
+it('shows a newer build’s failure over an older update, and the build a check found', async () => {
+  const {startCanaryAutoUpdates, canaryUpdate} = await import('./auto-update');
+
+  startCanaryAutoUpdates(
+    pageData({
+      lastUpdate: {from: loaded, to: next, time: 1},
+      failed: {version: 'later', reference: 'c', error: 'Broken.', time: 2},
+      available: 'latest',
+    }),
+    loaded
+  );
+
+  expect(canaryUpdate.current).toEqual({
+    status: 'failed',
+    version: 'later',
+    error: 'Broken.',
+  });
+  expect(canaryUpdate.available).toBe('latest');
+});
