@@ -21,16 +21,9 @@ export default css`
   }
 
   .state-label {
+    margin-inline-start: var(--c-spacing-md);
     cursor: pointer;
     user-select: none;
-  }
-
-  .state-label[data-state='off'] {
-    margin-inline-end: var(--c-spacing-sm);
-  }
-
-  .state-label[data-state='on'] {
-    margin-inline-start: var(--c-spacing-sm);
   }
 
   ::slotted([slot='state-description']) {
