@@ -1,0 +1,100 @@
+# Craft CMS Canary
+
+Craft CMS Canary is a build of Craft CMS with features that haven't shipped yet. Sites install it from the `6.x-canary` branch, which gets a new build each time a change lands.
+
+Use it only in development environments. Canary builds are untested beyond CI, and their database changes may not be reversible.
+
+## Installing Canary
+
+```sh
+composer require craftcms/cms:dev-6.x-canary
+php artisan craft:up
+```
+
+That's enough for projects with `"minimum-stability": "dev"` and `"prefer-stable": true`, as the starter project has. With a stricter minimum stability, Composer only installs dev branches the project requires itself. If any of the site's plugins use the Yii2 adapter, also require it:
+
+```sh
+composer require craftcms/cms:dev-6.x-canary craftcms/yii2-adapter:dev-6.x-canary
+```
+
+Canary's branch is aliased to its release, such as `6.0.999.x-dev`, so plugins that require `craftcms/cms` or `craftcms/yii2-adapter` install against it. Canary builds bundle the control panel assets, so they replace `craftcms/cms-assets`.
+
+## Updating
+
+```sh
+composer update craftcms/cms
+php artisan craft:up
+```
+
+Add `craftcms/yii2-adapter` to the update if the project requires it.
+
+## Switching back to Craft CMS
+
+Craft's migrations stay when a site leaves Canary, so the release you switch to has to include every one that ran.
+
+To switch to the `craftcms/cms` branch Canary is based on, which always has them:
+
+```sh
+composer require craftcms/cms:6.x-dev
+php artisan craft:up
+```
+
+Replace `6.x` with the branch named in [Versions](#versions), and require `craftcms/yii2-adapter` at the same branch if the project requires it. Once a Craft release includes every migration Canary ran, you can require that release instead, such as `craftcms/cms:^6.1.0`.
+
+If you switch to a release that's missing a migration Canary ran, `craft:up` and the control panel stop with a "does not support backtracking" error instead of touching the database. Switch to the branch instead.
+
+## Versions
+
+`Cms::CANARY_VERSION` identifies each build, such as `6.0.0-beta.4-20261219.3`. The control panel shows it in place of Craft's version. The date is in UTC, and the last number starts at 1 each day. Builds aren't tagged, so no version constraint can install one by accident.
+
+The first part comes from `VERSION` in `src/Cms.php` on the branch Canary is based on. While that's a pre-release, such as `6.0.0-beta.4`, it's that pre-release. Once it's stable, such as `6.0.0`, it's the next minor release's alpha, `6.1.0-alpha`.
+
+Canary is based on the `craftcms/cms` branch for the next release:
+
+| Newest Craft release | Canary is based on | Canary versions | Branch alias |
+| --- | --- | --- | --- |
+| `6.0.0-beta.4` | `6.x` | `6.0.0-beta.4-YYYYMMDD.n` | `6.0.999.x-dev` |
+| `6.0.0` | `6.1` | `6.1.0-alpha-YYYYMMDD.n` | `6.1.999.x-dev` |
+
+Feature pull requests target the next minor release's branch, so Canary needs the same code.
+
+## How features reach Canary
+
+Changes land on `6.x-canary-src` through pull requests. `6.x-canary` is only for builds; nothing else pushes to it.
+
+A feature that's also open as a pull request against its release branch merges into `6.x-canary-src` with a merge commit, so its commits are already there when the release branch's pull request merges.
+
+`6.x-canary-src` never merges into a release branch.
+
+## Workflows
+
+### Canary release
+
+[`canary-release.yml`](.github/workflows/canary-release.yml) runs on every push to `6.x-canary-src`, one at a time. It builds the control panel assets, then force-pushes a single commit to `6.x-canary` on top of the commit it built. That commit adds the assets, sets `Cms::CANARY_VERSION`, replaces `craftcms/cms-assets`, and sets the branch alias, using [`canary.sh`](.github/scripts/canary.sh).
+
+Each build replaces the last, so every commit sites can install has assets that match its code, and old builds' assets don't pile up in the repository's history. A project whose lock file pins an old build can fail to install it once GitHub prunes that commit; update it to the current build.
+
+The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-canary` branch with the same alias, after the build. The adapter's releases require `craftcms/cms` at exactly their own version, so they can't install next to Canary.
+
+### Canary sync
+
+[`canary-sync.yml`](.github/workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, which starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
+
+When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
+
+### Moving to the next minor release
+
+When Craft tags a stable release, such as `6.0.0`, and gets a branch for the next minor release, such as `6.1`:
+
+1. Set the `CANARY_UPSTREAM_BRANCH` repository variable to the new branch, under Settings → Secrets and variables → Actions → Variables.
+2. Run Canary sync from the Actions tab.
+3. Update the branch names in [Switching back to Craft CMS](#switching-back-to-craft-cms) and [Versions](#versions).
+
+The new branch already contains the old one's fixes, because they merge forward, so the sync merges cleanly unless Canary's own changes conflict. The next build moves the branch alias to the new minor release on its own.
+
+## Secrets
+
+The Canary workflows use these repository secrets:
+
+- `GH_ACCESS_TOKEN`, which pushes builds to `6.x-canary`, the adapter's `6.x-canary` branch, and sync merges to `6.x-canary-src`. Pushes made with a workflow's own token don't start other workflows, so the sync needs it to start a release. The branches' rulesets let its owner push.
+- `CRAFT_FONTAWESOME_TOKEN`, to install Font Awesome Pro when building assets.

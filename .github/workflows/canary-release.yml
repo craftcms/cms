@@ -1,0 +1,98 @@
+name: Canary release
+
+# Publishes a Craft CMS Canary build for every push to 6.x-canary-src. See CANARY.md.
+#
+# Sites install 6.x-canary, which only ever holds one commit on top of the source: the built assets, the build's
+# Cms::CANARY_VERSION, and the Composer changes that bundle the assets and alias the branch. Each build replaces the
+# last, so every installable commit has assets that match its code, and old builds' assets don't stay in history.
+
+on:
+  push:
+    branches:
+      - 6.x-canary-src
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Builds run one at a time, so two pushes on the same day can't take the same version
+concurrency:
+  group: canary-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'craftcms/cms'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # Pushes to 6.x-canary bypass its ruleset as this token's owner
+          token: ${{ secrets.GH_ACCESS_TOKEN }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '26'
+          cache: true
+          run-install: false
+
+      - name: Install frontend dependencies
+        run: |
+          echo "//npm.fontawesome.com/:_authToken=${CRAFT_FONTAWESOME_TOKEN}" >> ~/.npmrc
+          vp install --frozen-lockfile
+        env:
+          CRAFT_FONTAWESOME_TOKEN: ${{ secrets.CRAFT_FONTAWESOME_TOKEN }}
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Build assets
+        run: |
+          php ./scripts/copyicons.php
+          rm -rf cms-assets/resources/build cms-assets/resources/legacy
+          vp run build:all
+          test -f cms-assets/resources/build/manifest.json
+          test -f cms-assets/resources/legacy/cpcompat/dist/craft.js
+          test -f cms-assets/resources/icons/index.php
+
+      - name: Publish the build
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          # The build it replaces, if any, numbers this one
+          previous=
+          if git fetch -q --depth=1 origin 6.x-canary; then
+            previous=$(git show FETCH_HEAD:src/Cms.php | sed -n "s/.*const string CANARY_VERSION = '\([^']*\)'.*/\1/p")
+          fi
+          version=$(.github/scripts/canary.sh version "$previous")
+          .github/scripts/canary.sh build "$version"
+
+          git add -A src/Cms.php composer.json .gitattributes yii2-adapter/composer.json
+          git add -f cms-assets/resources/build cms-assets/resources/legacy cms-assets/resources/icons
+          # The repo's pre-commit hooks lint staged files, and the build only adds generated changes
+          git commit -q --no-verify -m "Craft CMS Canary $version" -m "Built from $GITHUB_SHA."
+          git push -q --force origin HEAD:refs/heads/6.x-canary
+          echo "Published Craft CMS Canary $version" >> "$GITHUB_STEP_SUMMARY"
+
+      # After the build, so a site never installs an adapter whose build isn't published yet. Only commits when the
+      # adapter changed, which happens when canary merges adapter changes from its upstream branch.
+      - name: Publish the adapter
+        uses: danharrin/monorepo-split-github-action@v2.3.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        with:
+          package_directory: 'yii2-adapter'
+          repository_organization: 'craftcms'
+          repository_name: 'yii2-adapter'
+          branch: 6.x-canary
+          user_name: 'shinybrad'
+          user_email: 'shinybrad@pixelandtonic.com'

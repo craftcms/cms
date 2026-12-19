@@ -23,6 +23,7 @@
 /.stylelintrc.json export-ignore
 /.vite-hooks/ export-ignore
 /AGENTS.md export-ignore
+/CANARY.md export-ignore
 /CHANGELOG-WIP.md export-ignore
 /CHANGELOG.md export-ignore
 /CONTRIBUTING.md export-ignore
