@@ -119,6 +119,24 @@ it('applies setTransform() to the URL of native assets', function(): void {
         ->and($asset->getUrl())->toBeNull();
 });
 
+it('sizes srcset URLs from the transform set with setTransform() on native assets', function(): void {
+    $model = AssetModel::factory()->create([
+        'filename' => 'source.jpg',
+        'width' => 800,
+        'height' => 400,
+        'id' => Element::factory()->set('type', Asset::class),
+    ]);
+    $asset = Asset::find()->id($model->id)->one();
+
+    $html = app(TemplateManager::class)->renderString(
+        '{% do asset.setTransform({ width: 320, height: 100 }) %}{{ asset.getSrcset(["1x", "2x", "480w"]) }}',
+        ['asset' => $asset],
+    );
+
+    expect($html)->toBe('/transforms/320x100.webp, /transforms/640x200.webp 2x, /transforms/480x150.webp 480w')
+        ->and($asset->getSrcset(['2x'], ['width' => 100]))->toBe('/transforms/200x100.webp 2x');
+});
+
 it('provides named transform magic properties', function(): void {
     app(ImageTransforms::class)->saveTransform(new ImageTransform([
         'name' => 'Card',
