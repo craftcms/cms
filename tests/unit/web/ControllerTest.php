@@ -262,6 +262,37 @@ class ControllerTest extends TestCase
         };
         self::assertNull($controller->createAction('step-2'));
         self::assertNull($controller->action);
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return Craft::$app->requestedAction?->id === 'step2' ? ['verbs' => ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]]] : [];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        $requestedAction = Craft::$app->requestedAction;
+        self::assertNull($controller->createAction('step-2'));
+        self::assertSame($requestedAction, Craft::$app->requestedAction);
+
+        // Conditional filters rely on their parent's isActive() to check only/except
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'conditional' => new class(['only' => ['unrelated']]) extends ActionIdIgnoringFilter {
+                        use ConditionalFilterTrait;
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
     }
 
     /**
@@ -408,5 +439,16 @@ class ControllerTest extends TestCase
         parent::_before();
         $_SERVER['REQUEST_URI'] = 'https://craftcms.com/admin/dashboard';
         $this->controller = new TestController('test', Craft::$app);
+    }
+}
+
+/**
+ * A filter that applies to `step-2` regardless of `only` and `except`.
+ */
+class ActionIdIgnoringFilter extends ActionFilter
+{
+    protected function isActive($action): bool
+    {
+        return $action->id === 'step-2';
     }
 }

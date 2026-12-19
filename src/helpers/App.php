@@ -1675,12 +1675,15 @@ class App
         }
 
         // Yii's action filters match the action ID, so resolving the alias must not change which of them apply.
-        // runAction() sets the action before it attaches behaviors, so behaviors() sees the same action here.
+        // runAction() sets the requested and current actions before it attaches behaviors, so behaviors() sees them here too.
+        $previousRequestedAction = Craft::$app->requestedAction;
         $previousAction = $controller->action;
+        Craft::$app->requestedAction ??= $action;
         $controller->action = $action;
         try {
             $filtersMatch = self::actionFiltersMatchAlike($controller, $id, $normalizedId);
         } finally {
+            Craft::$app->requestedAction = $previousRequestedAction;
             $controller->action = $previousAction;
         }
         if (!$filtersMatch) {
@@ -1725,13 +1728,17 @@ class App
                     return false;
                 }
 
-                // A custom isActive() may ignore only/except, except Craft's conditional filters, which check them first
+                // A custom isActive() may ignore only/except. Craft's conditional filters check them first, through
+                // the parent's isActive(), so they're only safe when the parent is ActionFilter's.
                 $isActive = new \ReflectionMethod($behavior, 'isActive');
                 $customIsActive = $isActive->getDeclaringClass()->name !== \yii\base\ActionFilter::class;
-                if ($customIsActive && !in_array($isActive->getFileName(), [
-                    (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
-                    (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
-                ], true)) {
+                if ($customIsActive && (
+                    !in_array($isActive->getFileName(), [
+                        (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
+                        (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
+                    ], true) ||
+                    (new \ReflectionMethod(get_parent_class($isActive->class), 'isActive'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class
+                )) {
                     return false;
                 }
 
