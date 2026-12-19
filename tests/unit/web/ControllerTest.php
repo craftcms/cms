@@ -332,6 +332,32 @@ class ControllerTest extends TestCase
             }
         };
         self::assertNull($controller->createAction('step-2'));
+
+        // AccessControl accepts any rule object with an allows() method
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    [
+                        'class' => AccessControl::class,
+                        'rules' => [
+                            new class() {
+                                public function allows($action, $user, $request): ?bool
+                                {
+                                    return $action->id === 'step-2' ? false : null;
+                                }
+                            },
+                            ['allow' => true],
+                        ],
+                    ],
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
     }
 
     /**
