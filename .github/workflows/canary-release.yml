@@ -10,10 +10,12 @@ on:
   push:
     branches:
       - 6.x-canary-src
+  # Canary sync starts it this way, because pushes made with a workflow's own token don't start other workflows
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # Pushes the build to 6.x-canary
+  contents: write
 
 # Builds run one at a time, so two pushes on the same day can't take the same version
 concurrency:
@@ -27,9 +29,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          # Pushes to 6.x-canary bypass its ruleset as this token's owner
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

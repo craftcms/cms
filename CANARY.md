@@ -78,7 +78,7 @@ The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-ca
 
 ### Canary sync
 
-[`canary-sync.yml`](.github/workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, which starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
+[`canary-sync.yml`](.github/workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
 
 When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
 
@@ -96,5 +96,7 @@ The new branch already contains the old one's fixes, because they merge forward,
 
 The Canary workflows use these repository secrets:
 
-- `GH_ACCESS_TOKEN`, which pushes builds to `6.x-canary`, the adapter's `6.x-canary` branch, and sync merges to `6.x-canary-src`. Pushes made with a workflow's own token don't start other workflows, so the sync needs it to start a release. The branches' rulesets let its owner push.
+- `GH_ACCESS_TOKEN`, which publishes the adapter's `6.x-canary` branch to `craftcms/yii2-adapter`, as it does for the adapter's other branches.
 - `CRAFT_FONTAWESOME_TOKEN`, to install Font Awesome Pro when building assets.
+
+Both workflows push to this repository with their own token. Those pushes don't start other workflows, so Canary sync starts the release itself. The rulesets on `6.x-canary` and `6.x-canary-src` need to let GitHub Actions push.
