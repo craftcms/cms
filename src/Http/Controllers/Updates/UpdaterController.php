@@ -236,7 +236,7 @@ class UpdaterController extends BaseUpdaterController
             $packageName = strip_tags((string) $packageNames[$handle]);
 
             if ($handle === 'craft') {
-                $oldPackageName = 'craftcms/cms';
+                $oldPackageName = Cms::PACKAGE_NAME;
                 $current = Cms::VERSION;
             } else {
                 $pluginInfo = $this->plugins->getPluginInfo($handle);

@@ -34,6 +34,11 @@ readonly class Cms
 
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 
+    /**
+     * The Composer package Craft is installed from.
+     */
+    public const string PACKAGE_NAME = 'craftcms/cms';
+
     private const string TIMEZONE_ATTRIBUTE = 'craft.timezone';
 
     public static function name(): string

@@ -241,7 +241,7 @@ class UpdateCommand extends Command
                     continue;
                 }
 
-                $this->updateRequirements($requirements, $info, 'craft', Cms::VERSION, $version, 'craftcms/cms', $updates->cms);
+                $this->updateRequirements($requirements, $info, 'craft', Cms::VERSION, $version, Cms::PACKAGE_NAME, $updates->cms);
 
                 continue;
             }
