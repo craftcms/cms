@@ -250,6 +250,7 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'app' => [
                     'version' => Cms::VERSION,
+                    'canaryVersion' => Cms::CANARY_VERSION,
                     'edition' => Edition::get()->toArray(),
                     'needsAttention' => app(AboutCraft::class)->needsAttention(),
                 ],

@@ -47,6 +47,12 @@ export interface CraftData {
   };
   app: {
     version: string;
+    /**
+     * The Craft CMS Canary version.
+     *
+     * @internal
+     */
+    canaryVersion: string;
     edition: {
       name: 'Solo' | 'Team' | 'Pro' | 'Enterprise';
       handle: 'solo' | 'team' | 'pro' | 'enterprise';

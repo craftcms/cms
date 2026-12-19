@@ -31,6 +31,7 @@ async function mount(
       craft: {
         app: {
           version: '6.0.0-beta.2',
+          canaryVersion: '6.0.0-beta.2-20261219.2',
           edition: {name: 'Pro', handle: 'pro', value: 2},
           needsAttention,
         },
@@ -102,7 +103,7 @@ it('reads “Craft CMS”, the edition, and the version, then the dot that marks
   const middle = (rect: DOMRect) => rect.top + rect.height / 2;
 
   expect(button.textContent!.replace(/\s+/g, ' ').trim()).toMatch(
-    /^Craft CMS Pro .* 6\.0\.0-beta\.2$/
+    /^Craft CMS Pro .* 6\.0\.0-beta\.2-20261219\.2 \(Canary\)$/
   );
   expect(button.lastElementChild).toBe(dot());
   expect(mark.left).toBeGreaterThan(version.right);

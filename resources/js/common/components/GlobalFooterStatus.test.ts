@@ -33,6 +33,7 @@ async function mount({
       craft: {
         app: {
           version: '6.0.0',
+          canaryVersion: '6.1.0-alpha-20261219.2',
           edition: {name: 'Pro', handle: 'pro', value: 2},
           needsAttention: false,
         },
@@ -71,7 +72,7 @@ it('leads with “Craft CMS”, its edition, and its version, on the button that
   expect(parts).toEqual([
     ['about-craft-trigger__name', 'Craft CMS'],
     ['about-craft-trigger__content', expect.stringMatching(/^Pro\b/)],
-    ['about-craft-trigger__version', '6.0.0'],
+    ['about-craft-trigger__version', '6.1.0-alpha-20261219.2 (Canary)'],
   ]);
   expect(button.closest('craft-popover')?.getAttribute('placement')).toBe(
     'top-start'

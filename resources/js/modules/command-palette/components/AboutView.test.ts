@@ -16,7 +16,11 @@ vi.mock('@/common/composables/useCraftData', async () => {
 
   return {
     default: () => ({
-      app: ref({version: '6.0.0', edition: {name: 'Pro'}}),
+      app: ref({
+        version: '6.0.0',
+        canaryVersion: '6.1.0-alpha-20261219.2',
+        edition: {name: 'Pro'},
+      }),
     }),
   };
 });
@@ -38,7 +42,7 @@ it('shows the version and edition straight away, and the trials once they’re f
   app.mount(host);
 
   expect(host.querySelector('.about-craft__version')!.textContent).toContain(
-    '6.0.0'
+    '6.1.0-alpha-20261219.2 (Canary)'
   );
   expect(host.querySelector('.about-craft__trial')).toBeNull();
 

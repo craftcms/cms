@@ -17,7 +17,7 @@ export default function useAboutCraftInfo(): {
   const {app} = useCraftData();
 
   const info = ref<AboutCraftInfo>({
-    version: app.value.version,
+    version: app.value.canaryVersion,
     edition: app.value.edition.name,
     trial: null,
     updates: null,

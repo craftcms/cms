@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Console;
 
-use Composer\InstalledVersions;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -22,7 +22,8 @@ class Application extends \Illuminate\Console\Application
         parent::__construct($laravel, $events, $version);
 
         $this->setName('Craft CMS');
-        $this->setVersion(InstalledVersions::getPrettyVersion('craftcms/cms'));
+        // Craft CMS Canary
+        $this->setVersion(Cms::CANARY_VERSION);
     }
 
     /**

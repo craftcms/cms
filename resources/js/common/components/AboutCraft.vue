@@ -51,7 +51,10 @@
           <span lang="en">Craft CMS</span>{{ ' ' }}
           <EditionBadge :edition="info.edition" class="about-craft__edition" />
         </p>
-        <p class="about-craft__version">{{ info.version }}</p>
+        <!-- “Canary” is the product's name, so it isn't translated -->
+        <p class="about-craft__version">
+          {{ info.version }} (<span lang="en">Canary</span>)
+        </p>
       </div>
     </div>
     <div v-if="info.updates" class="about-craft__section">

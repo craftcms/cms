@@ -5,7 +5,7 @@
    * marks it while there are updates or trials to act on.
    *
    * `labelled`, as in the global footer, it reads “Craft CMS”, the edition
-   * badge, and the version, and opens upward.
+   * badge, and the Craft CMS Canary version, and opens upward.
    */
   import {t} from '@craftcms/ui';
   import AboutCraft from '@/common/components/AboutCraft.vue';
@@ -58,8 +58,12 @@
         ></craft-badge-indicator>
       </span>
       <template v-if="props.labelled">
-        {{ ' '
-        }}<span class="about-craft-trigger__version">{{ app.version }}</span>
+        {{
+          ' '
+        }}<!-- “Canary” is the product's name, so it isn't translated --><span
+          class="about-craft-trigger__version"
+          >{{ app.canaryVersion }} (<span lang="en">Canary</span>)</span
+        >
       </template>
       <!-- After the version, rather than on the badge's corner. -->
       <craft-badge-indicator
