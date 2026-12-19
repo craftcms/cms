@@ -22,6 +22,10 @@ beforeEach(function(): void {
             'ignoring-filter' => HyphenatedIgnoringFilterTestController::class,
             'conditional-filter' => HyphenatedConditionalFilterTestController::class,
             'action-behaviors' => HyphenatedActionBehaviorsTestController::class,
+            'requested-behaviors' => HyphenatedRequestedActionBehaviorsTestController::class,
+            'conditional-parent' => HyphenatedConditionalParentFilterTestController::class,
+            'verb-case' => HyphenatedVerbCaseTestController::class,
+            'custom-rule' => HyphenatedCustomAccessRuleTestController::class,
         ],
     ]);
 });
@@ -97,6 +101,24 @@ it('resolves a hyphenated ID that no conditional filter applies to', function():
 it('applies behaviors that depend on the action to both forms of an action ID', function(string $id): void {
     $this->get("/actions/test-plugin/action-behaviors/$id")->assertForbidden();
 })->with(['step-2', 'step2']);
+
+it('applies behaviors that depend on the requested action to both forms of an action ID', function(string $id): void {
+    $this->get("/actions/test-plugin/requested-behaviors/$id")->assertForbidden();
+})->with(['step-2', 'step2']);
+
+// Conditional filters rely on their parent's isActive() to check only/except
+it('doesn’t resolve a hyphenated ID past a conditional filter whose parent ignores only/except', function(): void {
+    $this->get('/actions/test-plugin/conditional-parent/step-2')->assertNotFound();
+});
+
+// VerbFilter uppercases verbs and ignores their order
+it('resolves a hyphenated ID whose verbs differ only in case and order', function(): void {
+    $this->get('/actions/test-plugin/verb-case/step-2')->assertOk()->assertSee('ran step2');
+});
+
+it('doesn’t resolve a hyphenated ID past a custom access rule class', function(): void {
+    $this->get('/actions/test-plugin/custom-rule/step-2')->assertNotFound();
+});
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
 {
@@ -300,6 +322,88 @@ class HyphenatedActionBehaviorsTestController extends \craft\web\Controller
                 'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
             ],
         ] : [];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedRequestedActionBehaviorsTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return Craft::$app->requestedAction?->id === 'step2' ? [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [['allow' => false]],
+                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+            ],
+        ] : [];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedActionIdIgnoringFilter extends \yii\base\ActionFilter
+{
+    protected function isActive($action): bool
+    {
+        return $action->id === 'step-2';
+    }
+}
+
+class HyphenatedConditionalParentFilterTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new class(['only' => ['unrelated']]) extends HyphenatedActionIdIgnoringFilter {
+            use \craft\filters\ConditionalFilterTrait;
+        };
+    }
+}
+
+class HyphenatedVerbCaseTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [['class' => \yii\filters\VerbFilter::class, 'actions' => ['step-2' => ['post', 'get'], 'step2' => ['GET', 'POST']]]];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedCustomAccessRuleTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    public function behaviors(): array
+    {
+        return [
+            [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    new class(['allow' => false]) extends \yii\filters\AccessRule {
+                        protected function matchCustom($action): bool
+                        {
+                            return $action->id === 'step-2';
+                        }
+                    },
+                    ['allow' => true],
+                ],
+            ],
+        ];
     }
 
     public function actionStep2(): string
