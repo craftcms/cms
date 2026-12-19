@@ -25,6 +25,8 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\filters\AccessControl;
 use yii\filters\AccessRule;
+use yii\filters\auth\CompositeAuth;
+use yii\filters\auth\HttpBasicAuth;
 use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -332,6 +334,44 @@ class ControllerTest extends TestCase
             }
         };
         self::assertNull($controller->createAction('step-2'));
+
+        // Auth methods skip authentication for the actions in `optional`
+        foreach ([
+            ['class' => HttpBasicAuth::class, 'optional' => ['step2']],
+            ['class' => CompositeAuth::class, 'authMethods' => [HttpBasicAuth::class]],
+        ] as $filter) {
+            $controller = new class('test', Craft::$app) extends Controller {
+                public array $filter = [];
+
+                public function behaviors(): array
+                {
+                    return ['auth' => $this->filter];
+                }
+
+                public function actionStep2(): void
+                {
+                }
+            };
+            $controller->filter = $filter;
+            self::assertNull($controller->createAction('step-2'));
+        }
+
+        // Behaviors attach after beforeAction() setup, so checking the alias must not attach them early
+        $controller = new class('test', Craft::$app) extends Controller {
+            public bool $secure = false;
+
+            public function behaviors(): array
+            {
+                return $this->secure ? ['access' => ['class' => AccessControl::class, 'rules' => [['allow' => false]]]] : [];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertSame('step2', $controller->createAction('step-2')?->id);
+        $controller->secure = true;
+        self::assertNotNull($controller->getBehavior('access'));
 
         // AccessControl accepts any rule object with an allows() method
         $controller = new class('test', Craft::$app) extends Controller {

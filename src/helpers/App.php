@@ -1708,8 +1708,13 @@ class App
             $owners[] = $module;
         }
 
+        // Getting behaviors attaches them, which a request normally does later, after beforeAction() setup. When they
+        // aren't attached yet, inspect a clone's, so the owner still attaches its own at the usual point.
+        $behaviorsProperty = new \ReflectionProperty(\yii\base\Component::class, '_behaviors');
+
         foreach ($owners as $owner) {
-            foreach ($owner->getBehaviors() as $behavior) {
+            $behaviors = ($behaviorsProperty->getValue($owner) !== null ? $owner : clone $owner)->getBehaviors();
+            foreach ($behaviors as $behavior) {
                 // VerbFilter isn't an ActionFilter, but it looks up the action ID too
                 if ($behavior instanceof \yii\filters\VerbFilter) {
                     // Compare the verbs the way VerbFilter checks them: uppercased, in any order
@@ -1751,8 +1756,8 @@ class App
                     return false;
                 }
 
-                $matches = function(string $id) use ($controller, $owner, $behavior): bool {
-                    // Mirror ActionFilter::getActionId()
+                // Mirror ActionFilter::getActionId() and its wildcard matching
+                $matchesAny = function(array $patterns, string $id) use ($controller, $owner): bool {
                     if ($owner instanceof \yii\base\Module) {
                         $mid = $owner->getUniqueId();
                         $id = $controller->getUniqueId() . "/$id";
@@ -1760,19 +1765,17 @@ class App
                             $id = substr($id, strlen($mid) + 1);
                         }
                     }
-                    $matchesAny = function(array $patterns) use ($id): bool {
-                        foreach ($patterns as $pattern) {
-                            if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
-                                return true;
-                            }
+                    foreach ($patterns as $pattern) {
+                        if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
+                            return true;
                         }
-                        return false;
-                    };
-                    return (empty($behavior->only) || $matchesAny($behavior->only)) && !$matchesAny($behavior->except);
+                    }
+                    return false;
                 };
+                $applies = fn(string $id): bool => (empty($behavior->only) || $matchesAny($behavior->only, $id)) && !$matchesAny($behavior->except, $id);
 
-                $active = $matches($id1);
-                if ($active !== $matches($id2)) {
+                $active = $applies($id1);
+                if ($active !== $applies($id2)) {
                     return false;
                 }
                 if (!$active) {
@@ -1781,6 +1784,16 @@ class App
 
                 // Conditional filters' `when` callbacks may check the action ID
                 if ($customIsActive) {
+                    return false;
+                }
+
+                // Auth methods skip authentication for the actions in `optional`, and composite ones check each of
+                // their auth methods' own selectors
+                if ($behavior instanceof \yii\filters\auth\AuthMethod && (
+                    ($behavior instanceof \yii\filters\auth\CompositeAuth && !empty($behavior->authMethods)) ||
+                    (new \ReflectionMethod($behavior, 'isOptional'))->getDeclaringClass()->name !== \yii\filters\auth\AuthMethod::class ||
+                    $matchesAny($behavior->optional, $id1) !== $matchesAny($behavior->optional, $id2)
+                )) {
                     return false;
                 }
 
