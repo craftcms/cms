@@ -42,7 +42,7 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     public static function exportMasks(): array
     {
         return array_map(fn (array $mask): array => $mask['value'] === self::EXPORT_MASK_REDACT
-            ? [...$mask, 'info' => t('Replace the value with <code>redacted@example.invalid</code>.')]
+            ? [...$mask, 'info' => t('Replace with <code>redacted@example.invalid</code>.')]
             : $mask, parent::exportMasks());
     }
 

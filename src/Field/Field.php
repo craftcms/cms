@@ -354,10 +354,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     public static function exportMasks(): array
     {
         return [
-            ['label' => t('Remove'), 'info' => t('Leave the value out.'), 'value' => self::EXPORT_MASK_REMOVE],
+            ['label' => t('Remove'), 'info' => t('Remove the value.'), 'value' => self::EXPORT_MASK_REMOVE],
             ...(is_subclass_of(static::class, MaskableFieldInterface::class) ? [
-                ['label' => t('Redact'), 'info' => t('Replace the value with <code>[REDACTED]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
-                ['label' => t('Hash'), 'info' => t('Replace the value with a hash created using <code>APP_KEY</code>.'), 'value' => self::EXPORT_MASK_HASH],
+                ['label' => t('Redact'), 'info' => t('Replace with <code>[REDACTED]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
+                ['label' => t('Hash'), 'info' => t('Replace with a SHA-256 hash of the value.'), 'value' => self::EXPORT_MASK_HASH],
             ] : []),
         ];
     }

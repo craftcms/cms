@@ -15,7 +15,7 @@
     supportedTranslationMethods: Record<string, string[]>;
     /** Field types whose new fields contain sensitive data by default. */
     sensitiveFieldTypes?: string[];
-    /** The “On export” values each field type offers. */
+    /** The “Export Method” values each field type offers. */
     supportedExportMasks?: Record<string, string[]>;
     formActions?: FormAction[];
     /** The field's ID and usages, from `CpScreenResponse::metaSidebarHtml()`. */

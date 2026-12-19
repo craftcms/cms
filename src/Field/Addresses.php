@@ -81,7 +81,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
      */
     public ?int $pageSize = null;
 
-    /** Exports keep each address’s country and administrative area and leave out the rest. */
+    /** Exports keep each address’s country and administrative area and remove the rest. */
     public const string EXPORT_MASK_KEEP_REGION = 'keepRegion';
 
     #[Override]
@@ -95,7 +95,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     {
         return [
             ...parent::exportMasks(),
-            ['label' => t('Keep country and region'), 'info' => t('Keep each address’s country and administrative area, and leave out the rest.'), 'value' => self::EXPORT_MASK_KEEP_REGION],
+            ['label' => t('Keep country and region'), 'info' => t('Keep each address’s country and administrative area, and remove the rest.'), 'value' => self::EXPORT_MASK_KEEP_REGION],
         ];
     }
 

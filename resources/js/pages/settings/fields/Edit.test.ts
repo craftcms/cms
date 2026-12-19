@@ -111,7 +111,7 @@ it('selects a supported translation method when the field type changes', async (
   );
 });
 
-it('resets “On export” when the new field type doesn’t offer it', async () => {
+it('resets “Export Method” when the new field type doesn’t offer it', async () => {
   mount();
   await nextTick();
 
