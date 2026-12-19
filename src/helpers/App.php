@@ -1725,7 +1725,8 @@ class App
 
     /**
      * Returns whether the action filters attached to a controller and its modules treat two of its action IDs alike. Filters
-     * with their own activation logic count as different when they apply to either ID.
+     * with their own action ID or activation logic count as different, unless they're Craft's conditional filters and
+     * neither ID activates them.
      */
     private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
     {
@@ -1747,6 +1748,21 @@ class App
 
                 if (!$behavior instanceof \yii\base\ActionFilter) {
                     continue;
+                }
+
+                // A custom getActionId() changes the IDs that only/except see
+                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                    return false;
+                }
+
+                // A custom isActive() may ignore only/except, except Craft's conditional filters, which check them first
+                $isActive = new \ReflectionMethod($behavior, 'isActive');
+                $customIsActive = $isActive->getDeclaringClass()->name !== \yii\base\ActionFilter::class;
+                if ($customIsActive && !in_array($isActive->getFileName(), [
+                    (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
+                    (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
+                ], true)) {
+                    return false;
                 }
 
                 $matches = function(string $id) use ($controller, $owner, $behavior): bool {
@@ -1777,8 +1793,8 @@ class App
                     continue;
                 }
 
-                // Filters with their own activation logic, such as conditional filters, may check the action ID
-                if ((new \ReflectionMethod($behavior, 'isActive'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                // Conditional filters' `when` callbacks may check the action ID
+                if ($customIsActive) {
                     return false;
                 }
 

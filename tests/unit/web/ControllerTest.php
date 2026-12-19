@@ -10,6 +10,7 @@ namespace crafttests\unit\web;
 
 use Codeception\Test\Unit;
 use Craft;
+use craft\filters\ConditionalFilterTrait;
 use craft\test\mockclasses\controllers\TestController;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -115,7 +116,7 @@ class ControllerTest extends TestCase
     }
 
     /**
-     * Hyphenated IDs aren't resolved to mapped actions, through filters with their own activation logic, or past access
+     * Hyphenated IDs aren't resolved to mapped actions, through filters with their own action ID or activation logic, or past access
      * rules that name them.
      */
     public function testLegacyHyphenatedActionIdGuards(): void
@@ -192,6 +193,61 @@ class ControllerTest extends TestCase
         self::assertNull($controller->createAction('step-2'));
         self::assertSame('step3', $controller->createAction('step-3')?->id);
         self::assertNull($controller->createAction('step-4'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'prefixed' => new class(['only' => ['secured/step-2']]) extends ActionFilter {
+                        protected function getActionId($action): string
+                        {
+                            return 'secured/' . parent::getActionId($action);
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'custom' => new class(['only' => ['unrelated']]) extends ActionFilter {
+                        protected function isActive($action): bool
+                        {
+                            return $action->id === 'step-2';
+                        }
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertNull($controller->createAction('step-2'));
+
+        // Craft's conditional filters check only/except first, so they can't apply when neither ID matches them
+        $controller = new class('test', Craft::$app) extends Controller {
+            public function behaviors(): array
+            {
+                return [
+                    'conditional' => new class(['only' => ['unrelated'], 'when' => fn(): true => true]) extends ActionFilter {
+                        use ConditionalFilterTrait;
+                    },
+                ];
+            }
+
+            public function actionStep2(): void
+            {
+            }
+        };
+        self::assertSame('step2', $controller->createAction('step-2')?->id);
     }
 
     /**
