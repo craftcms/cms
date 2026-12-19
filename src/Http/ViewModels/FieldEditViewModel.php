@@ -137,14 +137,14 @@ class FieldEditViewModel extends ViewModel
         $nodes[] = Separator::make('field-privacy-separator');
         $privacyNodes = [
             UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
-                ->instructions(t('Turn this on for fields that hold personal or confidential data.')),
+                ->instructions(t('Personal or confidential data, such as email addresses or API keys.')),
         ];
 
         // With only Remove to choose, there's nothing to ask.
         if ($this->field->sensitive && count($this->field::exportMasks()) > 1) {
             $privacyNodes[] = Group::make('field-export-mask', [
-                UiField::make(t('On export'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
-                    ->instructions(t('What exports write in place of this field’s values.')),
+                UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
+                    ->instructions(t('How should exports handle this field’s values?')),
             ])->dependsOn('sensitive');
         }
 
@@ -230,7 +230,7 @@ class FieldEditViewModel extends ViewModel
     }
 
     /**
-     * Returns the “On export” values each field type offers, so changing the type can drop one the new type doesn’t.
+     * Returns the “Export Method” values each field type offers, so changing the type can drop one the new type doesn’t.
      *
      * @return array<class-string<FieldInterface>, list<string>>
      */

@@ -70,7 +70,7 @@ it('lines its help text up with the label, not the input', async () => {
     <craft-radio>
       <input slot="input" type="radio" id="remove" />
       <label slot="label" for="remove">Remove</label>
-      <span slot="help-text">Leave the value out.</span>
+      <span slot="help-text">Remove the value.</span>
     </craft-radio>`;
   const radio = document.querySelector('craft-radio')!;
   await radio.updateComplete;

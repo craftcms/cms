@@ -688,7 +688,7 @@ it('saves changed UI groups without resetting untouched settings', function () {
         ->and($saved->initialRows)->toBe(8);
 });
 
-it('drops an “On export” value the new field type doesn’t offer', function () {
+it('drops an “Export Method” value the new field type doesn’t offer', function () {
     Fields::saveField($field = Fields::createField([
         'type' => PlainText::class,
         'name' => 'Phone',
