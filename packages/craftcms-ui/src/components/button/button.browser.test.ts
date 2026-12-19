@@ -862,6 +862,29 @@ describe('[loading]', () => {
     );
     expect(box.width).toBe(idleWidth);
   });
+
+  // The spinner sits over the button's center, where a click lands. A key
+  // press afterwards, such as Escape closing a popover, makes whatever has
+  // focus match :focus-visible.
+  it('keeps focus and its focus ring on the button when it is clicked', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = document.createElement('craft-button') as CraftButton;
+    button.textContent = 'Save';
+    button.loading = true;
+    document.body.append(button);
+    await button.updateComplete;
+    await button.shadowRoot!.querySelector('craft-spinner')!.updateComplete;
+
+    await userEvent.click(button);
+    await userEvent.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(button);
+    expect(button.shadowRoot!.activeElement).toBeNull();
+    expect(button.matches(':focus-visible')).toBe(true);
+    const {outlineStyle, outlineColor} = getComputedStyle(button);
+    expect(outlineStyle).toBe('solid');
+    expect(outlineColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
 });
 
 describe('craft-button link click area', () => {
