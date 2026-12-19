@@ -20,8 +20,8 @@
 
 ### Color and contrast
 
-- [ ] The arc (`currentcolor` at 80% opacity) reaches 3:1 against the surface. Per WCAG 1.4.11 (Non-text Contrast). Not yet verified.
-- [x] In forced-colors mode, the arc stays visible and still reads as a partial ring. Per WCAG 1.4.11 (Non-text Contrast). Verified by `keeps the gap in its ring in forced colors` in `spinner.browser.test.ts`.
+- [x] The arc (`currentcolor` at 80% opacity) reaches 3:1 against the surface, in default and quiet text, in both themes. Per WCAG 1.4.11 (Non-text Contrast). Verified by `draws its arc at 3:1 on %s in %s` in `spinner.browser.test.ts`.
+- [x] In forced colors mode (Windows High Contrast), the arc stays visible and still reads as a partial ring. Verified by `keeps the gap in its ring in forced colors` in `spinner.browser.test.ts`, and in Windows High Contrast, light and dark.
 
 ### Motion
 
