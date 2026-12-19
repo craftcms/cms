@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -68,9 +69,6 @@ class AssetLocationValidator extends Validator
      */
     public bool $avoidFilenameConflicts;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -88,9 +86,6 @@ class AssetLocationValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         /** @var Asset $model */

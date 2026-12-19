@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,7 +43,6 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
     public const FORMAT = 'cp-screen';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function format($response): void

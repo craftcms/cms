@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ use craft\helpers\Gql as GqlHelper;
  */
 class TagType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         $tagGroups = Craft::$app->getTags()->getAllTagGroups();
@@ -49,9 +47,6 @@ class TagType extends Generator implements GeneratorInterface, SingleGeneratorIn
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): mixed
     {
         $typeName = TagElement::gqlTypeName($context);

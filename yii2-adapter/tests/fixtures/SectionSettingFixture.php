@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,18 +20,9 @@ use craft\test\ActiveFixture;
  */
 class SectionSettingFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/section-settings.php';
 
-    /**
-     * @inheritdoc
-     */
     public $modelClass = Section_SiteSettings::class;
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [SitesFixture::class];
 }

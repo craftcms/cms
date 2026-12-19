@@ -7,6 +7,8 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -17,6 +19,7 @@ use CraftCms\Cms\Mcp\Capabilities\Drafts;
 use CraftCms\Cms\Mcp\Capabilities\Elements as ElementCapabilities;
 use CraftCms\Cms\Mcp\Capabilities\Entries as EntryCapabilities;
 use CraftCms\Cms\Mcp\Public\ElementQuery;
+use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site as SiteModel;
@@ -26,6 +29,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\Tests\TestClasses\Field\BlocksField;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
@@ -371,6 +375,156 @@ it('updates one Matrix entry, leaving the other entries and its other values as 
     ])->and(array_map(fn (Entry $entry): int => $entry->id, $entries))->toBe([$first->id, $second->id]);
 })->with(['id', 'uid']);
 
+it('sets a link’s enabled advanced attributes and keeps the ones an update leaves out', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['showLabelField' => true, 'advancedFields' => ['target', 'title'], 'fullGraphqlData' => true],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($field)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Linked'], ['link' => [
+        'type' => 'url',
+        'value' => 'https://example.com',
+        'label' => 'Example',
+        'target' => '_blank',
+        'title' => 'Example site',
+    ]])['element']['id'];
+
+    expect(fn () => $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com', 'class' => 'button']]))
+        ->toThrow(ToolCallException::class, 'class');
+
+    $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'label' => 'Edited']]);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->getLabel())->toBe('Edited')
+        ->and($link->target)->toBe('_blank')
+        ->and($link->title)->toBe('Example site');
+
+    $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'target' => null, 'title' => 'New title']]);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->target)->toBeNull()
+        ->and($link->title)->toBe('New title');
+});
+
+it('keeps the advanced attributes an update leaves out of links in Matrix entries, and lists only the enabled ones', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['advancedFields' => ['target', 'title'], 'fullGraphqlData' => true],
+    ]);
+    $blockType = EntryType::factory()->withField($field)->create(['handle' => 'cta', 'hasTitleField' => false]);
+    $blocks = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($blocks)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $owner = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Owner'], ['blocks' => [
+        'entries' => [['cta' => ['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank', 'title' => 'Example site']]]],
+    ]])['element'];
+    [$block] = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->all();
+    $schema = $elements->fieldSchema('entries', id: $owner['id'])['schema']['properties']['blocks'];
+
+    expect(array_keys($schema['properties']['entries']['items']['properties']['cta']['properties']['link']['properties']))
+        ->toBe(['type', 'value', 'label', 'target', 'title']);
+
+    $elements->update('entries', id: $owner['id'], fields: ['blocks' => [
+        'entries' => [['cta' => ['id' => $block->id, 'link' => ['type' => 'url', 'value' => 'https://example.com/new']]]],
+    ]]);
+    $link = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->target)->toBe('_blank')
+        ->and($link->title)->toBe('Example site');
+});
+
+it('keeps the advanced attributes an update leaves out of links in Content Blocks within Matrix entries', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['advancedFields' => ['target'], 'fullGraphqlData' => true],
+    ]);
+    $details = Field::factory()->create([
+        'handle' => 'details',
+        'type' => ContentBlock::class,
+        'settings' => [
+            'fieldLayouts' => [
+                Str::uuid()->toString() => [
+                    'tabs' => [[
+                        'uid' => Str::uuid()->toString(),
+                        'name' => 'Content',
+                        'elements' => [['uid' => Str::uuid()->toString(), 'type' => CustomField::class, 'fieldUid' => $field->uid]],
+                    ]],
+                ],
+            ],
+        ],
+    ]);
+    Fields::refreshFields();
+    $blockType = EntryType::factory()->withField($details)->create(['handle' => 'cta', 'hasTitleField' => false]);
+    $blocks = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($blocks)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $owner = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Owner'], ['blocks' => [
+        'entries' => [['cta' => ['details' => ['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank']]]]],
+    ]])['element'];
+    [$block] = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->all();
+
+    $elements->update('entries', id: $owner['id'], fields: ['blocks' => [
+        'entries' => [['cta' => ['id' => $block->id, 'details' => ['link' => ['type' => 'url', 'value' => 'https://example.com/new']]]]],
+    ]]);
+    $link = Entry::find()->id($owner['id'])->one()->getFieldValue('blocks')->one()->getFieldValue('details')->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->target)->toBe('_blank');
+});
+
+it('only changes the URL of links in the “URL only” GraphQL mode', function (): void {
+    $field = Field::factory()->create([
+        'handle' => 'link',
+        'type' => Link::class,
+        'settings' => ['showLabelField' => true, 'advancedFields' => ['target'], 'fullGraphqlData' => false],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($field)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Linked'], ['link' => 'https://example.com'])['element']['id'];
+    $entry = Entry::find()->id($id)->one();
+    $entry->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']);
+    app(Elements::class)->saveElement($entry);
+
+    $elements->update('entries', id: $id, fields: ['link' => 'https://example.com/new']);
+    $link = Entry::find()->id($id)->one()->getFieldValue('link');
+
+    expect($link->getUrl())->toBe('https://example.com/new')
+        ->and($link->getLabel())->toBe('Example')
+        ->and($link->target)->toBe('_blank');
+
+    // Element reference tags are kept as they’re given, rather than rendered as URLs
+    $reference = sprintf('{entry:%s@%s:url}', $id, $entry->siteId);
+    $elements->update('entries', id: $id, fields: ['link' => $reference]);
+
+    expect(Entry::find()->id($id)->one()->getFieldValue('link')->serialize())->toMatchArray(['type' => 'entry', 'value' => $reference]);
+});
+
 it('only shows and accepts the custom fields the user can see', function (): void {
     $secret = Field::factory()->create(['handle' => 'secret', 'type' => PlainText::class]);
     $teaser = Field::factory()->create(['handle' => 'teaser', 'type' => PlainText::class]);
@@ -539,6 +693,28 @@ function mcpNestedEntries(int $ownerId, string $field = 'blocks'): array
 
     return array_values(Entry::find()->owner($owner)->field($field)->drafts(null)->status(null)->all());
 }
+
+it('applies the nested element safeguards to fields that aren’t Matrix', function (): void {
+    $text = Field::factory()->create(['handle' => 'text', 'type' => PlainText::class]);
+    EntryType::factory()->create([
+        'handle' => 'block',
+        'fieldLayoutId' => FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $text->uid])])->create()->id,
+    ]);
+    $blocks = Field::factory()->create(['handle' => 'blocks', 'type' => BlocksField::class]);
+    $entryType = EntryType::factory()->withField($blocks)->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = new Entry(['sectionId' => $section->id, 'typeId' => $entryType->id]);
+    $schema = app(CustomFieldSchema::class);
+    $given = [['block' => ['text' => 'First']], ['block' => ['text' => 'Second']]];
+
+    expect($schema->prepareValues($entry, ['blocks' => ['blocks' => $given]])['blocks']['sortOrder'])->toBe(['new:1', 'new:2'])
+        ->and(fn () => $schema->prepareValues($entry, ['blocks' => ['sortOrder' => ['new:1'], 'blocks' => $given]]))
+        ->toThrow(ToolCallException::class, 'blocks: Add new:2 to `sortOrder`, which lists the blocks to keep in order')
+        ->and($schema->forElement($entry)['properties']['blocks']['properties'])->toHaveKey('delete');
+});
 
 it('deletes Matrix entries only when they’re listed in delete', function (): void {
     $section = mcpNestedBlocksSection();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,7 +22,6 @@ use Illuminate\Support\Collection;
 class ArrayHelper extends \yii\helpers\ArrayHelper
 {
     /**
-     * @inheritdoc
      * @param object|array|string|null $object
      * @param array $properties
      * @param bool $recursive
@@ -331,7 +331,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
 
     /**
      * Filters empty strings from an array.
-     *
      */
     public static function filterEmptyStringsFromArray(array $array): array
     {
@@ -399,7 +398,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
 
     /**
      * Returns a copy of an array without items matching the given value.
-     *
      */
     public static function withoutValue(array $array, mixed $value): array
     {
@@ -454,8 +452,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     }
 
     /**
-     * @inheritdoc
-     *
      * If the key is specified in square bracket notation (e.g. `x[y][z]`), it will automatically be converted
      * to dot notation (`x.y.z`).
      */
@@ -470,7 +466,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     }
 
     /**
-     * @inheritdoc
      * @param array $array the array where to look the value from
      * @param mixed $value the value to remove from the array
      * @param bool $strict whether a strict type comparison should be used when checking array element values against $value

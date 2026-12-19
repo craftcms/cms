@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -89,9 +90,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public ?string $channel = null;
 
-    /**
-     * @inheritdoc
-     */
     public $commandClass = Command::class;
 
     /**
@@ -137,9 +135,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     private ?string $_componentId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -167,7 +162,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     }
 
     /**
-     * @inheritdoc
      * @param bool $repeat Whether to continue listening when the queue is empty.
      * @param int $timeout The number of seconds to wait between cycles
      * @return int|null the exit code
@@ -258,9 +252,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->status($id) === self::STATUS_FAILED;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function status($id): int
     {
         $payload = $this->db->usePrimary(fn() => $this->_createJobQuery()
@@ -272,9 +263,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->_status($payload);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function push($job): ?string
     {
         // Capture the description so pushMessage() can access it
@@ -300,9 +288,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function retry(string $id): void
     {
         $this->_retry([
@@ -310,9 +295,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function retryAll(): void
     {
         $this->_retry([
@@ -365,9 +347,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     * @inheritdoc
-     */
     public function release(string $id): void
     {
         $this->_lock(function() use ($id): void {
@@ -381,9 +360,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function releaseAll(): void
     {
         $this->_lock(function(): void {
@@ -397,9 +373,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setProgress(int $progress, ?string $label = null): void
     {
         $this->_lock(function() use ($progress, $label): void {
@@ -418,9 +391,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHasWaitingJobs(): bool
     {
         // Move expired messages into waiting list
@@ -429,9 +399,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->db->usePrimary(fn() => $this->_createWaitingJobQuery()->exists($this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHasReservedJobs(): bool
     {
         // Move expired messages into waiting list
@@ -484,9 +451,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->db->usePrimary(fn() => $this->_createFailedJobQuery()->count('*', $this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getJobDetails(string $id): array
     {
         $result = $this->db->usePrimary(fn() => (new Query())
@@ -518,18 +482,12 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTotalJobs(): int
     {
         return $this->db->usePrimary(fn() => $this->_createJobQuery()
             ->count('*', $this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getJobInfo(?int $limit = null): array
     {
         // Move expired messages into waiting list
@@ -577,9 +535,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $info;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleError(ExecEvent $event): bool
     {
         $this->_executingJobId = null;
@@ -653,7 +608,6 @@ EOD;
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function pushMessage($message, $ttr, $delay, $priority): string
@@ -884,7 +838,6 @@ EOD;
 
     /**
      * Returns a job's status.
-     *
      */
     private function _status(array|false $payload): int
     {
@@ -938,7 +891,6 @@ EOD;
     /**
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
-     *
      */
     private function _truncateErrorMessage(string $message): string
     {

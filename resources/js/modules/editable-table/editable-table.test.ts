@@ -342,3 +342,50 @@ it.each(['autosuggest', 'template', 'singleline', 'multiline'])(
     expect(expander.triggers).toEqual(triggers);
   }
 );
+
+it.each([
+  {deleted: 1, focused: 'c'},
+  {deleted: 2, focused: 'b'},
+])(
+  'focuses the row that took row $deleted’s place after deleting it',
+  ({deleted, focused}) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('$', $);
+    vi.stubGlobal('Garnish', {});
+    vi.stubGlobal('Craft', {
+      inArray: <T>(value: T, values: T[]) => values.includes(value),
+    });
+
+    document.body.innerHTML = `
+      <div class="input">
+        <table id="things"><tbody></tbody></table>
+        <button type="button" command="--add-row">Add a row</button>
+      </div>
+    `;
+
+    const table = new EditableTable(
+      'things',
+      'settings[things]',
+      {label: {type: 'singleline', heading: 'Label'}},
+      {allowAdd: true, allowDelete: true}
+    );
+    table.initialize();
+    const rows = ['a', 'b', 'c'].map((label) => {
+      const row = table.addRow()!;
+      row.$tr.find('textarea').val(label);
+      return row;
+    });
+
+    table.deleteRow(rows[deleted]!);
+
+    expect(document.activeElement?.getAttribute('command')).toBe(
+      '--delete-row'
+    );
+    expect(
+      document.activeElement?.closest('tr')?.querySelector('textarea')?.value
+    ).toBe(focused);
+
+    table.destroy();
+    vi.clearAllTimers();
+  }
+);

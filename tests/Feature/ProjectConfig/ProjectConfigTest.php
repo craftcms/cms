@@ -618,6 +618,24 @@ it('applies parent changes after processing descendants', function (array $incom
     'removals' => [['test' => ['nested' => ['keep' => true]]]],
 ]);
 
+it('removes the deepest paths first, across groups', function () {
+    $projectConfig = getFakeProjectConfig([
+        'fields' => ['field-uid' => ['name' => 'Blocks']],
+        'neo' => ['blockTypes' => ['block-type-uid' => ['field' => 'field-uid']]],
+    ], []);
+    $removed = [];
+    $projectConfig->onRemove('fields.{uid}', function (ConfigEvent $event) use (&$removed) {
+        $removed[] = $event->path;
+    });
+    $projectConfig->onRemove('neo.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed) {
+        $removed[] = $event->path;
+    });
+
+    $projectConfig->applyConfigChanges([]);
+
+    expect($removed)->toBe(['neo.blockTypes.block-type-uid', 'fields.field-uid']);
+});
+
 it('fires parent handlers when a nested value creates the parent', function () {
     $projectConfig = getFakeProjectConfig();
     $handled = [];

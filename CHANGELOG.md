@@ -9,6 +9,7 @@
 - New widget menus now show widgets’ icons. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Most control panel confirmations and name prompts now appear in control panel dialogs, rather than the browser’s. ([#21704](https://github.com/craftcms/cms/pull/21704), [#21705](https://github.com/craftcms/cms/pull/21705), [#21706](https://github.com/craftcms/cms/pull/21706))
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Plugin actions in Settings → Plugins now update their plugin’s row without reloading the page. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Completed the translations for all languages. ([#21837](https://github.com/craftcms/cms/pull/21837))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
@@ -22,6 +23,7 @@
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
+- Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - GraphQL Schemas have moved to Settings → GraphQL, which also has the GraphQL API’s status and endpoint. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default, and is only enabled for upgraded sites with a private schema or an enabled public schema. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
@@ -102,7 +104,7 @@
 - Deprecated `CraftCms\Cms\Plugin\Plugin::$schemaVersion` and `CraftCms\Cms\Plugin\Contracts\PluginInterface::$schemaVersion`. Craft detects plugins’ pending migrations from their migration files. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Deprecated `craft\services\ProjectConfig::getAreConfigSchemaVersionsCompatible()`. `CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()` should be used instead. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Updated webonyx/graphql-php to 15.54 and yiisoft/yii2-debug to 2.1.29, and Craft now requires symfony/psr-http-message-bridge 7.4.27 or later and symfony/serializer 6.4.53 or later when their 7.x and 6.x versions are installed. ([#21791](https://github.com/craftcms/cms/pull/21791), [#21821](https://github.com/craftcms/cms/pull/21821))
-- Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. The 0.9 class names still work, but are deprecated. ([#21836](https://github.com/craftcms/cms/pull/21836))
+- Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. Most 0.9 class names still work, but are deprecated. `Mcp\JsonRpc\MessageFactory` has no alias, and the aliased base exceptions, such as `Mcp\Exception\RuntimeException`, now only match server errors. The MCP server no longer accepts JSON-RPC batches, including from clients using protocol version `2025-03-26`. ([#21836](https://github.com/craftcms/cms/pull/21836))
 - Limited GET and HEAD response freshness on front-end Craft routes to the earliest cache dependency expiry, including the expiry of nested template caches. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Craft now marks responses on Craft’s and plugins’ routes `no-cache` when the `craft` driver generates a temporary transform URL. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Changed `{% cache %}` blocks to skip caching temporary transform URLs only when generated inside the block. ([#21032](https://github.com/craftcms/cms/pull/21032))
@@ -125,7 +127,12 @@
 - Private image transforms served with a transform token are now cacheable for one day instead of one year. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Deprecated `CraftCms\Cms\View\CacheCollectors\DependencyCollector` and removed it from `CraftCms\Cms\View\TemplateCacheCollectors`. `CraftCms\Cms\Cache\CacheDependencyCollector` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added the `craft-before-tab-show` event to `<craft-tabs>`. ([#21851](https://github.com/craftcms/cms/pull/21851))
+- `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
+- Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21889](https://github.com/craftcms/cms/pull/21889))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))
@@ -275,9 +282,18 @@
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
 - Fixed a bug where saving a user could clear its password reset requirement.
+- Fixed a bug where MCP tools could silently drop or delete nested elements in fields other than Matrix, such as Neo. ([#21779](https://github.com/craftcms/cms/issues/21779), [#21795](https://github.com/craftcms/cms/pull/21795))
+- Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
+- Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
+- Fixed a bug where `queue:listen` workers held idle database connections. ([#21887](https://github.com/craftcms/cms/pull/21887))
+- Fixed a bug where control panel notifications with links, such as “Entry saved.” with the entry’s chip, didn’t close on their own. ([#21799](https://github.com/craftcms/cms/issues/21799), [#21883](https://github.com/craftcms/cms/pull/21883))
+- Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
+- Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21886](https://github.com/craftcms/cms/pull/21886))
+- Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21884](https://github.com/craftcms/cms/pull/21884))
+- Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21885](https://github.com/craftcms/cms/pull/21885))
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-q578-wpmv-q265)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
 

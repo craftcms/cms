@@ -48,7 +48,7 @@ class Settings extends Component
                 'required',
                 'string',
                 'max:255',
-                // No route is registered at the endpoint while the API is disabled, and its field is hidden then
+                // No route is registered at the endpoint while the API is disabled, so conflicts are only checked once it's enabled
                 ...($this->enabled ? [new EndpointRule(
                     label: 'GraphQL',
                     marker: self::ROUTE_MARKER,

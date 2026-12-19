@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,16 +15,12 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\DB as DbFacade;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class QueryBuilder extends \yii\db\mysql\QueryBuilder
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -33,7 +30,6 @@ class QueryBuilder extends \yii\db\mysql\QueryBuilder
     }
 
     /**
-     * @inheritdoc
      * @param string $table the name of the table to be created. The name will be properly quoted by the method.
      * @param array $columns the columns (name => definition) in the new table.
      * @param string|null $options additional SQL fragment that will be appended to the generated SQL.

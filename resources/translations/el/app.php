@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Μέτριο',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{διόρθωση ασφαλείας} other{διορθώσεις ασφαλείας}} στην έκδοση {version}',
     'Affects {versions}' => 'Επηρεάζει τις εκδόσεις {versions}',
+    'Running “{action}” for {name}' => 'Εκτέλεση «{action}» για {name}',
 ];

@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Mírné',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{bezpečnostní oprava} =2{bezpečnostní opravy} =3{bezpečnostní opravy} =4{bezpečnostní opravy} one{bezpečnostní oprava} few{bezpečnostní opravy} many{bezpečnostní opravy} other{bezpečnostních oprav}} ve verzi {version}',
     'Affects {versions}' => 'Týká se verzí {versions}',
+    'Running “{action}” for {name}' => 'Probíhá „{action}“ pro {name}',
 ];
