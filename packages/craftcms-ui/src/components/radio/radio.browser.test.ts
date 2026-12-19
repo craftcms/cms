@@ -65,6 +65,25 @@ it('shows its icon between the input and the label, sized to the text', async ()
   expect(icon!.height).toBeLessThan(label!.height * 1.5);
 });
 
+it('lines its help text up with the label, not the input', async () => {
+  document.body.innerHTML = `
+    <craft-radio>
+      <input slot="input" type="radio" id="remove" />
+      <label slot="label" for="remove">Remove</label>
+      <span slot="help-text">Remove the value.</span>
+    </craft-radio>`;
+  const radio = document.querySelector('craft-radio')!;
+  await radio.updateComplete;
+
+  const [input, label, helpText] = ['input', 'label', '[slot="help-text"]'].map(
+    (selector) => radio.querySelector(selector)!.getBoundingClientRect()
+  );
+
+  expect(label!.left).toBeGreaterThan(input!.right);
+  expect(helpText!.left).toBeCloseTo(label!.left, 0);
+  expect(helpText!.top).toBeGreaterThanOrEqual(label!.bottom);
+});
+
 it('takes no space without an icon', async () => {
   document.body.innerHTML = `
     <craft-radio>

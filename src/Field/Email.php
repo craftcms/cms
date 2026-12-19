@@ -9,7 +9,9 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
+use CraftCms\Cms\Support\Facades\Security;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
@@ -28,8 +30,22 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
-class Email extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface
+class Email extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MaskableFieldInterface, MergeableFieldInterface
 {
+    #[Override]
+    public static function isSensitiveByDefault(): bool
+    {
+        return true;
+    }
+
+    #[Override]
+    public static function exportMasks(): array
+    {
+        return array_map(fn (array $mask): array => $mask['value'] === self::EXPORT_MASK_REDACT
+            ? [...$mask, 'info' => t('Replace with <code>redacted@example.invalid</code>.')]
+            : $mask, parent::exportMasks());
+    }
+
     #[Override]
     public static function displayName(): string
     {
@@ -115,6 +131,25 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
         return [
             'email:rfc',
         ];
+    }
+
+    /**
+     * Returns an address on the reserved `example.invalid` domain, which can never receive email.
+     */
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true) ? $value : 'redacted@example.invalid';
+    }
+
+    /**
+     * Returns the hash as an address on the reserved `example.invalid` domain, which can never receive email. The
+     * hash is 64 characters, the most an address allows before the `@`.
+     */
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true)
+            ? $value
+            : Security::exportHash($this->serializeValue($value, $element)).'@example.invalid';
     }
 
     public function getElementConditionRuleType(): string

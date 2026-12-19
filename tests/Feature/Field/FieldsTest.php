@@ -14,10 +14,12 @@ use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Conditions\LightswitchFieldConditionRule;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Elements\ContentBlock as ContentBlockElement;
+use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Events\CompatibleFieldTypesResolving;
@@ -25,10 +27,12 @@ use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\NestedEntryFieldTypes;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -43,10 +47,12 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Volumes as VolumesFacade;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
@@ -344,6 +350,108 @@ it('localizes a saved relation field’s relations only when it becomes translat
     expect($field->localizeRelations())->toBeTrue();
     Queue::assertPushed(LocalizeRelations::class, 1);
 });
+
+it('saves the sensitive setting to project config and the fields table', function () {
+    $field = $this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Phone',
+        'handle' => 'phone',
+        'sensitive' => true,
+        'exportMask' => Field::EXPORT_MASK_HASH,
+    ]);
+    $this->fields->saveField($field);
+
+    expect(ProjectConfig::get("fields.$field->uid.sensitive"))->toBeTrue()
+        ->and(ProjectConfig::get("fields.$field->uid.exportMask"))->toBe('hash')
+        ->and(FieldModel::where('uid', $field->uid)->value('sensitive'))->toBeTrue()
+        ->and(FieldModel::where('uid', $field->uid)->value('exportMask'))->toBe('hash');
+
+    $this->fields->refreshFields();
+    $field = $this->fields->getFieldByHandle('phone');
+    expect($field->sensitive)->toBeTrue()
+        ->and($field->exportMask)->toBe('hash');
+
+    $field->sensitive = false;
+    $this->fields->saveField($field);
+
+    expect(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('sensitive')
+        ->and(ProjectConfig::get("fields.$field->uid"))->not->toHaveKey('exportMask')
+        ->and(FieldModel::where('uid', $field->uid)->value('sensitive'))->toBeFalse();
+});
+
+it('marks new Email fields as sensitive but keeps one that was turned off', function () {
+    $field = $this->fields->createField([
+        'type' => Email::class,
+        'name' => 'Contact Email',
+        'handle' => 'contactEmail',
+    ]);
+    expect($field->sensitive)->toBeTrue();
+
+    $field->sensitive = false;
+    $this->fields->saveField($field);
+    $this->fields->refreshFields();
+
+    expect($this->fields->getFieldByHandle('contactEmail')->sensitive)->toBeFalse();
+});
+
+it('only accepts export masks that the field type offers', function () {
+    $email = $this->fields->createField([
+        'type' => Email::class,
+        'name' => 'Contact Email',
+        'handle' => 'contactEmail',
+        'exportMask' => Addresses::EXPORT_MASK_KEEP_REGION,
+    ]);
+    $addresses = $this->fields->createField([
+        'type' => Addresses::class,
+        'name' => 'Addresses',
+        'handle' => 'addresses',
+        'exportMask' => Addresses::EXPORT_MASK_KEEP_REGION,
+    ]);
+
+    expect($this->fields->saveField($email))->toBeFalse()
+        ->and($email->errors()->has('exportMask'))->toBeTrue()
+        ->and($this->fields->saveField($addresses))->toBeTrue()
+        ->and($addresses->sensitive)->toBeTrue();
+});
+
+it('only offers Redact and Hash for maskable fields', function () {
+    $saved = fn (string $type, string $handle, string $mask) => $this->fields->saveField($this->fields->createField([
+        'type' => $type,
+        'name' => $handle,
+        'handle' => $handle.ucfirst($mask),
+        'sensitive' => true,
+        'exportMask' => $mask,
+    ]));
+
+    expect($saved(PlainText::class, 'notes', Field::EXPORT_MASK_REDACT))->toBeTrue()
+        ->and($saved(Email::class, 'contactEmail', Field::EXPORT_MASK_HASH))->toBeTrue()
+        ->and($saved(Number::class, 'age', Field::EXPORT_MASK_REDACT))->toBeFalse()
+        ->and($saved(Number::class, 'age', Field::EXPORT_MASK_HASH))->toBeFalse()
+        ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
+});
+
+it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value, string $redacted, string $hashed, ?int $hashLength, string $hashSuffix) {
+    $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
+    $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
+    $appKey = app(Encrypter::class)->getKey();
+    $hash = substr(hash_hmac('sha256', $hashed, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')), 0, $hashLength).$hashSuffix;
+
+    expect($passes($value))->toBeTrue()
+        ->and($field->redactValue($value, null))->toBe($redacted)
+        ->and($passes($redacted))->toBeTrue()
+        ->and($field->hashValue($value, null))->toBe($hash)
+        ->and($passes($hash))->toBeTrue()
+        ->and($field->redactValue(null, null))->toBeNull()
+        ->and($field->hashValue('', null))->toBe('');
+})->with([
+    'Email' => [Email::class, [], 'jo@example.com', 'redacted@example.invalid', 'jo@example.com', null, '@example.invalid'],
+    'Email with a punycode domain' => [Email::class, [], 'jo@xn--bcher-kva.example', 'redacted@example.invalid', 'jo@bücher.example', null, '@example.invalid'],
+    'Plain Text' => [PlainText::class, [], 'Jo Smith', '[REDACTED]', 'Jo Smith', null, ''],
+    'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith', '[REDACTED]', 'Jo Smith', 20, ''],
+    'Plain Text with a byte limit shorter than [REDACTED]' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith', 'XXXXXXXX', 'Jo Smith', 8, ''],
+    'Markdown with character and byte limits' => [Markdown::class, ['charLimit' => 5, 'byteLimit' => 100], '*Jo*', 'XXXXX', '*Jo*', 5, ''],
+    'Markdown with an HTML sanitizer input limit' => [Markdown::class, ['htmlSanitizerInputLimit' => 12], 'Jo', 'XXXX', 'Jo', 4, ''],
+]);
 
 it('rejects a field handle that another field in the same context uses', function () {
     $this->fields->saveField($existing = $this->fields->createField([

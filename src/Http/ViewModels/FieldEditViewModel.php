@@ -20,6 +20,7 @@ use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
@@ -133,6 +134,22 @@ class FieldEditViewModel extends ViewModel
             ]);
         }
 
+        $nodes[] = Separator::make('field-privacy-separator');
+        $privacyNodes = [
+            UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
+                ->instructions(t('Personal or confidential data, such as email addresses or API keys.')),
+        ];
+
+        // With only Remove to choose, there's nothing to ask.
+        if ($this->field->sensitive && count($this->field::exportMasks()) > 1) {
+            $privacyNodes[] = Group::make('field-export-mask', [
+                UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
+                    ->instructions(t('How should this field’s values be exported?')),
+            ])->dependsOn('sensitive');
+        }
+
+        $nodes[] = Group::make('field-privacy-settings', $privacyNodes)->label(t('Privacy'));
+
         return app(UiResolver::class)->resolve(Ui::make($nodes), new UiContext(
             values: [
                 'fieldId' => $this->field->id,
@@ -144,6 +161,8 @@ class FieldEditViewModel extends ViewModel
                 'tip' => $this->field->tip ?? '',
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
+                'sensitive' => $this->field->sensitive,
+                'exportMask' => $this->field->exportMask,
                 'translationMethod' => $translationMethod,
                 'translationKeyFormat' => $this->field->translationKeyFormat ?? '',
             ],
@@ -183,6 +202,19 @@ class FieldEditViewModel extends ViewModel
         );
     }
 
+    /**
+     * Returns the field types whose new fields contain sensitive data by default.
+     *
+     * @return list<class-string<FieldInterface>>
+     */
+    public function sensitiveFieldTypes(): array
+    {
+        return $this->fieldsService->getAllFieldTypes()
+            ->filter(fn (string $class): bool => is_a($class, Field::class, true) && $class::isSensitiveByDefault())
+            ->values()
+            ->all();
+    }
+
     /** @return array<class-string<FieldInterface>, string[]> */
     public function supportedTranslationMethods(): array
     {
@@ -194,6 +226,19 @@ class FieldEditViewModel extends ViewModel
                 (! $this->multiInstanceTypesOnly || $class::isMultiInstance())
             ))
             ->mapWithKeys(fn (string $class): array => [$class => $this->translationMethods($class)])
+            ->all();
+    }
+
+    /**
+     * Returns the “Export Method” values each field type offers, so changing the type can drop one the new type doesn’t.
+     *
+     * @return array<class-string<FieldInterface>, list<string>>
+     */
+    public function supportedExportMasks(): array
+    {
+        return $this->fieldsService->getAllFieldTypes()
+            ->filter(fn (string $class): bool => is_a($class, Field::class, true))
+            ->mapWithKeys(fn (string $class): array => [$class => array_column($class::exportMasks(), 'value')])
             ->all();
     }
 

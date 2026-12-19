@@ -83,6 +83,14 @@ abstract class BaseField extends FieldLayoutElement
      */
     public bool $required = false;
 
+    /**
+     * @var bool|null Whether the field holds sensitive data in this layout, or `null` to follow
+     *                {@see sensitiveByDefault()}. Layouts store it only when it differs from the default.
+     *
+     * `craft:db:scrub` removes the values of custom fields marked sensitive, and exports mask them.
+     */
+    public ?bool $sensitive = null;
+
     public function __construct($config = [])
     {
         if (Arr::pull($config, 'labelHidden')) {
@@ -90,6 +98,34 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         parent::__construct($config);
+    }
+
+    #[Override]
+    public function fields(): array
+    {
+        $fields = parent::fields();
+
+        if ($this->sensitive === null || $this->sensitive === $this->sensitiveByDefault()) {
+            unset($fields['sensitive']);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Returns whether the field holds sensitive data in this layout.
+     */
+    public function isSensitive(): bool
+    {
+        return $this->sensitive ?? $this->sensitiveByDefault();
+    }
+
+    /**
+     * Returns whether the field holds sensitive data unless the layout says otherwise.
+     */
+    public function sensitiveByDefault(): bool
+    {
+        return false;
     }
 
     /**
@@ -280,7 +316,7 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns HTML attributes that should be added to the selector container.
      *
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, sensitive: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
      */
     protected function selectorAttributes(): array
     {
@@ -290,6 +326,7 @@ abstract class BaseField extends FieldLayoutElement
                 'attribute' => $this->attribute(),
                 'mandatory' => $this->mandatory(),
                 'requirable' => $this->requirable(),
+                'sensitive' => $this->isSensitive(),
                 'thumbable' => $this->thumbable(),
                 'preview-options' => $this->getPreviewOptions(),
                 'thumb-options' => $this->getThumbOptions(),
@@ -344,6 +381,14 @@ abstract class BaseField extends FieldLayoutElement
                 'label' => t('This field is required'),
                 'icon' => 'asterisk',
                 'iconColor' => 'rose',
+            ];
+        }
+
+        if ($this->isSensitive()) {
+            $indicators[] = [
+                'label' => t('This field contains sensitive data'),
+                'icon' => 'user-shield',
+                'iconColor' => 'violet',
             ];
         }
 

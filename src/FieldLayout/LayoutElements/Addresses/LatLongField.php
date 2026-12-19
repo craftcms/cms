@@ -42,6 +42,15 @@ class LatLongField extends BaseNativeField
         ]));
     }
 
+    /**
+     * People’s coordinates are personal data.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        return true;
+    }
+
     #[Override]
     public function fields(): array
     {

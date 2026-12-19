@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\MissingField;
@@ -99,6 +100,8 @@ class CustomField extends BaseField
     private ?string $_originalTip = null;
 
     private ?string $_originalWarning = null;
+
+    private bool $_originalSensitive = false;
 
     /**
      * @var UserCondition|class-string<UserCondition>|array|null
@@ -505,6 +508,7 @@ class CustomField extends BaseField
         $this->_originalInstructions = $this->_field->instructions;
         $this->_originalTip = $this->_field->tip;
         $this->_originalWarning = $this->_field->warning;
+        $this->_originalSensitive = $this->_field instanceof FieldType && $this->_field->sensitive;
 
         // Set the instance overrides
         $this->_field->name = $this->label ?? $this->_field->name;
@@ -512,6 +516,10 @@ class CustomField extends BaseField
         $this->_field->instructions = $this->instructions ?? $this->_field->instructions;
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
+
+        if ($this->_field instanceof FieldType) {
+            $this->_field->sensitive = $this->sensitive ?? $this->_field->sensitive;
+        }
 
         $this->getLayout()?->reset();
     }
@@ -638,11 +646,29 @@ class CustomField extends BaseField
         $this->_elementEditCondition = $elementEditCondition;
     }
 
+    /**
+     * Follows the field’s “This field contains sensitive data” setting.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        try {
+            $this->getField();
+        } catch (FieldNotFoundException) {
+            return false;
+        }
+
+        // The field’s own setting, since the layout’s override is applied to the field this returns
+        return $this->_originalSensitive;
+    }
+
     #[Override]
     public function fields(): array
     {
         return [
             ...Arr::except(parent::fields(), 'oldFieldUid'),
+            // Kept even when it matches the field's setting, which can change later
+            ...($this->sensitive !== null ? ['sensitive' => 'sensitive'] : []),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
@@ -651,7 +677,7 @@ class CustomField extends BaseField
     }
 
     /**
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, sensitive: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
      */
     #[Override]
     protected function selectorAttributes(): array

@@ -20,6 +20,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Field\Concerns\LegacyFieldConstants;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\RelationalFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
@@ -116,6 +117,19 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     public bool $searchable = false;
 
     /**
+     * @var bool Whether the field holds personal or confidential data.
+     *
+     * `craft:db:scrub` removes the values of sensitive fields. The flag doesn’t change how values are output.
+     */
+    public bool $sensitive = false;
+
+    /**
+     * @var string What exports write in place of the field’s values when it’s sensitive. One of the values from
+     *             {@see Field::exportMasks()}. It doesn’t change how values are output anywhere else.
+     */
+    public string $exportMask = self::EXPORT_MASK_REMOVE;
+
+    /**
      * @var string|null The `aria-describedby` attribute value that should be set on the focusable input(s).
      *
      * @see FieldInterface::uiControl()
@@ -170,6 +184,18 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
 
     /** @var bool Whether the field is being displayed statically. */
     public bool $static = false;
+
+    /** Exports leave the field’s values out. */
+    public const string EXPORT_MASK_REMOVE = 'remove';
+
+    /** Exports replace each of the field’s values with a placeholder. */
+    public const string EXPORT_MASK_REDACT = 'redact';
+
+    /**
+     * Exports replace each of the field’s values with a hash keyed by the app key, so rows match across exports.
+     * Anyone with the app key can match the hashes to values they guess.
+     */
+    public const string EXPORT_MASK_HASH = 'hash';
 
     public const array RESERVED_HANDLES = [
         'ancestors',
@@ -294,6 +320,10 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     {
         parent::__construct(Arr::except($config, ['fieldLimit', 'limitUnit']));
 
+        if (! isset($config['sensitive'])) {
+            $this->sensitive = static::isSensitiveByDefault();
+        }
+
         // Validate the translation method
         $supportedTranslationMethods = static::supportedTranslationMethods() ?: [TranslationMethod::None];
         if (! in_array($this->_translationMethod, $supportedTranslationMethods, true)) {
@@ -303,6 +333,33 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         if ($this->_translationMethod !== TranslationMethod::Custom) {
             $this->translationKeyFormat = null;
         }
+    }
+
+    /**
+     * Returns whether new fields of this type contain sensitive data by default.
+     */
+    public static function isSensitiveByDefault(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Returns what exports can write in place of this field type’s values when it contains sensitive data.
+     *
+     * Field types that implement {@see MaskableFieldInterface} can also be redacted and hashed. Field types can add
+     * their own, such as one that keeps part of the value.
+     *
+     * @return list<array{label: string, info: string, value: string}>
+     */
+    public static function exportMasks(): array
+    {
+        return [
+            ['label' => t('Remove'), 'info' => t('Remove the value.'), 'value' => self::EXPORT_MASK_REMOVE],
+            ...(is_subclass_of(static::class, MaskableFieldInterface::class) ? [
+                ['label' => t('Redact'), 'info' => t('Replace with <code>[REDACTED]</code>.'), 'value' => self::EXPORT_MASK_REDACT],
+                ['label' => t('Hash'), 'info' => t('Replace with a SHA-256 hash of the value.'), 'value' => self::EXPORT_MASK_HASH],
+            ] : []),
+        ];
     }
 
     public static function get(int|string $id): ?static
@@ -518,6 +575,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 'nullable',
                 'required_if:translationMethod,'.TranslationMethod::Custom->value,
             ],
+            'exportMask' => ['required', Rule::in(array_column(static::exportMasks(), 'value'))],
         ];
     }
 
