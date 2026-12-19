@@ -62,6 +62,7 @@ it('exposes what was found in images to GraphQL', function (): void {
         'keywords' => ['coast'],
         'text' => 'Pier 9',
     ])]);
+    enableGql();
     gqlActivateFullAccessSchema();
 
     graphQL("{ asset(id: {$asset->id}) { analysis { colors { dominant } keywords text } } }")

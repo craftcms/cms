@@ -26,6 +26,9 @@ class HtmlSanitizerManager extends Manager
     /** @var list<Closure> */
     private array $defaultCallbacks = [];
 
+    /** @var array<string, array<int, HtmlSanitizerInterface>> */
+    private array $limitedSanitizers = [];
+
     public function getDefaultDriver(): string
     {
         return 'default';
@@ -149,6 +152,34 @@ class HtmlSanitizerManager extends Manager
         }
 
         throw new InvalidArgumentException("HTML sanitizer [$name] not supported.");
+    }
+
+    /**
+     * Returns a sanitizer that reads up to a different number of bytes of input, or `null` if the sanitizer was registered as an instance.
+     */
+    public function withMaxInputLength(?string $name, int $maxInputLength): ?HtmlSanitizerInterface
+    {
+        $name ??= $this->getDefaultDriver();
+
+        if (! isset($this->limitedSanitizers[$name][$maxInputLength])) {
+            $config = $this->config($name);
+
+            if ($config === null) {
+                return null;
+            }
+
+            $this->limitedSanitizers[$name][$maxInputLength] = new HtmlSanitizer($config->withMaxInputLength($maxInputLength));
+        }
+
+        return $this->limitedSanitizers[$name][$maxInputLength];
+    }
+
+    #[Override]
+    public function forgetDrivers(): static
+    {
+        $this->limitedSanitizers = [];
+
+        return parent::forgetDrivers();
     }
 
     #[Override]

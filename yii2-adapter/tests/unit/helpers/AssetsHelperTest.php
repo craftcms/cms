@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -72,18 +73,12 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
     }
 
-    /**
-     *
-     */
     public function testPrepareAssetNameAsciiRemove(): void
     {
         Cms::config()->assets->convertFilenamesToAscii = true;
         self::assertSame('tesSSt.text', Assets::prepareAssetName('tes§t.text'));
     }
 
-    /**
-     *
-     */
     public function testConfigSeparator(): void
     {
         Cms::config()->assets->filenameWordSeparator = '||';
@@ -126,9 +121,6 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::parseFileLocation($location));
     }
 
-    /**
-     *
-     */
     public function testParseFileLocationException(): void
     {
         $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
@@ -142,9 +134,6 @@ class AssetsHelperTest extends TestCase
         });
     }
 
-    /**
-     *
-     */
     public function testMaxUploadSize(): void
     {
         Cms::config()->assets->maxUploadFileSize = 1;

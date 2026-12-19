@@ -112,6 +112,12 @@ class Settings
             'label' => t('CP Navigation'),
         ];
 
+        $settings[$label]['dashboard'] = [
+            'url' => route('craft.cp.settings.dashboard.index'),
+            'iconName' => 'gauge',
+            'label' => t('Dashboard'),
+        ];
+
         if ($this->generalConfig->allowAdminChanges) {
             $settings[$label]['email'] = [
                 'url' => route('craft.cp.settings.email.index'),

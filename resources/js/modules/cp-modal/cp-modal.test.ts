@@ -10,6 +10,12 @@ import {
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {CpModal} from './cp-modal';
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+
+/** Lets a confirm dialog's mocked answer arrive. */
+const answered = () => new Promise((resolve) => setTimeout(resolve));
+
 const messages = vi.hoisted(() => ({
   showError: vi.fn(),
   showNotice: vi.fn(),
@@ -123,8 +129,7 @@ describe('CpModal', () => {
 
   it('asks before a dismissal discards changes', async () => {
     const onCancel = vi.fn();
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
+    confirmInDialog.mockResolvedValue(false);
     const modal = new CpModal('entries/reassign-modal', {onCancel});
     await loaded(modal);
 
@@ -133,13 +138,14 @@ describe('CpModal', () => {
     dialog().dispatchEvent(dismissal);
 
     expect(dismissal.defaultPrevented).toBe(true);
-    expect(confirm).toHaveBeenCalled();
+    expect(confirmInDialog).toHaveBeenCalled();
+    await answered();
     expect(dialog().open).toBe(true);
 
-    confirm.mockReturnValue(true);
+    confirmInDialog.mockResolvedValue(true);
     button('Cancel').click();
 
-    expect(dialog().open).toBe(false);
+    await vi.waitFor(() => expect(dialog().open).toBe(false));
     expect(onCancel).toHaveBeenCalled();
   });
 });

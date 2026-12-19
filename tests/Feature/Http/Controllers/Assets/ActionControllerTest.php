@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
@@ -10,6 +11,7 @@ use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -103,6 +105,49 @@ describe('moveAsset', function () {
 
         expect(Asset::find()->id($asset->id)->one()->folderId)->toBe($targetFolder->id)
             ->and(Asset::find()->id($conflictingAsset->id)->one())->toBeNull();
+    });
+
+    it('replaces only the asset with the new filename when forced', function () {
+        $disk = Storage::fake('test-disk');
+        $root = app(Folders::class)->getRootFolderByVolumeId($this->volume->id);
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $root->id, 'name' => 'Banners', 'path' => 'Banners/']);
+        $asset = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $banners->id, 'filename' => 'photo.png']);
+        $sameName = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $root->id, 'filename' => 'photo.png']);
+        $newName = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $root->id, 'filename' => 'My-Photo.png']);
+        $disk->put('Banners/photo.png', 'moved');
+        $disk->put('photo.png', 'same name');
+        $disk->put('My-Photo.png', 'new name');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'My Photo.png',
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect(Asset::find()->id($asset->id)->one())->folderId->toBe($root->id)->filename->toBe('My-Photo.png')
+            ->and(Asset::find()->id($sameName->id)->exists())->toBeTrue()
+            ->and(Asset::find()->id($newName->id)->exists())->toBeFalse()
+            ->and($disk->get('photo.png'))->toBe('same name')
+            ->and($disk->get('My-Photo.png'))->toBe('moved');
+    });
+
+    it('renames an asset within its folder when forced', function () {
+        $disk = Storage::fake('test-disk');
+        $root = app(Folders::class)->getRootFolderByVolumeId($this->volume->id);
+        $asset = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $root->id, 'filename' => 'photo.png']);
+        $disk->put('photo.png', 'contents');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'renamed.png',
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect(Asset::find()->id($asset->id)->one()?->filename)->toBe('renamed.png')
+            ->and($disk->get('renamed.png'))->toBe('contents')
+            ->and($disk->exists('photo.png'))->toBeFalse();
     });
 });
 

@@ -222,8 +222,13 @@ class ElementActions
                 'body' => ['elementAction' => $action::class] + $action->getSettings(),
             ];
 
-            if (($confirm = $action->getConfirmationMessage()) !== null) {
-                $item['action']['confirm'] = $confirm;
+            // The dialog that asks the question is named after the action.
+            if (($confirm = $action->getConfirmationMessage()) !== null && $confirm !== '') {
+                $item['action']['confirm'] = [
+                    'message' => $confirm,
+                    'label' => $item['label'],
+                    ...($destructive ? ['variant' => 'danger'] : []),
+                ];
             }
 
             $items[] = $item;

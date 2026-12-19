@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,9 +47,6 @@ class UserTest extends TestCase
      */
     public WebUser $user;
 
-    /**
-     *
-     */
     public function testGetRemainingSessionTime(): void
     {
         // No identity. Remaining should be null.
@@ -62,9 +60,6 @@ class UserTest extends TestCase
         self::assertSame(7200, $this->user->getRemainingSessionTime());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

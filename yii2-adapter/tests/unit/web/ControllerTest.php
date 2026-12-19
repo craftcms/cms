@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,9 +40,6 @@ class ControllerTest extends TestCase
 
     private TestController $controller;
 
-    /**
-     *
-     */
     public function testBeforeAction(): void
     {
         app()->maintenanceMode()->deactivate();
@@ -128,9 +126,6 @@ class ControllerTest extends TestCase
         self::assertSame(TestSetup::SITE_URL . 'craft/do/stuff', $withDefault->headers->get('Location'));
     }
 
-    /**
-     *
-     */
     public function testAsJsonP(): void
     {
         $result = $this->controller->asJsonP(['test' => 'test']);
@@ -138,9 +133,6 @@ class ControllerTest extends TestCase
         self::assertSame(['test' => 'test'], $result->data);
     }
 
-    /**
-     *
-     */
     public function testAsRaw(): void
     {
         $result = $this->controller->asRaw(['test' => 'test']);
@@ -148,9 +140,6 @@ class ControllerTest extends TestCase
         self::assertSame(['test' => 'test'], $result->data);
     }
 
-    /**
-     *
-     */
     public function testAsErrorJson(): void
     {
         $result = $this->controller->asErrorJson('im an error');
@@ -158,9 +147,6 @@ class ControllerTest extends TestCase
         self::assertSame(['error' => 'im an error'], $result->data);
     }
 
-    /**
-     *
-     */
     public function testRedirect(): void
     {
         self::assertSame(TestSetup::SITE_URL . 'do/stuff', $this->controller->redirect('do/stuff')->headers->get('Location'));
@@ -181,9 +167,6 @@ class ControllerTest extends TestCase
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

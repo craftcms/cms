@@ -79,7 +79,7 @@ it('shows licensing screen when license issues exist', function () {
     $result = $middleware->handle($request, fn () => new Response);
 
     expect($result->getStatusCode())->toBe(402);
-    expect($result->headers->get('Cache-Control'))->toContain('no-store');
+    expect($result->headers->get('Cache-Control'))->toBe('no-store, private');
     expect($result->getData(true))
         ->component->toBe('licensing/Issues')
         ->props->issues->toBe(['Description 1'])

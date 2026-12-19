@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Edition;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Support\Api;
@@ -84,7 +83,7 @@ readonly class EnforceLicenses
         ])->toResponse($request);
 
         $response->setStatusCode(402);
-        ResponseHeaders::setNoCacheHeaders($response);
+        $response->setCache(['private' => true, 'no_store' => true]);
 
         return $response;
     }

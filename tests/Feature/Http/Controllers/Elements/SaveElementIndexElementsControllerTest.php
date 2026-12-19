@@ -7,6 +7,7 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Auth\SessionAuth;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -567,15 +568,16 @@ it('rolls back prior saves when a later element fails', function () {
         'title' => 'Second Before Save',
     ]);
 
-    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), $secondEntry->id) extends Elements
+    app()->instance(Elements::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $secondEntry->id) extends Elements
     {
         public function __construct(
             ElementTypes $elementTypes,
             ElementCaches $elementCaches,
             Releases $releases,
+            CacheInvalidator $cacheInvalidator,
             private readonly int $failingElementId,
         ) {
-            parent::__construct($elementTypes, $elementCaches, $releases);
+            parent::__construct($elementTypes, $elementCaches, $releases, $cacheInvalidator);
         }
 
         public function saveElement(
@@ -641,6 +643,33 @@ it('preserves the legacy action route contract for save-elements', function () {
     ])->assertOk();
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
+});
+
+it('doesn’t let non-admins inline-edit other users’ usernames', function () {
+    Edition::set(Edition::Pro);
+
+    $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
+
+    actingAs(UserModel::factory()
+        ->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+        ->createElement());
+
+    postJson(action(SaveElementIndexElementsController::class), [
+        'elementType' => User::class,
+        'siteId' => $admin->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$admin->id" => [
+                'username' => 'renamed-by-editor',
+                'firstName' => 'Updated',
+            ],
+        ],
+    ])->assertOk();
+
+    $adminRecord = DB::table(Table::USERS)->where('id', $admin->id)->first();
+
+    expect($adminRecord->username)->toBe('original-admin')
+        ->and($adminRecord->firstName)->toBe('Updated');
 });
 
 it('rejects inline edits that post an element ID', function (string $attribute) {

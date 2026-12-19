@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,16 +22,11 @@ use yii\caching\DbCache as YiiDbCache;
 use yii\db\PdoValue;
 
 /**
- * @inheritdoc
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.4.14
  */
 class DbCache extends YiiDbCache
 {
-    /**
-     * @inheritdoc
-     */
     protected function setValue($key, $value, $duration): bool
     {
         $enableSchemaCache = $this->db->enableSchemaCache;
@@ -82,9 +78,6 @@ class DbCache extends YiiDbCache
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function addValue($key, $value, $duration): bool
     {
         $this->gc();

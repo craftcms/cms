@@ -28,7 +28,11 @@ export interface NotificationSettings {
 
 type Listener = () => void;
 
-const ACTIONABLE = 'a[href], button, input, select, textarea, craft-button';
+/**
+ * Controls that keep a notification open. Links don't: a link to what was
+ * saved, such as an element chip, has nothing waiting on it.
+ */
+const ACTIONABLE = 'button, input, select, textarea, craft-button';
 
 function craftSetting<T>(name: string): T | undefined {
   return (window.Craft as Record<string, T> | undefined)?.[name];

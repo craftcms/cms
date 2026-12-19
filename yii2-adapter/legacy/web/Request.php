@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,7 +39,6 @@ use function CraftCms\Cms\t;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -67,7 +67,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     public const CP_PATH_UPDATE = CpAuthPath::Update->value;
 
     /**
-     * @inheritdoc
      * @deprecated in 6.0.0. [[getUserIP()]] gets the client IP from Laravel, which only reads forwarded headers from
      * [trusted proxies](https://laravel.com/docs/13.x/requests#configuring-trusted-proxies).
      */
@@ -201,9 +200,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -363,8 +359,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @inheritdoc
-     *
      * ::: warning
      * Don’t include the results of this method in places that will be cached, to avoid a cache poisoning attack.
      * :::
@@ -939,9 +933,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1120,7 +1111,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1140,7 +1130,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1385,7 +1374,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array
@@ -1646,11 +1634,14 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
             return true;
         }
 
-        // Action param?
-        if ($this->getNormalizedContentType() !== 'application/json') {
-            $actionParam = $this->getParam('action');
-        } else {
+        // Action param? A GET or HEAD body must not change the request's target (RFC 9110 §9.3.1).
+        if (
+            in_array($this->getMethod(), ['GET', 'HEAD'], true) ||
+            $this->getNormalizedContentType() === 'application/json'
+        ) {
             $actionParam = $this->getQueryParam('action');
+        } else {
+            $actionParam = $this->getParam('action');
         }
 
         if ($actionParam !== null) {

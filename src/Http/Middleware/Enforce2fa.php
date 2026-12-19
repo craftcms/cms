@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Config\GeneralConfig;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\JsonResponse;
@@ -103,7 +102,7 @@ readonly class Enforce2fa
             TemplateMode::set(TemplateMode::Cp);
 
             $response = response()->view('_special/setup-2fa');
-            ResponseHeaders::setNoCacheHeaders($response);
+            $response->setCache(['private' => true, 'no_store' => true]);
 
             return $response;
         }

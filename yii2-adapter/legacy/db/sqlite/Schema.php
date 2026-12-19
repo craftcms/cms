@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,7 +13,6 @@ use craft\db\ExpressionBuilder;
 use craft\db\ExpressionInterface;
 
 /**
- * @inheritdoc
  * @property Connection $db
  * @since 6.0.0
  */
@@ -23,9 +23,6 @@ class Schema extends \yii\db\sqlite\Schema
      */
     public int $maxObjectNameLength = PHP_INT_MAX;
 
-    /**
-     * @inheritdoc
-     */
     public function createQueryBuilder(): QueryBuilder
     {
         return new QueryBuilder($this->db, [

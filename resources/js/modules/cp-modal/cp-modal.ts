@@ -1,4 +1,5 @@
 import {Base, isMobileBrowser, setFocusWithin} from '@craftcms/garnish';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {inputName} from '@/modules/ui/runtime';
 import type {UiValues} from '@/modules/ui/types';
 import {isHttpError} from '@craftcms/ui/utilities/api/http';
@@ -163,7 +164,7 @@ export class CpModal extends Base {
     );
 
     this.addListener(this.#cancelBtn, 'click', () => {
-      this.closeMeMaybe();
+      void this.closeMeMaybe();
     });
     if (this.#saveBtn) {
       this.addListener(this.#saveBtn, 'click', () => {
@@ -180,7 +181,7 @@ export class CpModal extends Base {
     this.dialog.addEventListener('craft-before-hide', (ev) => {
       if (ev.target !== this.dialog) return;
       ev.preventDefault();
-      this.closeMeMaybe();
+      void this.closeMeMaybe();
     });
 
     document.body.append(this.dialog);
@@ -454,18 +455,20 @@ export class CpModal extends Base {
     return this.#initialSerializedValue !== this.#serialize();
   }
 
-  closeMeMaybe(): void {
+  async closeMeMaybe(): Promise<void> {
     if (!this.visible) {
       return;
     }
 
     if (
       !this.isDirty() ||
-      confirm(
-        t(
+      (await confirmInDialog({
+        label: t('Discard changes'),
+        message: t(
           'Are you sure you want to close this screen? Any changes will be lost.'
-        )
-      )
+        ),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       this.close();
     }

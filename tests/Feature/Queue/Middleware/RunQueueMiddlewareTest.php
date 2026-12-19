@@ -173,3 +173,18 @@ it('does not inject script for error responses', function () {
 
     expect($result->getContent())->not->toContain('<script');
 });
+
+it('updates an existing Content-Length header', function () {
+    $this->generalConfig->queue->runAutomatically(true);
+    $this->progressService->allows('hasReservedJobs')->andReturn(false);
+    $this->queue->allows('size')->andReturn(1);
+
+    $response = new Response('<html><body>Test</body></html>');
+    $response->headers->set('Content-Type', 'text/html');
+    $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
+
+    $result = $this->middleware->handle(Request::create('/'), fn () => $response);
+
+    expect($result->getContent())->toContain('<script')
+        ->and($result->headers->get('Content-Length'))->toBe((string) strlen((string) $result->getContent()));
+});

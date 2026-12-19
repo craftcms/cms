@@ -22,6 +22,16 @@ test('getPreviewHtml returns unformatted numbers as strings', function (int|floa
     'float' => [1.5, '1.5'],
 ]);
 
+test('getPreviewHtml shows values that aren’t numbers as text', function (string $previewFormat) {
+    $field = new Number(['previewFormat' => $previewFormat, 'previewCurrency' => 'USD', 'decimals' => 2]);
+
+    expect($field->getPreviewHtml('12<b>kg', new Entry))->toBe('12&lt;b&gt;kg');
+})->with([
+    'decimal' => [Number::FORMAT_DECIMAL],
+    'currency' => [Number::FORMAT_CURRENCY],
+    'unformatted' => [Number::FORMAT_NONE],
+]);
+
 test('the control shows the prefix and suffix', function () {
     $props = new Number(['prefix' => '€', 'suffix' => 'kg'])->uiControl(new FieldContext('weight'))->props();
 

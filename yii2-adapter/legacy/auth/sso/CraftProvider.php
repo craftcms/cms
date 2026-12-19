@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ use function CraftCms\Cms\pageTemplate;
  */
 class CraftProvider extends BaseProvider
 {
-    /**
-     * @inheritDoc
-     */
     public function getSiteLoginHtml(): string
     {
         return pageTemplate(
@@ -47,9 +45,6 @@ class CraftProvider extends BaseProvider
         );
     }
 
-    /**
-     * @inheritDoc
-     */
     public function handleRequest(Request $request, Response $response): Response
     {
         $loginName = $request->getBodyParam('username');
@@ -59,9 +54,6 @@ class CraftProvider extends BaseProvider
         throw new Exception("Request handling is not implemented");
     }
 
-    /**
-     * @inheritDoc
-     */
     public function handleResponse(Request $request, Response $response): bool
     {
         throw new Exception("Response handling is not implemented");

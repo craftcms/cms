@@ -164,10 +164,14 @@ class User extends BaseModel implements CraftUser, OAuthenticatable
 
     private function buildElement(): \CraftCms\Cms\User\Elements\User
     {
-        $element = new \CraftCms\Cms\User\Elements\User(Arr::except($this->toArray(), [
-            'element',
-            'invalidLoginWindowStart',
-        ]));
+        $element = new \CraftCms\Cms\User\Elements\User([
+            ...Arr::except($this->toArray(), [
+                'element',
+                'invalidLoginWindowStart',
+            ]),
+            // The element’s dates belong to its element record, not the `users` row, which signing in also updates
+            ...Arr::only($this->element?->toArray() ?? [], ['dateCreated', 'dateUpdated']),
+        ]);
 
         if ($this->element) {
             $element->enabled = $this->element->enabled;

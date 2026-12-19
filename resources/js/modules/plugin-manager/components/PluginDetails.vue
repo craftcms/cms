@@ -39,7 +39,7 @@
           <img :src="plugin.iconUrl" alt="" />
         </template>
         <template v-else-if="plugin.iconSvg">
-          <span v-html="plugin.iconSvg"></span>
+          <span aria-hidden="true" v-html="plugin.iconSvg"></span>
         </template>
         <PluginLicenseStatusIcon
           v-if="

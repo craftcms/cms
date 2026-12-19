@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Deprecator\Deprecator;
 use CraftCms\Cms\Deprecator\Models\DeprecationError;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Deprecator as DeprecatorFacade;
@@ -195,7 +196,7 @@ it('records the caller of a deprecated API reached through a property assignment
 
     $log = Arr::first($this->deprecator->getRequestLogs());
 
-    expect($log->key)->toBe('CraftCms\\Cms\\Element\\Queries\\EntryQuery::orderBy')
+    expect($log->key)->toBe(EntryQuery::class.'::orderBy')
         ->and($log->file)->toBe(__FILE__)
         ->and($log->line)->toBe($line);
 });
@@ -222,6 +223,6 @@ it('records the template line of a deprecated API called from Twig', function (s
     }
 })->with([
     'Twig function' => ["svg('<svg></svg>', class='foo')", 'svg()-class'],
-    'method call' => ["q.orderBy({title: 'asc'})", 'CraftCms\\Cms\\Element\\Queries\\EntryQuery::orderBy'],
+    'method call' => ["q.orderBy({title: 'asc'})", EntryQuery::class.'::orderBy'],
     'macro' => ['q.legacyMethod()', 'legacyMethod'],
 ]);

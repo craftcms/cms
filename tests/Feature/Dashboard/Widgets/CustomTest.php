@@ -215,21 +215,25 @@ it('adds default custom widgets to new dashboards', function () {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/default.md", "---\nshowByDefault: true\n---\n# Default");
     File::put("$this->widgetsPath/optional.md", "---\nshowByDefault: false\n---\n# Optional");
+    // Project config keys can't have dots, but these still get a widget each.
+    File::put("$this->widgetsPath/team.news.md", "---\nshowByDefault: true\n---\n# Team news");
+    File::put("$this->widgetsPath/team-news.md", "---\nshowByDefault: true\n---\n# Team news");
 
     $widgets = app(Dashboard::class)->getAllWidgets();
 
     expect($widgets->whereInstanceOf(Custom::class)->pluck('definitionId')->all())
-        ->toBe(['path:default.md']);
+        ->toEqualCanonicalizing(['path:default.md', 'path:team.news.md', 'path:team-news.md']);
 });
 
-it('does not backfill defaults onto initialized dashboards', function () {
+it('adds default custom widgets to dashboards made before they were inherited', function () {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/default.md", "---\nshowByDefault: true\n---\n# Default");
 
     UserModel::query()->whereKey(currentUser()->id)->update(['hasDashboard' => true]);
     currentUser()->hasDashboard = true;
 
-    expect(app(Dashboard::class)->getAllWidgets()->whereInstanceOf(Custom::class))->toBeEmpty();
+    expect(app(Dashboard::class)->getAllWidgets()->whereInstanceOf(Custom::class)->pluck('definitionId')->all())
+        ->toBe(['path:default.md']);
 });
 
 it('validates custom defaults before initializing a dashboard', function () {

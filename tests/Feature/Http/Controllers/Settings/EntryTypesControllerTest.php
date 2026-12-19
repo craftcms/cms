@@ -475,3 +475,16 @@ it('can apply override settings', function () {
     ])->assertOk()
         ->assertSee('Overridden name');
 });
+
+it('validates the applied override settings', function () {
+    postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
+        'id' => EntryType::first()->id,
+        'settings' => http_build_query([
+            'namespace' => [
+                'handle' => 'bad handle!',
+            ],
+        ]),
+        'settingsNamespace' => 'namespace',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('handle', 'errors');
+});

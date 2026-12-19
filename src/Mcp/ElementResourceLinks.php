@@ -9,9 +9,9 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\User\Elements\User;
-use Mcp\Capability\Formatter\ToolResultFormatter;
 use Mcp\Schema\Content\ResourceLink;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Formatter\ToolResultFormatter;
 
 /**
  * @since 6.0.0

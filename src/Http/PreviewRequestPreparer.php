@@ -49,6 +49,15 @@ readonly class PreviewRequestPreparer
             $this->setReleasePlaceholders($tokenData->releaseId, $tokenData->userId);
         }
 
+        $this->preparePreviewElement($element);
+    }
+
+    /**
+     * Marks an element as previewed and makes it the placeholder for its canonical element,
+     * so the page and anything that relates to it show the previewed version.
+     */
+    public function preparePreviewElement(ElementInterface $element): void
+    {
         $this->copyStructurePosition($element);
         $element->previewing = true;
         $this->elements->setPlaceholderElement($element);

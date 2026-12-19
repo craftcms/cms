@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,6 @@ abstract class Widget extends SavableComponent implements \CraftCms\Cms\Dashboar
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         return (static::allowMultipleInstances() || !app(Dashboard::class)->doesUserHaveWidget(static::class));
@@ -56,57 +54,36 @@ abstract class Widget extends SavableComponent implements \CraftCms\Cms\Dashboar
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function maxColspan(): ?int
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getType(): string
     {
         return static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIcon(): ?string
     {
         return static::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDisplayName(): string
     {
         return static::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getMaxColspan(): ?int
     {
         return static::maxColspan();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -119,18 +96,12 @@ abstract class Widget extends SavableComponent implements \CraftCms\Cms\Dashboar
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitle(): ?string
     {
         // Default to the widget's display name
         return static::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSubtitle(): ?string
     {
         return null;

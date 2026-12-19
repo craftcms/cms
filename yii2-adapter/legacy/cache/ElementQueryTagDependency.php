@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class ElementQueryTagDependency extends TagDependency
         return ['tags', 'data', 'reusable'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function generateDependencyData($cache)
     {
         if ($this->elementQuery) {

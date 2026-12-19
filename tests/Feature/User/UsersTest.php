@@ -55,6 +55,74 @@ test('ensureUserByEmail', function () {
     expect($this->users->getUserByUsernameOrEmail($email))->toBeInstanceOf(User::class);
 });
 
+test('ensureUserByEmail returns an existing user for an exact address', function () {
+    $user = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+
+    expect($this->users->ensureUserByEmail('active@user.com')->id)->toBe($user->id)
+        ->and($this->users->ensureUserByEmail(' active@user.com ')->id)->toBe($user->id);
+});
+
+test('ensureUserByEmail rejects query param patterns', function (string $email) {
+    UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+    UserModel::factory()->createElement([
+        'id' => null,
+        'active' => false,
+        'pending' => false,
+        'email' => 'inactive@user.com',
+    ]);
+
+    expect(fn () => $this->users->ensureUserByEmail($email))->toThrow(InvalidArgumentException::class);
+})->with([
+    '*',
+    'active*',
+    ':notempty:',
+    'not',
+    'and',
+    'or',
+    'or :notempty:',
+    'and not active@user.com',
+    'not active@user.com',
+    'not active@user.com,inactive@user.com',
+    'active@user.com,inactive@user.com',
+]);
+
+test('ensureUserByEmail treats wildcards in a valid address literally', function () {
+    $active = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+
+    $user = $this->users->ensureUserByEmail('*@user.com');
+
+    expect($user->id)->not->toBe($active->id)
+        ->and($user->email)->toBe('*@user.com')
+        ->and($this->users->ensureUserByEmail('*@user.com')->id)->toBe($user->id);
+});
+
+test('ensureUserByEmail keeps escaped characters in a quoted address', function () {
+    $existing = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => '"a*b"@user.com',
+    ]);
+
+    $user = $this->users->ensureUserByEmail('"a\*b"@user.com');
+
+    expect($user->id)->not->toBe($existing->id)
+        ->and($user->email)->toBe('"a\*b"@user.com')
+        ->and($this->users->ensureUserByEmail('"a\*b"@user.com')->id)->toBe($user->id)
+        ->and($this->users->ensureUserByEmail('"A*B"@user.com')->id)->toBe($existing->id);
+});
+
 test('retrieval', function () {
     $user = UserModel::factory()->pending()->createElement();
 
@@ -764,4 +832,24 @@ test('a user model’s element follows changes to the model and its element reco
     $model->firstName = 'Grace';
 
     expect($model->asElement()->firstName)->toBe('Grace');
+});
+
+test('a user model’s element has its element record’s dates', function () {
+    $id = UserModel::factory()->create()->id;
+
+    DB::table(Table::ELEMENTS)->where('id', $id)->update([
+        'dateCreated' => '2020-01-01 12:00:00',
+        'dateUpdated' => '2020-01-02 12:00:00',
+    ]);
+    DB::table(Table::USERS)->where('id', $id)->update([
+        'dateCreated' => '2024-01-01 00:00:00',
+        'dateUpdated' => '2024-01-02 00:00:00',
+    ]);
+
+    $element = UserModel::findOrFail($id)->asElement();
+    $queried = User::find()->id($id)->status(null)->one();
+
+    expect($queried->dateCreated->format('Y-m-d'))->toBe('2020-01-01')
+        ->and($element->dateCreated?->getTimestamp())->toBe($queried->dateCreated->getTimestamp())
+        ->and($element->dateUpdated?->getTimestamp())->toBe($queried->dateUpdated->getTimestamp());
 });

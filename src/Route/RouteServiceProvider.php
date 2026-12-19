@@ -13,6 +13,7 @@ use CraftCms\Cms\Http\Middleware\AddLogContext;
 use CraftCms\Cms\Http\Middleware\AuthenticateCraftSession;
 use CraftCms\Cms\Http\Middleware\CheckForUpdates;
 use CraftCms\Cms\Http\Middleware\CheckRequirements;
+use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnforceLicenses;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
@@ -41,16 +42,17 @@ use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\Http\Middleware\TrackSessionActivity;
 use CraftCms\Cms\Http\Middleware\UpdateLocale;
 use CraftCms\Cms\Http\Middleware\UseCraftAuthGuard;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\UrlGenerator;
-use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
-use CraftCms\Cms\Support\Str;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Events\Terminating;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as LaravelMaintenanceMiddleware;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as LaravelRouteServiceProvider;
@@ -98,11 +100,9 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->app->bind(PreventRequestForgery::class, CraftPreventRequestForgery::class);
 
-        /**
-         * These middleware must run before all others
-         * as they rewrite the incoming request.
-         */
         $kernel = $this->app->get(HttpKernel::class);
+        // Check cache headers after Laravel adds session and queued cookies.
+        $kernel->addToMiddlewarePriorityBefore([AddQueuedCookiesToResponse::class, StartSession::class], CollectCacheDependencies::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartSessionWithoutPersistence::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartLazySession::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, UseCraftAuthGuard::class);
@@ -135,12 +135,18 @@ class RouteServiceProvider extends ServiceProvider
             $templates = require $this->app->getCachedRoutesPath();
 
             CraftMaintenanceMiddleware::registerRouteExceptions(is_array($templates) ? $templates : null);
-            $this->bootRequestForgeryExceptions();
         });
     }
 
     public function boot(Router $router, Routes $routes): void
     {
+        // Laravel terminates the original request, which has no matched route after a request rewrite.
+        Event::listen(Terminating::class, static function (): void {
+            if (app()->resolved(ResponseCacheability::class)) {
+                app(ResponseCacheability::class)->stop();
+            }
+        });
+
         Event::listen(RouteMatched::class, function (RouteMatched $event): void {
             MatchedElement::set(null);
             StartLazySession::applyTo($event->route);
@@ -162,7 +168,6 @@ class RouteServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             CraftMaintenanceMiddleware::registerRouteExceptions();
-            $this->bootRequestForgeryExceptions();
         }
 
         $this->app->booted(function (): void {
@@ -210,21 +215,6 @@ class RouteServiceProvider extends ServiceProvider
         );
     }
 
-    private function bootRequestForgeryExceptions(): void
-    {
-        /**
-         * Actions that should not have CSRF token verification. These are automatically
-         * mapped to `/{cpTrigger}/{actionTrigger}/route` and `/{actionTrigger}/{route}`
-         */
-        PreventRequestForgery::except(collect([
-            'graphql/api',
-        ])->flatMap(fn (string $route): array => [
-            $route,
-            app(Routes::class)->actionTriggerUriPrefix().Str::start($route, '/'),
-            app(Routes::class)->cpActionTriggerUriPrefix().Str::start($route, '/'),
-        ])->all());
-    }
-
     private function bootMiddleware(Router $router): void
     {
         if (Cms::config()->security->authGuard === null) {
@@ -250,6 +240,7 @@ class RouteServiceProvider extends ServiceProvider
         ])->each(fn (string $middleware) => $router->pushMiddlewareToGroup('craft', $middleware));
 
         $router->prependMiddlewareToGroup('craft', UseCraftAuthGuard::class);
+        $router->prependMiddlewareToGroup('craft', CollectCacheDependencies::class);
 
         collect([
             RequireCpRequest::class,

@@ -10,7 +10,13 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Events\ElementDeleting;
+use CraftCms\Cms\Element\Events\ElementPersisted;
+use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Element\Events\ElementSaving;
+use CraftCms\Cms\Element\Events\ElementSearchIndexUpdating;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\Events\AssetsUploadedFilesLocating;
@@ -20,6 +26,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile as HttpUploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -85,6 +92,157 @@ it('saves an element with a file uploaded in the request', function () {
 
     expect(Elements::saveElement($entry))->toBeTrue()
         ->and(array_column($entry::find()->id($entry->id)->one()->getFieldValue('images')->all(), 'filename'))->toBe(['notes.txt']);
+});
+
+describe('uploads on a save that doesn’t finish', function () {
+    beforeEach(function () {
+        actingAs(User::findOne());
+        config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
+        config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
+        Storage::fake('temp-assets');
+        Storage::fake('upload-destination');
+        Cms::config()->assets->tempUploadDisk = 'temp-assets';
+
+        $this->volume = Volume::factory()->create(['disk' => 'upload-destination']);
+        VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'path' => '']);
+        $settings = ['defaultUploadLocationSource' => "volume:{$this->volume->uid}"];
+        $this->entry = Entry::factory()
+            ->withField('images', Assets::class, settings: $settings)
+            ->withField('moreImages', Assets::class, settings: $settings)
+            ->createElementWithFields()->element;
+
+        $this->upload = function (array $filenames): void {
+            Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($filenames) {
+                if ($event->element !== $this->entry) {
+                    return;
+                }
+
+                foreach ($filenames[$event->field->handle] ?? [] as $filename) {
+                    $path = tempnam(sys_get_temp_dir(), 'upload');
+                    file_put_contents($path, $filename);
+                    $event->files[] = ['filename' => $filename, 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
+                }
+            });
+        };
+    });
+
+    it('leaves no asset or file behind when the element fails validation', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        $this->entry->title = '';
+
+        expect(Elements::saveElement($this->entry))->toBeFalse()
+            ->and($this->entry->errors()->has('title'))->toBeTrue()
+            ->and($this->entry->getFieldValue('images')->ids())->toBe([])
+            ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([])
+            ->and(Storage::disk('temp-assets')->allFiles())->toBe([]);
+    });
+
+    it('keeps uploads when a draft fails validation, so it can be saved anyway', function () {
+        $this->entry = app(Drafts::class)->createDraft($this->entry);
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        $this->entry->title = '';
+        $this->entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+
+        expect(Elements::saveElement($this->entry))->toBeFalse();
+
+        Event::forget(AssetsUploadedFilesLocating::class);
+        $this->entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+
+        expect(Elements::saveElement($this->entry, runValidation: false))->toBeTrue();
+
+        $uploaded = AssetElement::find()->filename('uploaded.txt')->one();
+        expect($uploaded)->not->toBeNull()
+            ->and($this->entry::find()->id($this->entry->id)->drafts()->status(null)->one()->getFieldValue('images')->ids())->toBe([$uploaded->id])
+            ->and($uploaded->getVolume()->sourceDisk()->exists($uploaded->getPath()))->toBeTrue();
+    });
+
+    it('removes earlier uploads when a later one throws', function () {
+        ($this->upload)(['images' => ['uploaded.txt', 'broken.txt']]);
+        Event::listen(ElementSaving::class, function (ElementSaving $event) {
+            if ($event->element instanceof AssetElement && $event->element->getFilename() === 'broken.txt') {
+                throw new RuntimeException('Upload failed');
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Upload failed')
+            ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
+    });
+
+    it('removes other uploads when removing one throws', function () {
+        ($this->upload)(['images' => ['uploaded.txt', 'second.txt'], 'moreImages' => ['more.txt']]);
+        Event::listen(ElementDeleting::class, function (ElementDeleting $event) {
+            if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Delete failed');
+            }
+        });
+        $this->entry->title = '';
+
+        expect(Elements::saveElement($this->entry))->toBeFalse()
+            ->and($this->entry->getFieldValue('images')->ids())->toBe([])
+            ->and(AssetElement::find()->volumeId($this->volume->id)->filename('second.txt')->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->exists('second.txt'))->toBeFalse()
+            ->and(AssetElement::find()->volumeId($this->volume->id)->filename('more.txt')->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->exists('more.txt'))->toBeFalse();
+    });
+
+    it('removes uploads when something throws after one is saved', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        Event::listen(ElementSaved::class, function (ElementSaved $event) {
+            if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
+                throw new RuntimeException('Listener failed');
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Listener failed')
+            ->and(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
+    });
+
+    it('keeps uploads when an after-commit callback throws', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        Event::listen(ElementPersisted::class, function (ElementPersisted $event) {
+            if ($event->element === $this->entry) {
+                DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Callback failed');
+
+        $uploaded = AssetElement::find()->volumeId($this->volume->id)->filename('uploaded.txt')->one();
+        expect($uploaded)->not->toBeNull()
+            ->and($this->entry::find()->id($this->entry->id)->one()->getFieldValue('images')->ids())->toBe([$uploaded->id])
+            ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
+    });
+
+    it('removes uploaded files when an enclosing transaction is rolled back', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+
+        DB::beginTransaction();
+        expect(Elements::saveElement($this->entry))->toBeTrue()
+            ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
+        DB::rollBack();
+
+        expect(AssetElement::find()->volumeId($this->volume->id)->exists())->toBeFalse()
+            ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
+    });
+
+    it('keeps uploads when something throws after the element is saved', function () {
+        ($this->upload)(['images' => ['uploaded.txt']]);
+        Event::listen(ElementSearchIndexUpdating::class, function (ElementSearchIndexUpdating $event) {
+            if ($event->element === $this->entry) {
+                throw new RuntimeException('Indexing failed');
+            }
+        });
+
+        expect(fn () => Elements::saveElement($this->entry))->toThrow(RuntimeException::class, 'Indexing failed');
+
+        $uploaded = AssetElement::find()->volumeId($this->volume->id)->filename('uploaded.txt')->one();
+        expect($uploaded)->not->toBeNull()
+            ->and($this->entry::find()->id($this->entry->id)->one()->getFieldValue('images')->ids())->toBe([$uploaded->id])
+            ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
+    });
 });
 
 it('holds uploads from the field control to the field’s selection condition', function () {

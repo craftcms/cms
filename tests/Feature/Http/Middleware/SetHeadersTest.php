@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Deprecator\Deprecator;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseHeaders as ResponseHeaderAccumulator;
@@ -11,9 +12,9 @@ use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
@@ -26,7 +27,7 @@ beforeEach(function () {
 
     Route::get('/test-response-headers', function () {
         if (($value = request()->query('value')) !== null) {
-            ResponseHeaders::add('X-Test', $value);
+            ResponseHeaders::set('X-Test', $value);
         }
 
         return response('');
@@ -39,15 +40,6 @@ it('passes through non-Response values', function () {
     $result = $this->middleware->handle($request, fn () => 'bar');
 
     expect($result)->toBe('bar');
-});
-
-it('sets no-cache headers for CP requests', function () {
-    $request = Request::create('/'.Cms::config()->routing->cpTrigger);
-    $request->setMethod('GET');
-
-    $response = $this->middleware->handle($request, fn () => new Response);
-
-    expect($response->headers->has('Cache-Control'))->toBeTrue();
 });
 
 it('sets X-Robots-Tag header for CP requests', function () {
@@ -86,27 +78,6 @@ it('sets X-Content-Type-Options header for CP requests', function () {
     expect($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
 });
 
-it('sets no-cache headers for action requests', function () {
-    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/test');
-
-    $response = $this->middleware->handle($request, fn () => new Response);
-
-    expect($response->headers->has('Cache-Control'))->toBeTrue();
-});
-
-it('keeps shared caches from storing action responses that allow it', function (string $cacheControl) {
-    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/test');
-
-    $response = $this->middleware->handle($request, fn () => new Response(headers: [
-        'Cache-Control' => $cacheControl,
-    ]));
-
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-})->with([
-    'public' => 'public, max-age=31536000',
-    'private for a named field' => 'private="Set-Cookie", max-age=31536000',
-]);
-
 it('sets X-Robots-Tag header when disallowRobots is true', function () {
     $this->generalConfig->disallowRobots();
 
@@ -123,7 +94,7 @@ it('sets X-Robots-Tag header for token requests', function (bool $inHeader) {
 
     $response = $inHeader
         ? $this->get('/', [HandleTokenRequest::TOKEN_HEADER => $token])
-        : $this->get('/?'.Cms::config()->tokenParam.'='.$token);
+        : $this->get('/?'.Cms::config()->routing->tokenParam.'='.$token);
 
     expect($response->assertOk()->headers->get('X-Robots-Tag'))->toBe('none');
 })->with([
@@ -178,16 +149,29 @@ it('appends the powered-by header to existing values', function () {
 });
 
 it('applies request-scoped headers', function () {
-    $this->responseHeaders->add('X-Test', 'value');
+    $this->responseHeaders->set('X-Test', 'value');
 
     $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
 
     expect($response->headers->get('X-Test'))->toBe('value');
 });
 
+it('applies request-scoped response changes in the order they were queued', function () {
+    $this->responseHeaders->add('X-Test', 'header');
+    $this->responseHeaders->modify(function (Response $response) {
+        $response->setStatusCode(418);
+        $response->headers->set('X-Test', $response->headers->get('X-Test').' then callback');
+    });
+
+    $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
+
+    expect($response->getStatusCode())->toBe(418)
+        ->and($response->headers->get('X-Test'))->toBe('header then callback');
+});
+
 it('preserves request-scoped header order and duplicate values', function () {
-    $this->responseHeaders->add('X-Test', 'first', false);
-    $this->responseHeaders->add('X-Test', 'second', false);
+    $this->responseHeaders->set('X-Test', 'first', false);
+    $this->responseHeaders->set('X-Test', 'second', false);
 
     $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
 
@@ -195,8 +179,8 @@ it('preserves request-scoped header order and duplicate values', function () {
 });
 
 it('replaces request-scoped header values by default', function () {
-    $this->responseHeaders->add('X-Test', 'first');
-    $this->responseHeaders->add('X-Test', 'second');
+    $this->responseHeaders->set('X-Test', 'first');
+    $this->responseHeaders->set('X-Test', 'second');
 
     $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
 
@@ -228,8 +212,95 @@ it('applies queued cache settings in order, so the last one wins', function (Clo
     }, 'must-revalidate, no-cache, no-store, private'],
     'header after cache' => [function (ResponseHeaderAccumulator $headers) {
         $headers->cacheControl()->setSharedMaxAge(60);
-        $headers->add('Cache-Control', 'private');
+        $headers->set('Cache-Control', 'private');
     }, 'private'],
+]);
+
+it('applies default cache directives only when nothing else sets a cache policy', function (Closure $queue, Closure $response, string $cacheControl) {
+    $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
+    $queue($this->responseHeaders);
+
+    $response = $this->middleware->handle(Request::create('/'), $response);
+
+    expect($response->headers->get('Cache-Control'))->toBe($cacheControl);
+})->with([
+    'nothing else' => [fn () => null, fn () => new Response, 'public, s-maxage=600'],
+    'only validators and Vary queued' => [
+        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setEtag('abc')->setLastModified(now())->setVary('Accept'),
+        fn () => new Response,
+        'public, s-maxage=600',
+    ],
+    'queued directives' => [fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setMaxAge(60), fn () => new Response, 'max-age=60, private'],
+    'queued no-cache matching the implicit header' => [
+        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setNoCache()->setPrivate(),
+        fn () => new Response,
+        'no-cache, private',
+    ],
+    'only validators passed to setCache()' => [
+        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setCache(['etag' => 'abc', 'max_age' => null]),
+        fn () => new Response,
+        'public, s-maxage=600',
+    ],
+    'queued Cache-Control header' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Cache_Control', 'no-cache, private'), fn () => new Response, 'no-cache, private'],
+    'queued Expires header' => [fn (ResponseHeaderAccumulator $headers) => $headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT'), fn () => new Response, 'private, must-revalidate'],
+    'redirect' => [fn () => null, fn () => new RedirectResponse('/login'), 'no-cache, private'],
+    'Expires header set by the controller' => [fn () => null, fn () => new Response(headers: ['Expires' => 'Thu, 01 Jan 1970 00:00:00 GMT']), 'private, must-revalidate'],
+    'header set by the controller' => [fn () => null, fn () => new Response(headers: ['Cache-Control' => 'max-age=30']), 'max-age=30, private'],
+    'controller header matching Symfony’s default' => [fn () => null, fn () => new Response(headers: ['Cache-Control' => 'no-cache, private']), 'no-cache, private'],
+    'modify() header matching Symfony’s default' => [
+        fn (ResponseHeaderAccumulator $headers) => $headers->modify(fn (Response $response) => $response->headers->set('Cache-Control', 'no-cache, private')),
+        fn () => new Response,
+        'no-cache, private',
+    ],
+    'no-cache headers set by inner middleware' => [
+        fn () => null,
+        function () {
+            $response = new Response;
+            $response->setCache(['private' => true, 'no_store' => true]);
+
+            return $response;
+        },
+        'no-store, private',
+    ],
+]);
+
+it('skips default cache directives for action requests and authorized requests', function (Request $request) {
+    $this->responseHeaders->cacheControl(default: true)->setPublic()->setSharedMaxAge(600);
+
+    $response = $this->middleware->handle($request, fn () => new Response);
+
+    expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
+})->with([
+    'action path' => fn () => Request::create('/actions/users/session-info'),
+    'action param' => fn () => Request::create('/news?action=users/session-info'),
+    'Authorization header' => fn () => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer abc']),
+    'basic auth' => fn () => Request::create('/news', server: ['PHP_AUTH_USER' => 'user', 'PHP_AUTH_PW' => 'secret']),
+]);
+
+it('sets and removes directives that Symfony only supports as cache options', function () {
+    $this->responseHeaders->cacheControl()
+        ->setPublic()
+        ->setNoCache()
+        ->setNoStore()
+        ->setNoTransform()
+        ->setMustRevalidate()
+        ->setProxyRevalidate()
+        ->setProxyRevalidate(false);
+
+    $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
+
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, no-transform, public');
+});
+
+it('logs deprecations for the deprecated methods', function (Closure $call, string $key) {
+    $call($this->responseHeaders);
+
+    expect(collect(app(Deprecator::class)->getRequestLogs())->pluck('key')->all())->toBe([$key]);
+})->with([
+    'add()' => [fn (ResponseHeaderAccumulator $headers) => $headers->add('X-Test', 'value'), ResponseHeaderAccumulator::class.'::add'],
+    'noCache()' => [fn (ResponseHeaderAccumulator $headers) => $headers->noCache(), ResponseHeaderAccumulator::class.'::noCache'],
+    'setCache()' => [fn (ResponseHeaderAccumulator $headers) => $headers->setCache(60), ResponseHeaderAccumulator::class.'::setCache'],
+    'setNoCacheHeaders()' => [fn () => ResponseHeaderAccumulator::setNoCacheHeaders(new Response), ResponseHeaderAccumulator::class.'::setNoCacheHeaders'],
 ]);
 
 it('applies request-scoped no-cache settings', function () {
@@ -242,8 +313,8 @@ it('applies request-scoped no-cache settings', function () {
 
 it('applies request-scoped headers and cache settings to JSON responses', function () {
     Route::get('/test-json-response-headers', function () {
-        ResponseHeaders::add('Access-Control-Allow-Origin', '*');
-        ResponseHeaders::setCache(60);
+        ResponseHeaders::set('Access-Control-Allow-Origin', '*');
+        ResponseHeaders::cacheControl()->setPublic()->setMaxAge(60);
 
         return new JsonResponse(['ok' => true]);
     })->middleware(SetHeaders::class);
@@ -263,49 +334,14 @@ it('isolates facade state across long-lived request scopes', function () {
     $this->get('/test-response-headers?value=second')->assertHeader('X-Test', 'second');
 });
 
-it('sets no-cache headers for responses that contain the CSRF token', function (string $template) {
-    TemplateMode::set(TemplateMode::Site);
-
-    Route::middleware(['web', 'craft', 'craft.web'])->get('csrf-page', fn () => app(TemplateManager::class)->renderString($template));
-
-    $response = $this->get('/csrf-page')->assertOk();
-
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-})->with([
-    'csrfInput() before expires' => '{{ csrfInput() }}{% expires in 1 hour %}',
-    'csrf_token() before expires' => '<meta name="csrf-token" content="{{ csrf_token() }}">{% expires in 1 hour %}',
-    'token in a header' => '{% header "X-CSRF-Token: " ~ csrf_token() %}{% expires in 1 hour %}',
-]);
-
-it('keeps cache headers for responses without the CSRF token', function () {
-    TemplateMode::set(TemplateMode::Site);
-
-    PreventRequestForgery::useOriginOnly();
-
-    Route::middleware(['web', 'craft', 'craft.web'])->get('cached-page', fn () => app(TemplateManager::class)->renderString('{{ csrfInput() }}{% expires in 1 hour %}'));
-
-    try {
-        $response = $this->get('/cached-page')->assertOk();
-    } finally {
-        PreventRequestForgery::useOriginOnly(false);
-    }
-
-    expect($response->headers->get('Cache-Control'))->toBe('max-age=3600, public');
-});
-
-it('sets no-cache headers for site token requests', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('site-token-page', function () {
-        ResponseHeaders::setCache(3600);
-
-        return 'page';
-    });
+it('tells robots not to index site token requests', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('site-token-page', fn () => 'page');
 
     $response = $this->get('/site-token-page?'.http_build_query([
         Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))->assertOk();
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
-        ->and($response->headers->get('X-Robots-Tag'))->toBe('none');
+    expect($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
 it('keeps headers queued before a redirect', function (string $source) {
@@ -316,7 +352,7 @@ it('keeps headers queued before a redirect', function (string $source) {
             return app(TemplateManager::class)->renderString('{% header "X-Test: yes" %}{% redirect "/foo" %}');
         }
 
-        ResponseHeaders::add('X-Test', 'yes');
+        ResponseHeaders::set('X-Test', 'yes');
 
         throw new HttpResponseException(redirect('/foo'));
     });
