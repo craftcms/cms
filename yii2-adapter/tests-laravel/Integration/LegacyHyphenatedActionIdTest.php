@@ -27,6 +27,9 @@ beforeEach(function(): void {
             'verb-case' => HyphenatedVerbCaseTestController::class,
             'custom-rule' => HyphenatedCustomAccessRuleTestController::class,
             'rule-object' => HyphenatedAccessRuleObjectTestController::class,
+            'optional-auth' => HyphenatedOptionalAuthTestController::class,
+            'composite-auth' => HyphenatedCompositeAuthTestController::class,
+            'before-action' => HyphenatedBeforeActionSetupTestController::class,
         ],
     ]);
 });
@@ -125,6 +128,16 @@ it('doesn’t resolve a hyphenated ID past a custom access rule class', function
 it('doesn’t resolve a hyphenated ID past a custom access rule object', function(): void {
     $this->get('/actions/test-plugin/rule-object/step-2')->assertNotFound();
 });
+
+// Auth methods skip authentication for the actions in `optional`
+it('doesn’t resolve a hyphenated ID whose auth optional actions differ', function(string $route): void {
+    $this->get("/actions/test-plugin/$route/step-2")->assertNotFound();
+})->with(['optional-auth', 'composite-auth']);
+
+// Behaviors attach after beforeAction() setup, so checking the alias must not attach them early
+it('applies behaviors that depend on beforeAction() setup to both forms of an action ID', function(string $id): void {
+    $this->get("/actions/test-plugin/before-action/$id")->assertForbidden();
+})->with(['step-2', 'step2']);
 
 class HyphenatedActionIdTestController extends \craft\web\Controller
 {
@@ -438,6 +451,51 @@ class HyphenatedAccessRuleObjectTestController extends \craft\web\Controller
                 ],
             ],
         ];
+    }
+
+    public function actionStep2(): string
+    {
+        return 'ran step2';
+    }
+}
+
+class HyphenatedOptionalAuthTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new \yii\filters\auth\HttpBasicAuth(['optional' => ['step2']]);
+    }
+}
+
+class HyphenatedCompositeAuthTestController extends HyphenatedSingleFilterTestController
+{
+    protected function filter(): \yii\base\ActionFilter
+    {
+        return new \yii\filters\auth\CompositeAuth(['authMethods' => [\yii\filters\auth\HttpBasicAuth::class]]);
+    }
+}
+
+class HyphenatedBeforeActionSetupTestController extends \craft\web\Controller
+{
+    protected array|bool|int $allowAnonymous = true;
+
+    private bool $secure = false;
+
+    public function behaviors(): array
+    {
+        return $this->secure ? [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [['allow' => false]],
+                'denyCallback' => fn() => throw new \yii\web\ForbiddenHttpException(),
+            ],
+        ] : [];
+    }
+
+    public function beforeAction($action): bool
+    {
+        $this->secure = true;
+        return parent::beforeAction($action);
     }
 
     public function actionStep2(): string
