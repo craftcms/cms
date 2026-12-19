@@ -177,7 +177,7 @@ Craft provides resource-specific registration, authorization, consent, and token
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/admin/oauth/my-plugin-api/register` | POST | Register a public client with a JSON body containing `redirect_uris` and an optional `client_name`. |
+| `/admin/oauth/my-plugin-api/register` | POST | Register a client with a JSON body containing `redirect_uris` and an optional `client_name` and `token_endpoint_auth_method`. |
 | `/admin/oauth/my-plugin-api/authorize` | GET | Begin an authorization code request with S256 PKCE. |
 | `/admin/oauth/my-plugin-api/approve` | POST | Complete Craft’s consent form with approval. |
 | `/admin/oauth/my-plugin-api/deny` | POST | Complete Craft’s consent form with denial. |
@@ -204,13 +204,13 @@ Craft serves these routes automatically. The full resource or issuer path appear
 The supported flow is:
 
 1. Discover the resource and authorization server metadata.
-2. Register a public client against that resource’s registration endpoint. The response supplies its `client_id`; clients use `token_endpoint_auth_method=none`.
+2. Register a client against that resource’s registration endpoint. The response supplies its `client_id`. Public clients use `token_endpoint_auth_method=none`, the default. Confidential clients request `client_secret_post` or `client_secret_basic`, which isn’t available when the `enableBasicHttpAuth` config setting is enabled, and the response also supplies a `client_secret`, which never expires. Craft stores only its hash.
 3. Send the user to the authorization endpoint with `response_type=code`, `client_id`, the registered `redirect_uri`, `state`, space-separated `scope`, and an S256 `code_challenge` with `code_challenge_method=S256`.
 4. Craft signs the user in and asks them to approve the requested scopes. The client validates the returned `state`.
-5. Exchange the code at the token endpoint with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, and the original `code_verifier`.
+5. Exchange the code at the token endpoint with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, and the original `code_verifier`. Confidential clients also send their secret, as a `client_secret` parameter or in an `Authorization: Basic …` header, here and when refreshing tokens.
 6. Send the access token in `Authorization: Bearer …` when calling the API. Refresh it at the same token endpoint with `grant_type=refresh_token`, `client_id`, and `refresh_token`.
 
-Only public clients, the authorization code grant with S256 PKCE, and refresh tokens are supported. Registering a client does not grant access. A registration request may include a supported scope subset, but the registration response advertises all allowed resource scopes; the authorization request determines the actual grant.
+Only the authorization code grant with S256 PKCE and refresh tokens are supported. Confidential clients need PKCE too. Registering a client does not grant access. A registration request may include a supported scope subset, but the registration response advertises all allowed resource scopes; the authorization request determines the actual grant.
 
 Discovery metadata, registration, and the token endpoint stay available while the system is offline, so clients can refresh tokens. Authorization still requires a user who may access the control panel while the system is offline, and each resource decides whether its API answers then. MCP requires the token's user to have that permission.
 
@@ -234,7 +234,7 @@ Consent is reused when the requested levels overlap the levels granted by the br
 
 When the GraphQL API is enabled, Craft registers a `graphql` resource. Its URL is the primary site’s `actions/graphql/api` endpoint, so discovery metadata is served at `/.well-known/oauth-protected-resource/actions/graphql/api`. If your GraphQL API is routed elsewhere, change the resource’s `resourceUrl` from an `EVENT_REGISTER_RESOURCES` handler.
 
-`graphql:read` and `graphql:write` are access levels. A read token can only run queries; a write token can also run mutations. Any active user may authorize a client, so resources don’t require control panel access.
+`graphql:read` and `graphql:write` are access levels. A read token can only run queries; a write token can also run mutations. Admins and users with the “Access the authenticated GraphQL API” (`accessGraphql`) permission may authorize clients and create personal access tokens. The resource doesn’t require control panel access.
 
 Users can also create personal access tokens from **My Account** → **Tokens** in the control panel, for apps and scripts that can’t complete an OAuth authorization flow. Creating one requires an elevated session. Users choose a name, the scopes to grant from any of the APIs offered, and an expiration (7, 30, or 90 days, or a year), and the token is shown once. Like Laravel Passport, Craft issues personal access tokens through one client that only supports the `personal_access` grant, created the first time it’s needed. Its `provider` is `craft`, the user provider of Craft 6’s Passport guard, so Craft 6 issues new personal access tokens through the same client. The client has no `scopes`, so it serves every resource. A personal access token can have scopes from several resources, and each resource accepts it for its own scopes, as Passport’s `tokenCan()` does in Craft 6. Craft stores the token’s name with the token. Clicking a token shows its scopes, and personal tokens can be renamed there. Their scopes are signed into the token, so they can’t be changed. The same screen lists the apps the user has authorized. Revoking a personal token revokes it for every API, and revoking an app revokes its access and refresh tokens.
 

@@ -14,7 +14,7 @@ use craft\models\Section;
 use craft\models\Volume;
 use Illuminate\Support\Arr;
 use LogicException;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

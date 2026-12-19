@@ -350,6 +350,21 @@ class RequestTest extends TestCase
         self::assertTrue($this->_isCsrfValidForUser('RANDOM'));
     }
 
+    #[DataProvider('validateCsrfTokenDataProvider')]
+    public function testValidateCsrfToken(bool $expected, bool $originOnly, array $headers, bool $withToken = false): void
+    {
+        Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = $originOnly;
+        $this->request->setHostInfo('https://craft.test');
+        $this->request->getHeaders()->fromArray($headers + ['X-Http-Method-Override' => 'POST']);
+        $this->request->setBodyParams($withToken ? [$this->request->csrfParam => $this->request->getCsrfToken()] : []);
+
+        try {
+            self::assertSame($expected, $this->request->validateCsrfToken());
+        } finally {
+            Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = false;
+        }
+    }
+
     /**
      * @throws ReflectionException
      */
@@ -366,6 +381,27 @@ class RequestTest extends TestCase
 
         self::assertTrue($this->getInaccessibleProperty($this->request, '_checkedRequestType'));
         self::assertFalse($this->getInaccessibleProperty($this->request, '_isActionRequest'));
+    }
+
+    public function testHasValidSiteToken(): void
+    {
+        $security = Craft::$app->getSecurity();
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $duration = Craft::$app->getConfig()->getGeneral()->defaultTokenDuration;
+
+        $tokens = [
+            [true, $security->hashData("$siteId:" . time())],
+            [true, $security->hashData("$siteId:" . (time() - $duration + 60))],
+            [false, $security->hashData("$siteId:" . (time() - $duration - 60))],
+            // Site tokens created before they had timestamps
+            [false, $security->hashData((string)$siteId)],
+            [false, "$siteId:" . time()],
+        ];
+
+        foreach ($tokens as [$expected, $token]) {
+            $this->request->getHeaders()->set('X-Craft-Site-Token', $token);
+            self::assertSame($expected, $this->request->hasValidSiteToken(), $token);
+        }
     }
 
     public function testGetPreviewParam(): void
@@ -397,6 +433,29 @@ class RequestTest extends TestCase
 
         $this->request->setQueryParams(['x-craft-live-preview' => ['foobar']]);
         self::assertNull($this->request->getPreviewParam());
+    }
+
+    public function testGetIsPreview(): void
+    {
+        $tokens = Craft::$app->getTokens();
+        $tokenParam = Craft::$app->getConfig()->getGeneral()->tokenParam;
+        $previewToken = $tokens->createPreviewToken(['preview/preview', ['elementType' => 'foo']]);
+        $otherToken = $tokens->createToken('foo/bar');
+        $previewParam = Craft::$app->getSecurity()->hashData('foo');
+
+        $cases = [
+            'preview token without preview param' => [true, [$tokenParam => $previewToken]],
+            'other token with preview param' => [true, [$tokenParam => $otherToken, 'x-craft-preview' => $previewParam]],
+            'other token with unsigned preview param' => [false, [$tokenParam => $otherToken, 'x-craft-preview' => 'foo']],
+            'other token without preview param' => [false, [$tokenParam => $otherToken]],
+            'preview param without token' => [false, ['x-craft-live-preview' => $previewParam]],
+        ];
+
+        foreach ($cases as $name => [$expected, $params]) {
+            $request = new Request(['cookieValidationKey' => 'foo']);
+            $request->setQueryParams($params);
+            self::assertSame($expected, $request->getIsPreview(), $name);
+        }
     }
 
     public function testArrayTokenParamIsInvalid(): void
@@ -531,6 +590,29 @@ class RequestTest extends TestCase
             ['login'],
             ['logout'],
             ['update'],
+        ];
+    }
+
+    public static function validateCsrfTokenDataProvider(): array
+    {
+        return [
+            'same-origin Sec-Fetch-Site' => [true, false, ['Sec-Fetch-Site' => 'same-origin']],
+            'matching Origin without Sec-Fetch-Site' => [true, false, ['Origin' => 'https://CRAFT.test/']],
+            'no Origin' => [false, false, []],
+            'other host' => [false, false, ['Origin' => 'https://evil.test']],
+            'other scheme' => [false, false, ['Origin' => 'http://craft.test']],
+            'other port' => [false, false, ['Origin' => 'https://craft.test:8443']],
+            'opaque Origin' => [false, false, ['Origin' => 'null']],
+            'same-site Sec-Fetch-Site' => [false, false, ['Sec-Fetch-Site' => 'same-site', 'Origin' => 'https://craft.test']],
+            'cross-site Sec-Fetch-Site' => [false, false, ['Sec-Fetch-Site' => 'cross-site', 'Origin' => 'https://craft.test']],
+            'cross-site with token' => [true, false, ['Sec-Fetch-Site' => 'cross-site'], true],
+            'no Origin with token' => [true, false, [], true],
+            'GET' => [true, false, ['X-Http-Method-Override' => 'GET']],
+            'origin-only, same-origin Sec-Fetch-Site' => [true, true, ['Sec-Fetch-Site' => 'same-origin']],
+            'origin-only, matching Origin' => [true, true, ['Origin' => 'https://craft.test']],
+            'origin-only, cross-site with token' => [false, true, ['Sec-Fetch-Site' => 'cross-site'], true],
+            'origin-only, no Origin with token' => [false, true, [], true],
+            'origin-only, GET' => [true, true, ['X-Http-Method-Override' => 'GET']],
         ];
     }
 

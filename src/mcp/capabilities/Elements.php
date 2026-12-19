@@ -4,28 +4,36 @@ declare(strict_types=1);
 
 namespace craft\mcp\capabilities;
 
+use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Entry;
+use craft\elements\User;
+use craft\helpers\DateTimeHelper;
+use craft\helpers\Queue;
+use craft\helpers\UrlHelper;
 use craft\mcp\attributes\RequiresPermission;
+use craft\mcp\ChangeWarnings;
 use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\ElementResourceLinks;
 use craft\mcp\elements\ElementAdapter;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
+use craft\mcp\schema\ConfigurationSchema;
 use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
 use craft\services\Elements as ElementService;
+use craft\services\Users;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**
@@ -77,6 +85,8 @@ readonly class Elements
         private ElementQueryCriteria $elementQueryCriteria,
         private ElementResourceLinks $resourceLinks,
         private SchemaValidator $schemaValidator,
+        private ChangeWarnings $warnings,
+        private Users $users,
         private ElementSerializer $elementSerializer,
     ) {
     }
@@ -294,11 +304,11 @@ readonly class Elements
 
     /**
      * @param  int|null  $siteId  Site ID to load the element in.
-     * @return array{deleted: true}
+     * @return array<string, mixed>
      */
     #[McpTool(
         name: 'elements_delete',
-        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true.',
+        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true. When something will be affected, such as entries that relate to the element or that a user authors, nothing is deleted: the result lists the blockers the control panel would show and an acknowledgement. Show the blockers to the user, and delete only if they confirm, passing the acknowledgement.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     public function delete(
@@ -309,6 +319,12 @@ readonly class Elements
         ?string $uid = null,
         ?int $siteId = null,
         bool $hardDelete = false,
+        #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
+        ?int $transferContentTo = null,
+        #[Schema(description: 'The ID of another element of the same type to replace references to the deleted element with. It resolves every blocker that has replaceable: true, such as the one for elements that relate to the deleted element in their relation and Link fields. It must be an element you can edit, and can’t be combined with hardDelete. The references are replaced in queued jobs.')]
+        ?int $replaceRelationsWith = null,
+        #[Schema(definition: ConfigurationSchema::Acknowledgement)]
+        ?string $acknowledgement = null,
     ): array {
         $adapter = $this->adapter($type);
         $element = $adapter->find($id, $uid, $siteId);
@@ -321,8 +337,56 @@ readonly class Elements
             throw new ToolCallException('Use drafts_delete to delete a draft.');
         }
 
+        if ($transferContentTo !== null) {
+            if (!$element instanceof User) {
+                throw new ToolCallException('transferContentTo only applies to users.');
+            }
+
+            $inheritor = $this->users->getUserById($transferContentTo);
+
+            if ($inheritor === null || $inheritor->id === $element->id) {
+                throw new ToolCallException("transferContentTo: No other user exists with the ID $transferContentTo.");
+            }
+
+            $element->inheritorOnDelete = $inheritor;
+        }
+
+        $replacement = null;
+
+        if ($replaceRelationsWith !== null) {
+            // Hard deletes remove the relations before the queued job could replace them
+            if ($hardDelete) {
+                throw new ToolCallException('replaceRelationsWith can’t be combined with hardDelete.');
+            }
+
+            $replacement = $replaceRelationsWith !== $element->id ? $adapter->find($replaceRelationsWith, null, null) : null;
+
+            if ($replacement === null || !$adapter->canView($this->actor->user(), $replacement)) {
+                throw new ToolCallException('replaceRelationsWith: No other ' . $element::lowerDisplayName() . " exists with the ID $replaceRelationsWith.");
+            }
+
+            // The control panel only offers replacements the user can edit
+            if (!$this->elements->canSave($replacement, $this->actor->user())) {
+                throw new ToolCallException('replaceRelationsWith: You can’t edit the ' . $element::lowerDisplayName() . " with the ID $replaceRelationsWith.");
+            }
+        }
+
+        $blockers = $this->warnings->elementBlockers($element, $hardDelete, $transferContentTo !== null, $replaceRelationsWith !== null);
+        $expected = $this->warnings->acknowledgement($blockers, [$element::class, $element->id, $hardDelete]);
+
+        if ($expected !== null && $acknowledgement !== $expected) {
+            return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
+        }
+
+        // References are found before the deletion, which removes relations from the relations table when it's permanent
+        $replacements = $replacement !== null ? $this->warnings->replacementJobs($element, $hardDelete, $replacement) : [];
+
         if (!$this->elements->deleteElement($element, $hardDelete)) {
             throw new ToolCallException($element::displayName() . ' could not be deleted.');
+        }
+
+        foreach ($replacements as $job) {
+            Queue::push($job);
         }
 
         return ['deleted' => true];
@@ -408,6 +472,71 @@ readonly class Elements
         $element = $this->lifecycle->find($adapter::elementType(), $id, $uid, $siteId);
 
         return ['element' => $adapter->serialize($adapter->duplicate($element, $mode))];
+    }
+
+    /**
+     * Creates a preview token like the control panel’s Share button does, for the element’s preview targets.
+     *
+     * @param  int|null  $siteId  Site ID to preview the element in.
+     * @return array{targets: list<array{label: string, url: string}>, expires_at: string}
+     */
+    #[McpTool(
+        name: 'elements_preview_url',
+        description: 'Gets URLs that show an element as it is saved, like the control panel’s Share button, even if it’s disabled, scheduled, or in a disabled site. For entries, pass a saved draft’s or unpublished draft’s own ID or UID to preview the draft. Returns a URL for each of the element’s preview targets, starting with its own page. Anyone with a URL can view the element without signing in until expires_at, so only share it with people who should see the content.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function previewUrl(
+        #[Schema(definition: self::TypeSchema)]
+        string $type,
+        ?int $id = null,
+        #[Schema(format: 'uuid')]
+        ?string $uid = null,
+        ?int $siteId = null,
+    ): array {
+        $adapter = $this->adapter($type);
+        // Unlike adapters’ find(), this finds disabled elements of types without drafts too
+        $element = $this->lifecycle->find($adapter::elementType(), $id, $uid, $siteId);
+
+        if (!$adapter->canView($this->actor->user(), $element)) {
+            throw $this->notFound($adapter);
+        }
+
+        $targets = $element->getPreviewTargets();
+
+        if ($targets === []) {
+            throw new ToolCallException(sprintf('This %s has no URL to preview.', $element::lowerDisplayName()));
+        }
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $duration = $generalConfig->previewTokenDuration ?? $generalConfig->defaultTokenDuration;
+        $token = Craft::$app->getTokens()->createPreviewToken([
+            'preview/preview', [
+                'elementType' => $element::class,
+                'canonicalId' => $element->getCanonicalId(),
+                'siteId' => $element->siteId,
+                'draftId' => $element->draftId,
+            ],
+        ]);
+
+        if ($token === false) {
+            throw new ToolCallException('Could not create a preview token.');
+        }
+
+        $params = [$generalConfig->tokenParam => $token];
+
+        // Like element editors, let the URLs reach a disabled site, or the front end while the system is offline
+        if (!Craft::$app->getIsLive() || !$element->getSite()->enabled) {
+            $params[$generalConfig->siteToken] = Craft::$app->getSecurity()->hashData(sprintf('%s:%s', $element->siteId, time()));
+            $duration = min($duration, $generalConfig->defaultTokenDuration);
+        }
+
+        return [
+            'targets' => array_map(static fn(array $target): array => [
+                'label' => $target['label'],
+                'url' => UrlHelper::urlWithParams($target['url'], $params),
+            ], $targets),
+            'expires_at' => DateTimeHelper::toIso8601(DateTimeHelper::currentUTCDateTime()->modify("+$duration seconds")),
+        ];
     }
 
     /** @return array{count: int, types: list<array{type: string, name: string, elementType: string, schema: string}>} */

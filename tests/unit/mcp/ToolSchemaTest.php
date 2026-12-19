@@ -2,7 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
-use Mcp\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Discovery\Discoverer;
 use PHPUnit\Framework\TestCase;
 
 /** Strict MCP clients, such as VS Code, reject tools whose names contain dots or whose input schemas declare arrays without items. */

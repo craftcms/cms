@@ -21,8 +21,8 @@ use craft\mcp\schema\CustomFieldSchema;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\services\Config;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use yii\console\Application;
 
