@@ -276,6 +276,7 @@
 - Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21886](https://github.com/craftcms/cms/pull/21886))
 - Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21884](https://github.com/craftcms/cms/pull/21884))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21885](https://github.com/craftcms/cms/pull/21885))
+- Fixed a bug where `craft:migrate:all` took sites out of maintenance mode even if they were already in it. ([#21905](https://github.com/craftcms/cms/pull/21905))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

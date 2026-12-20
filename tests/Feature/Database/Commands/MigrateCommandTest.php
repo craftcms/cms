@@ -118,6 +118,23 @@ it('only prints the SQL when pretending', function () {
         ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
 });
 
+it('keeps a site that is already down in maintenance mode after migrating', function () {
+    DB::table(Table::MIGRATIONS)->delete();
+    app()->maintenanceMode()->activate(['secret' => 'admin']);
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'craft', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0)
+            ->and(app()->isDownForMaintenance())->toBeTrue()
+            ->and(app()->maintenanceMode()->data())->toMatchArray(['secret' => 'admin']);
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
 it('keeps a site that is already down in maintenance mode when pretending', function () {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
