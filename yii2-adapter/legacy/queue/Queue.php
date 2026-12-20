@@ -605,6 +605,12 @@ EOD;
         } else {
             $response->content .= $js;
         }
+
+        // Keep Content-Length in sync, if it was already set (e.g. via the `sendContentLengthHeader` config setting)
+        $headers = $response->getHeaders();
+        if ($headers->has('content-length')) {
+            $headers->set('content-length', (string)strlen($response->content));
+        }
     }
 
     /**
