@@ -56,6 +56,7 @@
 - Fixed a bug where `resave` commands indexed disabled nested entries in their owners’ search keywords when `--update-search-index` was passed. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
 
 ## 5.12.6 - 2026-12-10
 
