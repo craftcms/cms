@@ -20,7 +20,8 @@ abstract class ImportPlanEvent extends ActivityEventType
     {
         parent::__construct(subject: new ActivitySubject(
             type: ImportPlan::class,
-            id: (string) $importPlan->uid,
+            // plans registered in code may not have a UID, so they're known by their handle
+            id: (string) ($importPlan->uid ?? $importPlan->handle),
             label: (string) $importPlan->name,
         ));
     }

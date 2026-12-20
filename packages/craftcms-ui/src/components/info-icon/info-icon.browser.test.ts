@@ -62,6 +62,34 @@ it('gives the button a target of at least 24×24 CSS px, all of which opens it',
   }
 });
 
+for (const dir of ['ltr', 'rtl']) {
+  it(`centers its button on the icon in ${dir}`, async () => {
+    await import('../../styles/cp.css');
+    document.documentElement.dir = dir;
+    const element = document.createElement('craft-info-icon') as CraftInfoIcon;
+    element.textContent = 'Shown in the entry index.';
+    document.body.append(element);
+    await element.updateComplete;
+
+    try {
+      expect(getComputedStyle(element).direction).toBe(dir);
+      const host = element.getBoundingClientRect();
+      const button = element
+        .shadowRoot!.querySelector('craft-button')!
+        .getBoundingClientRect();
+
+      // the button is wider than the icon, so a wrong shift moves it by its own width
+      expect(button.width).toBeGreaterThan(host.width);
+      expect(button.left + button.width / 2).toBeCloseTo(
+        host.left + host.width / 2,
+        0
+      );
+    } finally {
+      document.documentElement.dir = '';
+    }
+  });
+}
+
 it('shows the help cursor over its button', async () => {
   const element = document.createElement('craft-info-icon') as CraftInfoIcon;
   element.textContent = 'Shown in the entry index.';
