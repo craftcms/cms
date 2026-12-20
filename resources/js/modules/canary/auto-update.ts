@@ -113,6 +113,29 @@ const started = ref(false);
  *
  * @internal
  */
+/**
+ * The source commit a build's version names, such as `a1b2c3d` in
+ * `6.0.0-beta.4+20261219.a1b2c3d`.
+ */
+function sourceCommit(version: string): string | null {
+  return /\+\d{8}\.([0-9a-f]{7,40})$/.exec(version)?.[1] ?? null;
+}
+
+/**
+ * The GitHub page that lists what changed between the build this page loaded
+ * and `version`, when both name their source commit.
+ *
+ * @internal
+ */
+export function changesUrl(version: string): string | null {
+  const from = sourceCommit(loadedVersion);
+  const to = sourceCommit(version);
+
+  return from && to && from !== to
+    ? `https://github.com/craftcms/cms/compare/${from}...${to}`
+    : null;
+}
+
 export function canaryAutoUpdatesStarted(): boolean {
   return started.value;
 }

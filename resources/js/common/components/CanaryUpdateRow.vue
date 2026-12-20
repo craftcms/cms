@@ -20,6 +20,7 @@
   } from 'vue';
   import {
     canaryUpdate,
+    changesUrl,
     findUpdate,
     installUpdate,
   } from '@/modules/canary/auto-update';
@@ -38,6 +39,16 @@
       ? canaryUpdate.available
       : null
   );
+
+  /** What changed in the build that's available, or that was just installed. */
+  const changes = computed(() => {
+    const version =
+      current.value.status === 'updated'
+        ? current.value.version
+        : available.value;
+
+    return version ? changesUrl(version) : null;
+  });
 
   /**
    * While nothing's installing, whether Craft knows it's up to date: neither
@@ -219,6 +230,18 @@
     <span v-if="current.status === 'updating'" class="about-craft-row__detail">
       {{ t('Pages may not load until it’s done.') }}
     </span>
+    <span v-else-if="changes" class="about-craft-row__detail">
+      <a
+        :href="changes"
+        target="_blank"
+        rel="noopener"
+        class="canary-update-row__changes"
+      >
+        {{ t('Compare changes') }}
+        <craft-icon name="arrow-up-right-from-square"></craft-icon>
+        <span class="sr-only">{{ t('Opens in a new window') }}</span>
+      </a>
+    </span>
     <!-- With a release to install, that's what matters -->
     <template v-else-if="available"></template>
     <span
@@ -287,5 +310,13 @@
 
   .canary-update-row__error {
     overflow-wrap: anywhere;
+  }
+
+  .canary-update-row__changes {
+    display: inline-flex;
+    gap: var(--c-spacing-xs);
+    align-items: center;
+    color: inherit;
+    text-decoration: underline;
   }
 </style>
