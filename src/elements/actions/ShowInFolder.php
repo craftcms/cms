@@ -32,7 +32,7 @@ class ShowInFolder extends ElementAction
             throw new Exception("Show in folder is only available for Assets.");
         }
 
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

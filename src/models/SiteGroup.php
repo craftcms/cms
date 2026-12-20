@@ -109,7 +109,7 @@ class SiteGroup extends Model implements Stringable
      */
     public function getSiteIds(): array
     {
-        return array_map(fn(Site $site): ?int => $site->id, $this->getSites());
+        return array_map(fn (Site $site): ?int => $site->id, $this->getSites());
     }
 
     /**

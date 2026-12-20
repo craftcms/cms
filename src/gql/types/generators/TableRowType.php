@@ -40,9 +40,9 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): TableRow => new TableRow([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): TableRow => new TableRow([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 /** @var TableField $context */
                 $contentFields = TableRow::prepareRowFieldDefinition($context->columns);
                 return Craft::$app->getGql()->prepareFieldDefinitions($contentFields, $typeName);

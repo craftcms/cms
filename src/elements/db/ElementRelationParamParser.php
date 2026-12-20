@@ -84,7 +84,7 @@ class ElementRelationParamParser extends BaseObject
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
+            fn ($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
         )->all();
 
         if ($glue === 'or') {
@@ -136,7 +136,7 @@ class ElementRelationParamParser extends BaseObject
 
         // Normalize the sourceSite param (should be an ID or list of IDs)
         if ($relCriteria['sourceSite']) {
-            $sourceSiteIds = array_map(function(mixed $site) {
+            $sourceSiteIds = array_map(function (mixed $site) {
                 if ($site instanceof Site) {
                     return $site->id;
                 }

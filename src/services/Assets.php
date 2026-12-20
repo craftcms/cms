@@ -361,7 +361,7 @@ class Assets extends Component
             $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
         }
 
         // Delete the elements before the directories, so an interrupted request
@@ -807,7 +807,7 @@ class Assets extends Component
         // Check for potentially conflicting files in index.
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function(string $name, string $suffix = '') use ($extension): string {
+        $buildFilename = function (string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -838,7 +838,7 @@ class Assets extends Component
         }
 
         // Check whether a filename we'd want to use does not exist
-        $canUse = static fn($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
+        $canUse = static fn ($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
 
         if ($canUse($originalFilename)) {
             return $originalFilename;

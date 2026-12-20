@@ -22,7 +22,7 @@ class Ping extends Mutation
         return [
             'ping' => [
                 'type' => Type::string(),
-                'resolve' => fn(): string => 'A mutated pong',
+                'resolve' => fn (): string => 'A mutated pong',
             ],
         ];
     }

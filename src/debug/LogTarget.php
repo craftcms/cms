@@ -130,14 +130,14 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->fs->getFileList($this->module->dataPath, false))
-            ->reject(function(FsListing $listing) use ($manifest): bool {
+            ->reject(function (FsListing $listing) use ($manifest): bool {
                 $basename = $listing->getBasename();
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 
                 return $basename === 'index.data' || array_key_exists($tag, $manifest);
             })
-            ->map(fn(FsListing $listing): string => $listing->getUri())
-            ->each(function(string $path): void {
+            ->map(fn (FsListing $listing): string => $listing->getUri())
+            ->each(function (string $path): void {
                 $this->module->fs->deleteFile($path);
             });
     }

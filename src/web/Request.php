@@ -1440,7 +1440,7 @@ class Request extends \yii\web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part): string => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1844,26 +1844,26 @@ class Request extends \yii\web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->getLoginPath(),
-                    function(): array {
+                    function (): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->getLogoutPath(),
-                    fn(): array => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->getSetPasswordPath(),
-                    fn(): array => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->getVerifyEmailPath(),
-                    fn(): array => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn(): array => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 

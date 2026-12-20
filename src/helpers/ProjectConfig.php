@@ -620,7 +620,7 @@ class ProjectConfig
         $projectConfig = Craft::$app->getProjectConfig();
         $cacheKey = ProjectConfigService::DIFF_CACHE_KEY . ($invert ? ':reverse' : '');
 
-        return Craft::$app->getCache()->getOrSet($cacheKey, function() use ($projectConfig, $invert): string {
+        return Craft::$app->getCache()->getOrSet($cacheKey, function () use ($projectConfig, $invert): string {
             $currentConfig = static::cleanupConfig($projectConfig->get());
             $pendingConfig = static::cleanupConfig($projectConfig->get(null, true));
 
@@ -772,7 +772,7 @@ class ProjectConfig
 
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
-            return array_map(fn(string $segment): string => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -817,7 +817,7 @@ class ProjectConfig
         if ($segments === []) {
             return null;
         }
-        $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
         return implode('.', $segments);
     }
 }

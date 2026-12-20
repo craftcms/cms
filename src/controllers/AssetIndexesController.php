@@ -67,8 +67,8 @@ class AssetIndexesController extends Controller
         $listEmptyFolders = (bool)$request->getBodyParam('listEmptyFolders', false);
 
         // Typecast volume IDs and filter out any disallowed volumes
-        $volumeIds = array_map(fn($volumeId): int => (int)$volumeId, $volumeIds);
-        $allowedVolumeIds = array_map(fn(Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
+        $volumeIds = array_map(fn ($volumeId): int => (int)$volumeId, $volumeIds);
+        $allowedVolumeIds = array_map(fn (Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
 
         if ($volumeIds === []) {

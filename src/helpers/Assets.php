@@ -145,7 +145,7 @@ class Assets
             if ($transformFs !== $fs) {
                 $fss[] = $transformFs;
             }
-            $matchingFs = ArrayHelper::contains($fss, function(FsInterface $fs) use ($url): bool {
+            $matchingFs = ArrayHelper::contains($fss, function (FsInterface $fs) use ($url): bool {
                 if (!$fs->hasUrls) {
                     return false;
                 }
@@ -337,7 +337,7 @@ class Assets
     public static function sortFolderTree(array &$tree): void
     {
         /** @phpstan-ignore parameterByRef.type */
-        ArrayHelper::multisort($tree, fn($folder) => $folder->getVolume()->sortOrder);
+        ArrayHelper::multisort($tree, fn ($folder) => $folder->getVolume()->sortOrder);
     }
 
     /**
@@ -988,15 +988,15 @@ class Assets
                 trim($renderedSubpath, '/') != $renderedSubpath ||
                 str_contains($renderedSubpath, '//') ||
                 Collection::make(explode('/', $renderedSubpath))
-                    ->contains(fn(string $segment): bool => ElementHelper::isTempSlug($segment))
+                    ->contains(fn (string $segment): bool => ElementHelper::isTempSlug($segment))
             ) {
                 throw new InvalidSubpathException($subpath);
             }
 
             // Sanitize the subpath
-            $segments = array_filter(explode('/', $renderedSubpath), fn(string $segment): bool => $segment !== ':ignore:');
+            $segments = array_filter(explode('/', $renderedSubpath), fn (string $segment): bool => $segment !== ':ignore:');
             $generalConfig = Craft::$app->getConfig()->getGeneral();
-            $segments = array_map(fn(string $segment): string => FileHelper::sanitizeFilename($segment, [
+            $segments = array_map(fn (string $segment): string => FileHelper::sanitizeFilename($segment, [
                 'asciiOnly' => $generalConfig->convertFilenamesToAscii,
             ]), $segments);
             $subpath = implode('/', $segments);

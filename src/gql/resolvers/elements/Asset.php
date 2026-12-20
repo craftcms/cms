@@ -55,7 +55,7 @@ class Asset extends ElementResolver
         }
 
         $volumesService = Craft::$app->getVolumes();
-        $volumeIds = array_filter(array_map(function(string $uid) use ($volumesService) {
+        $volumeIds = array_filter(array_map(function (string $uid) use ($volumesService) {
             $volume = $volumesService->getVolumeByUid($uid);
             return $volume->id ?? null;
         }, $pairs['volumes']));

@@ -45,7 +45,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     {
         /** @var UserQuery $query */
         $userGroups = Craft::$app->getUserGroups();
-        $query->groupId($this->paramValue(fn($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
+        $query->groupId($this->paramValue(fn ($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
     }
 
     /**
@@ -54,7 +54,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */
-        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $element->getGroups());
+        $groupUids = array_map(fn (UserGroup $group): ?string => $group->uid, $element->getGroups());
         return $this->matchValue($groupUids);
     }
 }

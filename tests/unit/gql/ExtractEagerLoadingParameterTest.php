@@ -83,7 +83,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'handle' => 'blocksField',
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => [],
-                        'getGqlFragmentEntityByName' => function(string $fragmentName) {
+                        'getGqlFragmentEntityByName' => function (string $fragmentName) {
                             if ($fragmentName !== 'block_Entry') {
                                 throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
                             }
@@ -205,10 +205,10 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'plain' => [],
             'generated' => [],
         ];
-        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
+        $entryTypes = array_map(fn (string $handle) => $this->make(EntryType::class, [
             'handle' => $handle,
             'getFieldLayout' => $this->make(FieldLayout::class, [
-                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                'getFieldByHandle' => fn (string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
                 'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
             ]),
         ]), array_combine(array_keys($layoutFields), array_keys($layoutFields)));
@@ -224,7 +224,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     'handle' => 'blocks',
                     'context' => 'global',
                     'getEagerLoadingGqlConditions' => [],
-                    'getGqlFragmentEntityByName' => fn(string $fragmentName) => $entryTypes[preg_replace('/_Entry$/', '', $fragmentName)]
+                    'getGqlFragmentEntityByName' => fn (string $fragmentName) => $entryTypes[preg_replace('/_Entry$/', '', $fragmentName)]
                         ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName"),
                 ]),
             ],
@@ -364,11 +364,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -377,11 +377,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -390,7 +390,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on EntryInterface { drafts { id } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -399,7 +399,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function(): void {
+                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -409,7 +409,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
-                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function(): void {
+                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -419,7 +419,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
-                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function(): void {
+                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -429,7 +429,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
-                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function(): void {
+                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -439,11 +439,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -453,19 +453,19 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 [],
                 [
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'count' => true, 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -497,7 +497,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { blocks { ... on plain_Entry { drafts { id } }}}}',
                 [
                     new EagerLoadPlan([
-                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function (): void {
                         }, 'siteIds' => [],
                     ]),
                 ],
@@ -603,21 +603,21 @@ GQL;
             'with' => [
                 new EagerLoadPlan(['handle' => 'neverAllowed', 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []]),
                 new EagerLoadPlan([
-                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function(): void {
+                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function (): void {
                     }, 'nested' => [
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function (): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function (): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function(): void {
+                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function (): void {
                             }, 'nested' => [
                                 new EagerLoadPlan([
-                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function(): void {
+                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function (): void {
                                     }, 'criteria' => ['id' => 99], 'siteIds' => [],
                                 ]),
                             ], 'siteIds' => [],
@@ -625,11 +625,11 @@ GQL;
                     ], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function(): void {
+                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function (): void {
                     }, 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function(): void {
+                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function (): void {
                     }, 'criteria' => ['volumeId' => [5]], 'siteIds' => [],
                 ]),
             ],
@@ -674,11 +674,11 @@ GQL;
                 new EagerLoadPlan([
                     'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
                         new EagerLoadPlan([
-                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function (): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
+                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function (): void {
                             }, 'siteIds' => [],
                         ]),
                     ], 'siteIds' => [],

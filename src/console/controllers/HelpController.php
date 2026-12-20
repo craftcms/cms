@@ -158,7 +158,7 @@ class HelpController extends BaseHelpController
                 'name' => $command,
                 'description' => $description,
                 'definition' => [
-                    'arguments' => array_map(fn($name, $info): array => [
+                    'arguments' => array_map(fn ($name, $info): array => [
                         'name' => $name,
                         'required' => $info['required'],
                         'type' => $info['type'],
@@ -167,7 +167,7 @@ class HelpController extends BaseHelpController
                     ], array_keys($args), array_values($args)),
                     'options' => array_combine(
                         $optionNames,
-                        array_map(fn($name, $info): array => [
+                        array_map(fn ($name, $info): array => [
                             'name' => '--' . $name,
                             'shortcut' => implode('|', $optionAliases[$name] ?? []),
                             'type' => $info['type'],

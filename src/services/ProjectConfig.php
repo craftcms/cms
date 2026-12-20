@@ -771,7 +771,7 @@ class ProjectConfig extends Component
         }
 
         $this->_waitingToUpdateParsedConfigTimes = true;
-        Craft::$app->onAfterRequest(function(): void {
+        Craft::$app->onAfterRequest(function (): void {
             $this->updateParsedConfigTimes();
         });
     }
@@ -813,7 +813,7 @@ class ProjectConfig extends Component
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
-            $db->transaction(function() use ($db, $changeSets, &$deltaChanges): void {
+            $db->transaction(function () use ($db, $changeSets, &$deltaChanges): void {
                 foreach ($changeSets as $changeSet) {
                     // Allow modification of the array being looped over.
                     $currentSet = $changeSet;
@@ -1305,7 +1305,7 @@ class ProjectConfig extends Component
     {
         Craft::info('Looking for pending changes', __METHOD__);
 
-        $processChanges = function($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
+        $processChanges = function ($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
             $oldValue = $existingConfig->get($path);
             $newValue = $incomingConfig->get($path);
             $this->getCurrentWorkingConfig()->commitChanges($oldValue, $newValue, $path, $triggerUpdate, null, true);
@@ -1495,7 +1495,7 @@ class ProjectConfig extends Component
         // - foo1.bar
         // - foo2.bar.baz
         // - foo2.bar
-        $sorter = function($a, $b): int {
+        $sorter = function ($a, $b): int {
             if (str_starts_with($a, "$b.")) {
                 // a is a subpath of b
                 return -1;
@@ -1529,7 +1529,7 @@ class ProjectConfig extends Component
         // Remove the deepest paths first, regardless of their group, so config nested
         // deeper than a component it depends on (e.g. a plugin’s block types that
         // belong to a field) is removed while that component still exists
-        uasort($removedItems, fn(string $a, string $b): int => ProjectConfigHelper::pathDepth($b) <=> ProjectConfigHelper::pathDepth($a));
+        uasort($removedItems, fn (string $a, string $b): int => ProjectConfigHelper::pathDepth($b) <=> ProjectConfigHelper::pathDepth($a));
 
         return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
@@ -1874,7 +1874,7 @@ class ProjectConfig extends Component
         }
 
         // See if we can get away with using the cached data
-        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function(): array {
+        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function (): array {
             $data = [];
             // Load the project config data
             // Paths only need parent-before-child ordering, not locale-aware sorting.

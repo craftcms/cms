@@ -173,7 +173,7 @@ class Search extends Component
             'siteId' => $element->siteId,
         ];
         if ($ignoreFieldIds !== []) {
-            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
+            $ignoreFieldIds = array_map(fn (int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -275,13 +275,13 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db): void {
+        $db->transaction(function () use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn (string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }
@@ -1066,7 +1066,7 @@ SQL;
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field): int|string|null => $field->id,
+                fn (FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }

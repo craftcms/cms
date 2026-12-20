@@ -48,7 +48,7 @@ trait ElementFixtureTrait
          * @param ElementEvent $event
          * @return void
          */
-        $beforeSave = static function(ElementEvent $event) use (&$versionedContainers): void {
+        $beforeSave = static function (ElementEvent $event) use (&$versionedContainers): void {
             if (!$event->element instanceof Entry) {
                 return;
             }

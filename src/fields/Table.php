@@ -332,7 +332,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         ]);
 
         // Replace heading columns with singleline, for the Default Values table
-        $columns = array_map(function(array $column): array {
+        $columns = array_map(function (array $column): array {
             if ($column['type'] === 'heading') {
                 $column['type'] = 'singleline';
                 $column['class'] = 'heading';
@@ -371,7 +371,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
             'allowReorder' => true,
             'allowDelete' => true,
             'cols' => $columns,
-            'rows' => array_map(function(array $row): array {
+            'rows' => array_map(function (array $row): array {
                 // make sure the row has a UUID
                 $row['rowId'] ??= StringHelper::uuid();
                 return $row;
@@ -530,7 +530,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
 
             if (!empty($order)) {
                 // sort as per the field's settings
-                usort($value, function(array $a, array $b) use ($order) {
+                usort($value, function (array $a, array $b) use ($order) {
                     $posA = array_search($a['rowId'], $order);
                     $posB = array_search($b['rowId'], $order);
                     return $posA - $posB;
@@ -687,10 +687,10 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     {
         $typeName = $this->handle . '_TableRowInput';
 
-        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
-            'fields' => fn(): array => TableRow::prepareRowFieldDefinition($this->columns),
+            'fields' => fn (): array => TableRow::prepareRowFieldDefinition($this->columns),
         ])));
     }
 
@@ -803,7 +803,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $column['heading'] = Craft::t('site', $column['heading']);
             }
             if (!empty($column['options'])) {
-                array_walk($column['options'], function(&$option): void {
+                array_walk($column['options'], function (&$option): void {
                     $option['label'] = Craft::t('site', $option['label']);
                 });
             }

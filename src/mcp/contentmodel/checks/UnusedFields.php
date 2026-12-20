@@ -24,7 +24,7 @@ class UnusedFields extends BaseCheck
     protected function findings(): Collection
     {
         return collect($this->fields->getAllFields())
-            ->filter(fn(FieldInterface $field): bool => $this->fields->findFieldUsages($field) === [])
+            ->filter(fn (FieldInterface $field): bool => $this->fields->findFieldUsages($field) === [])
             ->map($this->fieldFinding(...))
             ->values();
     }

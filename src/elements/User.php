@@ -454,19 +454,19 @@ class User extends Element implements IdentityInterface
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => Craft::t('app', 'Email'),
-                'placeholder' => fn(): string => 'test@example.com',
+                'placeholder' => fn (): string => 'test@example.com',
             ],
             'username' => [
                 'label' => Craft::t('app', 'Username'),
-                'placeholder' => fn() => Craft::t('app', 'Username'),
+                'placeholder' => fn () => Craft::t('app', 'Username'),
             ],
             'firstName' => [
                 'label' => Craft::t('app', 'First Name'),
-                'placeholder' => fn() => Craft::t('app', 'First Name'),
+                'placeholder' => fn () => Craft::t('app', 'First Name'),
             ],
             'lastName' => [
                 'label' => Craft::t('app', 'Last Name'),
-                'placeholder' => fn() => Craft::t('app', 'Last Name'),
+                'placeholder' => fn () => Craft::t('app', 'Last Name'),
             ],
             'fullName' => [
                 'label' => Craft::t('app', 'Full Name'),
@@ -474,23 +474,23 @@ class User extends Element implements IdentityInterface
             ],
             'groups' => [
                 'label' => Craft::t('app', 'Groups'),
-                'placeholder' => fn() => Craft::t('app', 'Group Name'),
+                'placeholder' => fn () => Craft::t('app', 'Group Name'),
             ],
             'affiliatedSite' => [
                 'label' => Craft::t('app', 'Affiliated Site'),
-                'placeholder' => fn() => Craft::t('app', 'Site Name'),
+                'placeholder' => fn () => Craft::t('app', 'Site Name'),
             ],
             'preferredLanguage' => [
                 'label' => Craft::t('app', 'Preferred Language'),
-                'placeholder' => fn() => $i18n->getLocaleById('en')->getDisplayName(Craft::$app->language),
+                'placeholder' => fn () => $i18n->getLocaleById('en')->getDisplayName(Craft::$app->language),
             ],
             'preferredLocale' => [
                 'label' => Craft::t('app', 'Preferred Locale'),
-                'placeholder' => fn() => $i18n->getLocaleById('en-US')->getDisplayName(Craft::$app->language),
+                'placeholder' => fn () => $i18n->getLocaleById('en-US')->getDisplayName(Craft::$app->language),
             ],
             'isCredentialed' => [
                 'label' => Craft::t('app', 'Credentialed'),
-                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Credentialed'),
                     'icon' => 'check',
@@ -498,11 +498,11 @@ class User extends Element implements IdentityInterface
             ],
             'lastLoginDate' => [
                 'label' => Craft::t('app', 'Last Login'),
-                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn (): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'is2faEnabled' => [
                 'label' => Craft::t('app', 'Two-Step Verification'),
-                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Two-Step Verification'),
                     'icon' => 'check',
@@ -517,7 +517,7 @@ class User extends Element implements IdentityInterface
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         if ($handle === 'addresses') {
             $map = (new Query())
@@ -532,7 +532,7 @@ class User extends Element implements IdentityInterface
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn(AddressQuery $query, array $result, self $source): ElementInterface =>
+                'createElement' => fn (AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                     $query->createElement(['owner' => $source] + $result),
@@ -889,7 +889,7 @@ class User extends Element implements IdentityInterface
     {
         $rules = parent::defineRules();
 
-        $treatAsActive = fn(): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
+        $treatAsActive = fn (): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
             self::SCENARIO_REGISTRATION,
             self::SCENARIO_ACTIVATION,
         ]);
@@ -900,7 +900,7 @@ class User extends Element implements IdentityInterface
         $rules[] = [['email', 'unverifiedEmail'], 'email', 'enableIDN' => App::supportsIdn(), 'enableLocalIDN' => App::supportsIdn()];
         $rules[] = [['email', 'username', 'fullName', 'firstName', 'lastName', 'password', 'unverifiedEmail'], 'string', 'max' => 255];
         $rules[] = [['verificationCode'], 'string', 'max' => 100];
-        $rules[] = [['email'], 'required', 'when' => fn(): bool => !$this->getIsDraft()];
+        $rules[] = [['email'], 'required', 'when' => fn (): bool => !$this->getIsDraft()];
         $rules[] = [['lastLoginAttemptIp'], 'string', 'max' => 45];
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -914,7 +914,7 @@ class User extends Element implements IdentityInterface
             $generalConfig->showFirstAndLastNameFields ? ['firstName', 'lastName'] : ['fullName'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
+            'when' => fn (): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
         ];
 
         if (Craft::$app->getIsInstalled()) {
@@ -960,7 +960,7 @@ class User extends Element implements IdentityInterface
         ];
 
         $rules[] = [
-            ['fullName', 'firstName', 'lastName', 'username'], function($attribute, $params, Validator $validator): void {
+            ['fullName', 'firstName', 'lastName', 'username'], function ($attribute, $params, Validator $validator): void {
                 if (str_contains($this->$attribute, '://')) {
                     $validator->addError($this, $attribute, Craft::t('app', 'Invalid value “{value}”.'));
                 }
@@ -1162,7 +1162,7 @@ class User extends Element implements IdentityInterface
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(): AddressQuery => $this->createAddressQuery(),
+                fn (): AddressQuery => $this->createAddressQuery(),
                 [
                     'attribute' => 'addresses',
                     'propagationMethod' => PropagationMethod::None,
@@ -1400,10 +1400,10 @@ class User extends Element implements IdentityInterface
         }
 
         if (is_numeric($group)) {
-            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->id == $group);
+            return ArrayHelper::contains($this->getGroups(), fn (UserGroup $g): bool => $g->id == $group);
         }
 
-        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->handle === $group);
+        return ArrayHelper::contains($this->getGroups(), fn (UserGroup $g): bool => $g->handle === $group);
     }
 
     /**
@@ -1577,7 +1577,7 @@ class User extends Element implements IdentityInterface
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         // Choose a color based on the UUID
         $uid = strtolower($this->uid ?? '00ff');
@@ -1967,7 +1967,7 @@ XML;
                         'label' => Craft::t('app', 'Copy impersonation URL…'),
                     ];
 
-                    $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
+                    $view->registerJsWithVars(fn ($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
       Craft.sendActionRequest('POST', 'users/get-impersonation-url', {
@@ -2055,7 +2055,7 @@ JS, [
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
     Craft.sendActionRequest('POST', 'users/get-password-reset-url', {
@@ -2215,7 +2215,7 @@ JS, [
                 return $this->email ? Html::mailto(Html::encode($this->email)) : '';
 
             case 'groups':
-                return implode(', ', array_map(fn(UserGroup $group) => Html::encode(Craft::t('site', $group->name)), $this->getGroups()));
+                return implode(', ', array_map(fn (UserGroup $group) => Html::encode(Craft::t('site', $group->name)), $this->getGroups()));
 
             case 'preferredLanguage':
                 $language = $this->getPreferredLanguage();
@@ -2284,7 +2284,7 @@ JS, [
 
         return [
             Craft::t('app', 'Email') => Html::a($this->email, "mailto:$this->email"),
-            Craft::t('app', 'Cooldown Time Remaining') => function() use ($formatter) {
+            Craft::t('app', 'Cooldown Time Remaining') => function () use ($formatter) {
                 if (
                     !$this->locked ||
                     !Craft::$app->getConfig()->getGeneral()->cooldownDuration ||
@@ -2295,7 +2295,7 @@ JS, [
                 return $formatter->asDuration($duration);
             },
             Craft::t('app', 'Created at') => $formatter->asDatetime($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true),
-            Craft::t('app', 'Last login') => function() use ($formatter) {
+            Craft::t('app', 'Last login') => function () use ($formatter) {
                 if ($this->pending) {
                     return false;
                 }
@@ -2304,13 +2304,13 @@ JS, [
                 }
                 return $formatter->asDatetime($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
-            Craft::t('app', 'Last login fail') => function() use ($formatter) {
+            Craft::t('app', 'Last login fail') => function () use ($formatter) {
                 if (!$this->locked || !$this->lastInvalidLoginDate) {
                     return false;
                 }
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
-            Craft::t('app', 'Login fail count') => function() use ($formatter) {
+            Craft::t('app', 'Login fail count') => function () use ($formatter) {
                 if (!$this->locked) {
                     return false;
                 }
