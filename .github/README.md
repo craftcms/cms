@@ -103,7 +103,7 @@ The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-ca
 
 ### Canary sync
 
-[`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it with `gh workflow run canary-sync.yml --ref 6.x`. The Actions tab only offers Run workflow for workflows on the default branch.
+[`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time a push to that branch changes what builds are made of, then starts a release. Pushes that only change docs, tests or tooling wait for the next one that does, since each build makes Canary sites update themselves; the list of paths is in the workflow. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it with `gh workflow run canary-sync.yml --ref 6.x`. The Actions tab only offers Run workflow for workflows on the default branch.
 
 When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
 
