@@ -158,6 +158,7 @@
 
 ### Dependencies
 
+- Updated Twig to 3.32.
 - Updated `commerceguys/addressing` to v2.3. ([#19488](https://github.com/craftcms/cms/pull/19488))
 - Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. Most 0.9 class names still work, but are deprecated. `Mcp\JsonRpc\MessageFactory` has no alias, and the aliased base exceptions, such as `Mcp\Exception\RuntimeException`, now only match server errors. The MCP server no longer accepts JSON-RPC batches, including from clients using protocol version `2025-03-26`. Tool parameters that aren’t typed `array` now receive JSON objects as `stdClass`. ([#21878](https://github.com/craftcms/cms/pull/21878))
 - `phpdocumentor/reflection-docblock` 6 is now allowed. ([#21878](https://github.com/craftcms/cms/pull/21878))
