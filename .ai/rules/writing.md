@@ -112,7 +112,7 @@ Don’t say “click”, since people also tap and use keyboards. Say “select�
 
 ## Messages
 
-**Success** notices name the thing and its new state, in past tense, ending with a period: “Entry type saved.”, “Workflow restarted.”, “{num, number} restored”.
+**Success** notices name the thing and its new state, in past tense, ending with a period: “Entry type saved.”, “Workflow restarted.”, “Folder created.”
 
 **Errors** say what didn’t happen and, when the reader can act on it, what to do next:
 
@@ -130,12 +130,12 @@ Don’t say “click”, since people also tap and use keyboards. Say “select�
 
 ## Translatable strings
 
-Every string the control panel shows goes through `t()` (PHP and JS) or `|t` (Twig), and the English text is also the translation key in every `resources/translations/<lang>/` file. Changing a string’s English text drops its translations in every language until they’re redone, so don’t reword existing strings only for style. Load the `craft-translations` skill when adding or changing strings.
+Run every new string the control panel shows through `t()` (PHP and JS) or `|t` (Twig). A few existing strings, such as the visually hidden “, selected” in `disclosuremenu.twig`, aren’t translated yet. The English text is also the translation key in every `resources/translations/<lang>/` file. Changing a string’s English text drops its translations in every language until they’re redone, so don’t reword existing strings only for style. Load the `craft-translations` skill when adding or changing strings.
 
 - Write each string as a whole sentence or label. Never build a sentence by joining translated fragments, because word order differs between languages.
 - Name placeholders for what they hold: `{name}`, `{type}`, `{count}`. Use ICU formatting for numbers and plurals: `{num, number} {num, plural, =1{entry} other{entries}}`.
 - Wrap names people entered in curly double quotes: “Couldn’t delete “{name}”.”
-- Don’t put HTML in strings except `<kbd>`, `<a>`, and `<code>` where the sentence needs them.
+- Keep HTML in strings to the markup the sentence needs for meaning or accessibility, such as `<kbd>`, `<a>`, `<code>`, `<strong>`, and `<span class="visually-hidden">`. Don’t use it for layout or styling.
 
 ## Punctuation and formatting
 
