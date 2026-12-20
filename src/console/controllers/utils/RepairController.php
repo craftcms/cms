@@ -88,7 +88,7 @@ class RepairController extends Controller
     /**
      * Repairs the structure for elements that match the given element query.
      *
-     * @param ElementQuery<array-key, covariant ElementInterface> $query
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $query
      */
     protected function repairStructure(int $structureId, ElementQuery $query): int
     {

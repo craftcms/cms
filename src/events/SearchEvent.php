@@ -23,7 +23,7 @@ use craft\search\SearchQuery;
 class SearchEvent extends Event
 {
     /**
-     * @var ElementQuery<array-key, covariant ElementInterface> The element query being executed.
+     * @var ElementQuery<covariant array-key, covariant ElementInterface> The element query being executed.
      * @since 3.7.14
      */
     public ElementQuery $elementQuery;

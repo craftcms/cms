@@ -21,7 +21,7 @@ use yii\caching\TagDependency;
 class ElementQueryTagDependency extends TagDependency
 {
     /**
-     * @param ElementQuery<array-key, covariant ElementInterface>|null $elementQuery
+     * @param ElementQuery<covariant array-key, covariant ElementInterface>|null $elementQuery
      */
     public function __construct(public ?ElementQuery $elementQuery, array $config = [])
     {

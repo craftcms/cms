@@ -380,7 +380,7 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
-     * @param ElementQuery<array-key, covariant ElementInterface> $elementQuery
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -391,7 +391,7 @@ class Search extends Component
     /**
      * Searches for elements that match the given element query.
      *
-     * @param ElementQuery<array-key, covariant ElementInterface> $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
      * @return array<string,int> The element scores (descending) indexed by element ID and site ID (e.g. `'100-1'`).
      * @since 3.7.14
      */
@@ -463,7 +463,7 @@ class Search extends Component
      * Returns a database query which will fetch results for a given search query.
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
-     * @param ElementQuery<array-key, covariant ElementInterface> $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
      * @return Query<array-key, array<string, mixed>>|false
      * @since 4.6.0
      */
@@ -509,7 +509,7 @@ class Search extends Component
     }
 
     /**
-     * @param ElementQuery<array-key, covariant ElementInterface> $elementQuery
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
      */
     private function _scoreResults(array $results, SearchQuery $searchQuery, ElementQuery $elementQuery): array
     {
