@@ -26,6 +26,8 @@ import {installElementIndexViewStateSync} from '@/modules/elements/index/view-st
 import {installElementInstanceRefresh} from '@/modules/elements/element-instances';
 import {installFieldValueClipboard} from '@/modules/ui/copiedFieldValue';
 import {installAnnouncer} from '@/common/announcer';
+import {startCanaryAutoUpdates} from '@/modules/canary/auto-update';
+import type {CraftData} from '@/common/composables/useCraftData';
 import {installNavigationProgress} from '@/modules/navigation/progress';
 import {observeFieldToggles} from '@/modules/field-toggle/observe';
 import {answerElevatedSessionRequests} from '@/modules/auth/elevated-session';
@@ -239,6 +241,12 @@ const Cp = {
     installNavigationProgress();
     registerSlideoutGlobals();
     registerSubmitShortcut();
+
+    // Craft CMS Canary shows admins its updates, and checks for them if the scheduler isn't
+    const craftApp = (usePage()?.props?.craft as CraftData | undefined)?.app;
+    if (craftApp?.canaryUpdate) {
+      startCanaryAutoUpdates(craftApp.canaryUpdate, craftApp.canaryVersion);
+    }
 
     bootedCallbacks.forEach((callback) => callback(this));
     bootedCallbacks = [];

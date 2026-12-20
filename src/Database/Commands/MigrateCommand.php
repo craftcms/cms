@@ -262,11 +262,18 @@ class MigrateCommand extends Command implements Isolatable
             return true;
         }
 
-        $this->call(DownCommand::class);
+        // A site that's already down, such as for an admin or an update, stays down for whoever took it down
+        $wasDown = app()->isDownForMaintenance();
+
+        if (! $wasDown) {
+            $this->call(DownCommand::class);
+        }
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
         if (! $noBackup && ! $this->backup()) {
-            $this->call(UpCommand::class);
+            if (! $wasDown) {
+                $this->call(UpCommand::class);
+            }
 
             return false;
         }
@@ -293,7 +300,9 @@ class MigrateCommand extends Command implements Isolatable
             }
         }
 
-        $this->call(UpCommand::class);
+        if (! $wasDown) {
+            $this->call(UpCommand::class);
+        }
 
         return true;
     }
