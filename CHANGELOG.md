@@ -4,6 +4,7 @@
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21658](https://github.com/craftcms/cms/pull/21658))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21658](https://github.com/craftcms/cms/pull/21658))
+- Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
 
 ## 4.18.10 - 2026-12-10
 
