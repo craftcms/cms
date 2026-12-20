@@ -25,14 +25,14 @@ class ExperimentsServiceProvider extends ServiceProvider
     {
         $experiments->register(new Experiment(
             handle: 'import',
-            name: 'Import',
+            name: 'Content importing',
             description: 'Import entries, assets, users and system messages from JSON, CSV or XML files and URLs, with import plans you create and run from Import in the control panel.',
             migrationsPath: __DIR__.'/Migrations/Import',
             feedbackUrl: 'https://github.com/craftcms/cms/pull/19612',
             // queued and running imports would fail once their tables are dropped, some after saving content. Runs that
             // stopped without finishing don't count, as they've let go of their plan's lock.
             uninstallBlocker: fn (): ?string => app(Import::class)->runningImports() !== []
-                ? t('Wait for the running imports to finish before uninstalling Import.')
+                ? t('Wait for the running imports to finish before uninstalling “Content importing”.')
                 : null,
         ));
     }
