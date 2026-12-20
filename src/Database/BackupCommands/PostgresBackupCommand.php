@@ -6,7 +6,9 @@ namespace CraftCms\Cms\Database\BackupCommands;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\TrigramExtension;
+use Generator;
 use Illuminate\Database\Connection;
+use RuntimeException;
 
 /**
  * @since 6.0.0
@@ -66,7 +68,7 @@ class PostgresBackupCommand extends BackupCommand
     public function restore(): string
     {
         $config = $this->getConnectionConfig();
-        $usePgRestore = $this->restoreFormat !== null && $this->restoreFormat !== 'plain';
+        $usePgRestore = $this->usesPgRestore();
 
         $parts = [
             $this->resolveExecutable($usePgRestore ? 'pg_restore' : 'psql'),
@@ -88,9 +90,81 @@ class PostgresBackupCommand extends BackupCommand
                 escapeshellarg($this->filePath),
             ]);
         } else {
-            $parts[] = '< '.escapeshellarg($this->filePath);
+            // Stop at the first error, and roll back so a failed restore leaves the database as it was.
+            // psql reads the backup from restoreInput().
+            $parts = array_merge($parts, [
+                '--set=ON_ERROR_STOP=1',
+                '--single-transaction',
+                '--file=-',
+            ]);
         }
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * Returns the plain-format backup for psql to read, or `null` when pg_restore reads the backup itself.
+     *
+     * The backup is passed on without the statements that drop, create, or comment on its schema and extensions,
+     * since the restore goes into the connection’s existing schema. They fail when the schema holds objects that
+     * aren’t in the backup, such as tables added by a migration that’s being rolled back, or when the user doesn’t
+     * own the schema or extension. Backups::restore() installs pg_trgm first.
+     *
+     * @return Generator<int, string>|null
+     */
+    public function restoreInput(): ?Generator
+    {
+        if ($this->usesPgRestore()) {
+            return null;
+        }
+
+        $handle = fopen($this->filePath, 'rb');
+
+        if ($handle === false) {
+            throw new RuntimeException("Unable to open the backup file: $this->filePath");
+        }
+
+        return $this->readPlainBackup($handle);
+    }
+
+    /**
+     * @param  resource  $handle
+     * @return Generator<int, string>
+     */
+    private function readPlainBackup($handle): Generator
+    {
+        $chunk = '';
+        // pg_dump writes these statements before any table data, which is the only place content could match them.
+        $inSchemaStatements = true;
+
+        try {
+            while (($line = fgets($handle)) !== false) {
+                if ($inSchemaStatements) {
+                    if (str_starts_with($line, 'COPY ')) {
+                        $inSchemaStatements = false;
+                    } elseif (preg_match('/^(?:(?:DROP|CREATE) SCHEMA |COMMENT ON SCHEMA |DROP EXTENSION |COMMENT ON EXTENSION )/', $line)) {
+                        continue;
+                    }
+                }
+
+                $chunk .= $line;
+
+                if (strlen($chunk) >= 1024 * 1024) {
+                    yield $chunk;
+                    $chunk = '';
+                }
+            }
+
+            if ($chunk !== '') {
+                yield $chunk;
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function usesPgRestore(): bool
+    {
+        return $this->restoreFormat !== null && $this->restoreFormat !== 'plain';
     }
 }

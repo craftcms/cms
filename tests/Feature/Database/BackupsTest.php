@@ -603,3 +603,57 @@ it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
     expect($commands[0])->toContain("--extension='pg_trgm'")
         ->and($commands[1])->not->toContain('--extension');
 })->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
+
+function backupsTestPgsqlSchemaConnection(): PostgresConnection
+{
+    $schema = 'backups_test_'.bin2hex(random_bytes(4));
+    $connection = DB::build([...DB::connection()->getConfig(), 'name' => 'backups_test_schema', 'prefix' => '', 'schema' => $schema, 'search_path' => $schema]);
+    $connection->statement("CREATE SCHEMA $schema");
+    $connection->statement('CREATE TABLE items (id int PRIMARY KEY, name text)');
+    $connection->insert("INSERT INTO items VALUES (1, 'Backed up')");
+
+    return $connection;
+}
+
+function backupsTestDropPgsqlSchema(PostgresConnection $connection): void
+{
+    $connection->statement('DROP SCHEMA '.$connection->getConfig('schema').' CASCADE');
+    DB::purge('backups_test_schema');
+}
+
+it('rolls back plain-format PostgreSQL restores when a statement fails', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+
+        $connection->update("UPDATE items SET name = 'Changed'");
+        $connection->statement('CREATE VIEW item_names AS SELECT name FROM items');
+
+        expect(fn () => app(Backups::class)->restore($backupPath, $connection))
+            ->toThrow(CommandFailedException::class, 'cannot drop table');
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Changed']);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('restores plain-format PostgreSQL backups over tables they don’t include', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+
+        $connection->update("UPDATE items SET name = 'Changed'");
+        $connection->statement('CREATE TABLE added_after_backup (id int)');
+
+        app(Backups::class)->restore($backupPath, $connection);
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Backed up']);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
