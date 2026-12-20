@@ -200,12 +200,18 @@ class InstallCommand extends Command
 
         info('Installing Craft CMS...');
 
-        PromptTask::run('Running initial migrations', function (Logger $logger): void {
-            $this->callSilent(MigrateCommand::class, [
-                '--force' => true,
-            ]);
-            $logger->success('Initial migrations completed.');
-        }, keepSummary: true, output: $this->output);
+        $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
+
+        if ($skeletonMigrations !== []) {
+            PromptTask::run('Running initial migrations', function (Logger $logger) use ($skeletonMigrations): void {
+                $this->callSilent(MigrateCommand::class, [
+                    '--force' => true,
+                    '--path' => $skeletonMigrations,
+                    '--realpath' => true,
+                ]);
+                $logger->success('Initial migrations completed.');
+            }, keepSummary: true, output: $this->output);
+        }
 
         $migrator->track('craft')->runMigration(new Install(
             username: $username,
@@ -221,6 +227,13 @@ class InstallCommand extends Command
             $this->markPendingMigrationsAsApplied($migrator);
             $this->ensureProjectConfigFileExists();
             $logger->success('Done.');
+        }, keepSummary: true, output: $this->output);
+
+        PromptTask::run('Running app migrations', function (Logger $logger): void {
+            $this->callSilent(MigrateCommand::class, [
+                '--force' => true,
+            ]);
+            $logger->success('App migrations completed.');
         }, keepSummary: true, output: $this->output);
 
         outro('Craft CMS installed successfully!');

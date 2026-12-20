@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed a bug where `craft:install` failed when an app migration referenced a Craft table, and the web installer didn’t run app migrations. ([#21930](https://github.com/craftcms/cms/pull/21930))
+
 ## 6.0.0-beta.5 - 2026-12-21
 
 - Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))
