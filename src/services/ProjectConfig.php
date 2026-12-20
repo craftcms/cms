@@ -1601,6 +1601,8 @@ class ProjectConfig extends Component
 
     /**
      * Create a Query object ready to retrieve internal project config values.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createProjectConfigQuery(): Query
     {

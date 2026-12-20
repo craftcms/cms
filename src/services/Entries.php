@@ -290,6 +290,8 @@ class Entries extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createSectionQuery(): Query
     {
@@ -514,6 +516,8 @@ class Entries extends Component
 
     /**
      * Returns a new section site settings query.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createSectionSiteSettingsQuery(): Query
     {
@@ -1307,6 +1311,7 @@ SQL)->execute();
     /**
      * Returns query results needed for the VueAdminTable accounting for the pagination, search terms and sorting options.
      *
+     * @param Query<array-key, array<string, mixed>> $query
      * @since 5.5.0
      */
     private function prepTableData(
@@ -1411,6 +1416,9 @@ SQL)->execute();
         return $this->_entryTypes;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createEntryTypeQuery(): Query
     {
         $query = (new Query())

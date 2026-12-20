@@ -236,6 +236,8 @@ class Deprecator extends Component
 
     /**
      * Returns a Query object prepped for retrieving deprecation logs.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createDeprecationErrorQuery(): Query
     {

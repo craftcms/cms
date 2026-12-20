@@ -852,6 +852,9 @@ class AssetIndexer extends Component
         return $session;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createAssetIndexingSessionQuery(): Query
     {
         return (new Query())

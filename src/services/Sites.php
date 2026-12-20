@@ -1274,6 +1274,8 @@ class Sites extends Component
 
     /**
      * Returns a Query object prepped for retrieving groups.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createGroupQuery(): Query
     {

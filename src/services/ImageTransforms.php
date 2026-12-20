@@ -551,6 +551,8 @@ class ImageTransforms extends Component
 
     /**
      * Returns a Query object prepped for retrieving transforms.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createTransformQuery(): Query
     {

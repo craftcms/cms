@@ -56,6 +56,7 @@ abstract class ElementResolver extends Resolver
      * Prepare an element query for given resolution argument set.
      *
      * @param array<string, mixed> $arguments
+     * @return ElementQuery<array-key, ElementInterface>|ElementCollection
      */
     protected static function prepareElementQuery(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): ElementQuery|ElementCollection
     {
@@ -72,7 +73,7 @@ abstract class ElementResolver extends Resolver
             $arguments['search'] = $searchTermOptions;
         }
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query = static::prepareQuery($source, $arguments, $fieldName);
 
         // If that's already preloaded, then, uhh, skip the preloading?

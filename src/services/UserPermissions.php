@@ -964,6 +964,9 @@ class UserPermissions extends Component
         return $permissionRecord;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createUserPermissionsQuery(): Query
     {
         return (new Query())

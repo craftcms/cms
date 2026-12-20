@@ -597,6 +597,8 @@ class Volumes extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving volumes.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createVolumeQuery(): Query
     {

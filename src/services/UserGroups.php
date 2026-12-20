@@ -431,6 +431,9 @@ class UserGroups extends Component
         return true;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createUserGroupsQuery(): Query
     {
         return (new Query())
