@@ -163,7 +163,7 @@
       <craft-callout variant="warning">
         {{
           t(
-            'Experiments are unfinished features that can change or go away in any update. Only install them in development environments. Uninstalling one deletes any data it stored.'
+            'These are in-development features that could change before landing in a stable release, or go away entirely. Install with caution!'
           )
         }}
       </craft-callout>
