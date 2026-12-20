@@ -17,7 +17,7 @@ permissions:
   # Pushes the build to 6.x-canary
   contents: write
 
-# Builds run one at a time, so two pushes on the same day can't take the same version
+# Builds run one at a time, so an older build can't replace a newer one
 concurrency:
   group: canary-release
   cancel-in-progress: false
@@ -67,12 +67,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-          # The build it replaces, if any, numbers this one
-          previous=
-          if git fetch -q --depth=1 origin 6.x-canary; then
-            previous=$(git show FETCH_HEAD:src/Cms.php | sed -n "s/.*const string CANARY_VERSION = '\([^']*\)'.*/\1/p")
-          fi
-          version=$(.github/scripts/canary.sh version "$previous")
+          version=$(.github/scripts/canary.sh version)
           .github/scripts/canary.sh build "$version"
 
           git add -A src/Cms.php composer.json .gitattributes yii2-adapter/composer.json

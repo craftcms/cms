@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Helpers for the Craft CMS Canary workflows. See .github/README.md.
 #
-#   canary.sh version [previous]  Prints the build's version, <prefix>-<YYYYMMDD>.<n>. The prefix is the base release
-#                                 (`VERSION` in src/Cms.php) while it's a pre-release, such as 6.0.0-beta.4, and the
-#                                 next minor's alpha once it's stable, such as 6.1.0-alpha after 6.0.0. The date is
-#                                 UTC, and n follows the previous build's version on the same day, otherwise 1.
+#   canary.sh version             Prints the build's version, <base>+<YYYYMMDD>.<commit>: the base release (`VERSION`
+#                                 in src/Cms.php), the UTC date, and the short hash of the checked-out source commit.
 #   canary.sh alias               Prints the branch alias for craftcms/cms and craftcms/yii2-adapter, such as
-#                                 6.0.999.x-dev, which satisfies ^6.0 without colliding with a real 6.0 branch.
+#                                 6.0.999.x-dev, which satisfies ^6.0 without colliding with a real 6.0 branch. Once
+#                                 the base release is stable, it's the next minor's, such as 6.1.999.x-dev after
+#                                 6.0.0, so plugins that require the release Canary leads up to install.
 #   canary.sh build <version>     Turns the checkout into a build: sets Cms::CANARY_VERSION, bundles the built assets
 #                                 in place of craftcms/cms-assets, and sets the branch aliases.
 set -euo pipefail
@@ -17,7 +17,7 @@ base_release() {
   sed -n "s/.*const string VERSION = '\([^']*\)'.*/\1/p" src/Cms.php
 }
 
-# The release whose code canary builds lead up to: the base while it's a pre-release, otherwise the next minor
+# The release Canary builds lead up to: the base while it's a pre-release, otherwise the next minor
 target() {
   local release
   release=$(base_release)
@@ -31,13 +31,7 @@ target() {
 
 case "${1:-}" in
   version)
-    prefix="$(target)-$(date -u +%Y%m%d)"
-    previous=${2:-}
-    if [[ $previous == "$prefix".* ]]; then
-      echo "$prefix.$((${previous##*.} + 1))"
-    else
-      echo "$prefix.1"
-    fi
+    echo "$(base_release)+$(date -u +%Y%m%d).$(git rev-parse HEAD | cut -c1-7)"
     ;;
   alias)
     IFS=.- read -r major minor _ <<< "$(target)"
@@ -66,7 +60,7 @@ case "${1:-}" in
     mv yii2-adapter/composer.json.tmp yii2-adapter/composer.json
     ;;
   *)
-    echo "Usage: $0 version [previous]|alias|build <version>" >&2
+    echo "Usage: $0 version|alias|build <version>" >&2
     exit 1
     ;;
 esac
