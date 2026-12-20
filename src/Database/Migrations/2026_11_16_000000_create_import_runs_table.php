@@ -34,5 +34,8 @@ return new class extends Migration
         Schema::table(Table::IMPORT_RUNS, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->nullOnDelete());
     }
 
-    public function down(): void {}
+    public function down(): void
+    {
+        Schema::dropIfExists(Table::IMPORT_RUNS);
+    }
 };

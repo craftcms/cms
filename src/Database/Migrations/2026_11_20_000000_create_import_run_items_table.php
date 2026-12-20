@@ -30,5 +30,8 @@ return new class extends Migration
         });
     }
 
-    public function down(): void {}
+    public function down(): void
+    {
+        Schema::dropIfExists(Table::IMPORT_RUN_ITEMS);
+    }
 };
