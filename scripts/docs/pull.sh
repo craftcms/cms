@@ -17,6 +17,11 @@ trailer="docs/$major.x@"
 script_dir=$(dirname "$0")
 docs() { git --git-dir="$DOCS_GIT_DIR/.git" "$@"; }
 
+if [ ! -f docs/sidebar.js ]; then
+    echo "$branch has no $major.x docset to pull into yet."
+    exit 0
+fi
+
 # An open pull request holds a conflict a person is resolving, and the commits after it have to wait for it
 open_pr=$(gh pr list --head "$pr_branch" --state open --json number -q '.[].number')
 if [ -n "$open_pr" ]; then
