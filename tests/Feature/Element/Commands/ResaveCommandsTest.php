@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -497,6 +498,33 @@ it('preserves a disabled site copy when propagating an archived entry', function
     $this->artisan('craft:resave:entries --no-interaction --status=archived --propagate-to=secondary')->assertSuccessful();
 
     expect($target()->getEnabledForSite())->toBeFalse();
+});
+
+it('indexes only live nested entries in the owner’s keywords when updating search indexes', function () {
+    $textField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
+    $blockType = EntryType::factory()->withField($textField)->create(['handle' => 'block', 'hasTitleField' => false, 'titleFormat' => '{id}']);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'searchable' => true,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    Fields::refreshFields();
+    $owner = Entry::factory()->forEntryType(EntryType::factory()->withField($matrixField)->create())->createElement();
+    $owner->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'fields' => ['blockText' => 'liveword']],
+        'new2' => ['type' => 'block', 'enabled' => false, 'fields' => ['blockText' => 'disabledword']],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    $liveBlock = EntryElement::find()->ownerId($owner->id)->fieldId($matrixField->id)->one();
+
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$owner->id --update-search-index")->assertSuccessful();
+
+    $keywords = DB::table(Table::SEARCHINDEX)
+        ->where('elementId', $owner->id)
+        ->where('fieldId', (string) $matrixField->id)
+        ->value('keywords');
+    expect(trim($keywords))->toBe("$liveBlock->id liveword");
 });
 
 it('runs registered resave commands', function () {

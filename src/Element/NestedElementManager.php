@@ -151,8 +151,9 @@ class NestedElementManager extends Component
 
         $result = $query->getResultOverride();
 
+        // Widen a clone, so the owner's field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $result === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
