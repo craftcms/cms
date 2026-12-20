@@ -6,6 +6,7 @@ use CraftCms\Cms\Ai\Http\Controllers\AssistantController;
 use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
+use CraftCms\Cms\Canary\Http\AutoUpdateController;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\AddressesController;
 use CraftCms\Cms\Http\Controllers\ApiController;
@@ -247,6 +248,18 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('app/set-license-shun-cookie', [LicensesController::class, 'setShunCookie']);
         Route::middleware(RequireAdmin::class)->post('app/get-plugin-license-info', [PluginsController::class, 'getLicenseInfo']);
         Route::middleware(RequireAdminChanges::class)->post('app/update-plugin-license', [PluginsController::class, 'updateLicense']);
+
+        // Craft CMS Canary auto-updates
+        Route::middleware(RequireAdminChanges::class)->group(function (): void {
+            // Tabs ask these in the background, including hourly updates, which mustn't keep an idle session alive
+            Route::middleware(StartSessionWithoutPersistence::class)
+                ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])
+                ->group(function (): void {
+                    Route::post('canary/check-for-update', [AutoUpdateController::class, 'check']);
+                    Route::post('canary/status', [AutoUpdateController::class, 'status']);
+                    Route::post('canary/update', [AutoUpdateController::class, 'update']);
+                });
+        });
         // Refetched whenever an element is saved, which can be before the save's redirect lands, so it reads the
         // session without saving it, and leaves the messages and broadcasts queued for the page being redirected to.
         Route::middleware(StartSessionWithoutPersistence::class)

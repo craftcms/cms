@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
+use CraftCms\Cms\Canary\AutoUpdater;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\AboutCraft;
@@ -255,6 +256,10 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'app' => [
                     'version' => Cms::VERSION,
+                    'canaryVersion' => Cms::CANARY_VERSION,
+                    'canaryUpdate' => $currentUser?->admin && $request->isCpRequest()
+                        ? app(AutoUpdater::class)->pageData()
+                        : null,
                     'edition' => Edition::get()->toArray(),
                     'needsAttention' => app(AboutCraft::class)->needsAttention(),
                 ],

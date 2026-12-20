@@ -73,6 +73,8 @@ readonly class Table
 
     public const string ENTRYTYPES = 'entrytypes';
 
+    public const string EXPERIMENTS = 'experiments';
+
     public const string FIELDLAYOUTS = 'fieldlayouts';
 
     public const string FIELDREFERENCES = 'fieldreferences';

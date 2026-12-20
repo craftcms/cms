@@ -32,6 +32,14 @@ readonly class Cms
 
     public const string VERSION = '6.0.0-beta.4';
 
+    /**
+     * The Craft CMS Canary build, such as `6.0.0-beta.4+20261219.a1b2c3d`. Each build sets it; the source branch
+     * reports its base release as a dev build.
+     *
+     * @internal
+     */
+    public const string CANARY_VERSION = self::VERSION.'-dev';
+
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 
     private const string TIMEZONE_ATTRIBUTE = 'craft.timezone';
