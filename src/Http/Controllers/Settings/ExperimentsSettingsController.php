@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Settings;
 
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\Data\ActionItem;
+use CraftCms\Cms\Experiment\Exceptions\UninstallBlockedException;
 use CraftCms\Cms\Experiment\Experiment;
 use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -68,6 +69,8 @@ readonly class ExperimentsSettingsController
 
         try {
             $this->experiments->uninstall($handle);
+        } catch (UninstallBlockedException $e) {
+            return $this->asFailure($e->getMessage());
         } catch (Throwable $e) {
             Log::error("Couldn’t uninstall the “{$handle}” experiment: {$e->getMessage()}");
             report($e);

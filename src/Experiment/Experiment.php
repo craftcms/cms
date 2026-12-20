@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Experiment;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -16,12 +17,17 @@ use InvalidArgumentException;
  */
 readonly class Experiment
 {
+    /**
+     * @param  (Closure(): ?string)|null  $uninstallBlocker  Returns why the experiment can’t be uninstalled right now,
+     *                                                       such as work still running against its tables, or `null` when it can be.
+     */
     public function __construct(
         public string $handle,
         public string $name,
         public ?string $description = null,
         public ?string $feedbackUrl = null,
         public ?string $migrationsPath = null,
+        public ?Closure $uninstallBlocker = null,
     ) {
         // Up to 244 characters, so its `experiment:{handle}` track fits the 255-character track column
         if (! preg_match('/^[a-z][a-zA-Z0-9_-]{0,243}\z/', $handle)) {

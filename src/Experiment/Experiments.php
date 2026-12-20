@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Experiment\Exceptions\UninstallBlockedException;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\QueryException;
@@ -160,6 +161,14 @@ class Experiments
         $experiment = $this->require($handle);
 
         $this->exclusively(function () use ($experiment): void {
+            $reason = $experiment->uninstallBlocker !== null && $this->isInstalled($experiment->handle)
+                ? ($experiment->uninstallBlocker)()
+                : null;
+
+            if ($reason !== null) {
+                throw new UninstallBlockedException($reason);
+            }
+
             $this->rollBack($experiment);
 
             if (! $this->tableExists()) {

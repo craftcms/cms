@@ -7,6 +7,7 @@ namespace Workbench\App\Http\Controllers;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Element\Import\ElementImporter;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Import\Data\ImportPlan;
 use CraftCms\Cms\Import\Data\StepSummary;
 use CraftCms\Cms\Import\ImportPlans;
@@ -352,6 +353,11 @@ class ImportRunPagesController
 
     private function planStep(): ?ElementImporter
     {
+        // the plan's table only exists once the Import experiment is installed
+        if (! app(Experiments::class)->isInstalled('import')) {
+            return null;
+        }
+
         $this->plan ??= app(ImportPlans::class)->getImportPlanByHandle(self::ERRORS_PLAN);
         $step = collect($this->plan->steps ?? [])->first(fn ($step) => $step instanceof ElementImporter);
 

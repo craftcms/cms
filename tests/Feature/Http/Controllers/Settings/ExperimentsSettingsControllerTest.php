@@ -69,6 +69,26 @@ it('returns the updated experiment to Ajax requests', function () {
         ->assertJsonPath('experiment.isInstalled', false);
 });
 
+it('keeps an experiment installed and says why when its uninstall is blocked', function () {
+    $blocked = true;
+    $this->experiments->register(new Experiment('alpha', 'Alpha', uninstallBlocker: function () use (&$blocked): ?string {
+        return $blocked ? 'Wait for alpha to finish.' : null;
+    }));
+    $this->experiments->install('alpha');
+
+    postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))
+        ->assertBadRequest()
+        ->assertJsonPath('message', 'Wait for alpha to finish.');
+
+    expect($this->experiments->isInstalled('alpha'))->toBeTrue();
+
+    $blocked = false;
+
+    postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))->assertOk();
+
+    expect($this->experiments->isInstalled('alpha'))->toBeFalse();
+});
+
 it('returns a 404 for experiments that aren’t registered', function () {
     post(route('craft.cp.settings.experiments.install', ['handle' => 'missing']))->assertNotFound();
 });
