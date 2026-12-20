@@ -21,6 +21,7 @@ use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementIndexViewStates;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
@@ -224,7 +225,9 @@ class HandleInertiaRequests extends Middleware
                 'hasWaitingJobs' => false,
             ],
             // so a run's progress can be followed from any page, not just its own
-            'runningImports' => fn () => ! $updatePending && $request->user()?->can('viewImportPlans')
+            'runningImports' => fn () => ! $updatePending
+                && $request->user()?->can('viewImportPlans')
+                && app(Experiments::class)->isInstalled('import')
                 ? app(Import::class)->runningImports()
                 : [],
             'isMultiSite' => fn () => Sites::isMultiSite(),
