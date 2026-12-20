@@ -54,8 +54,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Before the docset is imported, docs/ holds nothing craftcms/docs can build
-          if [ -f docs/sidebar.js ] && ! git diff --quiet "$BASE" HEAD -- docs; then
+          # Before the docset is imported, docs/ holds nothing craftcms/docs can build. Checking the base too means a pull
+          # request that deletes the sidebar still gets built, and fails.
+          if { [ -f docs/sidebar.js ] || git cat-file -e "$BASE:docs/sidebar.js" 2>/dev/null; } &&
+            ! git diff --quiet "$BASE" HEAD -- docs; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 

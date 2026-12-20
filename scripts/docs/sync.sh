@@ -76,15 +76,19 @@ if [ "$status" = 0 ]; then
 fi
 
 pr_branch="sync/cms-$major.x"
+# An open pull request may hold a person's work on an earlier sync, so it's left alone
+open_pr=$(gh pr list -R craftcms/docs --head "$pr_branch" --state open --json number -q '.[].number')
+if [ -n "$open_pr" ]; then
+    echo "craftcms/docs#$open_pr holds an earlier $major.x sync. Merge or close it, then sync $tag again: gh workflow run docs-sync.yml --ref $tag" >&2
+    exit 1
+fi
 git push -q -f origin "HEAD:refs/heads/$pr_branch"
-if [ -z "$(gh pr list -R craftcms/docs --head "$pr_branch" --state open --json number -q '.[].number')" ]; then
-    gh pr create -R craftcms/docs --base main --head "$pr_branch" \
-        --title "Sync $major.x docs from craftcms/cms $tag" \
-        --body "Copying the $tag docs would undo these craftcms/docs changes, which $tag doesn't have:
+gh pr create -R craftcms/docs --base main --head "$pr_branch" \
+    --title "Sync $major.x docs from craftcms/cms $tag" \
+    --body "Copying the $tag docs would undo these craftcms/docs changes, which $tag doesn't have:
 
 $(sed 's/^/- /' <<<"$unpulled")
 
 They'll reach craftcms/cms with its next docs pull and ship with the next release. Merge this to publish $tag's docs now and restore those changes afterward, or close it and let the next release sync."
-fi
 echo "$tag lacks craftcms/docs changes, so its docs went to a pull request." >&2
 exit 1
