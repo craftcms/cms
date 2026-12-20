@@ -29,6 +29,12 @@ use function Pest\Laravel\artisan;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
+    // The test database has Craft's own experiments installed, and these tests start with none
+    $this->installedExperiments = array_keys(app(Experiments::class)->installed());
+    foreach ($this->installedExperiments as $handle) {
+        app(Experiments::class)->uninstall($handle);
+    }
+
     $this->migrationsPath = sys_get_temp_dir().'/'.uniqid('craft-experiment-test-');
     File::ensureDirectoryExists($this->migrationsPath);
     $this->table = 'experiment_'.uniqid();
@@ -66,6 +72,12 @@ beforeEach(function () {
 afterEach(function () {
     Schema::dropIfExists($this->table);
     File::deleteDirectory($this->migrationsPath);
+
+    foreach ($this->installedExperiments as $handle) {
+        if (! app(Experiments::class)->isInstalled($handle)) {
+            app(Experiments::class)->install($handle);
+        }
+    }
 });
 
 it('runs an experiment’s migrations on its own track when it’s installed', function () {

@@ -16,6 +16,7 @@ use CraftCms\Cms\Deprecator\DeprecatorServiceProvider;
 use CraftCms\Cms\Element\ElementServiceProvider;
 use CraftCms\Cms\Email\EmailServiceProvider;
 use CraftCms\Cms\Entry\EntryServiceProvider;
+use CraftCms\Cms\Experiment\ExperimentsServiceProvider;
 use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
@@ -70,6 +71,7 @@ class CraftServiceProvider extends AggregateServiceProvider
         AssetServiceProvider::class,
         UpdatesServiceProvider::class,
         CanaryServiceProvider::class,
+        ExperimentsServiceProvider::class,
         UserServiceProvider::class,
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,

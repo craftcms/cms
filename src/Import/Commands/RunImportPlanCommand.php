@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Import\Commands;
 
 use CraftCms\Cms\Console\CraftCommand;
+use CraftCms\Cms\Experiment\Commands\RequiresExperiment;
 use CraftCms\Cms\Import\Commands\Concerns\ResolvesImportPlan;
 use CraftCms\Cms\Import\Data\ImportPlan as ImportPlanData;
 use CraftCms\Cms\Import\Enums\ImportRunTrigger;
@@ -25,7 +26,13 @@ use Symfony\Component\Console\Input\InputOption;
 class RunImportPlanCommand extends Command implements PromptsForMissingInput
 {
     use CraftCommand;
+    use RequiresExperiment;
     use ResolvesImportPlan;
+
+    protected function experiment(): string
+    {
+        return 'import';
+    }
 
     #[Override]
     protected $name = 'craft:import:run-plan';

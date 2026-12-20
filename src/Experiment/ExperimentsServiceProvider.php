@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CraftCms\Cms\Experiment;
+
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Registers Craft’s own experiments.
+ *
+ * Each one’s migrations live in `Migrations/{Name}`, under the filenames they’ll have in `src/Database/Migrations` once
+ * the experiment graduates, so sites that installed it don’t run them twice.
+ *
+ * @internal
+ *
+ * @since 6.0.0
+ */
+class ExperimentsServiceProvider extends ServiceProvider
+{
+    public function boot(Experiments $experiments): void
+    {
+        $experiments->register(new Experiment(
+            handle: 'import',
+            name: 'Import',
+            description: 'Import entries, assets, users and system messages from JSON, CSV or XML files and URLs, with import plans you create and run from Import in the control panel.',
+            migrationsPath: __DIR__.'/Migrations/Import',
+            feedbackUrl: 'https://github.com/craftcms/cms/pull/19612',
+        ));
+    }
+}

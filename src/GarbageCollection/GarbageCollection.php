@@ -10,6 +10,7 @@ use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedDraftsAndRevisions;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedFieldLayouts;
@@ -113,12 +114,12 @@ class GarbageCollection
             // elements should always go first
             HardDeleteElements::class,
             [HardDelete::class, [
-                'tables' => [
+                'tables' => array_filter([
                     Table::ENTRYTYPES,
                     Table::FIELDS,
-                    Table::IMPORT_PLANS,
+                    app(Experiments::class)->isInstalled('import') ? Table::IMPORT_PLANS : null,
                     Table::SECTIONS,
-                ],
+                ]),
             ]],
             [DeletePartialElements::class, ['elementType' => Address::class, 'table' => Table::ADDRESSES]],
             [DeletePartialElements::class, ['elementType' => Asset::class, 'table' => Table::ASSETS]],

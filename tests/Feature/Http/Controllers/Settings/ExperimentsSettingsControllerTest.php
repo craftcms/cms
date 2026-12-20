@@ -16,7 +16,9 @@ use function Pest\Laravel\postJson;
 beforeEach(function () {
     actingAs(User::find()->one());
 
+    // Without Craft's own experiments, so only the test ones are listed
     $this->experiments = app(Experiments::class);
+    new ReflectionProperty(Experiments::class, 'experiments')->setValue($this->experiments, []);
 });
 
 function registerTestExperiments(Experiments $experiments): void

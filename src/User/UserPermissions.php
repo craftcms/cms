@@ -12,6 +12,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Edition\Exceptions\WrongEditionException;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
@@ -128,7 +129,9 @@ class UserPermissions
         $this->releasePermissions($permissions);
         $this->volumePermissions($permissions);
         $this->utilityPermissions($permissions);
-        $this->importPermissions($permissions);
+        if (app(Experiments::class)->isInstalled('import')) {
+            $this->importPermissions($permissions);
+        }
         $this->aiPermissions($permissions);
 
         return $this->permissionGroupCatalog->apply($permissions);

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Import\Commands;
 
 use Closure;
 use CraftCms\Cms\Console\CraftCommand;
+use CraftCms\Cms\Experiment\Commands\RequiresExperiment;
 use CraftCms\Cms\Import\Events\ImportFinished;
 use CraftCms\Cms\Import\Events\ImportStarted;
 use CraftCms\Cms\Import\Events\ImportStepFinished;
@@ -39,6 +40,12 @@ use function Laravel\Prompts\text;
 abstract class ImportCommand extends Command implements PromptsForMissingInput
 {
     use CraftCommand;
+    use RequiresExperiment;
+
+    protected function experiment(): string
+    {
+        return 'import';
+    }
 
     #[Override]
     protected function configure(): void

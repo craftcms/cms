@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Eloquent\EloquentElements;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
@@ -587,7 +588,7 @@ readonly class Navigation
                     ->subnav($subNavItems->all());
         }
 
-        if (Gate::check('viewImportPlans')) {
+        if (Gate::check('viewImportPlans') && app(Experiments::class)->isInstalled('import')) {
             $administrationItems[] = new NavItem()
                 ->label(t('Import'))
                 ->href('import')

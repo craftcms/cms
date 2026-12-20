@@ -8,6 +8,7 @@ use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
 use CraftCms\Cms\Canary\Http\AutoUpdateController;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Experiment\Http\Middleware\RequireExperiment;
 use CraftCms\Cms\Http\Controllers\AddressesController;
 use CraftCms\Cms\Http\Controllers\ApiController;
 use CraftCms\Cms\Http\Controllers\App\AboutCraftController;
@@ -406,7 +407,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         });
 
         // Import
-        Route::middleware('can:viewImportPlans')->group(function (): void {
+        Route::middleware([RequireExperiment::class.':import', 'can:viewImportPlans'])->group(function (): void {
             Route::post('import/step-settings', [ImportPlansController::class, 'stepSettings']);
             Route::post('import/step-mapping', [ImportPlansController::class, 'stepMapping']);
             Route::post('import/nested-mapping-cols', [ImportPlansController::class, 'nestedMappingCols']);
@@ -414,7 +415,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('import/preview-item', [ImportPlansController::class, 'previewItem']);
             Route::get('import/run-state', [ImportPlansController::class, 'runState']);
         });
-        Route::middleware('can:saveImportPlans')->group(function (): void {
+        Route::middleware([RequireExperiment::class.':import', 'can:saveImportPlans'])->group(function (): void {
             Route::post('import/save', [ImportPlansController::class, 'store']);
             Route::post('import/duplicate', [ImportPlansController::class, 'duplicate']);
             Route::post('import/validate-step', [ImportPlansController::class, 'validateStep']);
@@ -422,9 +423,9 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('import/delete-step', [ImportPlansController::class, 'destroyStep']);
             Route::get('import/source-suggestions', [ImportPlansController::class, 'sourceSuggestions']);
         });
-        Route::middleware('can:deleteImportPlans')->delete('import/delete', [ImportPlansController::class, 'destroy']);
-        Route::middleware('can:triggerImportPlans')->post('import/run', [ImportPlansController::class, 'run']);
-        Route::middleware('can:triggerImportPlans')->post('import/cancel-run', [ImportPlansController::class, 'cancelRun']);
+        Route::middleware([RequireExperiment::class.':import', 'can:deleteImportPlans'])->delete('import/delete', [ImportPlansController::class, 'destroy']);
+        Route::middleware([RequireExperiment::class.':import', 'can:triggerImportPlans'])->post('import/run', [ImportPlansController::class, 'run']);
+        Route::middleware([RequireExperiment::class.':import', 'can:triggerImportPlans'])->post('import/cancel-run', [ImportPlansController::class, 'cancelRun']);
 
         // Matrix
         Route::post('matrix/default-table-column-options', [MatrixController::class, 'defaultTableColumnOptions']);

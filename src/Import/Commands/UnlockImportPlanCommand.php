@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Import\Commands;
 
 use CraftCms\Cms\Console\CraftCommand;
+use CraftCms\Cms\Experiment\Commands\RequiresExperiment;
 use CraftCms\Cms\Import\Commands\Concerns\ResolvesImportPlan;
 use CraftCms\Cms\Support\Facades\Import;
 use Illuminate\Console\Command;
@@ -20,7 +21,13 @@ use Symfony\Component\Console\Input\InputArgument;
 class UnlockImportPlanCommand extends Command implements PromptsForMissingInput
 {
     use CraftCommand;
+    use RequiresExperiment;
     use ResolvesImportPlan;
+
+    protected function experiment(): string
+    {
+        return 'import';
+    }
 
     #[Override]
     protected $name = 'craft:import:unlock-plan';

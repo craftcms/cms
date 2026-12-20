@@ -10,6 +10,7 @@ use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Experiment\Http\Middleware\RequireExperiment;
 use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken as AuthenticateGqlAccessToken;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Http\Controllers\AllActivityController;
@@ -292,7 +293,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
     /**
      * Import
      */
-    Route::middleware('can:viewImportPlans')->group(function (): void {
+    Route::middleware([RequireExperiment::class.':import', 'can:viewImportPlans'])->group(function (): void {
         Route::get('import', [ImportPlansController::class, 'index'])->name('import.index');
         Route::middleware('can:saveImportPlans')->get('import/new', [ImportPlansController::class, 'create'])->name('import.create');
         Route::get('import/activity', [ImportRunsController::class, 'index'])->name('import.activity.index');
@@ -349,7 +350,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
     Route::middleware([
         RequireAdmin::class,
     ])->group(function (): void {
-        Route::get('activity', AllActivityController::class);
+        Route::middleware(RequireExperiment::class.':import')->get('activity', AllActivityController::class);
 
         Route::prefix('config-sync')->group(function (): void {
             Route::post('/', [ConfigSyncController::class, 'index']);
