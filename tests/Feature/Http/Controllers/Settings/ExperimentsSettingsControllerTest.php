@@ -70,10 +70,8 @@ it('returns the updated experiment to Ajax requests', function () {
 });
 
 it('keeps an experiment installed and says why when its uninstall is blocked', function () {
-    $blocked = true;
-    $this->experiments->register(new Experiment('alpha', 'Alpha', uninstallBlocker: function () use (&$blocked): ?string {
-        return $blocked ? 'Wait for alpha to finish.' : null;
-    }));
+    $this->blockReason = 'Wait for alpha to finish.';
+    $this->experiments->register(new Experiment('alpha', 'Alpha', uninstallBlocker: fn (): ?string => $this->blockReason));
     $this->experiments->install('alpha');
 
     postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))
@@ -82,7 +80,7 @@ it('keeps an experiment installed and says why when its uninstall is blocked', f
 
     expect($this->experiments->isInstalled('alpha'))->toBeTrue();
 
-    $blocked = false;
+    $this->blockReason = null;
 
     postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))->assertOk();
 
