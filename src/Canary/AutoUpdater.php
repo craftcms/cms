@@ -18,9 +18,11 @@ use CraftCms\Cms\Support\PHP;
 use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\View\CompiledViews;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
 
@@ -277,6 +279,10 @@ class AutoUpdater
 
         try {
             $backup = $this->generalConfig->backups->shouldBackUpOnUpdate() ? $this->backup() : null;
+            // A restore only replaces the tables in the backup, and migrations can write project config YAML, so a
+            // rollback needs both as they were
+            $tables = $this->tableNames();
+            $this->snapshotProjectConfig();
         } catch (Throwable $e) {
             // Not a failure of the build, so it isn't recorded as one
             $this->finish();
@@ -299,7 +305,7 @@ class AutoUpdater
 
             // Until migrations run, the database is as it was. Restoring it would only log everyone out, as backups leave
             // out the sessions table.
-            $recoveryError = $this->recover($migrating, $backup, $composerChanged);
+            $recoveryError = $this->recover($migrating, $backup, $tables, $composerChanged);
 
             if ($recoveryError !== null) {
                 $e = new RuntimeException(sprintf(
@@ -447,7 +453,10 @@ class AutoUpdater
      *
      * @return Throwable|null Why it couldn't roll back
      */
-    private function recover(bool $migrating, ?string $backup, bool $composerChanged): ?Throwable
+    /**
+     * @param  list<string>  $tables  The tables that existed before the update
+     */
+    private function recover(bool $migrating, ?string $backup, array $tables, bool $composerChanged): ?Throwable
     {
         if ($migrating) {
             if ($backup === null) {
@@ -455,8 +464,11 @@ class AutoUpdater
             }
 
             try {
+                // First, as PostgreSQL can't drop a backed-up table that a new one references
+                $this->dropTablesExcept($tables);
                 // In the format it was backed up in, such as PostgreSQL's custom format
                 $this->backups->restore($backup, restoreFormat: $this->generalConfig->backups->commandFormat);
+                $this->restoreProjectConfig();
             } catch (Throwable $e) {
                 report($e);
 
@@ -475,6 +487,70 @@ class AutoUpdater
         }
 
         return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tableNames(): array
+    {
+        $schemas = Schema::getCurrentSchemaListing() ?: Schema::getCurrentSchemaName();
+
+        return array_values(array_column(Schema::getTables($schemas), 'name'));
+    }
+
+    /**
+     * Drops the tables a failed update created, which restoring the backup would leave behind.
+     *
+     * @param  list<string>  $keep
+     */
+    private function dropTablesExcept(array $keep): void
+    {
+        $new = array_diff($this->tableNames(), $keep);
+
+        if ($new === []) {
+            return;
+        }
+
+        Schema::withoutForeignKeyConstraints(function () use ($new): void {
+            foreach ($new as $table) {
+                DB::statement(sprintf(
+                    'DROP TABLE IF EXISTS %s%s',
+                    DB::getQueryGrammar()->wrap($table),
+                    DB::connection()->getDriverName() === 'pgsql' ? ' CASCADE' : '',
+                ));
+            }
+        });
+    }
+
+    /**
+     * Copies the project config folder, including any YAML changes that were pending before the update.
+     */
+    private function snapshotProjectConfig(): void
+    {
+        $snapshot = $this->projectConfigSnapshotPath();
+        File::deleteDirectory($snapshot);
+
+        if (is_dir($source = Path::projectConfig(create: false))) {
+            File::copyDirectory($source, $snapshot);
+        }
+    }
+
+    private function restoreProjectConfig(): void
+    {
+        $snapshot = $this->projectConfigSnapshotPath();
+        $target = Path::projectConfig(create: false);
+
+        File::deleteDirectory($target);
+
+        if (is_dir($snapshot) && ! File::copyDirectory($snapshot, $target)) {
+            throw new RuntimeException("Couldn’t restore the project config files in $target.");
+        }
+    }
+
+    private function projectConfigSnapshotPath(): string
+    {
+        return Path::storage('runtime/canary-project-config', create: false);
     }
 
     /**

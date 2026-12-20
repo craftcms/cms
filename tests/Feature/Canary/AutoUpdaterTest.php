@@ -8,15 +8,18 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Support\Composer;
+use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -164,7 +167,15 @@ it('updates the Canary packages the project requires, and runs migrations in a f
 
 it('restores the database when a build’s migrations fail', function () {
     fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
-    Process::fake(['*' => Process::result(errorOutput: 'Migration failed.', exitCode: 1)]);
+    $yaml = Path::projectConfig('canary-test.yaml');
+    File::put($yaml, "pending: true\n");
+    // A migration that creates a table, and saves project config YAML, before a later one fails
+    Process::fake(['*' => function () use ($yaml) {
+        Schema::create('canary_failed_update', fn (Blueprint $table) => $table->id());
+        File::put($yaml, "pending: false\n");
+
+        return Process::result(errorOutput: 'Migration failed.', exitCode: 1);
+    }]);
     $backup = storage_path('backups/canary.sql');
     $this->backups->shouldReceive('backup')->once()->andReturn($backup);
     app(GeneralConfig::class)->backups->commandFormat = 'custom';
@@ -178,8 +189,12 @@ it('restores the database when a build’s migrations fail', function () {
 
     try {
         expect(fn () => $autoUpdater->update())->toThrow(Throwable::class);
+        expect(Schema::hasTable('canary_failed_update'))->toBeFalse()
+            ->and(File::get($yaml))->toBe("pending: true\n");
     } finally {
         app(GeneralConfig::class)->backups->commandFormat = null;
+        Schema::dropIfExists('canary_failed_update');
+        File::delete($yaml);
     }
 
     expect(app(Maintenance::class)->isEnabled())->toBeFalse()
