@@ -27,12 +27,9 @@
       </clipPath>
     </defs>
     <g :clip-path="`url(#${clipId})`">
-      <!-- The control panel's accent blue, as on the update arrow and button beside it -->
-      <rect
-        width="100"
-        height="100"
-        style="fill: var(--c-color-accent-fill-loud, #1f5fbf)"
-      />
+      <!-- The light theme's accent blue, as on the update arrow and button beside it. It's fixed, so the mark
+           looks the same in the dark theme, whose accent is too pale for the white “C”. -->
+      <rect width="100" height="100" fill="oklch(0.5625 0.2004 263.07)" />
       <!-- Blueprint paper: a fine grid -->
       <g stroke="#fff" fill="none">
         <path
