@@ -249,6 +249,8 @@ class Experiments
     /**
      * The table only exists while an experiment is installed. Other processes create and drop it, so it’s checked each
      * time rather than remembered.
+     *
+     * @phpstan-impure
      */
     private function tableExists(): bool
     {
