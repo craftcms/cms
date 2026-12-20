@@ -8,6 +8,8 @@ const canary = vi.hoisted(() => ({
   started: false,
   findUpdate: vi.fn(),
   installUpdate: vi.fn(),
+  // Names the build it compares with, as the real one names its commit
+  changesUrl: vi.fn((_version: string): string | null => null),
 }));
 const post = vi.hoisted(() => vi.fn());
 const announce = vi.hoisted(() => vi.fn());
@@ -25,6 +27,7 @@ vi.mock('@/modules/canary/auto-update', async (importOriginal) => ({
   canaryAutoUpdatesStarted: () => canary.started,
   findUpdate: canary.findUpdate,
   installUpdate: canary.installUpdate,
+  changesUrl: canary.changesUrl,
 }));
 vi.mock('@craftcms/ui', async () => ({
   ...(await vi.importActual<typeof import('@craftcms/ui')>('@craftcms/ui')),
@@ -63,6 +66,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   canary.started = false;
   vi.clearAllMocks();
+  canary.changesUrl.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -305,4 +309,49 @@ it('says why an update failed in About Craft CMS, and can check again, but not w
   row = host.querySelector('.canary-update-row')!;
   expect(row.textContent).toContain(`Updating to ${next}`);
   expect(row.querySelector('craft-button')).toBeNull();
+});
+
+it('links what changed in the build that’s available, or that was just installed, when it can', async () => {
+  canary.started = true;
+  canary.changesUrl.mockImplementation((version: string) =>
+    version === next ? `https://github.com/compare/${version}` : null
+  );
+  const changes = (host: HTMLElement) =>
+    host.querySelector<HTMLAnchorElement>('.canary-update-row__changes');
+
+  let host = await mount(
+    {status: 'idle'},
+    AboutCraft,
+    {info},
+    {available: next}
+  );
+  expect(changes(host)?.href).toBe(`https://github.com/compare/${next}`);
+  expect(changes(host)?.textContent).toContain('Compare changes');
+
+  // After it installs, it's the build that was installed, not what's available
+  app?.unmount();
+  document.body.innerHTML = '';
+  host = await mount(
+    {status: 'updated', version: next},
+    AboutCraft,
+    {info},
+    {
+      available: '6.1.0-alpha-20261219.4',
+    }
+  );
+  expect(changes(host)?.href).toBe(`https://github.com/compare/${next}`);
+
+  // Nor when either version doesn't name its commit
+  app?.unmount();
+  document.body.innerHTML = '';
+  host = await mount(
+    {status: 'idle'},
+    AboutCraft,
+    {info},
+    {
+      available: '6.1.0-alpha-20261219.4',
+    }
+  );
+  expect(changes(host)).toBeNull();
+  expect(host.textContent).toContain('6.1.0-alpha-20261219.4 is available');
 });
