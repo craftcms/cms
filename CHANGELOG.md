@@ -134,6 +134,7 @@
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
 - Fixed a bug where custom element source conditions were saved without an element type, so their condition builders offered the wrong rules. ([#21725](https://github.com/craftcms/cms/pull/21725))
 - Fixed a bug where field layout tab and element settings omitted the element type’s mandatory fields. ([#21725](https://github.com/craftcms/cms/pull/21725))
+- Fixed a bug where fields that shared a row in element edit forms didn’t line up their inputs when their labels or instructions were different lengths.
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where embedded element indexes initially showed the wrong move and paste directions for cards. ([#21701](https://github.com/craftcms/cms/pull/21701))
 - Fixed a bug where selecting a draft in an element index table with an ID column could select its canonical element instead. ([#21729](https://github.com/craftcms/cms/pull/21729))

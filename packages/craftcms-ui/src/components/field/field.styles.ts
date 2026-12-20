@@ -30,6 +30,12 @@ export default css`
     display: none;
   }
 
+  /* Lets a field group place the heading and input in its row's tracks
+     (see craft-field-group). */
+  .form-field {
+    display: contents;
+  }
+
   .form-field__status-indicator {
     position: absolute;
     inset-block-start: 0;

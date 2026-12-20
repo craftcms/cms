@@ -272,6 +272,41 @@ it('draws a modified indicator on the hairline before a field that follows anoth
   );
 });
 
+it('lines up the inputs of fields that share a row when only one has instructions', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  const instructed = `
+    <span slot="label">Hot Take</span>
+    <span slot="help-text">A quick grade before the discussion starts.</span>
+    <input slot="input">
+  `;
+  document.body.innerHTML = `
+    <craft-field-group style="width: 900px; --c-spacing-lg: 24px">
+      <craft-field class="width-75" id="qualifier">
+        <span slot="label">Hot Take Qualifier</span><input slot="input">
+      </craft-field>
+      <craft-field class="width-25" id="grade">${instructed}</craft-field>
+      <craft-field id="next"><span slot="label">Notes</span><input slot="input"></craft-field>
+    </craft-field-group>
+    <craft-field id="alone" style="width: 200px">${instructed}</craft-field>
+  `;
+  const fields = [...document.querySelectorAll('craft-field')];
+  await Promise.all(fields.map((field) => field.updateComplete));
+  const rect = (selector: string) =>
+    document.querySelector(selector)!.getBoundingClientRect();
+  const inputOffset = (id: string) =>
+    rect(`#${id} input`).top - rect(`#${id}`).top;
+
+  // The narrow column wraps the instructions onto a second line.
+  const helpText = document.querySelector('#grade [slot="help-text"]')!;
+  expect(helpText.getBoundingClientRect().height).toBeGreaterThan(
+    parseFloat(getComputedStyle(helpText).lineHeight) * 1.5
+  );
+  expect(rect('#qualifier input').top).toBe(rect('#grade input').top);
+  expect(inputOffset('grade')).toBe(inputOffset('alone'));
+  expect(rect('#next').top - rect('#grade').bottom).toBe(24);
+});
+
 it('starts a new row after a line break, with one row gap above it', async () => {
   const fieldGroup = document.createElement('craft-field-group');
   fieldGroup.style.width = '900px';

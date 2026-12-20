@@ -140,9 +140,24 @@ export default class CraftFieldGroup extends LitElement {
           container-type: inline-size;
         }
 
+        /* Each row takes two tracks, one for headings and instructions and
+           one for inputs. Every child spans both, so a child that isn't a
+           field can't leave a one-track hole for the next child to fill. */
         craft-field-group > * {
           grid-column: 1 / -1;
+          grid-row: span 2;
           min-width: 0;
+        }
+
+        /* A field puts its heading and input in the row's two tracks, so the
+           inputs in a row line up however long the headings beside them are.
+           Without a row gap of its own, its input sits right below its
+           heading instead of a whole gap below. */
+        craft-field-group > craft-field:not([hidden]) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: subgrid;
+          row-gap: 0;
         }
 
         /* A line break gets no row of its own, since an empty row would still
