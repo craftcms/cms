@@ -44,12 +44,12 @@ Craft refuses URLs that resolve to private network addresses. To import from a s
 
 ### Mapping
 
-Once a step has a source, press **Edit mapping** to decide where each incoming value goes. The mapping table lists every attribute and field the step can set:
+Once a step has a source, press **Edit mapping** to decide where each incoming value goes. The **Mapping** tab lists every attribute and field the step can set:
 
 - **Destination**: The attribute or field being set.
-- **Incoming data**: The source column to read. Craft pre-selects the most likely column, and shows the first row’s value beside each one.
-- **Match**: Whether this destination is used to find existing content (see [Matching](#matching-existing-content)).
-- **Clear**: Whether an empty incoming value should clear the existing one. When this is off, empty values leave existing content alone.
+- **Incoming data**: The source column to read. Craft pre-selects the most likely column.
+- **Preview**: The first item’s value, or the template it’s filled from.
+- **When empty**: What to do when an item’s value is missing or empty. **Skip** leaves the existing value alone, **Erase existing value** clears it, and **Use a default value** sets one you choose. Not every destination offers all three.
 
 Choose **Use template** to build a value from several columns with an [object template](object-templates.md), such as `{firstName} {lastName}`. Type `{` in the template field to pick from the source’s columns.
 
@@ -59,15 +59,21 @@ Relation fields can match related elements by something other than their ID, suc
 
 ### Matching Existing Content
 
-Mark one or more destinations in the **Match** column to update existing content instead of creating duplicates. For each item, Craft looks for an element whose matched values equal the incoming ones, and updates it if it finds one. Otherwise, it creates a new one.
+Open the **Matching** tab and tick one or more **Fields to match on** to update existing content instead of creating duplicates. For each item, Craft looks for an element whose matched values equal the incoming ones.
 
-When no destinations are matched, every item is imported as new content.
+**What to do when matched** decides what happens next:
+
+- **Create new ones and update existing ones** (the default): Matched items update the element they match, and the rest are created as new elements.
+- **Only create new ones**: Items that match an existing element are skipped.
+- **Only update existing ones**: Items that don’t match anything are skipped.
+
+When no fields are matched on, every item is imported as new content.
 
 Craft skips saving elements whose values wouldn’t change, so re-running a plan against the same data is cheap.
 
 ### Drafts
 
-Entry steps have a **Save as draft** destination. When an item’s value for it is truthy (`1`, `true`, `yes`, or `on`), a new entry is created as an unpublished draft, and a matched unpublished draft stays a draft. A falsy value publishes a matched draft. Matched entries that are already published are always updated in place.
+Entry steps have a **Save as unpublished draft** destination. When an item’s value for it is true (`1`, `true`, `yes`, or `on`), a new entry is created as an unpublished draft, and a matched unpublished draft stays a draft. An explicit false value (`0`, `false`, `no`, or `off`) publishes a matched draft. A missing or empty value leaves a matched draft unpublished. Matched entries that are already published are always updated in place.
 
 ## Running Imports
 

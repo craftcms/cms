@@ -24,12 +24,15 @@ public function boot(ImportPlans $importPlans): void
                 ->source('resources/import/news.json')
                 ->site('default')
                 ->section('news')
+                ->entryType('article')
                 ->matchCriteria(['slug' => 'slug']),
         ]));
 }
 ```
 
-`register()` only stores the factory. Craft calls it through the container the first time it lists plans, so the factory can type-hint its own dependencies. The registered handle becomes the plan’s handle. A plan that fails validation is skipped and logged as a warning, rather than breaking the list.
+Each step needs every setting its importer requires, such as an entry step’s site, section, and entry type. A plan with an invalid step is skipped and logged as a warning when plans are listed.
+
+`register()` only stores the factory. Craft calls it through the container the first time it lists plans, so the factory can type-hint its own dependencies. The registered handle becomes the plan’s handle.
 
 Registering a handle twice throws an exception. Call `remove()` with one or more handles to unregister plans, such as to replace one another package registered.
 
@@ -54,7 +57,9 @@ An importer owns its settings: `settingsUi()` returns the [UI](cp.md) shown in a
 
 ### Importable Properties
 
-Mark an element or model property as importable with the `CraftCms\Cms\Support\Attributes\Importable` attribute. Its arguments control how the property appears on the mapping screen, such as whether it can be matched on (`canBeMatchCriteria`), cleared (`canBeCleared`), or only matched on (`canBeSet: false`), and whether it takes a list of values (`isList`).
+Mark an element property as importable with the `CraftCms\Cms\Support\Attributes\Importable` attribute. Its arguments control how the property appears on the mapping screen, such as whether it can be matched on (`canBeMatchCriteria`), cleared (`canBeCleared`), or only matched on (`canBeSet: false`), and whether it takes a list of values (`isList`).
+
+Model importers don’t read the attribute. They offer the model’s database columns as destinations, and set them with Eloquent’s `fill()`, so the model’s `$fillable` or `$guarded` properties decide what can be imported.
 
 ### Fields
 
@@ -94,7 +99,7 @@ To replace a built-in data type, `remove()` it first.
 
 ## Transformers
 
-A transformer reshapes each item before it’s imported. Extend `CraftCms\Cms\Element\Import\ElementImportTransformer` (or `EntryImportTransformer` for entries), and override `transform()`, which receives the item, the importer, and the element it’s about to be imported into: an existing one, if the item matched one, or a new one.
+A transformer reshapes each item before it’s imported. Extend `CraftCms\Cms\Element\Import\ElementImportTransformer` (or `EntryImportTransformer` for entries) for element importers, or `CraftCms\Cms\Import\Transformers\BaseImportTransformer` for model importers. Override `transform()`, which receives the item, the importer, and the element or model it’s about to be imported into: an existing one, if the item matched one, or a new one.
 
 `ElementImportTransformer` also calls a `normalize{PropertyName}()` method for each property you define one for, and matches incoming keys to field handles loosely, so `Plain Text` and `plain_text` both reach a `plainText` field.
 
