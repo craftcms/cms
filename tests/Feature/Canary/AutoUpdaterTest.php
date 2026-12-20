@@ -252,6 +252,16 @@ it('reports the build Composer installed, when a newer one was published after t
     }
 });
 
+it('stops before Composer runs when it can’t copy the project config files', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    $this->backups->shouldReceive('backup')->andReturn(storage_path('backups/canary.sql'));
+    $this->composer->shouldNotReceive('install');
+    File::partialMock()->shouldReceive('copyDirectory')->andReturnFalse();
+
+    expect(fn () => canaryAutoUpdater()->update())->toThrow(RuntimeException::class, 'Couldn’t copy the project config files')
+        ->and(app(Maintenance::class)->isEnabled())->toBeFalse();
+});
+
 it('turns on maintenance mode before backing up the database', function () {
     fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
     $this->backups->shouldReceive('backup')->once()->andReturnUsing(function () {

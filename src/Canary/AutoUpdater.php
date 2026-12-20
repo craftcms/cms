@@ -531,8 +531,8 @@ class AutoUpdater
         $snapshot = $this->projectConfigSnapshotPath();
         File::deleteDirectory($snapshot);
 
-        if (is_dir($source = Path::projectConfig(create: false))) {
-            File::copyDirectory($source, $snapshot);
+        if (is_dir($source = Path::projectConfig(create: false)) && ! File::copyDirectory($source, $snapshot)) {
+            throw new RuntimeException("Couldn’t copy the project config files in $source.");
         }
     }
 
