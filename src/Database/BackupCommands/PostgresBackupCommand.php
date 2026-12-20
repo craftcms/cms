@@ -134,15 +134,28 @@ class PostgresBackupCommand extends BackupCommand
     private function readPlainBackup($handle): Generator
     {
         $chunk = '';
-        // pg_dump writes these statements before any table data, which is the only place content could match them.
+        // pg_dump writes these statements before it creates any other object, so no function body or table data
+        // is checked against them.
         $inSchemaStatements = true;
+        $skippedStatement = null;
 
         try {
             while (($line = fgets($handle)) !== false) {
                 if ($inSchemaStatements) {
-                    if (str_starts_with($line, 'COPY ')) {
-                        $inSchemaStatements = false;
+                    if ($skippedStatement !== null) {
+                        $skippedStatement .= $line;
                     } elseif (preg_match('/^(?:(?:DROP|CREATE) SCHEMA |COMMENT ON SCHEMA |DROP EXTENSION |COMMENT ON EXTENSION )/', $line)) {
+                        $skippedStatement = $line;
+                    } elseif (preg_match('/^(?:CREATE (?!EXTENSION )|COPY )/', $line)) {
+                        $inSchemaStatements = false;
+                    }
+
+                    if ($skippedStatement !== null) {
+                        // A comment’s string literal can span lines, so the statement ends at a semicolon outside it.
+                        if (substr_count($skippedStatement, "'") % 2 === 0 && str_ends_with(rtrim($skippedStatement), ';')) {
+                            $skippedStatement = null;
+                        }
+
                         continue;
                     }
                 }

@@ -634,7 +634,8 @@ it('rolls back plain-format PostgreSQL restores when a statement fails', functio
         expect(fn () => app(Backups::class)->restore($backupPath, $connection))
             ->toThrow(CommandFailedException::class, 'cannot drop table');
 
-        expect($connection->table('items')->pluck('name')->all())->toBe(['Changed']);
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Changed'])
+            ->and($connection->scalar("SELECT count(*) FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'items_pkey'"))->toBe(1);
     } finally {
         backupsTestDropPgsqlSchema($connection);
     }
@@ -644,6 +645,7 @@ it('restores plain-format PostgreSQL backups over tables they don’t include', 
     $connection = backupsTestPgsqlSchemaConnection();
 
     try {
+        $connection->statement('COMMENT ON SCHEMA '.$connection->getConfig('schema')." IS 'Line one;\nLine two'");
         $backupPath = $this->tempDir.'/plain.sql';
         app(Backups::class)->backupTo($backupPath, $connection);
 
