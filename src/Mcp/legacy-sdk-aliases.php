@@ -123,7 +123,6 @@ use Mcp\Server\Server;
         'Mcp\\Capability\\Formatter\\PromptResultFormatter' => PromptResultFormatter::class,
         'Mcp\\Capability\\Formatter\\ResourceResultFormatter' => ResourceResultFormatter::class,
         'Mcp\\Capability\\Formatter\\ToolResultFormatter' => ToolResultFormatter::class,
-        'Mcp\\Capability\\Logger\\ClientLogger' => ClientLogger::class,
         'Mcp\\Capability\\Registry' => Registry::class,
         'Mcp\\Capability\\Registry\\Container' => Container::class,
         'Mcp\\Capability\\Registry\\ElementReference' => ElementReference::class,
@@ -195,7 +194,6 @@ use Mcp\Server\Server;
         'Mcp\\Capability\\Discovery\\DiscoveryState',
         'Mcp\\Capability\\Registry',
         'Mcp\\Capability\\RegistryInterface',
-        'Mcp\\Capability\\Logger\\ClientLogger',
     ];
     $lazy = [];
 
@@ -219,4 +217,31 @@ use Mcp\Server\Server;
             class_alias($class, $alias);
         }
     });
+
+    // ClientLogger extends psr/log's AbstractLogger, which can't load while Composer's older psr/log is loaded during
+    // its scripts, so alias the old name as soon as mcp/sdk loads ClientLogger instead.
+    $legacyClientLogger = 'Mcp\\Capability\\Logger\\ClientLogger';
+    $aliasClientLogger = static function (string $class) use (&$aliasClientLogger, $legacyClientLogger): void {
+        if (strcasecmp($class, $legacyClientLogger) === 0) {
+            class_exists(ClientLogger::class);
+
+            return;
+        }
+
+        if (strcasecmp($class, ClientLogger::class) !== 0) {
+            return;
+        }
+
+        foreach (spl_autoload_functions() as $autoload) {
+            if ($autoload !== $aliasClientLogger && ! class_exists(ClientLogger::class, false)) {
+                $autoload($class);
+            }
+        }
+
+        if (class_exists(ClientLogger::class, false)) {
+            class_alias(ClientLogger::class, $legacyClientLogger, false);
+        }
+    };
+
+    spl_autoload_register($aliasClientLogger, prepend: true);
 })();
