@@ -349,3 +349,17 @@ it('shows a newer build’s failure over an older update, and the build a check 
   });
   expect(canaryUpdate.available).toBe('latest');
 });
+
+it('links what changed between builds by their source commits', async () => {
+  respond({});
+  const {startCanaryAutoUpdates, changesUrl} = await import('./auto-update');
+
+  startCanaryAutoUpdates(pageData(), '6.0.0-beta.4+20261219.a1b2c3d');
+
+  expect(changesUrl('6.0.0-beta.4+20261220.0f9e8d7')).toBe(
+    'https://github.com/craftcms/cms/compare/a1b2c3d...0f9e8d7'
+  );
+  // Labels without a source commit, such as a build's short hash
+  expect(changesUrl('3333333')).toBeNull();
+  expect(changesUrl('6.0.0-beta.4+20261219.a1b2c3d')).toBeNull();
+});

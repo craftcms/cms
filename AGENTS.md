@@ -79,6 +79,7 @@ The Craft workspace skills cover processes shared with Craft 5 and the plugin re
 - `CHANGELOG-WIP.md` (`# Release Notes for Craft CMS 6.0 (WIP)`) is for people upgrading from Craft 5. Something first released in a 6.0 alpha or beta is new to them, so later changes to it get no WIP entry.
 - Use Craft 6 class names in code references, such as `CraftCms\Cms\Database\Claim` or `CraftCms\Cms\Support\Facades\FacadeName`, and name macros as ``the `Request::isPreview()` macro``.
 - When ordering entries, front-end developer changes include Blade, and plugin and module development changes include Laravel and control panel Inertia, Vue and web components.
+- Pull requests into `6.x-canary-src` get no changelog entry. Canary has no changelog; a feature gets its entry in the pull request that merges it into its release branch.
 
 ## Breaking changes in 6.0 pre-releases
 

@@ -77,6 +77,12 @@ Canary is based on the `craftcms/cms` branch for the next release:
 
 Feature pull requests target the next minor release's branch, so Canary needs the same code.
 
+## Release notes
+
+Canary has no changelog. A feature gets its release notes in the pull request that merges it into its release branch, so pull requests into `6.x-canary-src` don't add any.
+
+To see what changed between two builds, compare the source commits at the end of their versions, such as https://github.com/craftcms/cms/compare/a1b2c3d...0f9e8d7. When a newer build is available, or one was just installed, About Craft links to that comparison.
+
 ## How features reach Canary
 
 Changes land on `6.x-canary-src` through pull requests. `6.x-canary` is only for builds; nothing else pushes to it.
