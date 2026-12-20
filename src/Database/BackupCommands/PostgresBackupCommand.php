@@ -133,11 +133,16 @@ class PostgresBackupCommand extends BackupCommand
      */
     private function readPlainBackup($handle): Generator
     {
-        $chunk = '';
+        // The backup’s CREATE SCHEMA is skipped, so create the schema first when it doesn’t exist, such as in a
+        // fresh database. (CREATE SCHEMA IF NOT EXISTS needs the CREATE privilege on the database even when it does.)
+        $schema = "'".str_replace("'", "''", $this->getConnectionConfig()['schema'])."'";
+        $chunk = "DO \$craft\$ BEGIN IF NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = $schema) THEN EXECUTE format('CREATE SCHEMA %I', $schema); END IF; END \$craft\$;\n";
         // pg_dump writes these statements before it creates any other object, so no function body or table data
         // is checked against them.
         $inSchemaStatements = true;
         $skippedStatement = null;
+        // pg_dump 17+ sets transaction_timeout, which older servers don’t recognize.
+        $skipTransactionTimeout = (int) $this->connection->getServerVersion() < 17;
 
         try {
             while (($line = fgets($handle)) !== false) {
@@ -146,6 +151,8 @@ class PostgresBackupCommand extends BackupCommand
                         $skippedStatement .= $line;
                     } elseif (preg_match('/^(?:(?:DROP|CREATE) SCHEMA |COMMENT ON SCHEMA |DROP EXTENSION |COMMENT ON EXTENSION )/', $line)) {
                         $skippedStatement = $line;
+                    } elseif ($skipTransactionTimeout && str_starts_with($line, 'SET transaction_timeout ')) {
+                        continue;
                     } elseif (preg_match('/^(?:CREATE (?!EXTENSION )|COPY )/', $line)) {
                         $inSchemaStatements = false;
                     }

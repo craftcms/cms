@@ -618,7 +618,7 @@ function backupsTestPgsqlSchemaConnection(): PostgresConnection
 
 function backupsTestDropPgsqlSchema(PostgresConnection $connection): void
 {
-    $connection->statement('DROP SCHEMA '.$connection->getConfig('schema').' CASCADE');
+    $connection->statement('DROP SCHEMA IF EXISTS '.$connection->getConfig('schema').' CASCADE');
     DB::purge('backups_test_schema');
 }
 
@@ -667,7 +667,7 @@ it('passes plain-format PostgreSQL backups to psql without their schema statemen
 
     $input = new PostgresBackupCommand(backupsTestPgsqlConnection(), $backupPath)->restoreInput();
 
-    expect(implode('', iterator_to_array($input, false)))->toBe($expected);
+    expect(implode('', iterator_to_array($input, false)))->toEndWith("\n".$expected);
 })->with([
     'quoted schema name with an apostrophe' => [
         "DROP TABLE IF EXISTS \"tenant's\".items;\nCOMMENT ON SCHEMA \"tenant's\" IS 'Line one;\nLine two';\nCREATE TABLE \"tenant's\".items (id int);\n",
@@ -678,3 +678,19 @@ it('passes plain-format PostgreSQL backups to psql without their schema statemen
         "DROP TABLE IF EXISTS public.items;\nCOMMENT ON SCHEMA public IS 'Line one;\n",
     ],
 ]);
+
+it('restores plain-format PostgreSQL backups when the schema doesn’t exist', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+        $connection->statement('DROP SCHEMA '.$connection->getConfig('schema').' CASCADE');
+
+        app(Backups::class)->restore($backupPath, $connection);
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Backed up']);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
