@@ -135,8 +135,9 @@ class PostgresBackupCommand extends BackupCommand
     {
         // The backup’s CREATE SCHEMA is skipped, so create the schema first when it doesn’t exist, such as in a
         // fresh database. (CREATE SCHEMA IF NOT EXISTS needs the CREATE privilege on the database even when it does.)
+        // psql’s \gexec runs the CREATE SCHEMA statement that the query returns, if any.
         $schema = "'".str_replace("'", "''", $this->getConnectionConfig()['schema'])."'";
-        $chunk = "DO \$craft\$ BEGIN IF NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = $schema) THEN EXECUTE format('CREATE SCHEMA %I', $schema); END IF; END \$craft\$;\n";
+        $chunk = "SELECT format('CREATE SCHEMA %I', $schema) WHERE NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = $schema) \\gexec\n";
         // pg_dump writes these statements before it creates any other object, so no function body or table data
         // is checked against them.
         $inSchemaStatements = true;
