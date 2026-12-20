@@ -61,10 +61,16 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Only images this pull request adds or changes, so images that craftcms/docs already publishes don't fail every
+      # docs pull request
       - name: Check image sizes
         if: steps.changes.outputs.changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          large=$(find docs -type f -size +1M \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' -o -iname '*.webp' \))
+          set -o pipefail
+          large=$(git diff --name-only -z --no-renames --diff-filter=AM "$BASE" HEAD -- docs |
+            xargs -0 -r sh -c 'find "$@" -size +1M \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.gif" -o -iname "*.webp" \)' sh)
           if [ -n "$large" ]; then
             echo "Images must be 1 MB or smaller:"
             echo "$large"
