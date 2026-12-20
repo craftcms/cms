@@ -64,16 +64,16 @@ If you switch to a release that's missing a migration Canary ran, `craft:up` and
 
 ## Versions
 
-`Cms::CANARY_VERSION` identifies each build, such as `6.0.0-beta.4-20261219.3`. The control panel shows it in place of Craft's version. The date is in UTC, and the last number starts at 1 each day. Builds aren't tagged, so no version constraint can install one by accident.
+`Cms::CANARY_VERSION` identifies each build, such as `6.0.0-beta.4+20261219.a1b2c3d`. The control panel shows it in place of Craft's version. The date is in UTC, and the hash is the `6.x-canary-src` commit the build was made from, so `https://github.com/craftcms/cms/commit/a1b2c3d` shows its code. Builds aren't tagged, so no version constraint can install one by accident.
 
-The first part comes from `VERSION` in `src/Cms.php` on the branch Canary is based on. While that's a pre-release, such as `6.0.0-beta.4`, it's that pre-release. Once it's stable, such as `6.0.0`, it's the next minor release's alpha, `6.1.0-alpha`.
+The first part is `VERSION` in `src/Cms.php` on the branch Canary is based on, so it says which Craft release the build includes. The branch alias says which release Canary leads up to: once the base is stable, such as `6.0.3`, it's the next minor's, so plugins that require that minor install against Canary.
 
 Canary is based on the `craftcms/cms` branch for the next release:
 
 | Newest Craft release | Canary is based on | Canary versions | Branch alias |
 | --- | --- | --- | --- |
-| `6.0.0-beta.4` | `6.x` | `6.0.0-beta.4-YYYYMMDD.n` | `6.0.999.x-dev` |
-| `6.0.0` | `6.1` | `6.1.0-alpha-YYYYMMDD.n` | `6.1.999.x-dev` |
+| `6.0.0-beta.4` | `6.x` | `6.0.0-beta.4+YYYYMMDD.<commit>` | `6.0.999.x-dev` |
+| `6.0.3` | `6.1` | `6.0.3+YYYYMMDD.<commit>` | `6.1.999.x-dev` |
 
 Feature pull requests target the next minor release's branch, so Canary needs the same code.
 
