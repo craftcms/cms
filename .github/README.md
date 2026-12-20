@@ -28,7 +28,7 @@ php artisan craft:up
 
 Add `craftcms/yii2-adapter` to the update if the project requires it.
 
-Canary also updates itself while admin changes and updates are allowed. The scheduler checks Packagist every five minutes, or an open control panel does while the scheduler isn't running, and installs a new build at most once an hour. Admins can install one sooner from About Craft. Each update backs up the database, runs `composer update`, and runs migrations, and puts the Composer files back if anything fails. To turn auto-updates off, set the `CRAFT_CANARY_AUTO_UPDATES` environment variable to `false`.
+Canary also updates itself while admin changes and updates are allowed. The scheduler checks Packagist every five minutes, or an open control panel does while the scheduler isn't running, and installs a new build at most once an hour. Admins can install one sooner from About Craft. Each update puts the site in maintenance mode, backs up the database, runs `composer update`, and runs migrations. If anything fails, it restores the database (once migrations have started) and the Composer files, and skips that build until a newer one is out. If it can't roll back, the site stays in maintenance mode, and the error says why. To turn auto-updates off, set the `CRAFT_CANARY_AUTO_UPDATES` environment variable to `false`.
 
 ## Switching back to Craft CMS
 
@@ -72,7 +72,7 @@ A feature that's also open as a pull request against its release branch merges i
 
 ### Canary release
 
-[`canary-release.yml`](.github/workflows/canary-release.yml) runs on every push to `6.x-canary-src`, one at a time. It builds the control panel assets, then force-pushes a single commit to `6.x-canary` on top of the commit it built. That commit adds the assets, sets `Cms::CANARY_VERSION`, replaces `craftcms/cms-assets`, and sets the branch alias, using [`canary.sh`](.github/scripts/canary.sh).
+[`canary-release.yml`](workflows/canary-release.yml) runs on every push to `6.x-canary-src`, one at a time. It builds the control panel assets, then force-pushes a single commit to `6.x-canary` on top of the commit it built. That commit adds the assets, sets `Cms::CANARY_VERSION`, replaces `craftcms/cms-assets`, and sets the branch alias, using [`canary.sh`](scripts/canary.sh).
 
 Each build replaces the last, so every commit sites can install has assets that match its code, and old builds' assets don't pile up in the repository's history. A project whose lock file pins an old build can fail to install it once GitHub prunes that commit; update it to the current build.
 
@@ -80,7 +80,7 @@ The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-ca
 
 ### Canary sync
 
-[`canary-sync.yml`](.github/workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
+[`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
 
 When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
 

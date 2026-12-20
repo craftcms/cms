@@ -1,7 +1,7 @@
 name: Canary sync
 
 # Merges the branch Craft CMS Canary is based on, named by the CANARY_UPSTREAM_BRANCH repository variable, into
-# 6.x-canary-src each time it's pushed to. That push starts a Canary release. See CANARY.md on 6.x-canary-src.
+# 6.x-canary-src each time it's pushed to. That push starts a Canary release. See .github/README.md on 6.x-canary-src.
 # A merge that conflicts opens a pull request for a person to resolve instead.
 
 on:
