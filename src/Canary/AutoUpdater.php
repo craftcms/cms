@@ -177,15 +177,18 @@ class AutoUpdater
         }
 
         try {
+            // Another trigger can finish an install between the first check and getting the lock
+            if ($automatic && ! $this->canAutoUpdate()) {
+                return null;
+            }
+
             $build = $this->availableBuild();
 
             if ($build === null) {
                 return null;
             }
 
-            $this->install($build);
-
-            return $build['version'];
+            return $this->install($build);
         } finally {
             $lock->release();
         }
@@ -210,7 +213,7 @@ class AutoUpdater
      * @return array{
      *     updating: string|null,
      *     lastUpdate: array{from: string, to: string, reference: string, time: float}|null,
-     *     failed: array{version: string, reference: string, error: string, time: float}|null,
+     *     failed: array{version: string, reference: string, error: string, time: float, recovered?: bool}|null,
      *     checkedAt: float|null,
      *     checkFailed: bool,
      *     available: string|null,
@@ -227,7 +230,11 @@ class AutoUpdater
         return [
             'updating' => Cache::get(self::UPDATING_KEY),
             'lastUpdate' => Cache::get(self::LAST_UPDATE_KEY),
-            'failed' => $failed !== null && $failed['reference'] !== ($installed['reference'] ?? null) ? $failed : null,
+            'failed' => $failed !== null && (
+                // Shown until the failed build is replaced, or, when it couldn't roll back, until the site is back up
+                $failed['reference'] !== ($installed['reference'] ?? null)
+                || (! ($failed['recovered'] ?? true) && $this->maintenance->isEnabled())
+            ) ? $failed : null,
             'checkedAt' => $this->checkedAt(),
             'checkFailed' => $this->checkFailed(),
             'available' => $installed !== null && ($latest['branch'] ?? null) === $installed['branch']
@@ -241,7 +248,7 @@ class AutoUpdater
     /**
      * The control panel's page data for an admin, while auto-updates are on.
      *
-     * @return array{updating: string|null, lastUpdate: array{from: string, to: string, reference: string, time: float}|null, failed: array{version: string, reference: string, error: string, time: float}|null, checkedAt: float|null, checkFailed: bool, available: string|null, reference: string|null, poll: bool}|null
+     * @return array{updating: string|null, lastUpdate: array{from: string, to: string, reference: string, time: float}|null, failed: array{version: string, reference: string, error: string, time: float, recovered?: bool}|null, checkedAt: float|null, checkFailed: bool, available: string|null, reference: string|null, poll: bool}|null
      */
     public function pageData(): ?array
     {
@@ -250,8 +257,9 @@ class AutoUpdater
 
     /**
      * @param  array{branch: string, reference: string, version: string}  $build
+     * @return string The version Composer installed, which can be newer than `$build`
      */
-    private function install(array $build): void
+    private function install(array $build): string
     {
         $from = Cms::CANARY_VERSION;
         $startedAt = now()->getTimestamp();
@@ -301,6 +309,8 @@ class AutoUpdater
                     rtrim($recoveryError->getMessage(), '.').'.',
                 ), previous: $e);
                 Log::error($e->getMessage(), [__METHOD__]);
+                // So a later update's cleanup can't bring the inconsistent site back up
+                $this->maintenance->set(true, $this->maintenance->retryDuration());
             }
 
             // After the restore, which replaces the cache table's rows when the cache is in the database
@@ -310,8 +320,10 @@ class AutoUpdater
                 'reference' => $installed['reference'],
                 'error' => $e->getMessage(),
                 'time' => microtime(true),
+                // Without a rollback, the failed build stays installed, so it can't be told apart by its commit
+                'recovered' => $recoveryError === null,
             ]);
-            $this->finish(endMaintenance: $recoveryError === null);
+            $this->finish();
 
             throw $e;
         }
@@ -332,14 +344,13 @@ class AutoUpdater
         } catch (Throwable $e) {
             report($e);
         }
+
+        return $installed['version'];
     }
 
-    private function finish(bool $endMaintenance = true): void
+    private function finish(): void
     {
-        if ($endMaintenance) {
-            $this->maintenance->finishUpdate();
-        }
-
+        $this->maintenance->finishUpdate();
         Cache::forget(self::UPDATING_KEY);
     }
 

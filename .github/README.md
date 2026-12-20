@@ -80,7 +80,7 @@ The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-ca
 
 ### Canary sync
 
-[`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it from the Actions tab.
+[`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time that branch is pushed to, then starts a release. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it with `gh workflow run canary-sync.yml --ref 6.x`. The Actions tab only offers Run workflow for workflows on the default branch.
 
 When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
 
@@ -89,7 +89,7 @@ When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a pers
 When Craft tags a stable release, such as `6.0.0`, and gets a branch for the next minor release, such as `6.1`:
 
 1. Set the `CANARY_UPSTREAM_BRANCH` repository variable to the new branch, under Settings → Secrets and variables → Actions → Variables.
-2. Run Canary sync from the Actions tab.
+2. Run Canary sync with `gh workflow run canary-sync.yml --ref <branch>`.
 3. Update the branch names in [Switching back to Craft CMS](#switching-back-to-craft-cms) and [Versions](#versions).
 
 The new branch already contains the old one's fixes, because they merge forward, so the sync merges cleanly unless Canary's own changes conflict. The next build moves the branch alias to the new minor release on its own.

@@ -205,15 +205,15 @@ function startPolling(): void {
 /** Never settles, so the tab keeps the lock until it closes. */
 function poll(): Promise<never> {
   holdsLock = true;
-  const tick = () => {
-    // Skipped while the scheduler runs, which can start after the page loads
+  const tick = async () => {
+    // Other browsers' updates, and the scheduler starting after the page
+    // loaded, only show up in the server's status
+    await refreshStatus();
     if (shouldPoll) {
-      void checkForUpdate();
-    } else {
-      void refreshStatus();
+      await checkForUpdate();
     }
   };
-  tick();
+  void tick();
   setInterval(tick, CHECK_INTERVAL);
 
   return new Promise(() => {});

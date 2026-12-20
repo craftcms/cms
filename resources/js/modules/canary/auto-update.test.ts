@@ -106,7 +106,9 @@ it('only finds a newer build until an hour has passed since the last install', a
   startCanaryAutoUpdates(pageData({poll: true}), loaded);
 
   await vi.waitFor(() => expect(canaryUpdate.available).toBe(next));
-  expect(post).toHaveBeenCalledTimes(1);
+  expect(
+    post.mock.calls.filter(([url]) => url.endsWith('canary/update'))
+  ).toHaveLength(0);
   expect(canaryUpdate.current.status).toBe('idle');
 });
 
@@ -261,6 +263,40 @@ it('starts checking once the scheduler stops, and sees the scheduler’s updates
   await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
   await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
   expect(checks()).toBeGreaterThan(0);
+});
+
+it('sees other browsers’ updates, and the scheduler starting, while it checks', async () => {
+  vi.useFakeTimers();
+  let status = pageData({poll: true});
+  respond({
+    status: () => Promise.resolve({data: status}),
+    'check-for-update': () =>
+      Promise.resolve({
+        data: {version: null, checkedAt: 2, checkFailed: false},
+      }),
+  });
+  const {startCanaryAutoUpdates, canaryUpdate, CHECK_INTERVAL} =
+    await import('./auto-update');
+  const checks = () =>
+    post.mock.calls.filter(([url]) => url.endsWith('check-for-update')).length;
+
+  startCanaryAutoUpdates(pageData({poll: true}), loaded);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(checks()).toBe(1);
+
+  // Another browser installs a build, and the scheduler starts
+  status = pageData({
+    poll: false,
+    lastUpdate: {from: loaded, to: next, reference: 'b', time: 3},
+  });
+  await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
+  await vi.advanceTimersByTimeAsync(CHECK_INTERVAL);
+
+  expect(canaryUpdate.current).toMatchObject({
+    status: 'updated',
+    version: next,
+  });
+  expect(checks()).toBe(1);
 });
 
 it('scopes its Web Lock to the install', async () => {

@@ -8,6 +8,8 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Support\Composer;
+use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -199,8 +201,39 @@ it('stays in maintenance mode, and keeps the Composer files, when it can’t res
         expect(fn () => $autoUpdater->update())->toThrow(RuntimeException::class, 'pg_restore failed.');
         expect(app(Maintenance::class)->isEnabled())->toBeTrue()
             ->and($autoUpdater->status())->updating->toBeNull();
+
+        // A later update's cleanup leaves it down
+        app(Maintenance::class)->finishUpdate();
+
+        // The failed build is still installed, so its failure shows until the site is back up
+        expect(app(Maintenance::class)->isEnabled())->toBeTrue()
+            ->and(canaryAutoUpdater(ref: NEW_REF)->status()['failed'])->toMatchArray(['reference' => NEW_REF]);
+
+        app(Maintenance::class)->set(false, null);
+
+        expect(canaryAutoUpdater(ref: NEW_REF)->status()['failed'])->toBeNull();
     } finally {
         app(Maintenance::class)->set(false, null);
+    }
+});
+
+it('reports the build Composer installed, when a newer one was published after the check', function () {
+    fakeCanaryPackagist(['dev-6.x-canary' => NEW_REF]);
+    $project = sys_get_temp_dir().'/'.uniqid('canary-project-');
+    File::ensureDirectoryExists("$project/vendor/composer");
+    File::put("$project/vendor/composer/installed.json", Json::encode(['packages' => [
+        ['name' => 'craftcms/cms', 'source' => ['reference' => NEWER_REF]],
+    ]]));
+    $this->composer->shouldReceive('getJsonPath')->andReturn("$project/composer.json");
+    $this->backups->shouldReceive('backup')->andReturn(storage_path('backups/canary.sql'));
+    $this->composer->shouldReceive('install')->once();
+    $autoUpdater = canaryAutoUpdater();
+
+    try {
+        expect($autoUpdater->update())->toBe('6.0.0-beta.4-20261220.2')
+            ->and($autoUpdater->status()['lastUpdate'])->toMatchArray(['to' => '6.0.0-beta.4-20261220.2', 'reference' => NEWER_REF]);
+    } finally {
+        File::deleteDirectory($project);
     }
 });
 
