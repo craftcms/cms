@@ -41,6 +41,11 @@ export default class CraftInfoIcon extends LitElement {
       min-block-size: var(--c-size-touch-target-sm);
       cursor: help;
     }
+
+    /* inset-inline-start measures from the right in RTL, so the x shift flips too */
+    :host(:dir(rtl)) craft-button {
+      translate: 50% -50%;
+    }
   `;
 
   static #openInstance: CraftInfoIcon | null = null;
