@@ -21,7 +21,9 @@ use craft\models\CategoryGroup;
 /**
  * CategoryQuery represents a SELECT SQL statement for categories in a way that is independent of DBMS.
  *
- * @extends ElementQuery<array-key,Category>
+ * @template TKey of array-key
+ * @template TElement of Category
+ * @extends ElementQuery<TKey,TElement>
  *
  * @property-write string|string[]|CategoryGroup|null $group The category group(s) that resulting categories must belong to
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
