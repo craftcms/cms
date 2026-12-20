@@ -30,7 +30,9 @@ use Throwable;
  *         handle: 'myFeature',
  *         name: 'My feature',
  *         description: 'What the feature does, and what to try.',
- *         feedbackUrl: 'https://github.com/craftcms/cms/discussions/12345',
+ *         links: [
+ *             'Share feedback' => 'https://github.com/craftcms/cms/discussions/12345',
+ *         ],
  *         migrationsPath: __DIR__.'/migrations',
  *     ));
  * }

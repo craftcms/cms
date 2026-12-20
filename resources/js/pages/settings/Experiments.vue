@@ -18,7 +18,7 @@
     handle: string;
     name: string;
     description: string | null;
-    feedbackUrl: string | null;
+    links: {label: string; url: string}[];
     hasMigrations: boolean;
     isInstalled: boolean;
   }
@@ -110,20 +110,34 @@
               row.original.description
                 ? h('p', row.original.description)
                 : null,
-              row.original.feedbackUrl
+              row.original.links.length
                 ? h(
-                    'a',
-                    {
-                      href: row.original.feedbackUrl,
-                      target: '_blank',
-                      rel: 'noopener',
-                      class: 'experiment__link',
-                    },
-                    [
-                      t('Share feedback'),
-                      h('craft-icon', {name: 'arrow-up-right-from-square'}),
-                      h('span', {class: 'sr-only'}, t('Opens in a new window')),
-                    ]
+                    'ul',
+                    {class: 'experiment__links'},
+                    row.original.links.map((link) =>
+                      h('li', [
+                        h(
+                          'a',
+                          {
+                            href: link.url,
+                            target: '_blank',
+                            rel: 'noopener',
+                            class: 'experiment__link',
+                          },
+                          [
+                            link.label,
+                            h('craft-icon', {
+                              name: 'arrow-up-right-from-square',
+                            }),
+                            h(
+                              'span',
+                              {class: 'sr-only'},
+                              t('Opens in a new window')
+                            ),
+                          ]
+                        ),
+                      ])
+                    )
                   )
                 : null,
             ]),
@@ -196,10 +210,18 @@
     margin: 0;
   }
 
+  :deep(.experiment__links) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--c-spacing-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   :deep(.experiment__link) {
     display: inline-flex;
     align-items: center;
     gap: var(--c-spacing-xs);
-    justify-self: start;
   }
 </style>

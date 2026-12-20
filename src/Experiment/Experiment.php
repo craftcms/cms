@@ -18,6 +18,8 @@ use InvalidArgumentException;
 readonly class Experiment
 {
     /**
+     * @param  array<string, string>  $links  Links shown with the experiment, such as to its documentation or where to
+     *                                        share feedback, keyed by their labels.
      * @param  (Closure(): ?string)|null  $uninstallBlocker  Returns why the experiment can’t be uninstalled right now,
      *                                                       such as work still running against its tables, or `null` when it can be.
      */
@@ -25,7 +27,7 @@ readonly class Experiment
         public string $handle,
         public string $name,
         public ?string $description = null,
-        public ?string $feedbackUrl = null,
+        public array $links = [],
         public ?string $migrationsPath = null,
         public ?Closure $uninstallBlocker = null,
     ) {

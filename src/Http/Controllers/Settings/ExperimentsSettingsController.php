@@ -84,7 +84,7 @@ readonly class ExperimentsSettingsController
     }
 
     /**
-     * @return array{handle: string, name: string, description: string|null, feedbackUrl: string|null, hasMigrations: bool, isInstalled: bool}
+     * @return array{handle: string, name: string, description: string|null, links: list<array{label: string, url: string}>, hasMigrations: bool, isInstalled: bool}
      */
     private function info(Experiment $experiment): array
     {
@@ -92,7 +92,11 @@ readonly class ExperimentsSettingsController
             'handle' => $experiment->handle,
             'name' => $experiment->name,
             'description' => $experiment->description,
-            'feedbackUrl' => $experiment->feedbackUrl,
+            'links' => array_map(
+                fn (string $label, string $url): array => ['label' => $label, 'url' => $url],
+                array_keys($experiment->links),
+                array_values($experiment->links),
+            ),
             'hasMigrations' => $experiment->migrationsPath !== null,
             'isInstalled' => $this->experiments->isInstalled($experiment->handle),
         ];
