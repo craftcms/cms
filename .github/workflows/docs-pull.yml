@@ -1,0 +1,43 @@
+name: Docs pull
+
+# Applies craftcms/docs commits that changed this major's docset to docs/, so the next release's docs include them. Its
+# "Pull into craftcms/cms" workflow starts this on the major's branch after each push that changes the docset. A commit
+# that conflicts with this branch's docs opens a pull request instead. See scripts/docs/pull.sh.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pull:
+    if: github.repository == 'craftcms/cms' && github.ref_type == 'branch'
+    concurrency:
+      group: docs-pull-${{ github.ref_name }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Checkout craftcms/docs
+        uses: actions/checkout@v6
+        with:
+          repository: craftcms/docs
+          path: .craftcms-docs
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Pull
+        env:
+          DOCS_GIT_DIR: .craftcms-docs
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          scripts/docs/pull.sh "${GITHUB_REF_NAME%%.*}" "$GITHUB_REF_NAME"
