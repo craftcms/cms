@@ -793,6 +793,11 @@ SQL;
         $haystack = $row['keywords'];
         $wordCount = count(array_filter(explode(' ', $haystack)));
 
+        // array_filter() drops `0` words, so a row made only of them has no word count to divide by
+        if (!$wordCount) {
+            return 0;
+        }
+
         // Get number of matches
         $score = StringHelper::countSubstrings($haystack, $keywords);
 
@@ -1200,11 +1205,11 @@ SQL;
             $keywords = mb_strcut($keywords, 0, $maxSize);
 
             // Make sure we don't cut off a word in the middle.
-            if ($keywords[mb_strlen($keywords) - 1] !== ' ') {
-                $position = mb_strrpos($keywords, ' ');
+            if (!str_ends_with($keywords, ' ')) {
+                $position = strrpos($keywords, ' ');
 
                 if ($position) {
-                    $keywords = mb_substr($keywords, 0, $position + 1);
+                    $keywords = substr($keywords, 0, $position + 1);
                 }
             }
         }
