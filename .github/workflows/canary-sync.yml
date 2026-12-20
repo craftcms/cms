@@ -42,8 +42,18 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
+          # Pushes made with the workflow's own token don't start other workflows, so this starts the release. Each
+          # build's parent is the source commit it was built from, so a rerun after a failed dispatch releases the
+          # already-synced source instead of reporting success without a release.
+          release_if_needed() {
+            if [ "$(git rev-parse -q --verify 'origin/6.x-canary^' || true)" != "$(git rev-parse HEAD)" ]; then
+              gh workflow run canary-release.yml --ref 6.x-canary-src
+            fi
+          }
+
           if git merge-base --is-ancestor "origin/$UPSTREAM" HEAD; then
             echo "6.x-canary-src already has $UPSTREAM"
+            release_if_needed
             exit 0
           fi
 
@@ -52,7 +62,9 @@ jobs:
             git merge --abort
             # An open pull request may already hold a person's resolution, so its branch is left alone. They can merge
             # the newer upstream commits into it, or the next sync after it merges will.
-            if [ -z "$(gh pr list --head sync/6.x-canary-src --state open --json number -q '.[].number')" ]; then
+            # A separate assignment, so a failed lookup stops the job instead of reading as no open pull request
+            open_pr=$(gh pr list --head sync/6.x-canary-src --state open --json number -q '.[].number')
+            if [ -z "$open_pr" ]; then
               git push -q -f origin "origin/$UPSTREAM:refs/heads/sync/6.x-canary-src"
               gh pr create --base 6.x-canary-src --head sync/6.x-canary-src \
                 --title "Merge $UPSTREAM into Canary" \
@@ -64,5 +76,4 @@ jobs:
           fi
 
           git push -q origin HEAD:6.x-canary-src
-          # Pushes made with the workflow's own token don't start other workflows
-          gh workflow run canary-release.yml --ref 6.x-canary-src
+          release_if_needed
