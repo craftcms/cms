@@ -1044,6 +1044,7 @@ class NestedElementManager extends Component
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setResultOverride($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -1077,8 +1078,8 @@ class NestedElementManager extends Component
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }
