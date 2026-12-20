@@ -272,9 +272,17 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         foreach ($migrationsByTrack as $track => $migrations) {
-            $this->getMigrator($track)->run(options: [
-                'step' => $this->option('step'),
-            ]);
+            $options = ['step' => $this->option('step')];
+
+            // Experiments run theirs under the lock that keeps an uninstall from racing them
+            if (
+                str_starts_with($track, 'experiment:') &&
+                $experiment = app(Experiments::class)->get(substr($track, 11))
+            ) {
+                app(Experiments::class)->runMigrations($experiment, $options);
+            } else {
+                $this->getMigrator($track)->run(options: $options);
+            }
 
             // Update version info
             if ($track === 'craft') {

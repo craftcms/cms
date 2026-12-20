@@ -278,9 +278,45 @@ it('rejects experiments that aren’t registered', function () {
     $this->experiments->install('missing');
 })->throws(InvalidArgumentException::class);
 
-it('rejects duplicate handles', function () {
-    $this->experiments->register(new Experiment('testFeature', 'Again'));
-})->throws(InvalidArgumentException::class);
+it('rejects duplicate handles', function (string $handle) {
+    $this->experiments->register(new Experiment($handle, 'Again'));
+})->with(['testFeature', 'testfeature'])->throws(InvalidArgumentException::class);
+
+it('only accepts handles whose track fits the migrations table', function () {
+    $handle = 'a'.str_repeat('b', 243);
+    $this->experiments->register(new Experiment($handle, 'Long'));
+    $this->experiments->install($handle);
+
+    expect($this->experiments->isInstalled($handle))->toBeTrue()
+        ->and(fn () => new Experiment($handle.'c', 'Too long'))->toThrow(InvalidArgumentException::class);
+});
+
+it('waits for an install or uninstall to finish before running an experiment’s new migrations', function () {
+    $this->experiments->install('testFeature');
+    addExperimentLabelMigration($this->migrationsPath, $this->table);
+    $lock = Cache::lock('craft-experiments', 600);
+    $lock->get();
+
+    try {
+        expect(fn () => artisan('craft:migrate:all', ['--no-backup' => true, '--no-interaction' => true])->run())
+            ->toThrow(RuntimeException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect(Schema::hasColumn($this->table, 'label'))->toBeFalse();
+});
+
+it('won’t claim to uninstall every experiment while an installed one isn’t registered', function () {
+    $this->experiments->install('testFeature');
+    DB::table(Table::EXPERIMENTS)->insert(['handle' => 'unregistered', 'dateInstalled' => now()]);
+
+    artisan('craft:experiment:uninstall', ['--all' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('unregistered')
+        ->assertFailed();
+
+    expect($this->experiments->isInstalled('testFeature'))->toBeTrue();
+});
 
 /**
  * Adds a migration to an experiment, which adds a `label` column to its table.

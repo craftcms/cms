@@ -23,7 +23,8 @@ readonly class Experiment
         public ?string $feedbackUrl = null,
         public ?string $migrationsPath = null,
     ) {
-        if (! preg_match('/^[a-z][a-zA-Z0-9_-]*$/', $handle)) {
+        // Up to 244 characters, so its `experiment:{handle}` track fits the 255-character track column
+        if (! preg_match('/^[a-z][a-zA-Z0-9_-]{0,243}$/', $handle)) {
             throw new InvalidArgumentException("Invalid experiment handle [$handle].");
         }
     }

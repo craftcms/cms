@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -49,8 +50,11 @@ class Experiments
 
     public function register(Experiment $experiment): void
     {
-        if (isset($this->experiments[$experiment->handle])) {
-            throw new InvalidArgumentException("Experiment [$experiment->handle] is already registered.");
+        // MySQL compares the stored handles and migration tracks case-insensitively
+        foreach (array_keys($this->experiments) as $handle) {
+            if (strcasecmp($handle, $experiment->handle) === 0) {
+                throw new InvalidArgumentException("Experiment [$experiment->handle] is already registered.");
+            }
         }
 
         $this->experiments[$experiment->handle] = $experiment;
@@ -82,13 +86,35 @@ class Experiments
      */
     public function installed(): array
     {
-        if ($this->experiments === [] || ! $this->tableExists()) {
+        if ($this->experiments === []) {
             return [];
         }
 
-        $handles = DB::table(Table::EXPERIMENTS)->pluck('handle')->all();
+        return array_intersect_key($this->experiments, array_flip($this->installedHandles()));
+    }
 
-        return array_intersect_key($this->experiments, array_flip($handles));
+    /**
+     * Returns the handles of every installed experiment, including ones that are no longer registered, such as when
+     * the plugin that registers one is disabled.
+     *
+     * @return string[]
+     */
+    public function installedHandles(): array
+    {
+        if (! $this->tableExists()) {
+            return [];
+        }
+
+        try {
+            return DB::table(Table::EXPERIMENTS)->pluck('handle')->all();
+        } catch (QueryException $e) {
+            // Uninstalling the last experiment can drop the table after it was found
+            if (! $this->tableExists()) {
+                return [];
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -104,7 +130,7 @@ class Experiments
             }
 
             try {
-                $this->runMigrations($experiment);
+                $this->migrator($experiment)?->run();
             } catch (Throwable $e) {
                 $this->rollBack($experiment);
 
@@ -172,11 +198,17 @@ class Experiments
     }
 
     /**
-     * Runs an experiment’s pending migrations.
+     * Runs an installed experiment’s pending migrations, unless it was uninstalled in the meantime.
+     *
+     * @param  array{step?: bool}  $options
      */
-    public function runMigrations(Experiment $experiment): void
+    public function runMigrations(Experiment $experiment, array $options = []): void
     {
-        $this->migrator($experiment)?->run();
+        $this->exclusively(function () use ($experiment, $options): void {
+            if ($this->isInstalled($experiment->handle)) {
+                $this->migrator($experiment)?->run(options: $options);
+            }
+        });
     }
 
     private function rollBack(Experiment $experiment): void
@@ -191,7 +223,7 @@ class Experiments
     }
 
     /**
-     * Runs an install or uninstall while no other request or process is installing or uninstalling one, so two can’t
+     * Runs an install, uninstall, or update while no other request or process is changing an experiment, so two can’t
      * run the same migrations, or create and drop the table, at once.
      */
     private function exclusively(Closure $callback): void

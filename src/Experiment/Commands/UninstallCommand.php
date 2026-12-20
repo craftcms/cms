@@ -61,6 +61,15 @@ class UninstallCommand extends Command
 
     private function uninstallAll(Experiments $experiments): int
     {
+        $unregistered = array_diff($experiments->installedHandles(), array_keys($experiments->all()));
+
+        // Their changes can only be rolled back with their migrations, which only whatever registers them can provide
+        if ($unregistered !== []) {
+            $this->components->error('These installed experiments aren’t registered, so they can’t be uninstalled: '.implode(', ', $unregistered).'. Enable or restore whatever registers them, such as a plugin, then try again.');
+
+            return self::FAILURE;
+        }
+
         $installed = $experiments->installed();
 
         if ($installed === []) {
