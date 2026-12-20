@@ -69,7 +69,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -o pipefail
-          large=$(git diff --name-only -z --diff-filter=AM "$BASE" HEAD -- docs |
+          large=$(git diff --name-only -z --no-renames --diff-filter=AM "$BASE" HEAD -- docs |
             xargs -0 -r sh -c 'find "$@" -size +1M \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.gif" -o -iname "*.webp" \)' sh)
           if [ -n "$large" ]; then
             echo "Images must be 1 MB or smaller:"
