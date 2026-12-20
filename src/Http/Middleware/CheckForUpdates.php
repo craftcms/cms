@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
@@ -31,6 +32,7 @@ readonly class CheckForUpdates
         private Updates $updates,
         private HandleActionRequest $handleActionRequest,
         private ProjectConfig $projectConfig,
+        private Experiments $experiments,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
@@ -59,6 +61,10 @@ readonly class CheckForUpdates
         }
 
         if ($this->updates->isPluginUpdatePending()) {
+            return $this->processUpdate($request, $next);
+        }
+
+        if ($this->experiments->withPendingMigrations() !== []) {
             return $this->processUpdate($request, $next);
         }
 

@@ -30,7 +30,24 @@ Add `craftcms/yii2-adapter` to the update if the project requires it.
 
 Canary also updates itself while admin changes and updates are allowed. The scheduler checks Packagist every five minutes, or an open control panel does while the scheduler isn't running, and installs a new build at most once an hour. Admins can install one sooner from About Craft. Each update puts the site in maintenance mode, backs up the database, runs `composer update`, and runs migrations. If anything fails, it restores the database (once migrations have started) and the Composer files, and skips that build until a newer one is out. If it can't roll back, the site stays in maintenance mode, and the error says why. To turn auto-updates off, set the `CRAFT_CANARY_AUTO_UPDATES` environment variable to `false`.
 
+## Experiments
+
+Some Canary features are experiments: admins install them before they take effect, and uninstall them to remove them. Manage them from Settings → Experiments, or from the console:
+
+```sh
+php artisan craft:experiment:install myFeature
+php artisan craft:experiment:uninstall myFeature
+php artisan craft:experiment:uninstall --all
+```
+
+Both need `allowAdminChanges`, or `--force` in the console. Installing an experiment runs its migrations, and uninstalling it rolls them back, deleting any data it stored. Each environment installs its own: installed experiments are recorded in the database, not in project config, so deploying never installs one elsewhere.
+
+To add an experiment, register it with `CraftCms\Cms\Experiment\Experiments::register()`, and give it a `migrationsPath` if it changes the database. Its migrations run on their own `experiment:{handle}` migration track, so each needs a `down()` that undoes exactly what its `up()` did. `assertExperimentRoundTrips()` in `tests/Pest.php` checks that. An experiment's change can later ship in a Craft release under another migration, so Craft's own migrations check for a change before making it (see `.ai/rules/migrations.md`).
+
 ## Switching back to Craft CMS
+
+Uninstall every experiment first, with `php artisan craft:experiment:uninstall --all`. A database with none installed is one Craft CMS can run on.
+
 
 Craft's migrations stay when a site leaves Canary, so the release you switch to has to include every one that ran.
 

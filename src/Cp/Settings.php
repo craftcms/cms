@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Cp;
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -52,6 +53,7 @@ class Settings
     public function __construct(
         private readonly GeneralConfig $generalConfig,
         private readonly Plugins $pluginsService,
+        private readonly Experiments $experiments,
     ) {}
 
     /** @param Closure(): array{label:string, url?:string, icon?:string, iconName?:string} $provider */
@@ -123,6 +125,14 @@ class Settings
                 'url' => route('craft.cp.settings.email.index'),
                 'iconName' => 'envelope',
                 'label' => t('Email'),
+            ];
+        }
+
+        if ($this->experiments->all() !== []) {
+            $settings[$label]['experiments'] = [
+                'url' => route('craft.cp.settings.experiments.index'),
+                'iconName' => 'flask',
+                'label' => t('Experiments'),
             ];
         }
 
