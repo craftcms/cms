@@ -33,6 +33,8 @@ use CraftCms\Cms\Element\ElementSources;
  * });
  * ```
  *
+ * See https://craftcms.com/docs/6.x/extend/elements.html#action-menus for the action item format.
+ *
  * @since 6.0.0
  */
 class FolderActionsResolving
