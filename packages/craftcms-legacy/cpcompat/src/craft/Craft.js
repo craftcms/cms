@@ -51,12 +51,19 @@ import {
 /** global: jQuery */
 /** global: d3FormatLocaleDefinition */
 
-// Use old jQuery prefilter behavior
+// Use old jQuery prefilter behavior, which expands `<div/>` to `<div></div>`
+// Only the `/>` changes. Tag names exclude quotes, so the added end tag can't
+// close an attribute value, and raw text elements are left alone, so it can't
+// end their text early.
 // see https://jquery.com/upgrade-guide/3.5/
 var rxhtmlTag =
-  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f]*)[^>]*)\/>/gi;
+  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f"'<]*)[^>]*)\/>/gi;
+var rxrawTextTag =
+  /^(?:iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp)$/i;
 jQuery.htmlPrefilter = function (html) {
-  return html.replace(rxhtmlTag, '<$1></$2>');
+  return html.replace(rxhtmlTag, function (match, tag, name) {
+    return rxrawTextTag.test(name) ? match : '<' + tag + '></' + name + '>';
+  });
 };
 
 // Set all the standard Craft.* stuff

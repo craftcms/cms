@@ -1,0 +1,49 @@
+name: Docs sync
+
+# Copies a release's docs/ folder over its major's docset in craftcms/docs, when the release has its major's best
+# stability so far (alpha < beta < RC < stable) and is the newest release at that stability. See scripts/docs/sync.sh.
+# To sync a release again, run this workflow on its tag: gh workflow run docs-sync.yml --ref <tag>
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # Forks must not push to craftcms/docs
+    if: github.repository == 'craftcms/cms' && github.ref_type == 'tag'
+    # One sync at a time, so releases pushed back to back sync in order and each checks the tags the last one left.
+    # Every pending release waits its turn, instead of the newest replacing it.
+    concurrency:
+      group: docs-sync
+      queue: max
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Checkout craftcms/docs
+        uses: actions/checkout@v6
+        with:
+          repository: craftcms/docs
+          path: .craftcms-docs
+          token: ${{ secrets.DOCS_SYNC_TOKEN }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Sync
+        env:
+          DOCS_GIT_DIR: .craftcms-docs
+          GH_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN }}
+        run: |
+          git -C .craftcms-docs config user.name 'github-actions[bot]'
+          git -C .craftcms-docs config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          scripts/docs/sync.sh "$GITHUB_REF_NAME"

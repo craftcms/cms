@@ -1263,7 +1263,14 @@ class Releases
     {
         $workflowDraft = collect($this->localizedDrafts($draft))
             ->first($this->workflows->requiresApproval(...));
-        $draftToApply = $workflowDraft !== null ? clone $workflowDraft : $draft;
+        $draftToApply = $draft;
+
+        if ($workflowDraft !== null) {
+            // Cloning marks every attribute and field as dirty, which would record them all as changed by the draft
+            $draftToApply = clone $workflowDraft;
+            $draftToApply->setDirtyAttributes($workflowDraft->getDirtyAttributes(), false);
+            $draftToApply->setDirtyFields($workflowDraft->getDirtyFields(), false);
+        }
 
         $drafts = app(Drafts::class);
 
