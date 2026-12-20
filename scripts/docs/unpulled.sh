@@ -3,9 +3,10 @@
 #
 # Usage: scripts/docs/unpulled.sh <major> [<rev>]
 #
-# <rev> defaults to HEAD. Pulled commits carry a `Docs-Commit: <sha>` trailer naming the craftcms/docs commit they came
-# from, so everything on craftcms/docs main's first-parent line after the newest one that changed docs/<major>.x/ is
-# unpulled. Release syncs, which carry a `Cms-Tag:` trailer, came from craftcms/cms and are skipped.
+# <rev> defaults to HEAD. Pulled commits carry a `Docs-Commit: docs/<major>.x@<sha>` trailer naming the docset and the
+# craftcms/docs commit they came from, so everything on craftcms/docs main's first-parent line after the newest one for
+# this docset that changed docs/<major>.x/ is unpulled. Naming the docset keeps another major's pulls, which arrive
+# through merges forward, from counting. Release syncs, which carry a `Cms-Tag:` trailer, came from craftcms/cms and are skipped.
 #
 # Prints one `<sha> <subject>` line per unpulled commit, oldest first. Exits with 0 when there are none, 1 when there are
 # some, and 2 when <rev> has no pulled docs (its docset hasn't been imported).
@@ -16,7 +17,7 @@ set -euo pipefail
 major=${1:?usage: scripts/docs/unpulled.sh <major> [<rev>]}
 rev=${2:-HEAD}
 
-base=$(git log -1 --format=%B --grep='^Docs-Commit: ' "$rev" | sed -n 's/^Docs-Commit: //p' | tail -1)
+base=$(git log -1 --format=%B --grep="^Docs-Commit: docs/$major\.x@" "$rev" | sed -n "s|^Docs-Commit: docs/$major\.x@||p" | tail -1)
 if [ -z "$base" ]; then
     echo "$rev has no pulled $major.x docs." >&2
     exit 2

@@ -13,10 +13,17 @@ set -euo pipefail
 tag=${1:?usage: scripts/docs/sync.sh <tag>}
 script_dir=$(dirname "$0")
 
-if ! git ls-remote --tags --refs origin "refs/tags/${tag%%.*}.*" | php "$script_dir/release-qualifies.php" "$tag"; then
-    exit 0
-fi
 major=${tag%%.*}
+tags=$(git ls-remote --tags --refs origin "refs/tags/$major.*")
+set +e
+php "$script_dir/release-qualifies.php" "$tag" <<<"$tags"
+status=$?
+set -e
+if [ "$status" = 1 ]; then
+    exit 0
+elif [ "$status" != 0 ]; then
+    exit "$status"
+fi
 
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$tag^{commit}")" ]; then
     echo "Check out $tag before syncing its docs." >&2

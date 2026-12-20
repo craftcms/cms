@@ -4,7 +4,7 @@
 #
 # Usage: DOCS_GIT_DIR=<craftcms/docs clone> scripts/docs/pull.sh <major> <branch>
 #
-# Each commit keeps the craftcms/docs author and gets a `Docs-Commit:` trailer, which scripts/docs/unpulled.sh uses to
+# Each commit keeps the craftcms/docs author and gets a `Docs-Commit: docs/<major>.x@<sha>` trailer, which scripts/docs/unpulled.sh uses to
 # find where the next pull starts. A pull request merged into craftcms/docs becomes one commit, credited to the author of
 # its last commit. When a commit doesn't apply cleanly, such as when this branch moved the page, the commits before it
 # are pushed, and the conflicting one goes to a docs-pull/<major>.x pull request for a person to resolve.
@@ -13,6 +13,7 @@ set -euo pipefail
 major=${1:?usage: scripts/docs/pull.sh <major> <branch>}
 branch=${2:?usage: scripts/docs/pull.sh <major> <branch>}
 pr_branch="docs-pull/$major.x"
+trailer="docs/$major.x@"
 script_dir=$(dirname "$0")
 docs() { git --git-dir="$DOCS_GIT_DIR/.git" "$@"; }
 
@@ -52,14 +53,15 @@ while read -r sha _; do
     fi
 
     if docs diff --binary --relative="docs/$major.x" "$sha^1" "$sha" | git apply -3 --index --directory=docs; then
-        git commit -q --author="$author" -m "$subject" --trailer "Docs-Commit: $sha"
+        # Empty when this branch already has the change, which still needs recording as pulled
+        git commit -q --allow-empty --author="$author" -m "$subject" --trailer "Docs-Commit: $trailer$sha"
         continue
     fi
 
     # Pushes what applied cleanly, then commits the conflict, markers and all, for a person to resolve
     git push -q origin "HEAD:$branch"
     git add -A docs
-    git commit -q --allow-empty --author="$author" -m "$subject" --trailer "Docs-Commit: $sha"
+    git commit -q --allow-empty --author="$author" -m "$subject" --trailer "Docs-Commit: $trailer$sha"
     git push -q -f origin "HEAD:refs/heads/$pr_branch"
     gh pr create --base "$branch" --head "$pr_branch" \
         --title "Pull $subject from craftcms/docs" \

@@ -17,10 +17,11 @@ jobs:
   sync:
     # Forks must not push to craftcms/docs
     if: github.repository == 'craftcms/cms' && github.ref_type == 'tag'
-    # One sync at a time, so releases pushed back to back sync in order and each checks the tags the last one left
+    # One sync at a time, so releases pushed back to back sync in order and each checks the tags the last one left.
+    # Every pending release waits its turn, instead of the newest replacing it.
     concurrency:
       group: docs-sync
-      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
