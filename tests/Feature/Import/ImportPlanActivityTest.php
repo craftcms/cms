@@ -70,6 +70,24 @@ it('credits whoever started a run with running the plan', function () {
         ->and((string) Activities::format($ran))->toBe('Ran the Guides import plan');
 });
 
+it('records running a plan registered in code, which has no UID, by its handle', function () {
+    $importPlans = app(ImportPlans::class);
+    $importPlans->register('registeredGuides', fn () => new ImportPlanData()
+        ->name('Registered guides')
+        ->steps([new SystemMessageImporter(['source' => 'tests/Fixtures/Import/system-messages.json'])]));
+    $importPlan = $importPlans->getImportPlanByHandle('registeredGuides');
+    Bus::fake();
+
+    expect($importPlan->uid)->toBeNull();
+
+    app(Import::class)->dispatchImport($importPlan);
+
+    $ran = ActivityEvent::query()->eventTypes(ImportPlanRan::class)->sole();
+
+    expect($ran->subjectId)->toBe('registeredGuides')
+        ->and((string) Activities::format($ran))->toBe('Ran the Registered guides import plan');
+});
+
 it('links what a run did to the run, for those who can view import plans', function () {
     expect(app(ImportPlans::class)->saveImportPlan($this->importPlan))->toBeTrue();
     Bus::fake();
