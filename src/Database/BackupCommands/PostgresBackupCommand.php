@@ -151,8 +151,7 @@ class PostgresBackupCommand extends BackupCommand
                     }
 
                     if ($skippedStatement !== null) {
-                        // A comment’s string literal can span lines, so the statement ends at a semicolon outside it.
-                        if (substr_count($skippedStatement, "'") % 2 === 0 && str_ends_with(rtrim($skippedStatement), ';')) {
+                        if ($this->statementEnds($skippedStatement)) {
                             $skippedStatement = null;
                         }
 
@@ -168,12 +167,43 @@ class PostgresBackupCommand extends BackupCommand
                 }
             }
 
+            // A truncated backup can end inside a skipped statement. psql rejects it, so the restore fails.
+            $chunk .= $skippedStatement ?? '';
+
             if ($chunk !== '') {
                 yield $chunk;
             }
         } finally {
             fclose($handle);
         }
+    }
+
+    /**
+     * Returns whether a statement ends with a semicolon outside its string literals and quoted identifiers,
+     * either of which can span lines or contain a semicolon.
+     */
+    private function statementEnds(string $statement): bool
+    {
+        $quote = null;
+        $length = strlen($statement);
+        $lastEnd = null;
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $statement[$i];
+
+            if ($quote !== null) {
+                // A doubled quote is an escaped quote, which reads as closing and reopening the literal.
+                if ($char === $quote) {
+                    $quote = null;
+                }
+            } elseif ($char === "'" || $char === '"') {
+                $quote = $char;
+            } elseif ($char === ';') {
+                $lastEnd = $i;
+            }
+        }
+
+        return $quote === null && $lastEnd !== null && trim(substr($statement, $lastEnd + 1)) === '';
     }
 
     private function usesPgRestore(): bool

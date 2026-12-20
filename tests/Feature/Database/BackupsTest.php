@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\BackupCommands\PostgresBackupCommand;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Database\Events\BackupCreated;
 use CraftCms\Cms\Database\Events\BackupCreating;
@@ -659,3 +660,21 @@ it('restores plain-format PostgreSQL backups over tables they don’t include', 
         backupsTestDropPgsqlSchema($connection);
     }
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('passes plain-format PostgreSQL backups to psql without their schema statements', function (string $backup, string $expected) {
+    $backupPath = $this->tempDir.'/plain.sql';
+    file_put_contents($backupPath, $backup);
+
+    $input = new PostgresBackupCommand(backupsTestPgsqlConnection(), $backupPath)->restoreInput();
+
+    expect(implode('', iterator_to_array($input, false)))->toBe($expected);
+})->with([
+    'quoted schema name with an apostrophe' => [
+        "DROP TABLE IF EXISTS \"tenant's\".items;\nCOMMENT ON SCHEMA \"tenant's\" IS 'Line one;\nLine two';\nCREATE TABLE \"tenant's\".items (id int);\n",
+        "DROP TABLE IF EXISTS \"tenant's\".items;\nCREATE TABLE \"tenant's\".items (id int);\n",
+    ],
+    'backup that ends inside a schema comment' => [
+        "DROP TABLE IF EXISTS public.items;\nCOMMENT ON SCHEMA public IS 'Line one;\n",
+        "DROP TABLE IF EXISTS public.items;\nCOMMENT ON SCHEMA public IS 'Line one;\n",
+    ],
+]);
