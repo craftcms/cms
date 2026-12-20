@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Experiment\Exceptions\UninstallBlockedException;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Import\Data\ImportPlan as ImportPlanData;
 use CraftCms\Cms\Import\Enums\ImportRunStatus;
 use CraftCms\Cms\Import\Enums\ImportRunTrigger;
@@ -134,6 +136,23 @@ it('lists the plans with a run going, until it lets go of its plan', function ()
     $import->unlock($this->importPlan);
 
     expect($import->runningImports())->toBe([]);
+});
+
+it('can’t uninstall Import while a run is going, until it lets go of its plan', function () {
+    $import = app(Import::class);
+    $experiments = app(Experiments::class);
+    $import->dispatchImport($this->importPlan);
+
+    expect(fn () => $experiments->uninstall('import'))->toThrow(UninstallBlockedException::class)
+        ->and($experiments->isInstalled('import'))->toBeTrue();
+
+    // a run that stopped without finishing stays unfinished in the table, but no longer holds its plan's lock
+    $import->unlock($this->importPlan);
+    $experiments->uninstall('import');
+
+    expect($experiments->isInstalled('import'))->toBeFalse();
+
+    $experiments->install('import');
 });
 
 it('deletes a plan’s runs with it', function () {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Experiment;
 
-use CraftCms\Cms\Import\ImportRuns;
+use CraftCms\Cms\Import\Import;
 use Illuminate\Support\ServiceProvider;
 
 use function CraftCms\Cms\t;
@@ -29,8 +29,9 @@ class ExperimentsServiceProvider extends ServiceProvider
             description: 'Import entries, assets, users and system messages from JSON, CSV or XML files and URLs, with import plans you create and run from Import in the control panel.',
             migrationsPath: __DIR__.'/Migrations/Import',
             feedbackUrl: 'https://github.com/craftcms/cms/pull/19612',
-            // queued and running imports would fail once their tables are dropped, some after saving content
-            uninstallBlocker: fn (): ?string => app(ImportRuns::class)->unfinished()->isNotEmpty()
+            // queued and running imports would fail once their tables are dropped, some after saving content. Runs that
+            // stopped without finishing don't count, as they've let go of their plan's lock.
+            uninstallBlocker: fn (): ?string => app(Import::class)->runningImports() !== []
                 ? t('Wait for the running imports to finish before uninstalling Import.')
                 : null,
         ));
