@@ -44,6 +44,7 @@ import {
 import type {ScreenPageProps} from '@/common/composables/screen';
 import {setUpInertiaMessages} from '@/modules/messages/inertia';
 import {setUpImportRunNotifications} from '@/modules/import/run/run-notifications';
+import {installUnsavedChangesHistoryGuard} from '@/common/composables/useUnsavedChangesGuard';
 import {trackScrollbarWidth} from '@/common/utils/scrollbarWidth';
 import {registerSubmitShortcut} from '@/common/utils/submitShortcut';
 import {uiValues} from '@/modules/ui/ui-values';
@@ -204,6 +205,9 @@ const Cp = {
     setUpInertiaMessages();
     setUpImportRunNotifications();
     relayPageBroadcasts();
+
+    // Before Inertia starts, so its history listener runs after this one's.
+    installUnsavedChangesHistoryGuard();
 
     // A prefetched page's component loads with its response, rather than once
     // its link is clicked.

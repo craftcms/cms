@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "838983046699d59ee3d6137a28d48d8b",
+    "content-hash": "96c36d5b496c7922712d334e5a53edf9",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -10541,16 +10541,16 @@
         },
         {
             "name": "twig/twig",
-            "version": "v3.31.1",
+            "version": "v3.32.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/Twig.git",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132"
+                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/Twig/zipball/6f6ec372231b53d1d564567a78beb8844cafa132",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132",
+                "url": "https://api.github.com/repos/twigphp/Twig/zipball/2b7fbfe19db684d368a8543aa6c36cca915a1c65",
+                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65",
                 "shasum": ""
             },
             "require": {
@@ -10605,7 +10605,7 @@
             ],
             "support": {
                 "issues": "https://github.com/twigphp/Twig/issues",
-                "source": "https://github.com/twigphp/Twig/tree/v3.31.1"
+                "source": "https://github.com/twigphp/Twig/tree/v3.32.0"
             },
             "funding": [
                 {
@@ -10617,8 +10617,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00",
-            "published-time": "2026-11-24T12:48:53+00:00"
+            "time": "2026-12-19T18:43:43+00:00",
+            "published-time": "2026-12-19T18:43:57+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

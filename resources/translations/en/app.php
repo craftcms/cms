@@ -3223,7 +3223,9 @@ return [
     'Slug Translation Method' => 'Slug Translation Method',
     'Slug' => 'Slug',
     'Small' => 'Small',
+    'Some assets in the folder couldn’t be deleted.' => 'Some assets in the folder couldn’t be deleted.',
     'Some entries have been moved to the “{name}” section.' => 'Some entries have been moved to the “{name}” section.',
+    'Some files couldn’t be moved, so their original folders were kept.' => 'Some files couldn’t be moved, so their original folders were kept.',
     'Some {type} restored.' => 'Some {type} restored.',
     'Something went wrong when processing the GraphQL query.' => 'Something went wrong when processing the GraphQL query.',
     'Sort ascending' => 'Sort ascending',
@@ -4224,4 +4226,5 @@ return [
     'Moderate' => 'Moderate',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
     'Affects {versions}' => 'Affects {versions}',
+    'Running “{action}” for {name}' => 'Running “{action}” for {name}',
 ];

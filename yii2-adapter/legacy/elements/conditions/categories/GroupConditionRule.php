@@ -38,35 +38,23 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return t('Category Group', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         $groups = Craft::$app->getCategories()->getAllGroups();
         return Arr::pluck($groups, 'name', 'uid');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
         $categories = Craft::$app->getCategories();
         CategoryQuery::applyGroupId($query, $this->paramValue(fn(string $uid) => $categories->getGroupByUid($uid)->id ?? null));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Category $element */

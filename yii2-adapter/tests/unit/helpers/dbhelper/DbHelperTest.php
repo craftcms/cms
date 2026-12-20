@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -104,9 +105,6 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::escapeForLike($value));
     }
 
-    /**
-     *
-     */
     public function testNormalizeModelParam(): void
     {
         $group1 = new UserGroup(['id' => 1]);
@@ -196,9 +194,6 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::prepareValueForDb($value));
     }
 
-    /**
-     *
-     */
     public function testPrepareDateForDb(): void
     {
         $date = new DateTime('2018-08-08 20:00:00', $this->utcTimezone);
@@ -284,9 +279,6 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::prepareValuesForDb($values));
     }
 
-    /**
-     *
-     */
     public function testBatch(): void
     {
         $result = Db::batch((new Query())->from([Table::SITES]), 50);
@@ -294,9 +286,6 @@ class DbHelperTest extends TestCase
         self::assertSame(50, $result->batchSize);
     }
 
-    /**
-     *
-     */
     public function testEach(): void
     {
         $result = Db::each((new Query())->from([Table::SITES]), 50);
@@ -734,9 +723,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->systemTimezone = new DateTimeZone(Cms::timezone());

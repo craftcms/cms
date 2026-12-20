@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,9 +49,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testInit(): void
     {
         $this->markTestSkipped('Broken with new Sites service');
@@ -265,27 +263,18 @@ class RequestTest extends TestCase
         });
     }
 
-    /**
-     *
-     */
     public function testGetParamWithBody(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('bodyTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamWithQuery(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('queryTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamDefault(): void
     {
         self::assertSame('default', $this->request->getParam('not-a-param', 'default'));
@@ -343,9 +332,6 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
     }
 
-    /**
-     *
-     */
     public function testCheckRequestTypeWithTokenParam(): void
     {
         $this->request->setBodyParams([Cms::config()->routing->tokenParam => 'something']);
@@ -547,9 +533,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

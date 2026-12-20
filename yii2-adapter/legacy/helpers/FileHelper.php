@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,14 +44,8 @@ use function Illuminate\Support\defer;
  */
 class FileHelper extends \yii\helpers\FileHelper
 {
-    /**
-     * @inheritdoc
-     */
     public static $mimeMagicFile = '@app/config/mimeTypes.php';
 
-    /**
-     * @inheritdoc
-     */
     public static function normalizePath($path, $ds = DIRECTORY_SEPARATOR): string
     {
         return File::normalizePath((string) $path, (string) $ds);
@@ -105,9 +100,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return $path !== $parentPath && Path::isBasePath($parentPath, $path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function copyDirectory($src, $dst, $options = []): void
     {
         if (!isset($options['fileMode'])) {
@@ -121,9 +113,6 @@ class FileHelper extends \yii\helpers\FileHelper
         parent::copyDirectory($src, $dst, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
         try {
@@ -133,9 +122,6 @@ class FileHelper extends \yii\helpers\FileHelper
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function removeDirectory($dir, $options = []): void
     {
         try {
@@ -278,9 +264,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getMimeType($file, $magicFile = null, $checkExtension = true): ?string
     {
         return File::getMimeType((string) $file, (bool) $checkExtension);
@@ -298,17 +281,11 @@ class FileHelper extends \yii\helpers\FileHelper
         return File::canTrustMimeType($mimeType);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getMimeTypeByExtension($file, $magicFile = null): ?string
     {
         return File::getMimeTypeByExtension((string) $file);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getExtensionsByMimeType($mimeType, $magicFile = null): array
     {
         return MimeTypes::getDefault()->getExtensions(strtolower((string) $mimeType));
@@ -461,7 +438,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Support\File::delete()} instead.
      * @see \CraftCms\Cms\Support\File::delete()
      * @since 3.4.16

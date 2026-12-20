@@ -117,6 +117,10 @@ runs:
       shell: bash
       run: ${{ inputs.prepare-command }}
 
+    # A pull request without a baseline (such as one into 6.x-internal or a
+    # stacked feature branch, which never get one saved) runs with --no-tia.
+    # Otherwise Pest would record a fresh graph with coverage, which nothing
+    # saves and which slows the full suite by about 30%.
     - name: Run tests
       shell: bash
       env:
@@ -124,7 +128,7 @@ runs:
       run: >-
         ${{ inputs.test-command }}
         ${{ inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x' && '--tia --fresh' || '' }}
-        ${{ inputs.tia == 'true' && github.event_name == 'pull_request' && github.base_ref == '6.x-internal' && steps.tia-baseline.outputs.cache-matched-key == '' && '--no-tia' || '' }}
+        ${{ inputs.tia == 'true' && github.event_name == 'pull_request' && steps.tia-baseline.outputs.cache-matched-key == '' && '--no-tia' || '' }}
 
     - name: Save TIA baseline
       if: inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x'

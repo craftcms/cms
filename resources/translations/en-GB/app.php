@@ -4020,4 +4020,5 @@ return [
     'Moderate' => 'Moderate',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
     'Affects {versions}' => 'Affects {versions}',
+    'Running “{action}” for {name}' => 'Running “{action}” for {name}',
 ];

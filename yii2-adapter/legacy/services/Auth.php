@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -173,7 +174,6 @@ class Auth extends Component
      *
      * @return AuthMethodInterface[]
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getActiveMethods} instead.
-     *
      */
     public function getActiveMethods(?User $user = null): array
     {

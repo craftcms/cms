@@ -90,15 +90,16 @@
       return;
     }
 
-    const run = () => {
+    const run = async (): Promise<void> => {
       if (action.download) {
-        return runUiAction({type: 'download', method: 'POST', url}).catch(
+        await runUiAction({type: 'download', method: 'POST', url}).catch(
           (e: any) => showError(e?.response?.data?.message)
         );
+        return;
       }
 
       // Generic POST action (plugin-provided).
-      return actionClient.post(url).then(refresh);
+      await actionClient.post(url).then(refresh);
     };
 
     if (action.requireElevatedSession) {

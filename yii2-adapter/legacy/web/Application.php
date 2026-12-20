@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -102,9 +103,6 @@ class Application extends \yii\web\Application
         $this->_processResourceRequest();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -126,7 +124,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0
      */
     public function setTimeZone($value): void
@@ -215,7 +212,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -441,9 +437,6 @@ class Application extends \yii\web\Application
         return $response;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($id, $throwException = true): ?object
     {
         // Is this the first time the queue component is requested?
@@ -593,9 +586,6 @@ class Application extends \yii\web\Application
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function end($status = 0, $response = null): void
     {
         // If we're already sending a template response, just throw an exception

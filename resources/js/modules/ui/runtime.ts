@@ -60,6 +60,15 @@ export const UiActiveTab: InjectionKey<Ref<string | null> | null> =
   Symbol('UiActiveTab');
 
 /**
+ * Hears the outermost tab strip's `craft-before-tab-show` with the tab it
+ * would show, for the page to cancel, such as to ask before leaving unsaved
+ * changes for a tab with nothing to save.
+ */
+export const UiBeforeTabShow: InjectionKey<
+  ((tab: UiNodePayload, event: Event) => void) | null
+> = Symbol('UiBeforeTabShow');
+
+/**
  * The value a control should render with.
  *
  * {@link valueAt} returns undefined when the path isn't in the tree, which

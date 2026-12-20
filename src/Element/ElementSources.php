@@ -1008,7 +1008,8 @@ class ElementSources
             $field = $fieldElements[0]->getField();
             $labels = array_unique(array_map(fn (CustomField $layoutElement): CustomField|string|null => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
-                'label' => count($labels) === 1 ? $labels[0] : t($field->name, category: 'site'),
+                // The field's own name, as the layout's copy carries its layout's label (or `__blank__`)
+                'label' => count($labels) === 1 ? $labels[0] : t(Fields::getFieldById($field->id)->name ?? $field->name, category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
             ];
         }

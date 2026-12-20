@@ -318,8 +318,12 @@ export default css`
       opacity: 0;
     }
 
+    /* Flex, so the spinner is no taller than its circle. As a block, it would
+       set the circle on a line of text, with room below for descenders,
+       which pushes it below the center. */
     craft-spinner {
       --size: 1.25em;
+      display: flex;
       position: absolute;
       inset-block-start: calc(50% - var(--size) / 2);
       inset-inline-start: calc(50% - var(--size) / 2);

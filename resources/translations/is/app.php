@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Miðlungs',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{öryggisleiðrétting} one{öryggisleiðrétting} other{öryggisleiðréttingar}} í {version}',
     'Affects {versions}' => 'Hefur áhrif á {versions}',
+    'Running “{action}” for {name}' => 'Keyrir „{action}“ fyrir {name}',
 ];

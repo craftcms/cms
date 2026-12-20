@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
      */
     public bool $allowOverrides = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function loadMessages($category, $language): array
     {
         $messages = parent::loadMessages($category, $language);
@@ -40,9 +38,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return $messages;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getMessageFilePath($category, $language): string
     {
         if ($category === 'yii') {
@@ -58,9 +53,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
         return parent::getMessageFilePath($category, $language);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function loadMessagesFromFile($messageFile): ?array
     {
         $messages = parent::loadMessagesFromFile($messageFile);

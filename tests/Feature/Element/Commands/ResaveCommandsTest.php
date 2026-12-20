@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -26,6 +27,7 @@ use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
@@ -498,6 +500,42 @@ it('preserves a disabled site copy when propagating an archived entry', function
 
     expect($target()->getEnabledForSite())->toBeFalse();
 });
+
+it('indexes only live nested entries in the owner’s keywords when updating search indexes', function (bool $addSite) {
+    $textField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
+    $blockType = EntryType::factory()->withField($textField)->create(['handle' => 'block', 'hasTitleField' => false, 'titleFormat' => '{id}']);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'searchable' => true,
+        'settings' => ['entryTypes' => [$blockType->id], 'propagationMethod' => 'none'],
+    ]);
+    Fields::refreshFields();
+    $section = Section::factory()->create();
+    $owner = Entry::factory()->forSection($section)->forEntryType(EntryType::factory()->withField($matrixField)->create())->createElement();
+    $owner->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'fields' => ['blockText' => 'liveword']],
+        'new2' => ['type' => 'block', 'enabled' => false, 'fields' => ['blockText' => 'disabledword']],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+    $liveBlock = EntryElement::find()->ownerId($owner->id)->fieldId($matrixField->id)->one();
+    if ($addSite) {
+        SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => Site::factory()->create()->id, 'hasUrls' => true]);
+        Sections::refreshSections();
+    }
+
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$owner->id --update-search-index")->assertSuccessful();
+
+    $keywords = DB::table(Table::SEARCHINDEX)
+        ->where('elementId', $owner->id)
+        ->where('siteId', $owner->siteId)
+        ->where('fieldId', (string) $matrixField->id)
+        ->value('keywords');
+    expect(trim($keywords))->toBe("$liveBlock->id liveword");
+})->with([
+    'single site' => [false],
+    'site added to the owner’s section' => [true],
+]);
 
 it('runs registered resave commands', function () {
     $handled = false;

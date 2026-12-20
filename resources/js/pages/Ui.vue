@@ -27,6 +27,7 @@
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
   import {
     UiActiveTab,
+    UiBeforeTabShow,
     UiTableFlush,
     unsetValue,
     valueAt,
@@ -45,6 +46,11 @@
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
   import {useIsSlideout} from '@/common/composables/screen';
+  import {
+    confirmDiscardingChanges,
+    confirmTabDiscardingChanges,
+    withoutUnsavedChangesGuard,
+  } from '@/common/composables/useUnsavedChangesGuard';
   import type {FormSaveOptions} from '@/common/types';
 
   const props = withDefaults(
@@ -102,14 +108,21 @@
   });
   const shownSidebarUi = shownPayload(() => props.sidebarUi);
   const inertiaForm = useForm({});
-  const {advanceBaseline, errorPath, errors, onMutation, renderer} =
-    useInertiaUiRenderer(inertiaForm, () => shownUi.value);
+  const {
+    advanceBaseline,
+    errorPath,
+    errors,
+    onMutation,
+    renderer,
+    resetValues,
+  } = useInertiaUiRenderer(inertiaForm, () => shownUi.value);
   const {
     advanceBaseline: advanceSidebarBaseline,
     errorPath: sidebarErrorPath,
     errors: sidebarErrors,
     onMutation: onSidebarMutation,
     renderer: sidebarRenderer,
+    resetValues: resetSidebarValues,
   } = useInertiaUiRenderer(inertiaForm, () => shownSidebarUi.value ?? null);
 
   /** Where an error's field can be, for the summary to link to it. */
@@ -158,6 +171,27 @@
         node.props.hideFooter === true
     )
   );
+
+  /**
+   * A tab with nothing to save would leave unsaved changes behind, so it asks
+   * first. A slideout guards its own changes when it closes, and keeps the
+   * payload it opened with after a save, so discarding there would restore
+   * values from before that save.
+   */
+  provide(UiBeforeTabShow, (tab, event) => {
+    if (
+      props.submit &&
+      !isSlideout &&
+      inertiaForm.isDirty &&
+      tab.props.hideFooter === true &&
+      !activeTabHidesFooter.value
+    ) {
+      confirmTabDiscardingChanges(event, () => {
+        resetValues();
+        resetSidebarValues();
+      });
+    }
+  });
 
   // A slideout leaves out the page's own Save menu items, so there the
   // layout's "Save and continue editing" stands in for the page's, and runs
@@ -406,13 +440,12 @@
       return JSON.stringify(rest);
     };
 
+    const sidebarEdited =
+      Object.keys(sidebarRenderer.value?.mutation() ?? {}).length > 0;
+
     if (
-      others(values) !== others(baseline) &&
-      !(await confirmInDialog({
-        label: t('Discard changes'),
-        message: t('Are you sure you want to discard your changes?'),
-        confirmLabel: t('Discard'),
-      }))
+      (others(values) !== others(baseline) || sidebarEdited) &&
+      !(await confirmDiscardingChanges())
     ) {
       // Next tick, so the control renders the chosen value before it's put back.
       void nextTick(() => {
@@ -433,7 +466,10 @@
     if (slideout) {
       void slideout.reload({href: url.toString()});
     } else {
-      router.visit(url.toString(), {preserveScroll: true});
+      // Discarding the other changes was already asked about above.
+      withoutUnsavedChangesGuard(() =>
+        router.visit(url.toString(), {preserveScroll: true})
+      );
     }
   }
 

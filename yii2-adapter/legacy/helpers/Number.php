@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -132,7 +133,6 @@ class Number
      *
      * If the variable is an object with a __toString() method, the numeric value of its string representation will be
      * returned.
-     *
      */
     public static function makeNumeric(mixed $var): float|int|string
     {
