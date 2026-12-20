@@ -216,6 +216,11 @@ jobs:
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends \
             -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            postgresql-common
+          # Adds the PostgreSQL apt repository, which has every major version's client
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
             "postgresql-client-$major"
           pg_dump --version
 
