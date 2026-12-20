@@ -53,6 +53,9 @@
 - Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21880](https://github.com/craftcms/cms/pull/21880))
 - Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780))
 - Fixed a bug where `queue/run` and `queue/listen` held idle database connections while child processes ran jobs. ([#21868](https://github.com/craftcms/cms/pull/21868))
+- Fixed a bug where `resave` commands indexed disabled nested entries in their owners’ search keywords when `--update-search-index` was passed. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
 
 ## 5.12.6 - 2026-12-10
 

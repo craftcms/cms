@@ -163,6 +163,30 @@ class SearchTest extends TestCase
         self::assertEmpty($this->_searchIndexRows($user->id));
     }
 
+    public function testMultibyteKeywordsAreTruncatedAtAWordBoundary(): void
+    {
+        // Cut to 95 bytes, the keywords end partway through the `b` word. The cut is only 73 characters
+        // long, though, and byte 72 is one of the spaces between the `a` words, so checking the byte at
+        // the cut’s character length would wrongly find that it already ends at a word boundary.
+        $wholeWords = ' ' . str_repeat('語', 11) . ' ' . str_repeat('a ', 25);
+        $keywords = $wholeWords . str_repeat('b', 100) . ' ';
+
+        $truncated = $this->invokeMethod($this->search, '_truncateSearchIndexKeywords', [$keywords, 100]);
+
+        self::assertSame($wholeWords, $truncated);
+    }
+
+    public function testPhraseOfZerosMatchingKeywordsMadeOfZerosScoresZero(): void
+    {
+        $user = Craft::$app->getUsers()->getUserByUsernameOrEmail('user1');
+        $user->firstName = '0 0';
+        $this->search->indexElementAttributes($user);
+
+        $scores = $this->search->searchElements(User::find()->id($user->id)->search('firstName:"0 0"'));
+
+        self::assertSame(["$user->id-$user->siteId" => 0], $scores);
+    }
+
     public function testLargeKeywordBatchesAreSplitAcrossStatements(): void
     {
         $user = $this->_makeUser(5);
