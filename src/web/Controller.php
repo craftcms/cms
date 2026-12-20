@@ -14,10 +14,12 @@ use craft\base\Identifiable;
 use craft\base\ModelInterface;
 use craft\elements\User;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use craft\helpers\Cp;
 use craft\helpers\Json;
 use craft\helpers\UrlHelper;
 use yii\base\Action;
+use yii\base\InlineAction;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
@@ -131,6 +133,14 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn(string $id) => parent::createAction($id));
+    }
+
+    /**
      * This method is invoked right before an action is executed.
      *
      * The method will trigger the [[EVENT_BEFORE_ACTION]] event. The return value of the method
@@ -196,6 +206,17 @@ abstract class Controller extends \yii\web\Controller
             $allowAnonymous = $this->allowAnonymous;
         } else {
             $allowAnonymous = $this->allowAnonymous[$action->id] ?? self::ALLOW_ANONYMOUS_NEVER;
+
+            // Also honor keys that name an inline action the way Yii 2.0.55 and earlier allowed, such as `step-2`
+            // for `step2`, unless that key is an action of its own
+            if ($action instanceof InlineAction) {
+                $actionMap = $this->actions();
+                foreach ($this->allowAnonymous as $key => $value) {
+                    if (!isset($actionMap[$key]) && $key !== $action->id && App::normalizeActionId($key) === $action->id) {
+                        $allowAnonymous |= $value;
+                    }
+                }
+            }
         }
 
         if (!($test & $allowAnonymous)) {

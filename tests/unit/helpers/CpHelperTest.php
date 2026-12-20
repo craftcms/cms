@@ -10,6 +10,7 @@ namespace crafttests\unit\helpers;
 
 use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
+use craft\base\Statusable;
 use craft\elements\User;
 use craft\helpers\Cp;
 use craft\test\TestCase;
@@ -118,6 +119,28 @@ class CpHelperTest extends TestCase
         $user->trashed = true;
         self::assertStringContainsString('data-trashed', Cp::elementHtml($user));
         $user->trashed = false;
+    }
+
+    public function testComponentStatusIndicatorHtml(): void
+    {
+        $component = fn(?string $status): Statusable => new class($status) implements Statusable {
+            public function __construct(private readonly ?string $status)
+            {
+            }
+
+            public static function statuses(): array
+            {
+                return ['live' => 'Live'];
+            }
+
+            public function getStatus(): ?string
+            {
+                return $this->status;
+            }
+        };
+
+        self::assertStringContainsString('<span class="status live"', (string) Cp::componentStatusIndicatorHtml($component('live')));
+        self::assertNull(Cp::componentStatusIndicatorHtml($component(null)));
     }
 
     public function testFieldHtml(): void

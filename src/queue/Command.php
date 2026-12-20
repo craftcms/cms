@@ -8,10 +8,14 @@
 
 namespace craft\queue;
 
+use Craft;
 use craft\console\ControllerTrait;
 use craft\helpers\Console;
+use craft\mutex\Mutex as CraftMutex;
 use yii\console\ExitCode;
+use yii\db\Connection;
 use yii\db\Exception as YiiDbException;
+use yii\mutex\DbMutex;
 
 /**
  * Manages the queue.
@@ -56,6 +60,33 @@ class Command extends \yii\queue\cli\Command
     protected function isWorkerAction($actionID): bool
     {
         return in_array($actionID, ['run', 'listen'], true);
+    }
+
+    protected function handleMessage($id, $message, $ttr, $attempt)
+    {
+        // The child process runs the job with its own connections, so close the parent's while it waits.
+        // Keep any with an open transaction, and the one holding the --isolated lock. Craft's mutexes
+        // release locks once the app's transaction commits, so keep the mutex's connection until then.
+        $mutexDb = $this->mutexDb($this->queue->mutex);
+        $keep = [
+            $this->isolated ? $this->mutexDb(Craft::$app->getMutex()) : null,
+            Craft::$app->getDb()->getTransaction() !== null ? $mutexDb : null,
+        ];
+        foreach ([$this->queue->db, $mutexDb] as $db) {
+            if ($db && !in_array($db, $keep, true) && $db->getTransaction() === null) {
+                $db->close();
+            }
+        }
+
+        return parent::handleMessage($id, $message, $ttr, $attempt);
+    }
+
+    private function mutexDb(mixed $mutex): ?Connection
+    {
+        if ($mutex instanceof CraftMutex) {
+            $mutex = $mutex->mutex;
+        }
+        return $mutex instanceof DbMutex && $mutex->db instanceof Connection ? $mutex->db : null;
     }
 
     public function actions(): array
