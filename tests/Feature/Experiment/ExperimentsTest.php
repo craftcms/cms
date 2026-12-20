@@ -288,7 +288,8 @@ it('only accepts handles whose track fits the migrations table', function () {
     $this->experiments->install($handle);
 
     expect($this->experiments->isInstalled($handle))->toBeTrue()
-        ->and(fn () => new Experiment($handle.'c', 'Too long'))->toThrow(InvalidArgumentException::class);
+        ->and(fn () => new Experiment($handle.'c', 'Too long'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new Experiment($handle."\n", 'Too long'))->toThrow(InvalidArgumentException::class);
 });
 
 it('waits for an install or uninstall to finish before running an experiment’s new migrations', function () {

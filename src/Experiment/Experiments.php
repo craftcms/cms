@@ -106,7 +106,8 @@ class Experiments
         }
 
         try {
-            return DB::table(Table::EXPERIMENTS)->pluck('handle')->all();
+            // From the writer, as tableExists() checks, since a replica can lag behind an install
+            return DB::table(Table::EXPERIMENTS)->useWritePdo()->pluck('handle')->all();
         } catch (QueryException $e) {
             // Uninstalling the last experiment can drop the table after it was found
             if (! $this->tableExists()) {
