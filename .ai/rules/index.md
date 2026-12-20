@@ -18,4 +18,5 @@ Before planning or editing, check every row for a glob matching the file's path 
 | src/** | .ai/rules/src.md |
 | yii2-adapter/tests-laravel/** | .ai/rules/tests-laravel.md |
 | tests/** | .ai/rules/tests.md |
+| resources/translations/**, src/**, resources/js/**, resources/templates/**, packages/craftcms-ui/**, packages/craftcms-legacy/**, yii2-adapter/**, CHANGELOG.md, CHANGELOG-WIP.md | .ai/rules/writing.md |
 | yii2-adapter/** | .ai/rules/yii2-adapter.md |
