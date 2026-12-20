@@ -1,7 +1,7 @@
 name: Canary sync
 
 # Merges the branch Craft CMS Canary is based on, named by the CANARY_UPSTREAM_BRANCH repository variable, into
-# 6.x-canary-src each time it's pushed to. That push starts a Canary release. See .github/README.md on 6.x-canary-src.
+# 6.x-canary-src each time it's pushed to, then starts a Canary release. See .github/README.md on 6.x-canary-src.
 # A merge that conflicts opens a pull request for a person to resolve instead.
 
 on:
@@ -9,20 +9,44 @@ on:
     branches:
       - '[0-9]+.x'
       - '[0-9]+.[0-9]+'
+    # Only what a Canary build is made of: what Composer installs, the control panel assets' sources, and the Yii2
+    # adapter. Each build makes Canary sites update themselves, so docs, tests and tooling changes wait for the next
+    # push that changes one of these, and arrive with it. Add new top-level folders that ship here.
+    paths:
+      - composer.json
+      - config/**
+      - database/**
+      - resources/**
+      - routes/**
+      - src/**
+      - stubs/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - postcss.config.js
+      - tsconfig.json
+      - vite.config.js
+      - cms-assets/resources/icons/custom-icons/**
+      - scripts/copyicons.php
+      - yii2-adapter/**
   workflow_dispatch:
 
 permissions:
-  contents: read
-
-concurrency:
-  group: canary-sync
-  cancel-in-progress: false
+  # Pushes the merge, opens a pull request for conflicts, and starts the release
+  actions: write
+  contents: write
+  pull-requests: write
 
 jobs:
   sync:
     if: >-
       github.repository == 'craftcms/cms' && vars.CANARY_UPSTREAM_BRANCH != '' &&
       (github.event_name == 'workflow_dispatch' || github.ref_name == vars.CANARY_UPSTREAM_BRANCH)
+    # On the job, so pushes to other branches, which skip it, can't take a pending sync's place in the group
+    concurrency:
+      group: canary-sync
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -30,27 +54,39 @@ jobs:
         with:
           ref: 6.x-canary-src
           fetch-depth: 0
-          # Pushes made with the workflow's own token don't start Canary release
-          token: ${{ secrets.GH_ACCESS_TOKEN }}
 
       - name: Merge
         env:
-          GH_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           UPSTREAM: ${{ vars.CANARY_UPSTREAM_BRANCH }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
+          # Pushes made with the workflow's own token don't start other workflows, so this starts the release. Each
+          # build's parent is the source commit it was built from, so a rerun after a failed dispatch releases the
+          # already-synced source instead of reporting success without a release.
+          release_if_needed() {
+            if [ "$(git rev-parse -q --verify 'origin/6.x-canary^' || true)" != "$(git rev-parse HEAD)" ]; then
+              gh workflow run canary-release.yml --ref 6.x-canary-src
+            fi
+          }
+
           if git merge-base --is-ancestor "origin/$UPSTREAM" HEAD; then
             echo "6.x-canary-src already has $UPSTREAM"
+            release_if_needed
             exit 0
           fi
 
           if ! git merge -q --no-ff --no-edit "origin/$UPSTREAM"; then
             conflicts=$(git diff --name-only --diff-filter=U | sed 's/^/- /')
             git merge --abort
-            git push -q -f origin "origin/$UPSTREAM:refs/heads/sync/6.x-canary-src"
-            if [ -z "$(gh pr list --head sync/6.x-canary-src --state open --json number -q '.[].number')" ]; then
+            # An open pull request may already hold a person's resolution, so its branch is left alone. They can merge
+            # the newer upstream commits into it, or the next sync after it merges will.
+            # A separate assignment, so a failed lookup stops the job instead of reading as no open pull request
+            open_pr=$(gh pr list --head sync/6.x-canary-src --state open --json number -q '.[].number')
+            if [ -z "$open_pr" ]; then
+              git push -q -f origin "origin/$UPSTREAM:refs/heads/sync/6.x-canary-src"
               gh pr create --base 6.x-canary-src --head sync/6.x-canary-src \
                 --title "Merge $UPSTREAM into Canary" \
                 --body "Merging \`$UPSTREAM\` into \`6.x-canary-src\` conflicts in these files, so it needs a person to resolve it:
@@ -61,3 +97,4 @@ jobs:
           fi
 
           git push -q origin HEAD:6.x-canary-src
+          release_if_needed

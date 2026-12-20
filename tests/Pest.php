@@ -482,7 +482,8 @@ function assertExperimentRoundTrips(string $handle): void
  */
 function databaseSchema(): array
 {
-    $tables = Schema::getTableListing(schemaQualified: false);
+    // Without a schema, MySQL lists every database's tables, including other parallel test processes' databases
+    $tables = Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false);
     sort($tables);
 
     return collect($tables)

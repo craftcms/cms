@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated Twig to 3.32. ([#21912](https://github.com/craftcms/cms/pull/21912))
 - Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
@@ -276,6 +277,11 @@
 - Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21886](https://github.com/craftcms/cms/pull/21886))
 - Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21884](https://github.com/craftcms/cms/pull/21884))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21885](https://github.com/craftcms/cms/pull/21885))
+- Fixed a bug where `craft:migrate:all` took sites out of maintenance mode even if they were already in it. ([#21905](https://github.com/craftcms/cms/pull/21905))
+- Fixed a bug where editing nested entries in a draft recorded a “Created a draft” activity event for each nested entry. ([#21914](https://github.com/craftcms/cms/pull/21914))
+- Fixed a bug where `craft:resave` commands indexed disabled nested entries in their owners’ search keywords when `--update-search-index` was passed. ([#21913](https://github.com/craftcms/cms/pull/21913))
+- Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21913](https://github.com/craftcms/cms/pull/21913))
+- Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21913](https://github.com/craftcms/cms/pull/21913))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
@@ -1208,6 +1214,18 @@
 - Fixed a bug where queue jobs whose worker died stayed reserved. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where one failed queue job stopped control panel requests from running the queue. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms, search index updates, and asset indexing entries were never finished if their worker died. ([#20792](https://github.com/craftcms/cms/pull/20792))
+- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
+- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
+- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
+- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
+- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
+- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
+- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
+- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
+- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
+- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
+- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
+- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
 - Fixed a bug where two requests could generate the same image transform at once. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms that failed once kept their error after they were generated. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where a late progress update could mark a finished queue job as running again. ([#20792](https://github.com/craftcms/cms/pull/20792))

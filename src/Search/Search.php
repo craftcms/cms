@@ -592,6 +592,11 @@ class Search
         $haystack = $row['keywords'];
         $wordCount = count(array_filter(explode(' ', (string) $haystack)));
 
+        // `array_filter()` drops `0` words, so a row made only of them has no word count to divide by
+        if (! $wordCount) {
+            return 0;
+        }
+
         $score = Str::substrCount($haystack, $keywords);
 
         if ($score) {
@@ -987,11 +992,11 @@ class Search
         if ($cleanKeywordsLength > $maxSize) {
             $keywords = mb_strcut($keywords, 0, $maxSize);
 
-            if ($keywords[mb_strlen($keywords) - 1] !== ' ') {
-                $position = mb_strrpos($keywords, ' ');
+            if (! str_ends_with($keywords, ' ')) {
+                $position = strrpos($keywords, ' ');
 
                 if ($position) {
-                    $keywords = mb_substr($keywords, 0, $position + 1);
+                    $keywords = substr($keywords, 0, $position + 1);
                 }
             }
         }

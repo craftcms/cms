@@ -16,9 +16,11 @@ use CraftCms\Cms\Deprecator\DeprecatorServiceProvider;
 use CraftCms\Cms\Element\ElementServiceProvider;
 use CraftCms\Cms\Email\EmailServiceProvider;
 use CraftCms\Cms\Entry\EntryServiceProvider;
+use CraftCms\Cms\Experiment\ExperimentsServiceProvider;
 use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
+use CraftCms\Cms\Import\ImportServiceProvider;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Plugin\PluginServiceProvider;
 use CraftCms\Cms\ProjectConfig\ProjectConfigServiceProvider;
@@ -69,6 +71,7 @@ class CraftServiceProvider extends AggregateServiceProvider
         AssetServiceProvider::class,
         UpdatesServiceProvider::class,
         CanaryServiceProvider::class,
+        ExperimentsServiceProvider::class,
         UserServiceProvider::class,
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,
@@ -78,5 +81,6 @@ class CraftServiceProvider extends AggregateServiceProvider
         UserReviewServiceProvider::class,
         StructureServiceProvider::class,
         QueueServiceProvider::class,
+        ImportServiceProvider::class,
     ];
 }

@@ -49,6 +49,7 @@ parameters:
     treatPhpDocTypesAsCertain: false
     databaseMigrationsPath:
         - src/Database/Migrations
+        - src/Experiment/Migrations
     configDirectories:
         - tests
     tmpDir: /tmp/phpstan

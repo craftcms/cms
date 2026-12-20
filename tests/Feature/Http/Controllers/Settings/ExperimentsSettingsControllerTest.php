@@ -16,7 +16,9 @@ use function Pest\Laravel\postJson;
 beforeEach(function () {
     actingAs(User::find()->one());
 
+    // Without Craft's own experiments, so only the test ones are listed
     $this->experiments = app(Experiments::class);
+    new ReflectionProperty(Experiments::class, 'experiments')->setValue($this->experiments, []);
 });
 
 function registerTestExperiments(Experiments $experiments): void
@@ -65,6 +67,24 @@ it('returns the updated experiment to Ajax requests', function () {
     postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))
         ->assertOk()
         ->assertJsonPath('experiment.isInstalled', false);
+});
+
+it('keeps an experiment installed and says why when its uninstall is blocked', function () {
+    $this->blockReason = 'Wait for alpha to finish.';
+    $this->experiments->register(new Experiment('alpha', 'Alpha', uninstallBlocker: fn (): ?string => $this->blockReason));
+    $this->experiments->install('alpha');
+
+    postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))
+        ->assertBadRequest()
+        ->assertJsonPath('message', 'Wait for alpha to finish.');
+
+    expect($this->experiments->isInstalled('alpha'))->toBeTrue();
+
+    $this->blockReason = null;
+
+    postJson(route('craft.cp.settings.experiments.uninstall', ['handle' => 'alpha']))->assertOk();
+
+    expect($this->experiments->isInstalled('alpha'))->toBeFalse();
 });
 
 it('returns a 404 for experiments that aren’t registered', function () {

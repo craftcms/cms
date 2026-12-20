@@ -114,6 +114,8 @@ class NestedElementManager extends Component
 
     public ?string $propagationKeyFormat = null;
 
+    public bool $keepOtherNestedElements = false;
+
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
         if ($this->propagationMethod === PropagationMethod::Custom && $this->propagationKeyFormat !== null) {
@@ -151,8 +153,9 @@ class NestedElementManager extends Component
 
         $result = $query->getResultOverride();
 
+        // Widen a clone, so the owner's field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $result === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
@@ -993,7 +996,9 @@ class NestedElementManager extends Component
                 $elementIds[] = $element->id;
             }
 
-            $this->deleteOtherNestedElements($owner, $elementIds);
+            if (! $this->keepOtherNestedElements) {
+                $this->deleteOtherNestedElements($owner, $elementIds);
+            }
 
             if (
                 $this->propagationMethod !== PropagationMethod::All &&
@@ -1043,6 +1048,7 @@ class NestedElementManager extends Component
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setResultOverride($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -1076,8 +1082,8 @@ class NestedElementManager extends Component
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }

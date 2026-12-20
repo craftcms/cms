@@ -120,6 +120,8 @@ interface EntryRun {
  * @dependency craft-indicator
  *
  * @slot input - The textbox (provided by default).
+ * @slot suffix - Content inside the field, before the clear button, such as a
+ *   badge. Single selection only.
  * @slot label - Field label.
  * @slot after - Supplementary content rendered below the field.
  * @slot feedback - Validation feedback.
@@ -303,6 +305,7 @@ export default class CraftCombobox extends FormAssociated(
   }
 
   override disconnectedCallback() {
+    this.#suffixObserver?.disconnect();
     if (this.#announceTimeout !== null) {
       clearTimeout(this.#announceTimeout);
       this.#announceTimeout = null;
@@ -314,6 +317,32 @@ export default class CraftCombobox extends FormAssociated(
     document.removeEventListener('pointerdown', this.#onDocumentPointerDown);
     super.disconnectedCallback();
   }
+
+  /** Keeps the textbox's text clear of the suffix, however wide it is. */
+  #suffixObserver: ResizeObserver | null = null;
+
+  #onSuffixChange = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    const wrapper = slot.parentElement!;
+    const hasSuffix = slot.assignedNodes({flatten: true}).length > 0;
+
+    this.toggleAttribute('has-suffix', hasSuffix);
+    this.#suffixObserver?.disconnect();
+
+    if (!hasSuffix) {
+      return;
+    }
+
+    const measure = () =>
+      this.style.setProperty('--_suffix-size', `${wrapper.offsetWidth}px`);
+
+    measure();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.#suffixObserver ??= new ResizeObserver(measure);
+      this.#suffixObserver.observe(wrapper);
+    }
+  };
 
   #setupTextbox(input: HTMLInputElement, listbox: HTMLElement): void {
     if (input.dataset.comboboxTextbox !== undefined) {
@@ -413,6 +442,8 @@ export default class CraftCombobox extends FormAssociated(
     }
 
     this.#syncValidity();
+
+    this.toggleAttribute('has-clear-button', this.#showsClearButton);
 
     this.toggleAttribute(
       'has-prefix-icon',
@@ -1045,6 +1076,10 @@ export default class CraftCombobox extends FormAssociated(
     }`;
   }
 
+  get #showsClearButton(): boolean {
+    return this.clearable && this.#hasValue() && !this.#inactive;
+  }
+
   #hasValue(): boolean {
     const value = this.value;
 
@@ -1171,7 +1206,17 @@ export default class CraftCombobox extends FormAssociated(
           }
           <slot name="input"></slot>
           ${
-            this.clearable && this.#hasValue() && !this.#inactive
+            this.multiple
+              ? nothing
+              : html`<span class="suffix" part="suffix">
+                  <slot
+                    name="suffix"
+                    @slotchange=${this.#onSuffixChange}
+                  ></slot>
+                </span>`
+          }
+          ${
+            this.#showsClearButton
               ? html`<craft-button
                   class="clear"
                   type="button"

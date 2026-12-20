@@ -12,6 +12,7 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
@@ -242,6 +243,11 @@ class TestCase extends Orchestra
             // Mark all existing Craft migrations as applied
             foreach ($migrator->getPendingMigrations() as $file) {
                 $migrator->getRepository()->log($migrator->getMigrationName($file), 1);
+            }
+
+            // So their tests see the features as admins who install them do
+            foreach (array_keys(app(Experiments::class)->all()) as $handle) {
+                app(Experiments::class)->install($handle);
             }
 
             RefreshDatabaseState::$migrated = true;
