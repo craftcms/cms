@@ -11,6 +11,8 @@
   import type {AboutCraftInfo} from './about-craft';
   import AboutCraftRow from './AboutCraftRow.vue';
   import AboutCraftUpdates from './AboutCraftUpdates.vue';
+  import CanaryUpdateRow from './CanaryUpdateRow.vue';
+  import {canaryAutoUpdatesStarted} from '@/modules/canary/auto-update';
   import CraftCmsMark from './CraftCmsMark.vue';
   import EditionBadge from './EditionBadge.vue';
 
@@ -51,10 +53,18 @@
           <span lang="en">Craft CMS</span>{{ ' ' }}
           <EditionBadge :edition="info.edition" class="about-craft__edition" />
         </p>
-        <p class="about-craft__version">{{ info.version }}</p>
+        <!-- “Canary” is the product's name, so it isn't translated -->
+        <p class="about-craft__version">
+          {{ info.version }} (<span lang="en">Canary</span>)
+        </p>
       </div>
     </div>
-    <div v-if="info.updates" class="about-craft__section">
+    <!-- Craftnet doesn't list Canary releases, so Canary's own updates take
+         the place of Craft's. -->
+    <div v-if="canaryAutoUpdatesStarted()" class="about-craft__section">
+      <CanaryUpdateRow />
+    </div>
+    <div v-else-if="info.updates" class="about-craft__section">
       <AboutCraftUpdates :updates="info.updates" @checked="refreshTrial" />
     </div>
     <div v-if="trial" class="about-craft__section">

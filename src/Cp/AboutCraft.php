@@ -37,7 +37,7 @@ readonly class AboutCraft
     public function toArray(): array
     {
         return [
-            'version' => Cms::VERSION,
+            'version' => Cms::CANARY_VERSION,
             'edition' => Edition::get()->name,
             'trial' => $this->license->trialInfo(),
             'updates' => currentUser()?->can('performUpdates') ? $this->updates() : null,

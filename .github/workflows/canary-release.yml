@@ -1,6 +1,6 @@
 name: Canary release
 
-# Publishes a Craft CMS Canary build for every push to 6.x-canary-src. See CANARY.md.
+# Publishes a Craft CMS Canary build for every push to 6.x-canary-src. See .github/README.md.
 #
 # Sites install 6.x-canary, which only ever holds one commit on top of the source: the built assets, the build's
 # Cms::CANARY_VERSION, and the Composer changes that bundle the assets and alias the branch. Each build replaces the

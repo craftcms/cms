@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Providers;
 use CraftCms\Cms\Ai\AiServiceProvider;
 use CraftCms\Cms\Asset\AssetServiceProvider;
 use CraftCms\Cms\Auth\AuthServiceProvider;
+use CraftCms\Cms\Canary\CanaryServiceProvider;
 use CraftCms\Cms\Config\ConfigServiceProvider;
 use CraftCms\Cms\Console\ConsoleServiceProvider;
 use CraftCms\Cms\Database\DatabaseServiceProvider;
@@ -67,6 +68,7 @@ class CraftServiceProvider extends AggregateServiceProvider
         PluginServiceProvider::class,
         AssetServiceProvider::class,
         UpdatesServiceProvider::class,
+        CanaryServiceProvider::class,
         UserServiceProvider::class,
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,

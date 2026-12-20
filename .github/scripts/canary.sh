@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Helpers for the Craft CMS Canary workflows. See CANARY.md.
+# Helpers for the Craft CMS Canary workflows. See .github/README.md.
 #
 #   canary.sh version [previous]  Prints the build's version, <prefix>-<YYYYMMDD>.<n>. The prefix is the base release
 #                                 (`VERSION` in src/Cms.php) while it's a pre-release, such as 6.0.0-beta.4, and the
