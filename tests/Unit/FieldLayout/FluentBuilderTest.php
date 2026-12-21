@@ -379,6 +379,8 @@ it('removes tabs and rehomes mandatory fields', function () {
 it('keeps only the first instance of a native field', function () {
     $layout = FieldLayout::createFromConfig([
         'type' => User::class,
+        'cardView' => ['layoutElement:photo-1', 'layoutElement:photo-3', 'username'],
+        'thumbSources' => ['layoutElement:photo-2'],
         'tabs' => [
             ['name' => 'Content', 'elements' => [
                 ['type' => PhotoField::class, 'uid' => 'photo-1'],
@@ -400,7 +402,9 @@ it('keeps only the first instance of a native field', function () {
     );
 
     expect($uids('Content'))->toBe(['photo-1'])
-        ->and($uids('Details'))->toBe(['heading']);
+        ->and($uids('Details'))->toBe(['heading'])
+        ->and($layout->getCardView())->toBe(['layoutElement:photo-1', 'username'])
+        ->and($layout->thumbSources)->toBe(['layoutElement:photo-1']);
 });
 
 it('round trips config after correcting generated handles', function (string $handle) {
