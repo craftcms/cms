@@ -10,19 +10,37 @@ import type {HUD} from '@craftcms/garnish';
  * keystroke. Instead the HUD keeps the top edge it opened with, and only moves
  * up when its bottom would leave the window. When the trigger ends up outside
  * the HUD's reach, the tip is hidden rather than left pointing at nothing.
+ *
+ * Garnish also picks the HUD's side afresh each time it resizes, so a library
+ * that opened to the left of a trigger near the window's right edge would
+ * move below it once filtering made it short enough. The side it opened on
+ * goes first in its orientations until it's shown again, so it stays there
+ * while it fits.
  */
 export function keepLibraryHudTopEdge(hud: HUD): void {
+  const orientations = hud.settings!.orientations;
   let top: number | null = null;
 
   hud.on('show', () => {
     top = null;
+    hud.settings!.orientations = orientations;
     // Garnish only repositions a HUD that opens at a new size, in the next
     // frame, and this handler then records the top edge. Otherwise it opens
     // where it was last, so keep that.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        if (top === null && hud.showing) {
+        if (!hud.showing) {
+          return;
+        }
+        if (top === null) {
           top = parseFloat(hud.$hud!.style.top) || null;
+        }
+        const opened = hud.orientation;
+        if (opened) {
+          hud.settings!.orientations = [
+            opened,
+            ...orientations.filter((o) => o !== opened),
+          ];
         }
       })
     );

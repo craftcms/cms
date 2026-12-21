@@ -33,12 +33,15 @@ function field(i: number): HTMLButtonElement {
   return button;
 }
 
-/** A library HUD set up as `Tab` does, opened from a trigger at `triggerTop`. */
-async function openLibrary(triggerTop: number, fields: number) {
+/**
+ * A library HUD set up as `Tab` does, opened from a trigger at `triggerTop`,
+ * near the window's start edge, or its end edge with `atEnd`.
+ */
+async function openLibrary(triggerTop: number, fields: number, atEnd = false) {
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.textContent = 'Add';
-  trigger.style.cssText = `position: absolute; inset-block-start: ${triggerTop}px; inset-inline-start: 20px`;
+  trigger.style.cssText = `position: absolute; inset-block-start: ${triggerTop}px; ${atEnd ? 'inset-inline-end' : 'inset-inline-start'}: 20px`;
   document.body.append(trigger);
 
   const library = document.createElement('div');
@@ -105,6 +108,21 @@ it('keeps the search input in place when the library is opened again', async () 
   await frames();
 
   expect(hud.$hud!.getBoundingClientRect().height).toBeLessThan(400);
+  expect(search.getBoundingClientRect().top).toBe(searchTop);
+});
+
+it('stays beside a trigger near the window’s end edge as it shrinks', async () => {
+  const {hud, search, list} = await openLibrary(400, 40, true);
+  expect(hud.orientation).toBe('left');
+  const searchTop = search.getBoundingClientRect().top;
+
+  while (list.children.length > 3) {
+    list.lastElementChild!.remove();
+  }
+  await frames();
+
+  expect(hud.$hud!.getBoundingClientRect().height).toBeLessThan(400);
+  expect(hud.orientation).toBe('left');
   expect(search.getBoundingClientRect().top).toBe(searchTop);
 });
 
