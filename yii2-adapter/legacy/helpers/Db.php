@@ -617,11 +617,10 @@ class Db
                 $val = trim($val);
 
                 // This could be a LIKE condition
-                if ($operator === '=' || $operator === '!=') {
-                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', $val, -1, $count);
-                    $like = (bool)$count;
-                } else {
-                    $like = false;
+                $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $val);
+                if ($like) {
+                    // Treat % as a literal character, like _
+                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\)%/', '\\\%', $val));
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
