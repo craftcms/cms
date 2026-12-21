@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
+- Updated Twig to 3.32.1. ([#21951](https://github.com/craftcms/cms/pull/21951))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21946](https://github.com/craftcms/cms/pull/21946))
@@ -59,6 +60,7 @@
 - Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
+- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21951](https://github.com/craftcms/cms/pull/21951))
 
 ## 5.12.6 - 2026-12-10
 
