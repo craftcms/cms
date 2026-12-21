@@ -130,6 +130,7 @@
 - Fixed a bug where queue workers and the stdio MCP server reused values memoized with `once()` from earlier jobs and requests. ([#21935](https://github.com/craftcms/cms/pull/21935))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
 - Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21889](https://github.com/craftcms/cms/pull/21889))
+- Fixed a bug where MCP couldn’t set Link fields’ labels or advanced attributes when the fields’ GraphQL mode was “URL only”. ([#21937](https://github.com/craftcms/cms/issues/21937))
 - Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))

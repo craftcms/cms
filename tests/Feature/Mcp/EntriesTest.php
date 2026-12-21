@@ -495,7 +495,7 @@ it('keeps the advanced attributes an update leaves out of links in Content Block
         ->and($link->target)->toBe('_blank');
 });
 
-it('only changes the URL of links in the “URL only” GraphQL mode', function (): void {
+it('sets full links in the “URL only” GraphQL mode, and only changes the URL when given a string', function (): void {
     $field = Field::factory()->create([
         'handle' => 'link',
         'type' => Link::class,
@@ -507,9 +507,11 @@ it('only changes the URL of links in the “URL only” GraphQL mode', function 
 
     $elements = app(ElementCapabilities::class);
     $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Linked'], ['link' => 'https://example.com'])['element']['id'];
+    $elements->update('entries', id: $id, fields: ['link' => ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']]);
     $entry = Entry::find()->id($id)->one();
-    $entry->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']);
-    app(Elements::class)->saveElement($entry);
+
+    expect($entry->getFieldValue('link')->getLabel())->toBe('Example')
+        ->and($entry->getFieldValue('link')->target)->toBe('_blank');
 
     $elements->update('entries', id: $id, fields: ['link' => 'https://example.com/new']);
     $link = Entry::find()->id($id)->one()->getFieldValue('link');
