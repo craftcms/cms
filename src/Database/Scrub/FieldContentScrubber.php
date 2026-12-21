@@ -21,7 +21,7 @@ use Override;
  * `changedfields` for sensitive fields. A value stored under a layout element that was removed before change
  * tracking recorded it isn’t found. Relation fields also lose their links in the `relations` table, except for
  * elements whose field layouts use them only unmarked. Scrubbed field instances also lose their `fieldreferences`
- * rows. Fields that store their values anywhere else aren’t affected.
+ * rows. Generated fields’ values are removed too, since their templates can copy sensitive values. Fields that store their values anywhere else aren’t affected.
  *
  * @since 6.0.0
  */
@@ -49,6 +49,10 @@ class FieldContentScrubber implements ScrubberInterface
         $operations = array_values(array_unique($operations));
         sort($operations);
 
+        if ($this->generatedFieldUids($context) !== []) {
+            $operations[] = 'Remove the values of generated fields, which can copy sensitive values';
+        }
+
         return $operations;
     }
 
@@ -58,7 +62,8 @@ class FieldContentScrubber implements ScrubberInterface
         $fields = $this->fieldRows($context);
         $uids = $this->layoutElementUids($context, $fields);
 
-        foreach (array_keys($uids) as $uid) {
+        // Generated fields' templates can copy any field's value, so they're all removed
+        foreach ([...array_keys($uids), ...$this->generatedFieldUids($context)] as $uid) {
             $context->connection->table(Table::ELEMENTS_SITES)
                 ->whereJsonContainsKey("content->$uid")
                 ->update(['content' => $this->contentWithoutKey($context, $uid)]);
@@ -165,6 +170,30 @@ class FieldContentScrubber implements ScrubberInterface
         }
 
         return $uids;
+    }
+
+    /**
+     * Returns the UIDs of every field layout's generated fields, which key their values in element content.
+     *
+     * @return list<string>
+     */
+    private function generatedFieldUids(ScrubContext $context): array
+    {
+        if (! $context->hasTable(Table::FIELDLAYOUTS)) {
+            return [];
+        }
+
+        $uids = [];
+
+        foreach ($context->connection->table(Table::FIELDLAYOUTS)->pluck('config') as $config) {
+            foreach (Json::decode($config)['generatedFields'] ?? [] as $field) {
+                if (is_string($field['uid'] ?? null)) {
+                    $uids[$field['uid']] = true;
+                }
+            }
+        }
+
+        return array_keys($uids);
     }
 
     /**

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Scrub\Scrub;
 use CraftCms\Cms\Database\Scrub\Scrubbers;
@@ -24,8 +25,10 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\artisan;
@@ -376,6 +379,37 @@ it('removes the field references of sensitive field instances', function () {
     expect(DB::table(Table::FIELDREFERENCES)->pluck('fieldInstanceUid')->all())->toBe([$bio->layoutElement->uid]);
 });
 
+it('removes generated fields’ values, which can copy sensitive ones', function () {
+    $generatedUid = (string) Str::uuid();
+    $layoutId = $this->profile->getFieldLayout()->id;
+    $config = Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->value('config'));
+    $config['generatedFields'] = [['uid' => $generatedUid, 'name' => 'Card', 'handle' => 'card', 'template' => '{phone}']];
+    DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->update(['config' => Json::encode($config)]);
+
+    $row = DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id);
+    $content = Json::decode($row->value('content'));
+    $row->update(['content' => Json::encode([...$content, $generatedUid => 'Call 555-0100'])]);
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    expect(Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('content')))
+        ->not->toHaveKey($generatedUid);
+});
+
+it('empties a custom password broker’s reset token table', function () {
+    Schema::create('custom_password_resets', function (Blueprint $table) {
+        $table->string('email')->primary();
+        $table->string('token');
+    });
+    DB::table('custom_password_resets')->insert(['email' => 'ada@example.com', 'token' => 'reset-token']);
+    config(['auth.passwords.custom' => ['provider' => 'users', 'table' => 'custom_password_resets']]);
+    Cms::config()->security->authPasswordBroker('custom');
+
+    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
+
+    expect(DB::table('custom_password_resets')->count())->toBe(0);
+});
+
 it('removes recorded activity but keeps the events workflow runs started from', function () {
     $event = fn (?int $rootId = null) => DB::table(Table::ACTIVITYEVENTS)->insertGetId([
         'eventType' => 'element.updated',
@@ -392,9 +426,19 @@ it('removes recorded activity but keeps the events workflow runs started from', 
     $workflowRootId = $event();
     $childId = $event($workflowRootId);
     $otherId = $event();
+    $stage = ['uid' => 'stage-uid', 'name' => 'Legal review', 'type' => 'userReview', 'settings' => ['groups' => [['name' => 'Legal']]]];
+    DB::table(Table::ACTIVITYEVENTS)->where('id', $workflowRootId)->update(['payload' => Json::encode([
+        'snapshots' => [],
+        'changes' => [],
+        'data' => ['type' => 'submit', 'note' => 'Ada’s number changed', 'workflow' => ['id' => 1, 'name' => 'Legal', 'stages' => [$stage]]],
+    ])]);
     DB::table(Table::WORKFLOWRUNS)->insert([
         'draftId' => $this->draft->draftId,
         'activityRootEventId' => $workflowRootId,
+        'payload' => Json::encode(['stage-uid' => ['decisions' => [
+            ['reviewerId' => 1, 'decision' => 'rejected', 'message' => 'Remove Ada’s number', 'decidedAt' => '2026-12-01T00:00:00+00:00'],
+            ['reviewerId' => 2, 'decision' => 'approved', 'message' => null, 'decidedAt' => '2026-12-01T00:00:00+00:00'],
+        ]]]),
         'status' => 'inReview',
         'dateCreated' => now(),
         'dateUpdated' => now(),
@@ -403,13 +447,18 @@ it('removes recorded activity but keeps the events workflow runs started from', 
     artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
 
     $payload = Json::decode(DB::table(Table::ACTIVITYEVENTS)->where('id', $childId)->value('payload'));
+    $rootData = Json::decode(DB::table(Table::ACTIVITYEVENTS)->where('id', $workflowRootId)->value('payload'))['data'];
+    $decisions = Json::decode(DB::table(Table::WORKFLOWRUNS)->where('activityRootEventId', $workflowRootId)->value('payload'))['stage-uid']['decisions'];
 
     expect(DB::table(Table::ACTIVITYEVENTS)->pluck('id')->sort()->values()->all())->toBe([$workflowRootId, $childId])
         ->and($otherId)->not->toBeIn(DB::table(Table::ACTIVITYEVENTS)->pluck('id')->all())
         ->and(DB::table(Table::WORKFLOWRUNS)->where('activityRootEventId', $workflowRootId)->exists())->toBeTrue()
         ->and($payload['changes'])->toBe([])
         ->and($payload['snapshots']['actor'])->toBe(['id' => 1, 'label' => '[REDACTED]'])
-        ->and($payload['data'])->toEqual(['markdown' => '[REDACTED]', 'author' => ['id' => 1, 'label' => '[REDACTED]']]);
+        ->and($payload['data'])->toEqual(['markdown' => '[REDACTED]', 'author' => ['id' => 1, 'label' => '[REDACTED]']])
+        ->and($rootData['note'])->toBe('[REDACTED]')
+        ->and($rootData['workflow']['stages'])->toEqual([$stage])
+        ->and(array_column($decisions, 'message'))->toBe(['[REDACTED]', null]);
 });
 
 it('escapes quotes in the values withId() builds', function () {

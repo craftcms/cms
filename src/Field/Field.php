@@ -575,7 +575,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 'nullable',
                 'required_if:translationMethod,'.TranslationMethod::Custom->value,
             ],
-            'exportMask' => ['required', Rule::in(array_column(static::exportMasks(), 'value'))],
+            'exportMask' => ['required', 'max:32', Rule::in(array_column(static::exportMasks(), 'value'))],
         ];
     }
 

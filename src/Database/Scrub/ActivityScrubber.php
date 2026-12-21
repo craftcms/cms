@@ -14,13 +14,15 @@ use Override;
  * Deletes activity history, which records changed values, comments, and names.
  *
  * Events that workflow runs started from are kept, along with the events under them, since deleting them would delete
- * the runs. Their recorded changes are removed, and their names, labels, and comments are redacted.
+ * the runs. Their recorded changes are removed, and their names, labels, comments, and notes are redacted. The
+ * workflow snapshot in their data is kept, since runs rebuild their stages from it. Reviewers’ messages in the runs’
+ * payloads are redacted too.
  *
  * @since 6.0.0
  */
 class ActivityScrubber implements ScrubberInterface
 {
-    private const array REDACTED_KEYS = ['label', 'name', 'markdown'];
+    private const array REDACTED_KEYS = ['label', 'name', 'markdown', 'note', 'message'];
 
     #[Override]
     public static function displayName(): string
@@ -37,7 +39,8 @@ class ActivityScrubber implements ScrubberInterface
 
         return [
             'Delete activity history, except events that workflow runs started from',
-            'Remove the changes, comments, and names recorded in the events that are kept',
+            'Remove the changes, comments, notes, and names recorded in the events that are kept',
+            'Remove reviewers’ messages from workflow runs',
         ];
     }
 
@@ -48,24 +51,63 @@ class ActivityScrubber implements ScrubberInterface
             return;
         }
 
-        $workflowRootIds = $context->hasTable(Table::WORKFLOWRUNS)
-            ? $context->connection->table(Table::WORKFLOWRUNS)->whereNotNull('activityRootEventId')->distinct()->pluck('activityRootEventId')->all()
-            : [];
+        $hasRuns = $context->hasTable(Table::WORKFLOWRUNS);
+        // A subquery rather than bound IDs, which could pass the database's parameter limit
+        $workflowRootIds = fn (Builder $query): Builder => $query->select('activityRootEventId')
+            ->from(Table::WORKFLOWRUNS)
+            ->whereNotNull('activityRootEventId');
 
         $context->connection->table(Table::ACTIVITYEVENTS)
-            ->whereNotIn('id', $workflowRootIds)
-            ->where(fn (Builder $query) => $query->whereNull('rootEventId')->orWhereNotIn('rootEventId', $workflowRootIds))
+            ->when($hasRuns, fn (Builder $query): Builder => $query
+                ->whereNotIn('id', $workflowRootIds)
+                ->where(fn (Builder $query) => $query->whereNull('rootEventId')->orWhereNotIn('rootEventId', $workflowRootIds)))
             ->delete();
 
         $context->connection->table(Table::ACTIVITYEVENTS)->select(['id', 'payload'])->chunkById(500, function ($events) use ($context): void {
             foreach ($events as $event) {
                 $payload = Json::decode($event->payload);
+                $data = $payload['data'] ?? [];
+                $workflow = $data['workflow'] ?? null;
+                unset($data['workflow']);
+                $data = $this->redact($data);
+
+                if ($workflow !== null) {
+                    $data['workflow'] = $workflow;
+                }
+
                 $payload['changes'] = [];
                 $payload['snapshots'] = $this->redact($payload['snapshots'] ?? []);
-                $payload['data'] = $this->redact($payload['data'] ?? []);
+                $payload['data'] = $data;
 
                 $context->connection->table(Table::ACTIVITYEVENTS)
                     ->where('id', $event->id)
+                    ->update(['payload' => Json::encode($payload)]);
+            }
+        });
+
+        if (! $hasRuns) {
+            return;
+        }
+
+        $context->connection->table(Table::WORKFLOWRUNS)->select(['id', 'payload'])->whereNotNull('payload')->chunkById(500, function ($runs) use ($context): void {
+            foreach ($runs as $run) {
+                $payload = Json::decode($run->payload);
+
+                if (! is_array($payload)) {
+                    continue;
+                }
+
+                // Stage payloads are keyed by stage UID
+                foreach ($payload as $stageUid => $stagePayload) {
+                    foreach ($stagePayload['decisions'] ?? [] as $i => $decision) {
+                        if (is_string($decision['message'] ?? null)) {
+                            $payload[$stageUid]['decisions'][$i]['message'] = '[REDACTED]';
+                        }
+                    }
+                }
+
+                $context->connection->table(Table::WORKFLOWRUNS)
+                    ->where('id', $run->id)
                     ->update(['payload' => Json::encode($payload)]);
             }
         });

@@ -7,6 +7,11 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
 import {Element} from './element';
 import type {Tab} from './tab';
+import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+
+vi.mock('@craftcms/ui/utilities/api/actionClient', () => ({
+  actionClient: {post: vi.fn()},
+}));
 
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: false}));
 
@@ -47,4 +52,42 @@ it('names the width button by its width, describes it by the field it sizes, and
   expect(computeAccessibleName(invoker)).toBe('50% width');
   expect(computeAccessibleDescription(invoker)).toBe('Body');
   expect(computeAccessibleName(slider)).toBe('Width');
+});
+
+it('leaves focus where it moved while applying settings', async () => {
+  window.Craft = Object.assign(Object.create(null), {
+    t: (_category: string, message: string) => message,
+  });
+  const fieldHtml =
+    '<div class="fld-element fld-field" data-uid="phone-uid"><span class="fld-element-label">Phone</span></div>';
+  const container = document.createElement('div');
+  container.innerHTML = fieldHtml;
+  const elsewhere = document.createElement('input');
+  document.body.append(container, elsewhere);
+  const tab = {
+    designer: {
+      settings: {customizableUi: true, readOnly: false},
+      refreshSelectedFields: () => {},
+      elementDrag: {removeItems: () => {}, addItems: () => {}},
+    },
+    config: {elements: [{uid: 'phone-uid'}]},
+  } as unknown as Tab;
+  const element = new Element(tab, container.firstElementChild!);
+  await element.$actionBtn.updateComplete;
+  element.$actionBtn
+    .querySelector(':scope > craft-button[slot="invoker"]')!
+    .focus();
+  expect(element.$container.contains(document.activeElement)).toBe(true);
+
+  let respond!: (response: unknown) => void;
+  vi.mocked(actionClient.post).mockReturnValueOnce(
+    new Promise((resolve) => (respond = resolve)) as never
+  );
+  const applying = element.applyConfig((config: any) => config, {});
+  elsewhere.focus();
+  respond({data: {config: {uid: 'phone-uid'}, selectorHtml: fieldHtml}});
+  await applying;
+  await element.$actionBtn.updateComplete;
+
+  expect(document.activeElement).toBe(elsewhere);
 });

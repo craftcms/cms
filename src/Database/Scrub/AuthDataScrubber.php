@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Database\Scrub;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Gql\Data\GqlToken;
@@ -42,7 +43,7 @@ class AuthDataScrubber implements ScrubberInterface
     {
         $operations = [];
 
-        if ($tables = $context->existingTables(...self::TABLES)) {
+        if ($tables = $context->existingTables(...$this->tables())) {
             $operations[] = 'Empty '.implode(', ', $tables);
         }
 
@@ -57,10 +58,26 @@ class AuthDataScrubber implements ScrubberInterface
         return $operations;
     }
 
+    /**
+     * Returns the tables to empty, including the password broker's reset token table when it's a custom one.
+     *
+     * @return list<string>
+     */
+    private function tables(): array
+    {
+        $broker = Cms::config()->security->getAuthPasswordBroker();
+        $resetTable = config("auth.passwords.$broker.table");
+
+        return array_values(array_unique([
+            ...self::TABLES,
+            ...(is_string($resetTable) ? [$resetTable] : []),
+        ]));
+    }
+
     #[Override]
     public function scrub(ScrubContext $context): void
     {
-        $context->emptyTables(...self::TABLES);
+        $context->emptyTables(...$this->tables());
         // The public token isn’t a secret, and Craft finds it by its access token.
         $context->replaceValues(Table::GQLTOKENS, [
             'accessToken' => $context->withId($context->randomToken),

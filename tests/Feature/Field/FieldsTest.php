@@ -56,6 +56,7 @@ use Illuminate\Support\Facades\Validator;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
 
 beforeEach(function () {
     $this->fields = app(Fields::class);
@@ -414,6 +415,19 @@ it('only accepts export masks that the field type offers', function () {
         ->and($addresses->sensitive)->toBeTrue();
 });
 
+it('rejects export masks longer than the column holds', function () {
+    $field = new class(['name' => 'Notes', 'handle' => 'notes', 'sensitive' => true, 'exportMask' => str_repeat('m', 33)]) extends PlainText
+    {
+        public static function exportMasks(): array
+        {
+            return [...parent::exportMasks(), ['label' => 'Long', 'info' => '', 'value' => str_repeat('m', 33)]];
+        }
+    };
+
+    expect($field->validate())->toBeFalse()
+        ->and($field->errors()->has('exportMask'))->toBeTrue();
+});
+
 it('only offers Redact and Hash for maskable fields', function () {
     $saved = fn (string $type, string $handle, string $mask) => $this->fields->saveField($this->fields->createField([
         'type' => $type,
@@ -728,6 +742,7 @@ it('can merge fields', function () {
         'type' => PlainText::class,
         'name' => 'Outgoing Text',
         'handle' => 'outgoingText',
+        'sensitive' => true,
     ]));
 
     $persistingField = $this->fields->getFieldByHandle('persistingText');
@@ -759,6 +774,7 @@ it('can merge fields', function () {
         expect($result->updatedLayouts)->toBe(1)
             ->and($this->fields->getFieldByHandle('outgoingText'))->toBeNull()
             ->and($layoutElement->getFieldUid())->toBe($persistingField->uid)
+            ->and($layoutElement->sensitive)->toBeTrue('The layout lost the outgoing field’s sensitive-data mark.')
             ->and($migrationPath)->toBeFile()
             ->and(DB::table(Table::MIGRATIONS)->where('migration', basename((string) $migrationPath, '.php'))->exists())->toBeTrue();
     } finally {
@@ -766,6 +782,21 @@ it('can merge fields', function () {
             File::delete($migrationPath);
         }
     }
+});
+
+it('doesn’t auto-merge fields whose sensitive-data settings differ', function () {
+    foreach (['plainPhone' => false, 'sensitivePhone' => true] as $handle => $sensitive) {
+        $this->fields->saveField($this->fields->createField([
+            'type' => PlainText::class,
+            'name' => $handle,
+            'handle' => $handle,
+            'sensitive' => $sensitive,
+        ]));
+    }
+
+    artisan('craft:fields:auto-merge')
+        ->expectsOutputToContain('No fields with identical settings could be found.')
+        ->assertSuccessful();
 });
 
 it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function () {
