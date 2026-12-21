@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,7 +29,6 @@ use yii\db\Exception;
 use function CraftCms\Cms\normalizeVersion;
 
 /**
- * @inheritdoc
  * @method TableSchema|null getTableSchema($name, $refresh = false) Obtains the schema information for the named table.
  * @property Connection $db
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -41,9 +41,6 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
-    /**
-     * @inheritdoc
-     */
     public $columnSchemaClass = ColumnSchema::class;
 
     /**
@@ -56,9 +53,6 @@ class Schema extends \yii\db\mysql\Schema
      */
     public ?string $tempMyCnfPath = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -93,9 +87,6 @@ class Schema extends \yii\db\mysql\Schema
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function findTableNames($schema = ''): array
     {
         $sql = 'SHOW FULL TABLES';
@@ -536,7 +527,6 @@ SQL;
 
     /**
      * Returns SSL/TLS my.cnf directives from the given `--print-defaults` output.
-     *
      */
     private function _sslDirectivesFromPrintDefaults(string $output): string
     {

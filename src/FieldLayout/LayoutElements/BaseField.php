@@ -87,7 +87,7 @@ abstract class BaseField extends FieldLayoutElement
      * @var bool|null Whether the field holds sensitive data in this layout, or `null` to follow
      *                {@see sensitiveByDefault()}. Layouts store it only when it differs from the default.
      *
-     * `craft:db:sanitize` removes the values of custom fields marked sensitive, and exports mask them.
+     * `craft:db:scrub` removes the values of custom fields marked sensitive, and exports mask them.
      */
     public ?bool $sensitive = null;
 

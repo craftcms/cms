@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -227,16 +228,12 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         return app(\CraftCms\Cms\Address\Addresses::class)->getAdministrativeAreaTypeLabel($type);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getHandle();
     }
 
     /**
-     * @inheritdoc
      * @since 5.0.0
      */
     public function getFieldLayout(): FieldLayout

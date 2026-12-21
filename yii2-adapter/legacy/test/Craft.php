@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -135,9 +136,6 @@ class Craft extends Yii2
         parent::__construct($moduleContainer, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _initialize(): void
     {
         parent::_initialize();
@@ -148,9 +146,6 @@ class Craft extends Yii2
         self::$instance = $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _beforeSuite($settings = []): void
     {
         parent::_beforeSuite($settings);
@@ -177,9 +172,6 @@ class Craft extends Yii2
         TestSetup::removeProjectConfigFolders(CRAFT_VENDOR_PATH . '/orchestra/testbench-core/laravel/config/craft/project');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function _afterSuite(): void
     {
         parent::_afterSuite();
@@ -771,8 +763,6 @@ class Craft extends Yii2
     }
 
     /**
-     * @inheritdoc
-     *
      * Completely based on parent except we use CraftConnector. Gives us more control
      */
     protected function recreateClient(): void

@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'Mérsékelt',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{biztonsági javítás} other{biztonsági javítás}} a(z) {version} verzióban',
     'Affects {versions}' => 'Érintett verziók: {versions}',
+    'Running “{action}” for {name}' => '„{action}” folyamatban: {name}',
 ];

@@ -27,6 +27,7 @@ use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
@@ -46,13 +47,16 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Volumes as VolumesFacade;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
 
 beforeEach(function () {
     $this->fields = app(Fields::class);
@@ -411,7 +415,20 @@ it('only accepts export masks that the field type offers', function () {
         ->and($addresses->sensitive)->toBeTrue();
 });
 
-it('only offers Redact and Hash for fields that hold text', function () {
+it('rejects export masks longer than the column holds', function () {
+    $field = new class(['name' => 'Notes', 'handle' => 'notes', 'sensitive' => true, 'exportMask' => str_repeat('m', 33)]) extends PlainText
+    {
+        public static function exportMasks(): array
+        {
+            return [...parent::exportMasks(), ['label' => 'Long', 'info' => '', 'value' => str_repeat('m', 33)]];
+        }
+    };
+
+    expect($field->validate())->toBeFalse()
+        ->and($field->errors()->has('exportMask'))->toBeTrue();
+});
+
+it('only offers Redact and Hash for maskable fields', function () {
     $saved = fn (string $type, string $handle, string $mask) => $this->fields->saveField($this->fields->createField([
         'type' => $type,
         'name' => $handle,
@@ -426,6 +443,29 @@ it('only offers Redact and Hash for fields that hold text', function () {
         ->and($saved(Number::class, 'age', Field::EXPORT_MASK_HASH))->toBeFalse()
         ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
 });
+
+it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value, string $redacted, string $hashed, ?int $hashLength, string $hashSuffix) {
+    $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
+    $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
+    $appKey = app(Encrypter::class)->getKey();
+    $hash = substr(hash_hmac('sha256', $hashed, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')), 0, $hashLength).$hashSuffix;
+
+    expect($passes($value))->toBeTrue()
+        ->and($field->redactValue($value, null))->toBe($redacted)
+        ->and($passes($redacted))->toBeTrue()
+        ->and($field->hashValue($value, null))->toBe($hash)
+        ->and($passes($hash))->toBeTrue()
+        ->and($field->redactValue(null, null))->toBeNull()
+        ->and($field->hashValue('', null))->toBe('');
+})->with([
+    'Email' => [Email::class, [], 'jo@example.com', 'redacted@example.invalid', 'jo@example.com', null, '@example.invalid'],
+    'Email with a punycode domain' => [Email::class, [], 'jo@xn--bcher-kva.example', 'redacted@example.invalid', 'jo@bücher.example', null, '@example.invalid'],
+    'Plain Text' => [PlainText::class, [], 'Jo Smith', '[REDACTED]', 'Jo Smith', null, ''],
+    'Plain Text with a character limit' => [PlainText::class, ['charLimit' => 20], 'Jo Smith', '[REDACTED]', 'Jo Smith', 20, ''],
+    'Plain Text with a byte limit shorter than [REDACTED]' => [PlainText::class, ['byteLimit' => 8], 'Jo Smith', 'XXXXXXXX', 'Jo Smith', 8, ''],
+    'Markdown with character and byte limits' => [Markdown::class, ['charLimit' => 5, 'byteLimit' => 100], '*Jo*', 'XXXXX', '*Jo*', 5, ''],
+    'Markdown with an HTML sanitizer input limit' => [Markdown::class, ['htmlSanitizerInputLimit' => 12], 'Jo', 'XXXX', 'Jo', 4, ''],
+]);
 
 it('rejects a field handle that another field in the same context uses', function () {
     $this->fields->saveField($existing = $this->fields->createField([
@@ -702,6 +742,7 @@ it('can merge fields', function () {
         'type' => PlainText::class,
         'name' => 'Outgoing Text',
         'handle' => 'outgoingText',
+        'sensitive' => true,
     ]));
 
     $persistingField = $this->fields->getFieldByHandle('persistingText');
@@ -733,6 +774,7 @@ it('can merge fields', function () {
         expect($result->updatedLayouts)->toBe(1)
             ->and($this->fields->getFieldByHandle('outgoingText'))->toBeNull()
             ->and($layoutElement->getFieldUid())->toBe($persistingField->uid)
+            ->and($layoutElement->sensitive)->toBeTrue('The layout lost the outgoing field’s sensitive-data mark.')
             ->and($migrationPath)->toBeFile()
             ->and(DB::table(Table::MIGRATIONS)->where('migration', basename((string) $migrationPath, '.php'))->exists())->toBeTrue();
     } finally {
@@ -740,6 +782,21 @@ it('can merge fields', function () {
             File::delete($migrationPath);
         }
     }
+});
+
+it('doesn’t auto-merge fields whose sensitive-data settings differ', function () {
+    foreach (['plainPhone' => false, 'sensitivePhone' => true] as $handle => $sensitive) {
+        $this->fields->saveField($this->fields->createField([
+            'type' => PlainText::class,
+            'name' => $handle,
+            'handle' => $handle,
+            'sensitive' => $sensitive,
+        ]));
+    }
+
+    artisan('craft:fields:auto-merge')
+        ->expectsOutputToContain('No fields with identical settings could be found.')
+        ->assertSuccessful();
 });
 
 it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function () {

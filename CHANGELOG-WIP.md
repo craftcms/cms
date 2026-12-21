@@ -177,8 +177,8 @@
 - Field layout tabs can now have icons. ([#20005](https://github.com/craftcms/cms/pull/20005))
 - Added a new core Markdown field type. ([#18960](https://github.com/craftcms/cms/pull/18960))
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
-- Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:sanitize` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added the “On export” field setting, which chooses how exports sanitize a sensitive field’s values. Text fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and region. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:scrub` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the “Export Method” field setting, which chooses what exports write in place of a sensitive field’s values. Plain Text, Markdown, and Email fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and administrative area. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Field layouts can now mark each field as sensitive data, overriding the field’s setting. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
 - Table field columns are now configured with cell settings forms rather than JSON option inputs.
@@ -258,7 +258,7 @@
 - Added the `exportDisk` config setting. ([#21876](https://github.com/craftcms/cms/pull/21876))
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
-- Added the `craft:db:sanitize` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the `craft:db:scrub` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
@@ -700,10 +700,11 @@
 - Deprecated `craft\errors\DeprecationException`. `CraftCms\Cms\Deprecator\Exceptions\DeprecationException` should be used instead.
 
 #### Console commands
-- Added `CraftCms\Cms\Database\Sanitize\Sanitizers`, `CraftCms\Cms\Database\Sanitize\SanitizeContext`, and `CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, `storesText()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Database\Scrub\Scrubbers`, `CraftCms\Cms\Database\Scrub\ScrubContext`, and `CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `isSensitive()`, and `sensitiveByDefault()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, `craft:export:system-messages`, and `craft:export:run` commands. ([#21876](https://github.com/craftcms/cms/pull/21876))
+- Added `CraftCms\Cms\Field\Contracts\MaskableFieldInterface`, which field types implement to let exports redact and hash their values. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Support\Security::exportHash()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Console\TerminalCommands`, which returns Craft, Artisan, and Composer commands as they should be run for the current environment, such as `ddev artisan craft:update:info` in DDEV. ([#20492](https://github.com/craftcms/cms/pull/20492), [#20677](https://github.com/craftcms/cms/pull/20677))
 - Added `php craft twig:cache` - Precompile Twig views
 - Added `php craft twig:clear` - Clear precompiled Twig views

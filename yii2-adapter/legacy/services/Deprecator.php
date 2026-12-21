@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,7 +41,6 @@ class Deprecator extends Component
     public string|false $logTarget = 'db';
 
     /**
-     * @inheritdoc
      * @since 3.4.12
      */
     public function init(): void

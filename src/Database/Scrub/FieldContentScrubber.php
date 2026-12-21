@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Sanitize;
+namespace CraftCms\Cms\Database\Scrub;
 
-use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
+use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
@@ -20,11 +20,12 @@ use Override;
  * nested element. Values are found by the layout elements that use the fields now, and those recorded in
  * `changedfields` for sensitive fields. A value stored under a layout element that was removed before change
  * tracking recorded it isn’t found. Relation fields also lose their links in the `relations` table, except for
- * elements whose field layouts use them only unmarked. Fields that store their values anywhere else aren’t affected.
+ * elements whose field layouts use them only unmarked. Scrubbed field instances also lose their `fieldreferences`
+ * rows. Generated fields’ values are removed too, since their templates can copy sensitive values. Fields that store their values anywhere else aren’t affected.
  *
  * @since 6.0.0
  */
-class FieldContentSanitizer implements SanitizerInterface
+class FieldContentScrubber implements ScrubberInterface
 {
     #[Override]
     public static function displayName(): string
@@ -33,7 +34,7 @@ class FieldContentSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function operations(SanitizeContext $context): array
+    public function operations(ScrubContext $context): array
     {
         $fields = $this->fieldRows($context);
         $operations = [];
@@ -48,19 +49,30 @@ class FieldContentSanitizer implements SanitizerInterface
         $operations = array_values(array_unique($operations));
         sort($operations);
 
+        if ($this->generatedFieldUids($context) !== []) {
+            $operations[] = 'Remove the values of generated fields, which can copy sensitive values';
+        }
+
         return $operations;
     }
 
     #[Override]
-    public function sanitize(SanitizeContext $context): void
+    public function scrub(ScrubContext $context): void
     {
         $fields = $this->fieldRows($context);
         $uids = $this->layoutElementUids($context, $fields);
 
-        foreach (array_keys($uids) as $uid) {
+        // Generated fields' templates can copy any field's value, so they're all removed
+        foreach ([...array_keys($uids), ...$this->generatedFieldUids($context)] as $uid) {
             $context->connection->table(Table::ELEMENTS_SITES)
                 ->whereJsonContainsKey("content->$uid")
                 ->update(['content' => $this->contentWithoutKey($context, $uid)]);
+        }
+
+        if ($uids !== [] && $context->hasTable(Table::FIELDREFERENCES)) {
+            $context->connection->table(Table::FIELDREFERENCES)
+                ->whereIn('fieldInstanceUid', array_keys($uids))
+                ->delete();
         }
 
         if ($uids === [] || ! $context->hasTable(Table::RELATIONS)) {
@@ -90,7 +102,7 @@ class FieldContentSanitizer implements SanitizerInterface
      *
      * @return array<string, array{id: int, uid: string, handle: string, sensitive: bool}>
      */
-    private function fieldRows(SanitizeContext $context): array
+    private function fieldRows(ScrubContext $context): array
     {
         if (! $context->connection->getSchemaBuilder()->hasColumn(Table::FIELDS, 'sensitive')) {
             return [];
@@ -112,12 +124,13 @@ class FieldContentSanitizer implements SanitizerInterface
      * element content, with their fields’ UIDs and the handles the layouts give the fields.
      *
      * Layout elements that sensitive fields were removed from are found through `changedfields`, since element
-     * content keeps their values until the element is saved again. Their handles aren’t known.
+     * content keeps their values until the element is saved again. Their handles aren’t known. A layout element UID
+     * that several layouts share, as merging entry types leaves behind, is removed if any of them marks it.
      *
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
      * @return array<string, array{fieldUid: string, handle: string|null}>
      */
-    private function layoutElementUids(SanitizeContext $context, array $fields): array
+    private function layoutElementUids(ScrubContext $context, array $fields): array
     {
         if ($fields === []) {
             return [];
@@ -135,7 +148,9 @@ class FieldContentSanitizer implements SanitizerInterface
             array_filter($layoutElements, fn (array $layoutElement): bool => $layoutElement['sensitive']),
         );
 
-        $sensitiveFields = array_filter($fields, fn (array $field): bool => $field['sensitive']);
+        // Fields marked sensitive only in some layouts are included too, since a removed element's mark isn't known
+        $sensitiveFieldUids = array_column($uids, 'fieldUid', 'fieldUid');
+        $sensitiveFields = array_filter($fields, fn (array $field): bool => $field['sensitive'] || isset($sensitiveFieldUids[$field['uid']]));
 
         if ($sensitiveFields !== [] && $context->hasTable(Table::CHANGEDFIELDS)) {
             $fieldUidsById = array_column($sensitiveFields, 'uid', 'id');
@@ -158,12 +173,36 @@ class FieldContentSanitizer implements SanitizerInterface
     }
 
     /**
+     * Returns the UIDs of every field layout's generated fields, which key their values in element content.
+     *
+     * @return list<string>
+     */
+    private function generatedFieldUids(ScrubContext $context): array
+    {
+        if (! $context->hasTable(Table::FIELDLAYOUTS)) {
+            return [];
+        }
+
+        $uids = [];
+
+        foreach ($context->connection->table(Table::FIELDLAYOUTS)->pluck('config') as $config) {
+            foreach (Json::decode($config)['generatedFields'] ?? [] as $field) {
+                if (is_string($field['uid'] ?? null)) {
+                    $uids[$field['uid']] = true;
+                }
+            }
+        }
+
+        return array_keys($uids);
+    }
+
+    /**
      * Returns the IDs of the field layouts that use each field only unmarked, indexed by the fields’ UIDs.
      *
      * @param  array<string, array{id: int, uid: string, handle: string, sensitive: bool}>  $fields
      * @return array<string, int[]>
      */
-    private function unmarkedLayoutIds(SanitizeContext $context, array $fields): array
+    private function unmarkedLayoutIds(ScrubContext $context, array $fields): array
     {
         $layoutIds = [];
 
@@ -190,7 +229,8 @@ class FieldContentSanitizer implements SanitizerInterface
      */
     private function collectLayoutElements(mixed $config, array $fields, array &$layoutElements): void
     {
-        if (! is_array($config)) {
+        // Conditions are skipped, since their rules also record field UIDs.
+        if (! is_array($config) || isset($config['class'])) {
             return;
         }
 
@@ -203,9 +243,9 @@ class FieldContentSanitizer implements SanitizerInterface
             $layoutElements[$config['uid']] = [
                 'fieldUid' => $config['fieldUid'],
                 'handle' => is_string($config['handle'] ?? null) && $config['handle'] !== '' ? $config['handle'] : null,
-                'sensitive' => is_bool($config['sensitive'] ?? null)
+                'sensitive' => ($layoutElements[$config['uid']]['sensitive'] ?? false) || (is_bool($config['sensitive'] ?? null)
                     ? $config['sensitive']
-                    : $fields[$config['fieldUid']]['sensitive'],
+                    : $fields[$config['fieldUid']]['sensitive']),
             ];
         }
 
@@ -214,17 +254,17 @@ class FieldContentSanitizer implements SanitizerInterface
         }
     }
 
-    private function contentWithoutKey(SanitizeContext $context, string $key): ExpressionContract
+    private function contentWithoutKey(ScrubContext $context, string $key): ExpressionContract
     {
         $connection = $context->connection;
         $grammar = $connection->getQueryGrammar();
         $column = $grammar->wrap('content');
 
         if ($connection->isPgsql()) {
-            return new Expression(sprintf('%s - %s', $column, $grammar->quoteString($key)));
+            return new Expression(sprintf('%s - %s', $column, $connection->escape($key)));
         }
 
-        $path = $grammar->quoteString(sprintf('$."%s"', $key));
+        $path = $connection->escape(sprintf('$."%s"', $key));
 
         return new Expression($connection->isMysql()
             ? "JSON_REMOVE($column, $path)"

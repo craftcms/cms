@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,17 +19,11 @@ use yii\mutex\Mutex as YiiMutex;
  */
 class NullMutex extends YiiMutex
 {
-    /**
-     * @inheritdoc
-     */
     protected function acquireLock($name, $timeout = 0): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function releaseLock($name): bool
     {
         return true;

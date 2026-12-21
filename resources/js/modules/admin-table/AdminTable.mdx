@@ -426,3 +426,23 @@ something more useful:
 
 The footer appears when there's more than one page, a `total` above zero, or
 `enableAdjustPageSize`.
+
+## Row actions that update their row
+
+A row's `http` actions can update just that row instead of reloading the page.
+Have the endpoint return the updated row with its message, such as
+`$this->asSuccess(t('Widget enabled.'), ['widget' => $info])`, and render each
+row's menu with `RowActionMenu`, which shows a spinner in place of the menu
+while the request runs. Then let `useRowActionUpdates` apply the response:
+
+```ts
+const {rows, handleStateChange} = useRowActionUpdates(() => props.widgets, {
+  key: (widget) => widget.handle,
+  fromResponse: (data) => data.widget as Widget | undefined,
+});
+```
+
+Build the table from `rows`, and listen with
+`<AdminTable :table="table" @craft-state-change="handleStateChange">`.
+Confirmation, toasts from the response's messages, and errors work as they do
+for any other action.

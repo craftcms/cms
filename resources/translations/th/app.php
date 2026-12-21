@@ -3960,4 +3960,5 @@ return [
     'Moderate' => 'ปานกลาง',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{การแก้ไขด้านความปลอดภัย} other{การแก้ไขด้านความปลอดภัย}} {num, number} รายการใน {version}',
     'Affects {versions}' => 'เวอร์ชันที่ได้รับผลกระทบ: {versions}',
+    'Running “{action}” for {name}' => 'กำลังดำเนินการ “{action}” สำหรับ {name}',
 ];

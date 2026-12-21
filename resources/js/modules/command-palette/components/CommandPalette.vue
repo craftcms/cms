@@ -542,7 +542,9 @@
     }
 
     if (action.type !== 'http') {
-      closeThen(() => runAction(action));
+      closeThen(async () => {
+        await runAction(action);
+      });
 
       return;
     }

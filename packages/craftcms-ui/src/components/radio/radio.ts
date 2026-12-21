@@ -85,9 +85,9 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
          * radio with an icon keeps the wrapping layout above.
          */
         :host(
-          :not([data-card]):not([data-button]):not([data-icon]):not(
-              [label-sr-only]
-            )
+          :not([hidden]):not([data-card]):not([data-button]):not(
+              [data-icon]
+            ):not([label-sr-only])
         ) {
           display: grid;
           align-items: center;

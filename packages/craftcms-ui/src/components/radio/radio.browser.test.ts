@@ -70,7 +70,7 @@ it('lines its help text up with the label, not the input', async () => {
     <craft-radio>
       <input slot="input" type="radio" id="remove" />
       <label slot="label" for="remove">Remove</label>
-      <span slot="help-text">Leave the value out.</span>
+      <span slot="help-text">Remove the value.</span>
     </craft-radio>`;
   const radio = document.querySelector('craft-radio')!;
   await radio.updateComplete;
@@ -98,4 +98,20 @@ it('takes no space without an icon', async () => {
   const gap = parseFloat(getComputedStyle(radio).columnGap);
 
   expect(label.left - input.right).toBeCloseTo(gap, 0);
+});
+
+it('stays hidden while it has the hidden attribute', async () => {
+  document.body.innerHTML = `
+    <craft-radio hidden>
+      <input slot="input" type="radio" id="hidden-radio" />
+      <label slot="label" for="hidden-radio">Redact</label>
+    </craft-radio>`;
+  const radio = document.querySelector('craft-radio')!;
+  await radio.updateComplete;
+
+  expect(getComputedStyle(radio).display).toBe('none');
+
+  radio.hidden = false;
+
+  expect(getComputedStyle(radio).display).toBe('grid');
 });

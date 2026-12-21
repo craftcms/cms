@@ -15,6 +15,8 @@
     supportedTranslationMethods: Record<string, string[]>;
     /** Field types whose new fields contain sensitive data by default. */
     sensitiveFieldTypes?: string[];
+    /** The “Export Method” values each field type offers. */
+    supportedExportMasks?: Record<string, string[]>;
     formActions?: FormAction[];
     /** The field's ID and usages, from `CpScreenResponse::metaSidebarHtml()`. */
     details?: string | null;
@@ -45,6 +47,18 @@
       uiPage.value?.setValue(
         ['translationMethod'],
         supported[0] ?? 'none',
+        change.kind
+      );
+    }
+
+    // Refreshing keeps the value the client holds, so a mask the new type
+    // doesn't offer, such as Hash after switching to Number, is reset here.
+    const exportMasks = props.supportedExportMasks?.[String(values.type)];
+
+    if (exportMasks && !exportMasks.includes(String(values.exportMask))) {
+      uiPage.value?.setValue(
+        ['exportMask'],
+        exportMasks[0] ?? 'remove',
         change.kind
       );
     }

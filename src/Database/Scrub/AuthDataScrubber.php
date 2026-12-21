@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CraftCms\Cms\Database\Sanitize;
+namespace CraftCms\Cms\Database\Scrub;
 
-use CraftCms\Cms\Database\Sanitize\Contracts\SanitizerInterface;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use Illuminate\Database\Query\Builder;
@@ -15,7 +16,7 @@ use Override;
  *
  * @since 6.0.0
  */
-class AuthDataSanitizer implements SanitizerInterface
+class AuthDataScrubber implements ScrubberInterface
 {
     private const array TABLES = [
         Table::SESSIONS,
@@ -38,11 +39,11 @@ class AuthDataSanitizer implements SanitizerInterface
     }
 
     #[Override]
-    public function operations(SanitizeContext $context): array
+    public function operations(ScrubContext $context): array
     {
         $operations = [];
 
-        if ($tables = $context->existingTables(...self::TABLES)) {
+        if ($tables = $context->existingTables(...$this->tables())) {
             $operations[] = 'Empty '.implode(', ', $tables);
         }
 
@@ -57,10 +58,26 @@ class AuthDataSanitizer implements SanitizerInterface
         return $operations;
     }
 
-    #[Override]
-    public function sanitize(SanitizeContext $context): void
+    /**
+     * Returns the tables to empty, including the password broker's reset token table when it's a custom one.
+     *
+     * @return list<string>
+     */
+    private function tables(): array
     {
-        $context->emptyTables(...self::TABLES);
+        $broker = Cms::config()->security->getAuthPasswordBroker();
+        $resetTable = config("auth.passwords.$broker.table");
+
+        return array_values(array_unique([
+            ...self::TABLES,
+            ...(is_string($resetTable) ? [$resetTable] : []),
+        ]));
+    }
+
+    #[Override]
+    public function scrub(ScrubContext $context): void
+    {
+        $context->emptyTables(...$this->tables());
         // The public token isn’t a secret, and Craft finds it by its access token.
         $context->replaceValues(Table::GQLTOKENS, [
             'accessToken' => $context->withId($context->randomToken),

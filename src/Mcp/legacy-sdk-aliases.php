@@ -9,9 +9,9 @@ use Mcp\Client\Exception\RequestException;
 use Mcp\Client\Exception\RootsException;
 use Mcp\Client\Exception\SamplingException;
 use Mcp\Client\Exception\TimeoutException;
+use Mcp\Schema\Exception\ExceptionInterface;
 use Mcp\Schema\Exception\InvalidInputMessageException;
 use Mcp\Schema\Exception\MissingRequestMetaException;
-use Mcp\Schema\MessageFactory;
 use Mcp\Schema\RequestMeta;
 use Mcp\Server\Capability\Attribute\CompletionProvider;
 use Mcp\Server\Capability\Attribute\McpPrompt;
@@ -68,7 +68,6 @@ use Mcp\Server\Exception\ClientException;
 use Mcp\Server\Exception\ConfigurationException;
 use Mcp\Server\Exception\ContainerException;
 use Mcp\Server\Exception\Exception;
-use Mcp\Server\Exception\ExceptionInterface;
 use Mcp\Server\Exception\InvalidArgumentException;
 use Mcp\Server\Exception\InvalidCursorException;
 use Mcp\Server\Exception\LogicException;
@@ -93,12 +92,15 @@ use Mcp\Server\Server;
  * Keeps the class names that mcp/sdk 0.9 used working with mcp/sdk 0.10, which
  * moved them under the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces.
  *
- * Each alias is registered the first time its old name is used.
+ * Aliases that plugins may name only in `catch` blocks, `instanceof` checks, or type declarations, which don't
+ * trigger autoloading, are registered right away: exceptions, events, capability references, `DiscoveryState`,
+ * `Server`, and `Client`. The rest are registered the first time their old name is used, matched
+ * case-insensitively, as PHP class names are.
  *
  * @deprecated in 6.0.0. Import the mcp/sdk 0.10 class names instead.
  */
-spl_autoload_register(static function (string $alias): void {
-    $class = [
+(static function (): void {
+    $aliases = [
         'Mcp\\Capability\\Attribute\\CompletionProvider' => CompletionProvider::class,
         'Mcp\\Capability\\Attribute\\McpPrompt' => McpPrompt::class,
         'Mcp\\Capability\\Attribute\\McpResource' => McpResource::class,
@@ -183,12 +185,38 @@ spl_autoload_register(static function (string $alias): void {
         'Mcp\\Exception\\TimeoutException' => TimeoutException::class,
         'Mcp\\Exception\\ToolCallException' => ToolCallException::class,
         'Mcp\\Exception\\ToolNotFoundException' => ToolNotFoundException::class,
-        'Mcp\\JsonRpc\\MessageFactory' => MessageFactory::class,
         'Mcp\\Server' => Server::class,
         'Mcp\\Server\\Stateless\\RequestMeta' => RequestMeta::class,
-    ][$alias] ?? null;
+    ];
 
-    if ($class !== null) {
-        class_alias($class, $alias);
+    $eager = [
+        'Mcp\\Server',
+        'Mcp\\Client',
+        'Mcp\\Capability\\Discovery\\DiscoveryState',
+        'Mcp\\Capability\\Registry',
+        'Mcp\\Capability\\RegistryInterface',
+        'Mcp\\Capability\\Logger\\ClientLogger',
+    ];
+    $lazy = [];
+
+    foreach ($aliases as $alias => $class) {
+        if (
+            in_array($alias, $eager, true) ||
+            str_starts_with($alias, 'Mcp\\Exception\\') ||
+            str_starts_with($alias, 'Mcp\\Event\\') ||
+            str_starts_with($alias, 'Mcp\\Capability\\Registry\\')
+        ) {
+            class_alias($class, $alias);
+        } else {
+            $lazy[strtolower($alias)] = $class;
+        }
     }
-});
+
+    spl_autoload_register(static function (string $alias) use ($lazy): void {
+        $class = $lazy[strtolower($alias)] ?? null;
+
+        if ($class !== null) {
+            class_alias($class, $alias);
+        }
+    });
+})();

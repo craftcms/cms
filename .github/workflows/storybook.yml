@@ -161,6 +161,8 @@ jobs:
 
   deploy-cp:
     name: 'Deploy / craftcms-ui'
+    # Forks must not replace the published Storybooks
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: build-assets
@@ -219,6 +221,7 @@ jobs:
 
   deploy-resources:
     name: 'Deploy / resources'
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: build-assets

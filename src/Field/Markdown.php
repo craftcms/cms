@@ -8,12 +8,14 @@ use Closure;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\MasksText;
 use CraftCms\Cms\Field\Concerns\ProvidesAssetSettings;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Concerns\TracksReferences;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Field\Contracts\TracksReferencesFieldInterface;
@@ -48,8 +50,11 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class Markdown extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, SortableFieldInterface, TracksReferencesFieldInterface
+class Markdown extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MaskableFieldInterface, MergeableFieldInterface, SortableFieldInterface, TracksReferencesFieldInterface
 {
+    use MasksText {
+        maskLimit as private textMaskLimit;
+    }
     use ProvidesAssetSettings;
     use ProvidesLinkField;
     use TracksReferences;
@@ -503,6 +508,22 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
                 }
             },
         ];
+    }
+
+    /**
+     * Also keeps redacted and hashed values short enough that their rendered HTML fits the HTML sanitizer’s input
+     * limit, which the field validates.
+     */
+    protected function maskLimit(): int
+    {
+        // Redacted and hashed values are ASCII without Markdown syntax, so every character renders as one.
+        $limit = min($this->textMaskLimit() ?? 64, 64);
+
+        while ($limit > 0 && $this->markdownData(str_repeat('X', $limit))->exceedsHtmlSanitizerInputLimit()) {
+            $limit--;
+        }
+
+        return $limit;
     }
 
     #[Override]

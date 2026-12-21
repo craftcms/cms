@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,7 +25,6 @@ use yii\db\Exception as DbException;
 use function CraftCms\Cms\craftAsset;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -39,9 +39,6 @@ class AssetManager extends \yii\web\AssetManager
 
     private const CACHE_TAG = 'assetmanager';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $basePath = Aliases::get($this->basePath);
@@ -50,9 +47,6 @@ class AssetManager extends \yii\web\AssetManager
         $this->basePath = $this->basePath ?: FileHelper::normalizePath($basePath);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function publish($path, $options = []): array
     {
         FileHelper::createDirectory($this->basePath, $this->dirMode);
@@ -103,9 +97,6 @@ class AssetManager extends \yii\web\AssetManager
         return $url;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function hash($path): string
     {
         if (is_callable($this->hashCallback)) {
@@ -151,9 +142,6 @@ class AssetManager extends \yii\web\AssetManager
         return implode(':', [self::CACHE_TAG, $hash]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function publishDirectory($src, $options): array
     {
         [$dir, $url] = parent::publishDirectory($src, $options);
@@ -164,9 +152,6 @@ class AssetManager extends \yii\web\AssetManager
         return [$dir, $url];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function publishFile($src): array
     {
         [$file, $url] = parent::publishFile($src);

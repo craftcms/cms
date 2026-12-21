@@ -185,7 +185,7 @@ export class Element extends Base {
         }
       }
 
-      // craft:db:sanitize removes the values of fields marked sensitive, and
+      // craft:db:scrub removes the values of fields marked sensitive, and
       // exports mask them. The mark applies to this layout only.
       if (this.isField) {
         if (items.length) {
@@ -415,12 +415,18 @@ export class Element extends Base {
 
     this.config = data.config;
     const $oldContainer = this.$container;
+    // Focus that moved elsewhere during the request stays where it went.
+    const restoreFocus =
+      hadFocus &&
+      (!document.activeElement ||
+        document.activeElement === document.body ||
+        $oldContainer.contains(document.activeElement));
     const $newContainer = htmlToElement(data.selectorHtml);
     this.$container.replaceWith($newContainer);
     this.$container = $newContainer;
     this.initUi();
 
-    if (hadFocus) {
+    if (restoreFocus) {
       void this.$actionBtn?.updateComplete.then(() => {
         this.$actionBtn
           .querySelector(':scope > craft-button[slot="invoker"]')

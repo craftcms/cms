@@ -954,6 +954,11 @@ class Fields
                     $layoutElement->tip = $this->layoutElementOverride($persistingField->tip, $outgoingField->tip, $layoutElement->tip);
                     $layoutElement->warning = $this->layoutElementOverride($persistingField->warning, $outgoingField->warning, $layoutElement->warning);
 
+                    // Keeps the layout's sensitive-data mark when the persisting field's setting differs
+                    if ($outgoingField instanceof Field && $persistingField instanceof Field && $outgoingField->sensitive !== $persistingField->sensitive) {
+                        $layoutElement->sensitive ??= $outgoingField->sensitive;
+                    }
+
                     // Lets saveLayout() update any condition rules that reference the outgoing field
                     $layoutElement->oldFieldUid ??= $outgoingField->uid;
                     $layoutElement->setField($persistingField);

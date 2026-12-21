@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,14 +20,8 @@ use CraftCms\Cms\Support\Facades\Fields;
  */
 class FieldLayoutFixture extends BaseFieldLayoutFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/field-layout.php';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [EntryTypeFixture::class, SectionsFixture::class];
 
     public function afterLoad(): void
