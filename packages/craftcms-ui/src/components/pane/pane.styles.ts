@@ -168,10 +168,11 @@ export default css`
     background-color: var(--_pane-background);
   }
 
+  /* Matches the CP’s cp-h3 heading style, whatever the heading level. */
   .cp-pane__title {
-    font-size: var(--c-pane-title-font-size, calc(18rem / 16));
-    line-height: var(--c-pane-title-line-height, calc(28 / 18));
-    font-weight: var(--c-pane-title-font-weight, 700);
+    font-size: var(--c-pane-title-font-size, var(--c-text-md));
+    line-height: var(--c-pane-title-line-height, 1.25);
+    font-weight: var(--c-pane-title-font-weight, 600);
     margin: 0;
     ${trimmedTextBoxStyles}
   }

@@ -19,6 +19,7 @@
 - Added the `header-content` and `footer-content` slots to `<craft-card>`, and the `header-content` and `label` slots to `<craft-pane>`.
 - Added the `collapsible` attribute to `<craft-card>`.
 - Added the `size` attribute to `<craft-card>`.
+- `<craft-pane>`’s title now matches the control panel’s third-level heading style.
 - Added the `heading-level` attribute to `<craft-card>`.
 - `<craft-card>`’s `label` part is now also named `title`, and `<craft-pane>`’s `title` part is now also named `label`.
 - Deprecated `<craft-card>`’s `header` slot. `header-content` should be used instead.

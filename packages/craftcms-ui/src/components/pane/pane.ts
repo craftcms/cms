@@ -139,9 +139,11 @@ const OVERFLOW_TOLERANCE = 1;
  * @cssproperty --c-pane-padding - Fallback spacing used when the `padding`
  *   attribute is absent. Defaults to `--c-spacing-lg`.
  * @cssproperty --c-pane-title-font-size - Font size of the default heading
- *   title. Defaults to `1.125rem`.
+ *   title. Defaults to `--c-text-md`.
  * @cssproperty --c-pane-title-line-height - Line height of the default title.
+ *   Defaults to `1.25`.
  * @cssproperty --c-pane-title-font-weight - Font weight of the default title.
+ *   Defaults to `600`.
  */
 export default class CraftPane extends Paddable(LitElement, {
   customProperty: '--_pane-spacing',
