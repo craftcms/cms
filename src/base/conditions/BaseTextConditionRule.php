@@ -28,7 +28,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     protected bool $reloadOnOperatorChange = true;
 
     /**
-     * @var bool Whether [[matchValue()]] should ignore case for all operators, as the rule’s query does.
+     * @var bool Whether [[matchValue()]] should ignore case when comparing whole values, as the rule’s query does. Substring operators always ignore case.
      * @since 5.12.7
      */
     protected bool $caseInsensitive = false;
