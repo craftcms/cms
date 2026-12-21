@@ -65,9 +65,16 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
             });
           }
           this.showSubmitSpinner();
+
+          // Hold off on the full-page editor's update notices until the
+          // save is done, in case it bumps the page element's timestamps
+          this._pageEditor = Craft.cp.$primaryForm.data('elementEditor');
+          this._pageEditor?.beginNestedSave();
         });
         this.elementEditor.on('afterSubmit', () => {
           this.hideSubmitSpinner();
+          this._pageEditor?.endNestedSave();
+          this._pageEditor = null;
         });
       });
 
@@ -80,23 +87,13 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
         }
 
         // Saving a nested element bumps its owners' `dateUpdated` timestamps.
-        // Let the full-page editor know, so it doesn't report the change as
-        // coming from someone else. Queue it so it lands after any in-flight
-        // activity check or draft save.
+        // Tell the full-page editor, so it doesn't report the change as
+        // coming from someone else.
         const {touchedOwnerIds, touchedOwnersTimestamp} = ev.response.data;
-        const pageEditor = Craft.cp.$primaryForm.data('elementEditor');
-        if (touchedOwnerIds && pageEditor?.queue) {
-          pageEditor.queue.push(async () => {
-            const touched = (id) =>
-              touchedOwnerIds.some((ownerId) => ownerId == id);
-            if (touched(pageEditor.settings.elementId)) {
-              pageEditor.settings.updatedTimestamp = touchedOwnersTimestamp;
-            }
-            if (touched(pageEditor.settings.canonicalId)) {
-              pageEditor.settings.canonicalUpdatedTimestamp =
-                touchedOwnersTimestamp;
-            }
-          });
+        if (touchedOwnerIds) {
+          Craft.cp.$primaryForm
+            .data('elementEditor')
+            ?.acknowledgeTouchedOwners(touchedOwnerIds, touchedOwnersTimestamp);
         }
 
         // Pass the response data off to onSaveElement() for backwards compatibility
