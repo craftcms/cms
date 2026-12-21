@@ -119,8 +119,10 @@ export default css`
     --_frame-radius: var(--_pane-radius);
     --_frame-shadow: var(--_pane-shadow);
     --_frame-divider-color: var(--_pane-divider-color);
-    /* One inset for every region. */
+    /* One inline inset for every region. The header and footer bars share a
+       block inset, so their buttons sit the same way. */
     --_frame-header-inset: var(--_pane-spacing);
+    --_frame-header-inset-block: calc(var(--_pane-spacing) / 2);
     --_frame-body-inset-inline: var(--_pane-spacing);
     --_frame-body-inset-block: var(--_pane-spacing);
     --_frame-footer-inset-inline: var(--_pane-spacing);

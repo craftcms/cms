@@ -13,6 +13,8 @@ import {css} from 'lit';
  * - `--_frame-radius`, `--_frame-shadow`
  * - `--_frame-divider-color`: the lines between the header, body, and footer
  * - `--_frame-header-inset`: the header's inline padding
+ * - `--_frame-header-inset-block`: the header's block padding; by default,
+ *   enough to make it a header bar's height around a small button
  * - `--_frame-body-inset-inline`, `--_frame-body-inset-block`
  * - `--_frame-footer-inset-inline`, `--_frame-footer-inset-block`
  */
@@ -38,9 +40,12 @@ export default css`
     box-sizing: border-box;
     min-block-size: var(--_header-height);
     padding-inline: var(--_frame-header-inset);
-    padding-block: max(
-      0px,
-      calc((var(--_header-height) - 1px - var(--c-size-control-sm)) / 2)
+    padding-block: var(
+      --_frame-header-inset-block,
+      max(
+        0px,
+        calc((var(--_header-height) - 1px - var(--c-size-control-sm)) / 2)
+      )
     );
     border-block-end: 1px solid var(--_frame-divider-color);
   }
