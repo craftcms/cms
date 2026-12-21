@@ -302,6 +302,7 @@
 - Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
 - Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed a bug where text condition rules for Markdown fields didn’t match the fields’ Markdown. ([#21960](https://github.com/craftcms/cms/pull/21960))
+- Fixed a bug where text field condition rules treated `0` as empty. ([#21960](https://github.com/craftcms/cms/pull/21960))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

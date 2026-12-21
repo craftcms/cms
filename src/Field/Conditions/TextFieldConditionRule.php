@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
 use CraftCms\Cms\Field\Data\MarkdownData;
+use Override;
 use Stringable;
 
 /**
@@ -41,5 +42,14 @@ class TextFieldConditionRule extends BaseTextConditionRule implements ElementCon
         }
 
         return $this->matchValue($value);
+    }
+
+    /**
+     * Text such as `0` isn’t empty, as in element queries.
+     */
+    #[Override]
+    protected function isEmpty(mixed $value): bool
+    {
+        return $value === null || $value === '';
     }
 }
