@@ -153,7 +153,7 @@ export default class CraftFieldGroup extends LitElement {
            inputs in a row line up however long the headings beside them are.
            Without a row gap of its own, its input sits right below its
            heading instead of a whole gap below. */
-        craft-field-group > craft-field:not([hidden]) {
+        craft-field-group > craft-field:not([hidden], .hidden) {
           display: grid;
           grid-template-columns: minmax(0, 1fr);
           grid-template-rows: subgrid;

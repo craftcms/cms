@@ -36,6 +36,29 @@ export default css`
     display: contents;
   }
 
+  .form-field__group-one {
+    grid-row: 1;
+  }
+
+  .form-field__group-two {
+    grid-row: 2;
+  }
+
+  /* With no visible heading or instructions, the input spans both tracks, so
+     the row gap between them doesn't leave space above it. Visually hidden
+     instructions are wrapped, so they aren't a direct child. */
+  .form-field__group-one:not(
+      :has(> .form-field__label, > .form-field__help-text)
+    )
+    + .form-field__group-two,
+  .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
+      :has(> .form-field__help-text)
+    )
+    + .form-field__group-two {
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
+
   .form-field__status-indicator {
     position: absolute;
     inset-block-start: 0;

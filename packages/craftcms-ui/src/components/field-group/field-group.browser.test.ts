@@ -307,6 +307,36 @@ it('lines up the inputs of fields that share a row when only one has instruction
   expect(rect('#next').top - rect('#grade').bottom).toBe(24);
 });
 
+it('puts the input of a field with a visually hidden label at the top of its row', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <craft-field-group style="width: 900px">
+      <craft-field label-sr-only><span slot="label">Search</span><input slot="input"></craft-field>
+    </craft-field-group>
+  `;
+  const field = document.querySelector('craft-field')!;
+  await field.updateComplete;
+
+  expect(field.querySelector('input')!.getBoundingClientRect().top).toBe(
+    field.getBoundingClientRect().top
+  );
+});
+
+it('leaves fields hidden with the layered hidden utility out of the layout', async () => {
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <style>@layer utilities { .hidden { display: none; } }</style>
+    <craft-field-group>
+      <craft-field class="hidden"><span slot="label">Hidden</span><input slot="input"></craft-field>
+    </craft-field-group>
+  `;
+  const field = document.querySelector('craft-field')!;
+  await field.updateComplete;
+
+  expect(field.getClientRects()).toHaveLength(0);
+});
+
 it('starts a new row after a line break, with one row gap above it', async () => {
   const fieldGroup = document.createElement('craft-field-group');
   fieldGroup.style.width = '900px';
