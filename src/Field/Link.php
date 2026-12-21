@@ -492,7 +492,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
 
     /** @return array{name: string, type: Type, description: string|null, inputSchema: array<string, mixed>} */
     #[Override]
-    public function getContentGqlMutationArgumentType(): array
+    public function getContentGqlMutationArgumentType(): Type|array
     {
         return [
             'name' => $this->handle,
