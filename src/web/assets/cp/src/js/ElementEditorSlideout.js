@@ -65,16 +65,9 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
             });
           }
           this.showSubmitSpinner();
-
-          // Hold off on the full-page editor's update notices until the
-          // save is done, in case it bumps the page element's timestamps
-          this._pageEditor = Craft.cp.$primaryForm.data('elementEditor');
-          this._pageEditor?.beginNestedSave();
         });
         this.elementEditor.on('afterSubmit', () => {
           this.hideSubmitSpinner();
-          this._pageEditor?.endNestedSave();
-          this._pageEditor = null;
         });
       });
 
@@ -84,16 +77,6 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
             event: 'saveElement',
             id: ev.response.data.element.id,
           });
-        }
-
-        // Saving a nested element bumps its owners' `dateUpdated` timestamps.
-        // Tell the full-page editor, so it doesn't report the change as
-        // coming from someone else.
-        const {touchedOwnerIds, touchedOwnersTimestamp} = ev.response.data;
-        if (touchedOwnerIds) {
-          Craft.cp.$primaryForm
-            .data('elementEditor')
-            ?.acknowledgeTouchedOwners(touchedOwnerIds, touchedOwnersTimestamp);
         }
 
         // Pass the response data off to onSaveElement() for backwards compatibility

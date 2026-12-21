@@ -2063,6 +2063,8 @@ JS, [
             'canDeleteForSite' => $elementsService->canDeleteForSite($element, $user),
         ];
 
+        $data += $this->_touchedOwnersData($element);
+
         if ($this->request->getIsCpRequest()) {
             [$docTitle, $title] = $this->_editElementTitles($element);
             $previewTargets = $element->getPreviewTargets();

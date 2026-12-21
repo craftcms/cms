@@ -61,8 +61,20 @@ Craft.ElementEditor = Garnish.Base.extend(
     _checkActivityTimeout: null,
     _handleBroadcastMessage: null,
     _pendingNestedSaves: 0,
+    _deferredTimestamps: null,
     _ownUpdatedTimestamps: null,
     _ownCanonicalUpdatedTimestamps: null,
+
+    /**
+     * The full-page element editor, if this one is in a slideout.
+     */
+    get pageEditor() {
+      if (this.isFullPage) {
+        return null;
+      }
+      const editor = Craft.cp.$primaryForm.data('elementEditor');
+      return editor && editor !== this ? editor : null;
+    },
 
     get tipDismissBtn() {
       return this.$container.find('.tip-dismiss-btn');
@@ -1705,6 +1717,8 @@ Craft.ElementEditor = Garnish.Base.extend(
       }
 
       let response;
+      const pageEditor = this.pageEditor;
+      pageEditor?.beginNestedSave();
 
       try {
         response = await Craft.sendActionRequest(
@@ -1732,6 +1746,7 @@ Craft.ElementEditor = Garnish.Base.extend(
           throw e;
         }
       } finally {
+        pageEditor?.endNestedSave(response?.data);
         this.savingDraft = false;
         const callbacks = [...this.saveDraftCallbacks];
         this.saveDraftCallbacks = [];
@@ -1944,6 +1959,8 @@ Craft.ElementEditor = Garnish.Base.extend(
       this.settings.updatedTimestamp = response.data.updatedTimestamp;
       this.settings.canonicalUpdatedTimestamp =
         response.data.canonicalUpdatedTimestamp;
+      // ...which are newer than any deferred activity check results
+      this._deferredTimestamps = null;
     },
 
     _afterSaveDraft: function () {
@@ -2487,6 +2504,8 @@ Craft.ElementEditor = Garnish.Base.extend(
         $form.submit();
       } else {
         let response;
+        const pageEditor = this.pageEditor;
+        pageEditor?.beginNestedSave();
         try {
           response = await Craft.sendActionRequest('POST', null, {
             headers: this._saveHeaders,
@@ -2496,6 +2515,7 @@ Craft.ElementEditor = Garnish.Base.extend(
           this.settings.handleSubmitError(e);
           return;
         } finally {
+          pageEditor?.endNestedSave(response?.data);
           this.submittingForm = false;
           this.trigger('afterSubmit');
 
@@ -2655,61 +2675,12 @@ Craft.ElementEditor = Garnish.Base.extend(
                   }
                 }
 
-                // A nested element save could bump our timestamps before we
-                // hear about it, so wait until it's done
-                const nestedSavePending = this._pendingNestedSaves > 0;
-
-                if (this.isFullPage && !nestedSavePending) {
-                  // if the element has been updated upstream, show a notification about it
-                  const elementUpdated =
-                    this.settings.updatedTimestamp &&
-                    this.settings.updatedTimestamp !== data.updatedTimestamp &&
-                    !this._ownUpdatedTimestamps?.has(data.updatedTimestamp);
-                  const canonicalUpdated =
-                    this.settings.canonicalUpdatedTimestamp &&
-                    this.settings.canonicalUpdatedTimestamp !==
-                      data.canonicalUpdatedTimestamp &&
-                    !this._ownCanonicalUpdatedTimestamps?.has(
-                      data.canonicalUpdatedTimestamp
-                    );
-
-                  if (elementUpdated || canonicalUpdated) {
-                    const $reloadBtn = Craft.ui.createButton({
-                      label: Craft.t('app', 'Reload'),
-                      spinner: true,
-                    });
-
-                    Craft.cp.displayNotice(
-                      Craft.uppercaseFirst(
-                        Craft.t('app', 'This {type} has been updated.', {
-                          type:
-                            elementUpdated &&
-                            this.settings.draftId &&
-                            !this.settings.isProvisionalDraft
-                              ? Craft.t('app', 'draft')
-                              : Craft.elementTypeNames[
-                                    this.settings.elementType
-                                  ]
-                                ? Craft.elementTypeNames[
-                                    this.settings.elementType
-                                  ][2]
-                                : Craft.t('app', 'element'),
-                        })
-                      ),
-                      {
-                        details: $reloadBtn,
-                      }
-                    );
-                    $reloadBtn.on('click', () => {
-                      window.location.reload();
-                    });
-                  }
-                }
-
-                if (!nestedSavePending) {
-                  this.settings.updatedTimestamp = data.updatedTimestamp;
-                  this.settings.canonicalUpdatedTimestamp =
-                    data.canonicalUpdatedTimestamp;
+                if (this._pendingNestedSaves > 0) {
+                  // A nested element save could bump our timestamps before we
+                  // hear about it, so check them once it's done
+                  this._deferredTimestamps = data;
+                } else {
+                  this._checkTimestamps(data);
                 }
 
                 this.trigger('checkActivity', data);
@@ -2735,6 +2706,60 @@ Craft.ElementEditor = Garnish.Base.extend(
     },
 
     /**
+     * Shows a notice if the element was updated by someone else, and stores
+     * its latest `dateUpdated` timestamps.
+     *
+     * @param {Object} data
+     */
+    _checkTimestamps: function (data) {
+      if (this.isFullPage) {
+        // if the element has been updated upstream, show a notification about it
+        const elementUpdated =
+          this.settings.updatedTimestamp &&
+          this.settings.updatedTimestamp !== data.updatedTimestamp &&
+          !this._ownUpdatedTimestamps?.has(data.updatedTimestamp);
+        const canonicalUpdated =
+          this.settings.canonicalUpdatedTimestamp &&
+          this.settings.canonicalUpdatedTimestamp !==
+            data.canonicalUpdatedTimestamp &&
+          !this._ownCanonicalUpdatedTimestamps?.has(
+            data.canonicalUpdatedTimestamp
+          );
+
+        if (elementUpdated || canonicalUpdated) {
+          const $reloadBtn = Craft.ui.createButton({
+            label: Craft.t('app', 'Reload'),
+            spinner: true,
+          });
+
+          Craft.cp.displayNotice(
+            Craft.uppercaseFirst(
+              Craft.t('app', 'This {type} has been updated.', {
+                type:
+                  elementUpdated &&
+                  this.settings.draftId &&
+                  !this.settings.isProvisionalDraft
+                    ? Craft.t('app', 'draft')
+                    : Craft.elementTypeNames[this.settings.elementType]
+                      ? Craft.elementTypeNames[this.settings.elementType][2]
+                      : Craft.t('app', 'element'),
+              })
+            ),
+            {
+              details: $reloadBtn,
+            }
+          );
+          $reloadBtn.on('click', () => {
+            window.location.reload();
+          });
+        }
+      }
+
+      this.settings.updatedTimestamp = data.updatedTimestamp;
+      this.settings.canonicalUpdatedTimestamp = data.canonicalUpdatedTimestamp;
+    },
+
+    /**
      * Notes that a nested element save from a slideout has started, which may
      * bump this element's `dateUpdated` timestamps.
      */
@@ -2744,25 +2769,34 @@ Craft.ElementEditor = Garnish.Base.extend(
 
     /**
      * Notes that a nested element save from a slideout has finished.
-     */
-    endNestedSave: function () {
-      this._pendingNestedSaves = Math.max(this._pendingNestedSaves - 1, 0);
-    },
-
-    /**
-     * Notes that saving a nested element bumped its owners' `dateUpdated`
-     * timestamps, so activity checks don't report it as someone else's change.
      *
-     * @param {number[]} touchedOwnerIds The owners whose timestamps were bumped
-     * @param {number} timestamp The timestamp they were given
+     * If the save bumped this element's `dateUpdated` timestamps, activity
+     * checks won't report the change as someone else's.
+     *
+     * @param {Object} [data] The save response data
      */
-    acknowledgeTouchedOwners: function (touchedOwnerIds, timestamp) {
-      const touched = (id) => touchedOwnerIds.some((ownerId) => ownerId == id);
-      if (touched(this.settings.elementId)) {
-        (this._ownUpdatedTimestamps ??= new Set()).add(timestamp);
+    endNestedSave: function (data) {
+      this._pendingNestedSaves = Math.max(this._pendingNestedSaves - 1, 0);
+
+      if (data?.touchedOwnerIds) {
+        const touched = (id) =>
+          data.touchedOwnerIds.some((ownerId) => ownerId == id);
+        if (touched(this.settings.elementId)) {
+          (this._ownUpdatedTimestamps ??= new Set()).add(
+            data.touchedOwnersTimestamp
+          );
+        }
+        if (touched(this.settings.canonicalId)) {
+          (this._ownCanonicalUpdatedTimestamps ??= new Set()).add(
+            data.touchedOwnersTimestamp
+          );
+        }
       }
-      if (touched(this.settings.canonicalId)) {
-        (this._ownCanonicalUpdatedTimestamps ??= new Set()).add(timestamp);
+
+      if (this._pendingNestedSaves === 0 && this._deferredTimestamps) {
+        const deferred = this._deferredTimestamps;
+        this._deferredTimestamps = null;
+        this._checkTimestamps(deferred);
       }
     },
 
