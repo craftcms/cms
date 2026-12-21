@@ -404,7 +404,7 @@ class GraphqlController extends Controller
     {
         $sitesService = Craft::$app->getSites();
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn(Site $site): ?int => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn (Site $site): ?int => $site->id, $allowedSites));
 
         // check if schema has access to the current site
         $currentSite = $sitesService->getCurrentSite();
@@ -873,7 +873,7 @@ class GraphqlController extends Controller
         $parts = is_array($expiryDate)
             ? [$expiryDate['datetime'] ?? null, $expiryDate['date'] ?? null, $expiryDate['time'] ?? null]
             : [$expiryDate];
-        $filledParts = array_filter($parts, fn($part): bool => $part !== null && $part !== '');
+        $filledParts = array_filter($parts, fn ($part): bool => $part !== null && $part !== '');
 
         if ($filledParts === []) {
             $token->expiryDate = null;
@@ -883,7 +883,7 @@ class GraphqlController extends Controller
         $expiryDateTime = DateTimeHelper::toDateTime($expiryDate);
 
         // toDateTime() skips parts PHP considers empty, such as '0', and fills in the current date or midnight instead
-        if (array_filter($filledParts, fn($part): bool => empty($part)) || $expiryDateTime === false) {
+        if (array_filter($filledParts, fn ($part): bool => empty($part)) || $expiryDateTime === false) {
             $token->addError('expiryDate', Craft::t('yii', 'The format of {attribute} is invalid.', [
                 'attribute' => $token->getAttributeLabel('expiryDate'),
             ]));

@@ -204,7 +204,7 @@ readonly class Assets
         $asset->setFieldValues($fieldValues);
         $this->assetAdapter->authorizeAssetSave($actor, $asset);
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
             $filename = \craft\helpers\Assets::prepareAssetName($filename);
             $tempFolder = $selectionCondition ? $this->assets->getUserTemporaryUploadFolder($actor) : null;
             $staged = $tempFolder && $tempFolder->id !== $folder->id;
@@ -303,7 +303,7 @@ readonly class Assets
             throw new ToolCallException('Provide a file reference.');
         }
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($asset): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($asset): array {
             $asset->sanitizeOnUpload = true;
             $this->assets->replaceAssetFile($asset, $path, \craft\helpers\Assets::prepareAssetName($filename), \craft\helpers\FileHelper::getMimeType($path, checkExtension: false));
 
@@ -391,7 +391,7 @@ readonly class Assets
             $assets[] = $asset;
         }
 
-        $data = ['assets' => array_map(fn(Asset $asset): array => [
+        $data = ['assets' => array_map(fn (Asset $asset): array => [
             'id' => $asset->id,
             'title' => $asset->title,
             'alt' => $asset->alt,

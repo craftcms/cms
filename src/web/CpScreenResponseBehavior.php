@@ -509,7 +509,7 @@ class CpScreenResponseBehavior extends Behavior
     public function toolbarTemplate(string $template, array $variables = []): Response
     {
         return $this->toolbarHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -557,7 +557,7 @@ class CpScreenResponseBehavior extends Behavior
     public function additionalButtonsTemplate(string $template, array $variables = []): Response
     {
         return $this->additionalButtonsHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -578,7 +578,7 @@ class CpScreenResponseBehavior extends Behavior
     public function contentTemplate(string $template, array $variables = []): Response
     {
         return $this->contentHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -599,7 +599,7 @@ class CpScreenResponseBehavior extends Behavior
     public function metaSidebarTemplate(string $template, array $variables = []): Response
     {
         return $this->metaSidebarHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -622,7 +622,7 @@ class CpScreenResponseBehavior extends Behavior
     public function pageSidebarTemplate(string $template, array $variables = []): Response
     {
         return $this->pageSidebarHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -643,7 +643,7 @@ class CpScreenResponseBehavior extends Behavior
     public function noticeTemplate(string $template, array $variables = []): Response
     {
         return $this->noticeHtml(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 
@@ -666,7 +666,7 @@ class CpScreenResponseBehavior extends Behavior
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {
         return $this->errorSummary(
-            fn() => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
+            fn () => Craft::$app->getView()->renderTemplate($template, $variables, View::TEMPLATE_MODE_CP)
         );
     }
 }

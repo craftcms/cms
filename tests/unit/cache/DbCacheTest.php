@@ -72,7 +72,7 @@ class DbCacheTest extends TestCase
             $db->getSchema()->refresh();
             $cache->flush();
 
-            $count = $db->cache(fn() => (new Query())->from(Table::CACHE)->count(db: $db), 300);
+            $count = $db->cache(fn () => (new Query())->from(Table::CACHE)->count(db: $db), 300);
 
             self::assertSame(0, (int)$count);
             self::assertSame(1, $cache->maxDepth);

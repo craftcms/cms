@@ -109,7 +109,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
             return [...$defaults, ...[
                 'values' => $values,
-                'options' => array_map(fn($v): array => ['value' => $v, 'label' => $v], $values),
+                'options' => array_map(fn ($v): array => ['value' => $v, 'label' => $v], $values),
                 'multi' => true,
                 'allowEmptyOption' => true,
                 'selectizeOptions' => [

@@ -254,6 +254,8 @@ class SystemMessages extends Component
 
     /**
      * Returns a new Query prepped to return system email messages from the DB.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createMessagesQuery(): Query
     {

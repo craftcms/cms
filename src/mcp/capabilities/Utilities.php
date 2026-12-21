@@ -35,7 +35,7 @@ class Utilities
     {
         $this->authorize(ClearCaches::class);
 
-        return ['caches' => array_map(static fn(array $option): array => [
+        return ['caches' => array_map(static fn (array $option): array => [
             'key' => $option['key'],
             'label' => $option['label'],
             'info' => isset($option['info']) ? (string)$option['info'] : null,

@@ -77,7 +77,7 @@ class AppController extends Controller
                 'class' => UtilityAccess::class,
                 'utility' => UpdatesUtility::class,
                 'only' => ['check-for-updates', 'cache-updates'],
-                'when' => fn(): bool => !Craft::$app->getUser()->checkPermission('performUpdates'),
+                'when' => fn (): bool => !Craft::$app->getUser()->checkPermission('performUpdates'),
             ],
         ]);
     }
@@ -153,7 +153,7 @@ class AppController extends Controller
 
         // Only admins can relay headers that write license keys or affect trial licensing
         if (!Craft::$app->getUser()->getIsAdmin()) {
-            $headers = array_filter($headers, fn($name): bool => !in_array(strtolower((string)$name), [
+            $headers = array_filter($headers, fn ($name): bool => !in_array(strtolower((string)$name), [
                 'x-craft-allow-trials',
                 'x-craft-license',
                 'x-craft-plugin-licenses',
@@ -421,7 +421,7 @@ class AppController extends Controller
 
         $consoleUrl = rtrim(Craft::$app->getPluginStore()->craftIdEndpoint, '/');
         $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
-            'items' => array_map(fn(array $issue) => $issue[2], $issues),
+            'items' => array_map(fn (array $issue) => $issue[2], $issues),
         ]);
 
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
@@ -912,7 +912,7 @@ class AppController extends Controller
             $setHandles = array_keys($setNames);
         } else {
             // Preserve the requested order
-            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn($handle): bool => isset($setNames[$handle]))));
+            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn ($handle): bool => isset($setNames[$handle]))));
         }
 
         $searchTerms = $search !== '' ? explode(' ', Search::normalizeKeywords($search)) : null;

@@ -170,14 +170,14 @@ class ContentBlock extends Field implements
         if (!isset($this->_contentBlockManager)) {
             $this->_contentBlockManager = new NestedElementManager(
                 ContentBlockElement::class,
-                fn(ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
+                fn (ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
                         'fieldId' => $this->id,
                     ],
                     'propagationMethod' => PropagationMethod::All,
-                    'valueGetter' => fn(ElementInterface $owner) => ElementCollection::make([
+                    'valueGetter' => fn (ElementInterface $owner) => ElementCollection::make([
                         $owner->getFieldValue($this->handle),
                     ]),
                 ],
@@ -485,7 +485,7 @@ class ContentBlock extends Field implements
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn(ElementInterface $e): bool => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -545,7 +545,7 @@ class ContentBlock extends Field implements
         // Existing element?
         if ($owner?->id) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(
+                ElementQuery::EVENT_BEFORE_PREPARE => function (
                     CancelableEvent $event,
                     ContentBlockQuery $query,
                 ) use ($owner): void {
@@ -665,7 +665,7 @@ class ContentBlock extends Field implements
         $form = $this->getFieldLayout()->createForm($value, $static);
         $view->setNamespace($originalNamespace);
 
-        $formHtml = $view->namespaceInputs(fn(): string => $form->render(), $this->handle);
+        $formHtml = $view->namespaceInputs(fn (): string => $form->render(), $this->handle);
 
         $settings = [
             'baseInputName' => $namespace,
@@ -677,7 +677,7 @@ class ContentBlock extends Field implements
             'visibleLayoutElements' => $form->getVisibleElements(),
         ];
 
-        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $settings): string => <<<JS
 (() => {
   new Craft.ContentBlockEditor($('#' + $id), $settings);
 })();

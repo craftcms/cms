@@ -17,7 +17,7 @@
  * @since 5.13.0
  * @deprecated in 5.13.0. Import the mcp/sdk 0.10 class names instead.
  */
-(static function(): void {
+(static function (): void {
     $aliases = [
         'Mcp\\Capability\\Attribute\\CompletionProvider' => \Mcp\Server\Capability\Attribute\CompletionProvider::class,
         'Mcp\\Capability\\Attribute\\McpPrompt' => \Mcp\Server\Capability\Attribute\McpPrompt::class,
@@ -130,7 +130,7 @@
         }
     }
 
-    spl_autoload_register(static function(string $alias) use ($lazy): void {
+    spl_autoload_register(static function (string $alias) use ($lazy): void {
         $class = $lazy[strtolower($alias)] ?? null;
 
         if ($class !== null) {

@@ -54,16 +54,16 @@ class HtmlPurifierTest extends TestCase
         file_put_contents($basePath, '');
         try {
             self::assertSame($html, HtmlPurifier::process($html, ['Cache.DefinitionImpl' => null]));
-            self::assertSame($html, HtmlPurifier::process($html, fn(HTMLPurifier_Config $config) => $config->set('Cache.DefinitionImpl', null)));
+            self::assertSame($html, HtmlPurifier::process($html, fn (HTMLPurifier_Config $config) => $config->set('Cache.DefinitionImpl', null)));
         } finally {
             unlink($basePath);
         }
 
         // Closures can look up other definitions before purifying
-        self::assertSame($html, HtmlPurifier::process($html, fn(HTMLPurifier_Config $config) => $config->getCSSDefinition()));
+        self::assertSame($html, HtmlPurifier::process($html, fn (HTMLPurifier_Config $config) => $config->getCSSDefinition()));
 
         // Caches cleared while purifying don't cause errors
-        self::assertSame($html, HtmlPurifier::process($html, fn() => FileHelper::removeDirectory($basePath)));
+        self::assertSame($html, HtmlPurifier::process($html, fn () => FileHelper::removeDirectory($basePath)));
         FileHelper::removeDirectory($basePath);
 
         // Run each config twice, so the second call is served from the definition cache
@@ -95,7 +95,7 @@ class HtmlPurifierTest extends TestCase
         $html = '<p data-foo="bar">Hi</p><figure><figcaption>Caption</figcaption></figure>';
 
         $builds = 0;
-        $process = function(string $id, bool $addAttribute) use ($html, &$builds): string {
+        $process = function (string $id, bool $addAttribute) use ($html, &$builds): string {
             $config = HTMLPurifier_Config::createDefault();
             HtmlPurifier::enableDefinitionCache($config, $id);
             // Look up the definition before process(), as callers like CKEditor do
@@ -163,7 +163,7 @@ class HtmlPurifierTest extends TestCase
     public function testProcessWithClosureCanEditHtmlDefinition(): void
     {
         for ($i = 0; $i < 2; $i++) {
-            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function(HTMLPurifier_Config $config): void {
+            $output = HtmlPurifier::process('<p data-foo="bar">Hi</p>', function (HTMLPurifier_Config $config): void {
                 $config->getHTMLDefinition(true)->addAttribute('p', 'data-foo', 'Text');
             });
             self::assertSame('<p data-foo="bar">Hi</p>', $output);

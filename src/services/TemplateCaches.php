@@ -199,12 +199,12 @@ class TemplateCaches extends Component
             // Parse the JS/CSS code and tag attributes out of the <script> and <style> tags
             $bufferedScripts = array_map($this->_parseInlineResourceTags(...), $bufferedScripts);
             $bufferedCss = $this->_parseInlineResourceTags($bufferedCss);
-            $bufferedJsFiles = array_map(fn(array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
+            $bufferedJsFiles = array_map(fn (array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
             $bufferedCssFiles = $this->_parseExternalResourceTags($bufferedCssFiles, 'href');
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
             $bufferedAssetBundles = Collection::make($bufferedAssetBundles)
-                ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
+                ->map(fn (AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
                 ->values()
                 ->all();
 
@@ -261,7 +261,7 @@ class TemplateCaches extends Component
 
     private function _parseInlineResourceTags(array $tags): array
     {
-        return array_map(function($tag): array {
+        return array_map(function ($tag): array {
             $tag = Html::parseTag($tag);
             return [$tag['children'][0]['value'], $tag['attributes']];
         }, $tags);
@@ -273,12 +273,12 @@ class TemplateCaches extends Component
      */
     private function _parseSelfClosingTags(array $tags): array
     {
-        return array_map(fn($tag): array => Html::parseTagAttributes($tag), $tags);
+        return array_map(fn ($tag): array => Html::parseTagAttributes($tag), $tags);
     }
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array
     {
-        return array_map(function($tag) use ($urlAttribute): array {
+        return array_map(function ($tag) use ($urlAttribute): array {
             [$tag, $condition] = Html::unwrapCondition($tag);
             [$tag, $noscript] = Html::unwrapNoscript($tag);
             $tag = Html::parseTag($tag);

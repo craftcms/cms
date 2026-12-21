@@ -175,7 +175,7 @@ class AssetFieldUploadTest extends TestCase
         Craft::$app->getUploads()->transfer($upload['upload_id'], $stream);
         fclose($stream);
 
-        $contents = $uploads->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn(string $path): string => file_get_contents($path));
+        $contents = $uploads->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn (string $path): string => file_get_contents($path));
         self::assertSame(file_get_contents($this->file), $contents);
     }
 
@@ -209,7 +209,7 @@ class AssetFieldUploadTest extends TestCase
                 fclose($stream);
             }
 
-            $contents = (new AssetUploads())->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn(string $path): string => file_get_contents($path));
+            $contents = (new AssetUploads())->consumeFile(['upload_id' => $upload['upload_id']], 'uploaded.png', static fn (string $path): string => file_get_contents($path));
             self::assertSame(file_get_contents($this->file), $contents);
             self::assertSame([], FileHelper::findFiles("$sharedPath/_upload-sessions"), 'Claimed uploads must be deleted.');
         } finally {
@@ -233,7 +233,7 @@ class AssetFieldUploadTest extends TestCase
         $this->expectExceptionMessage('within the Craft project, outside of system directories');
 
         try {
-            (new AssetUploads())->consumeFile(['path' => $path], 'photo.png', static function(): void {
+            (new AssetUploads())->consumeFile(['path' => $path], 'photo.png', static function (): void {
                 self::fail('Restricted paths must not be read.');
             });
         } finally {

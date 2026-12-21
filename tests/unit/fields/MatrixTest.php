@@ -67,7 +67,7 @@ class MatrixTest extends TestCase
         $owner->setFieldValue($field->handle, $value);
 
         $eventCount = 0;
-        $eventHandler = function(DefineEntryTypesForFieldEvent $event) use (
+        $eventHandler = function (DefineEntryTypesForFieldEvent $event) use (
             &$eventCount,
             $owner,
             $existingEntry,

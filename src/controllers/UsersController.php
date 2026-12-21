@@ -190,14 +190,14 @@ class UsersController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['send-password-reset-email'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
             ],
             'loginRateLimiter' => [
                 'class' => RateLimiter::class,
                 'only' => ['login'],
                 'enableRateLimitHeaders' => false,
                 // only count login attempts, not login page requests
-                'user' => fn(): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
+                'user' => fn (): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
             ],
         ];
     }
@@ -724,7 +724,7 @@ class UsersController extends Controller
             $this->_randomlyDelayResponse();
 
             if (!empty($errors)) {
-                $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn (string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
@@ -1205,7 +1205,7 @@ class UsersController extends Controller
          */
         $response = $this->asEditUserScreen($user, self::SCREEN_ADDRESSES);
 
-        $response->contentHtml(function() use ($user): string {
+        $response->contentHtml(function () use ($user): string {
             $canEditUsers = Craft::$app->getUser()->checkPermission('editUsers');
             $config = [
                 'showInGrid' => true,
@@ -1244,7 +1244,7 @@ class UsersController extends Controller
         $response->action('users/save-permissions');
         $response->contentTemplate('users/_permissions', [
             'user' => $user,
-            'currentGroupIds' => array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups()),
+            'currentGroupIds' => array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups()),
         ]);
 
         if (!$user->getIsCredentialed() && $user->username && static::currentUser()->can('moderateUsers')) {
@@ -1353,7 +1353,7 @@ class UsersController extends Controller
 
         if (
             !$userLanguage ||
-            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
+            !ArrayHelper::contains($i18n->getAppLocales(), fn (Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
         ) {
             $userLanguage = Craft::$app->language;
         }
@@ -1363,7 +1363,7 @@ class UsersController extends Controller
 
         if (
             !$userLocale ||
-            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
+            !ArrayHelper::contains($i18n->getAllLocales(), fn (Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
         ) {
             $userLocale = $generalConfig->defaultCpLocale;
         }
@@ -1545,7 +1545,7 @@ JS);
 
         $tokens = Craft::$app->getPersonalAccessTokens();
 
-        $this->getView()->registerJsWithVars(fn($action): string => <<<JS
+        $this->getView()->registerJsWithVars(fn ($action): string => <<<JS
 $('#new-token-btn').on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(
     () => {
@@ -1594,7 +1594,7 @@ JS, ['users/token-modal']);
         $grant = null;
 
         if ($clientId) {
-            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
+            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn (array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
             if (!$grant) {
                 throw new NotFoundHttpException('Token not found.');
             }
@@ -2346,7 +2346,7 @@ JS, ['users/token-modal']);
         $userId = $this->request->getRequiredBodyParam('userId');
 
         if (is_array($userId)) {
-            $userId = array_map(fn($id): int => (int)$id, $userId);
+            $userId = array_map(fn ($id): int => (int)$id, $userId);
         } else {
             $userId = (int)$userId;
         }
@@ -2735,12 +2735,12 @@ JS, ['users/token-modal']);
             /** @var AuthMethodInterface|null $method */
             $method = ArrayHelper::firstWhere(
                 $activeMethods,
-                fn(AuthMethodInterface $method): bool => $method::class === $methodClass,
+                fn (AuthMethodInterface $method): bool => $method::class === $methodClass,
             );
             if (!$method) {
                 throw new BadRequestHttpException("Invalid method class: $methodClass");
             }
-            $activeMethods = array_values(array_filter($activeMethods, fn($m): bool => $m !== $method));
+            $activeMethods = array_values(array_filter($activeMethods, fn ($m): bool => $m !== $method));
         } else {
             if (empty($activeMethods)) {
                 throw new BadRequestHttpException('User has no active two-step verification methods.');
@@ -2778,7 +2778,7 @@ JS, ['users/token-modal']);
 
         $authFormData = [
             'authMethod' => $method::class,
-            'otherMethods' => array_map(fn(AuthMethodInterface $method): array => [
+            'otherMethods' => array_map(fn (AuthMethodInterface $method): array => [
                 'name' => $method::displayName(),
                 'class' => $method::class,
             ], $activeMethods),
@@ -3063,7 +3063,7 @@ JS, ['users/token-modal']);
         $allGroups = ArrayHelper::index(Craft::$app->getUserGroups()->getAllGroups(), 'id');
 
         // See if there are any new groups in here
-        $oldGroupIds = array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups());
+        $oldGroupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
         $hasNewGroups = false;
         $newGroups = [];
 

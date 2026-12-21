@@ -111,16 +111,16 @@ class ReplaceRelations extends BaseBatchedElementJob
         $customFields = Collection::make($item->getFieldLayout()?->getCustomFields());
 
         /** @var Collection<BaseRelationField> $relationFields */
-        $relationFields = $customFields->filter(fn($field): bool => (
+        $relationFields = $customFields->filter(fn ($field): bool => (
             $field instanceof BaseRelationField &&
             $field::elementType() === $this->targetElementType
         ));
 
         $targetRefHandle = $this->targetElementType::refHandle();
         /** @var Collection<Link> $linkFields */
-        $linkFields = $customFields->filter(fn($field): bool => (
+        $linkFields = $customFields->filter(fn ($field): bool => (
             $field instanceof Link &&
-            Collection::make($field->getLinkTypes())->contains(fn(BaseLinkType $linkType): bool => (
+            Collection::make($field->getLinkTypes())->contains(fn (BaseLinkType $linkType): bool => (
                 $linkType instanceof BaseElementLinkType &&
                 $linkType::id() === $targetRefHandle
             ))
@@ -171,10 +171,10 @@ class ReplaceRelations extends BaseBatchedElementJob
                 ->ids();
         }
 
-        $value = array_map(fn($id): int => (int)$id, array_values(array_filter($value)));
+        $value = array_map(fn ($id): int => (int)$id, array_values(array_filter($value)));
 
         $newValue = array_values(array_unique(
-            array_map(fn($id) => in_array($id, $this->oldTargetIds) ? $this->newTargetId : $id, $value)
+            array_map(fn ($id) => in_array($id, $this->oldTargetIds) ? $this->newTargetId : $id, $value)
         ));
 
         if ($value !== $newValue) {

@@ -133,7 +133,7 @@ class Uploads extends Component
             $upload = $fs->temporaryUploadUrl($path, $urlExpiresAt, array_filter([
                 'ContentType' => $mimeType,
                 'ContentLength' => $size,
-            ], fn($value): bool => $value !== null));
+            ], fn ($value): bool => $value !== null));
         }
 
         $uploader = $upload !== null ? self::UPLOADER_DIRECT : self::UPLOADER_CRAFT;
@@ -202,7 +202,7 @@ class Uploads extends Component
         try {
             $size = stream_copy_to_stream($stream, $buffer, $limit + 1);
 
-            $this->withLock($id, function() use ($id, $startedAt, $size, $limit, $buffer): void {
+            $this->withLock($id, function () use ($id, $startedAt, $size, $limit, $buffer): void {
                 // Read the session again while holding the lock, since other requests may have changed it
                 $session = $this->session($id);
 
@@ -253,7 +253,7 @@ class Uploads extends Component
      */
     public function complete(string $id, ?User $user = null): array
     {
-        return $this->consume($id, $user, function(StagedUpload $upload, array $session) use ($id): array {
+        return $this->consume($id, $user, function (StagedUpload $upload, array $session) use ($id): array {
             $result = $this->handler($session['handler'])->complete($session['parameters'], $upload);
             $this->updateSession($id, ['result' => $result]);
             return $result;
@@ -274,7 +274,7 @@ class Uploads extends Component
      */
     public function claim(string $id, Closure $callback, ?User $user = null): mixed
     {
-        return $this->consume($id, $user, function(StagedUpload $upload, array $session) use ($id, $callback): mixed {
+        return $this->consume($id, $user, function (StagedUpload $upload, array $session) use ($id, $callback): mixed {
             $result = $callback($upload);
             // Keep the session until it expires, so garbage collection deletes a file sent to its URL again
             $this->updateSession($id, ['state' => $session['state'] + ['claimed' => true]]);
@@ -295,7 +295,7 @@ class Uploads extends Component
     {
         $user ??= Craft::$app->getUser()->getIdentity();
 
-        $this->withLock($id, function() use ($id, $user): void {
+        $this->withLock($id, function () use ($id, $user): void {
             $session = $this->session($id);
 
             if ($session && hash_equals($session['owner'], $this->owner($user))) {
@@ -321,7 +321,7 @@ class Uploads extends Component
 
         foreach ($ids as $id) {
             try {
-                $this->withLock($id, function() use ($id, &$deleted): void {
+                $this->withLock($id, function () use ($id, &$deleted): void {
                     if ($session = $this->session($id)) {
                         $this->deleteSession($session);
                         $deleted++;
@@ -343,7 +343,7 @@ class Uploads extends Component
         $user ??= Craft::$app->getUser()->getIdentity();
 
         // Hold the lock while the file is processed, so concurrent requests can't process it twice
-        return $this->withLock($id, function() use ($id, $user, $callback) {
+        return $this->withLock($id, function () use ($id, $user, $callback) {
             $session = $this->session($id);
 
             if (!$session || !hash_equals($session['owner'], $this->owner($user)) || new DateTime($session['expiresAt'], new \DateTimeZone('UTC')) < new DateTime() || !empty($session['state']['claimed']) || !empty($session['state']['canceled'])) {
@@ -540,9 +540,9 @@ class Uploads extends Component
 
     private function sameParams(array $a, array $b): bool
     {
-        $normalize = function(array $params) use (&$normalize): array {
+        $normalize = function (array $params) use (&$normalize): array {
             ksort($params);
-            return array_map(fn($value) => is_array($value) ? $normalize($value) : $value, $params);
+            return array_map(fn ($value) => is_array($value) ? $normalize($value) : $value, $params);
         };
 
         return Json::encode($normalize($a)) === Json::encode($normalize($b));

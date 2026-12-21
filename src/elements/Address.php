@@ -432,7 +432,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
     (() => {
       $('#' + $id).on('activate', function() {
         new Craft.CpScreenSlideout('fields/edit-field', {params: $params});
@@ -571,7 +571,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::_addressAttributes(), $usedFields),
-            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName'], true),
+            fn (string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName'], true),
         );
 
         foreach ($nullFields as $field) {
@@ -623,7 +623,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 $attr,
                 'required',
                 'on' => self::SCENARIO_LIVE,
-                'when' => function(Address $model, string $attribute) use ($addressesService): bool {
+                'when' => function (Address $model, string $attribute) use ($addressesService): bool {
                     $formatter = $addressesService->getAddressFormatRepository()->get($this->countryCode);
                     return in_array($attribute, $formatter->getRequiredFields());
                 },

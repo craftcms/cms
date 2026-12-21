@@ -69,7 +69,7 @@ readonly class AssetFolders
 
         $folders = array_values(array_filter(
             $this->folders->findFolders($criteria),
-            static fn(VolumeFolder $folder): bool => Authorization::allows($actor, 'viewContents', $folder),
+            static fn (VolumeFolder $folder): bool => Authorization::allows($actor, 'viewContents', $folder),
         ));
 
         return [

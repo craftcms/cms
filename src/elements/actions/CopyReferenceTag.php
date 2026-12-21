@@ -32,7 +32,7 @@ class CopyReferenceTag extends ElementAction
             throw new Exception("Element type \"$this->elementType\" doesn't have a reference handle.");
         }
 
-        Craft::$app->getView()->registerJsWithVars(fn($type, $refHandle): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $refHandle): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

@@ -109,7 +109,7 @@ class AssetUploadHandler implements UploadHandlerInterface
             'elementId' => isset($params['elementId']) ? (int)$params['elementId'] : null,
             'siteId' => isset($params['siteId']) ? (int)$params['siteId'] : null,
             'context' => $context,
-        ], fn($value): bool => $value !== null);
+        ], fn ($value): bool => $value !== null);
     }
 
     public function stagingVolumeUid(array $params): ?string
@@ -195,14 +195,14 @@ class AssetUploadHandler implements UploadHandlerInterface
 
         if ($asset->kind === Asset::KIND_IMAGE) {
             // Read only as much of the file as the dimensions need, rather than downloading it
-            $dimensions = $this->readStart($upload, $path, fn($stream): array|false => Image::imageSizeByStream($stream));
+            $dimensions = $this->readStart($upload, $path, fn ($stream): array|false => Image::imageSizeByStream($stream));
             if ($dimensions) {
                 [$asset->width, $asset->height] = $dimensions;
             }
 
             // A JPEG’s metadata comes before its image data, so its alt text can be read from the start of the file too
             if (FileHelper::getMimeTypeByExtension($path) === 'image/jpeg') {
-                $alt = $this->readStart($upload, $path, fn($stream): ?string => Image::altTextByStream($stream));
+                $alt = $this->readStart($upload, $path, fn ($stream): ?string => Image::altTextByStream($stream));
                 if ($alt !== null) {
                     $asset->alt = StringHelper::convertToUtf8($alt);
                 }

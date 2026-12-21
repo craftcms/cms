@@ -188,11 +188,11 @@ class ImageHelperTest extends TestCase
     {
         $iptc = "Photoshop 3.0\x008BIM\x04\x04\0\0" . pack('N', 12) . "\x1C\x02\x78" . pack('n', 7) . 'Caption';
         $iptc = "\xFF\xED" . pack('n', strlen($iptc) + 2) . $iptc;
-        $xmp = static fn(string $description): string => "\xFF\xE1" . pack('n', 31 + strlen($description)) . "http://ns.adobe.com/xap/1.0/\0" . $description;
+        $xmp = static fn (string $description): string => "\xFF\xE1" . pack('n', 31 + strlen($description)) . "http://ns.adobe.com/xap/1.0/\0" . $description;
         $withoutAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Someone</dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>');
         $withAlt = $xmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>Description</dc:description></rdf:Description></rdf:RDF></x:xmpmeta>');
         $filler = "\xFF\xE2" . pack('n', 65000) . str_repeat("\0", 64998);
-        $stream = static function(string $contents) {
+        $stream = static function (string $contents) {
             $stream = fopen('php://memory', 'r+');
             fwrite($stream, $contents);
             rewind($stream);
@@ -214,7 +214,7 @@ class ImageHelperTest extends TestCase
 
     public function testNoResourceImageByStreamExceptions(): void
     {
-        $this->tester->expectThrowable(TypeError::class, function(): void {
+        $this->tester->expectThrowable(TypeError::class, function (): void {
             /** @phpstan-ignore-next-line */
             Image::imageSizeByStream(1);
         });
@@ -229,7 +229,7 @@ class ImageHelperTest extends TestCase
     {
         Craft::setLogger(
             Stub::make(Logger::class, [
-                'log' => function($message) use ($errorLogMessage): void {
+                'log' => function ($message) use ($errorLogMessage): void {
                     self::assertContains($message, [$errorLogMessage, 'Roll back transaction']);
                 },
             ])

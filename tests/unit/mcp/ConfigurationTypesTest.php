@@ -41,7 +41,7 @@ class ConfigurationTypesTest extends TestCase
         McpTestNotes::$lockedDuringUpdate = null;
         McpTestNotes::$onRelease = null;
         McpTestBags::$created = null;
-        Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event): void {
+        Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function (RegisteringConfigurationTypes $event): void {
             $event->types[] = new McpTestNotesType();
             $event->types[] = new McpTestNotesType('test-bags', McpTestBags::class, 'bag', 'bags', []);
             $event->types[] = new McpTestNotesType('test-blocked-notes', subjectType: 'test-note');
@@ -105,7 +105,7 @@ class ConfigurationTypesTest extends TestCase
         self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the change.');
 
         // Another writer that was waiting on the lock changes the record as soon as it's released.
-        McpTestNotes::$onRelease = fn(): string => McpTestNotes::$notes[1][$identifier['uid']]['body'] = 'E';
+        McpTestNotes::$onRelease = fn (): string => McpTestNotes::$notes[1][$identifier['uid']]['body'] = 'E';
         $racing = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'D'], 'expectedRevision' => $updated['structuredContent']['revision']])['structuredContent'];
         self::assertSame('D', $racing['item']['body']);
         McpTestNotes::$onRelease = null;
@@ -133,10 +133,10 @@ class ConfigurationTypesTest extends TestCase
     public function testPluginTypesReturnTheirSubjectsBlockers(): void
     {
         McpTestNotes::$notes[1]['returns'] = ['uid' => 'returns', 'storeId' => 1, 'name' => 'Returns'];
-        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event): void {
-            $event->types['test-note'] = ['find' => fn(string $uid) => McpTestNotes::$notes[1][$uid] ?? null];
+        $registerHandler = function (RegisterDeletionSubjectTypesEvent $event): void {
+            $event->types['test-note'] = ['find' => fn (string $uid) => McpTestNotes::$notes[1][$uid] ?? null];
         };
-        $defineHandler = function(DefineDeletionBlockersEvent $event): void {
+        $defineHandler = function (DefineDeletionBlockersEvent $event): void {
             if ($event->type === 'test-note' && $event->subject['uid'] === 'returns') {
                 $event->blockers[] = new McpTestNoteBlocker();
             }
@@ -371,7 +371,7 @@ class McpTestNotes
     {
         $note = $this->get($storeId, $uid)['note'];
         self::$lockedDuringUpdate = self::$locked;
-        self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn($value): bool => $value !== null)];
+        self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn ($value): bool => $value !== null)];
 
         return $this->get($storeId, $uid);
     }

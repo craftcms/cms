@@ -46,7 +46,7 @@ class DateTime extends ScalarType implements SingularTypeInterface
      */
     public static function getType(): DateTime
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self());
     }
 
     public static function getName(): string

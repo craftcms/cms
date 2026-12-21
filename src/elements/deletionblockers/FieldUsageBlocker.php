@@ -63,7 +63,7 @@ class FieldUsageBlocker extends BaseResolvableDeletionBlocker
         foreach ($fieldsService->findFieldUsages($this->field) as $layout) {
             $layoutFields = array_filter(
                 $layout->getCustomFields(),
-                fn(FieldInterface $field): bool => $field->id === $this->field->id,
+                fn (FieldInterface $field): bool => $field->id === $this->field->id,
             );
             $count = $fieldsService->countElementsWithValues($layout, $layoutFields);
             /** @var class-string<ElementInterface> $elementType */

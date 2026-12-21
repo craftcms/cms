@@ -65,7 +65,7 @@ class SiteSectionsBlocker extends BaseResolvableDeletionBlocker
                 'icon' => 'trash',
                 'label' => Craft::t('app', 'Delete {name}', ['name' => $section->getUiLabel()]),
                 'destructive' => true,
-                'callback' => Html::jsWithVars(fn($id, $message): string => <<<JS
+                'callback' => Html::jsWithVars(fn ($id, $message): string => <<<JS
 (async () => {
   const result = await Craft.DeletionBlockersModal.confirm('section', $id);
   if (!result || (!result.confirmed && !confirm($message))) {

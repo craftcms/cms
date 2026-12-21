@@ -195,7 +195,7 @@ class ImageTransform extends Model implements Stringable
         $rules[] = [
             ['format'],
             'filter',
-            'filter' => fn($value) => is_string($value) ? strtolower($value) : $value,
+            'filter' => fn ($value) => is_string($value) ? strtolower($value) : $value,
             'skipOnEmpty' => true,
         ];
         $rules[] = [

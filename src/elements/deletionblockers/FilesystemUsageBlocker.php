@@ -48,7 +48,7 @@ class FilesystemUsageBlocker extends BaseObject implements DeletionBlockerInterf
     {
         $this->volumes = array_values(array_filter(
             Craft::$app->getVolumes()->getAllVolumes(),
-            fn(Volume $volume): bool => ($this->transforms ? $volume->getTransformFsHandle() : $volume->getFsHandle()) === $this->fs->handle,
+            fn (Volume $volume): bool => ($this->transforms ? $volume->getTransformFsHandle() : $volume->getFsHandle()) === $this->fs->handle,
         ));
 
         parent::init();
@@ -80,10 +80,10 @@ class FilesystemUsageBlocker extends BaseObject implements DeletionBlockerInterf
     public function getActions(): array
     {
         // Edit each volume in a slideout, and refresh the blockers once it's saved
-        return array_map(fn(Volume $volume): array => [
+        return array_map(fn (Volume $volume): array => [
             'icon' => 'pencil',
             'label' => Craft::t('app', 'Edit {name}', ['name' => $volume->getUiLabel()]),
-            'callback' => Html::jsWithVars(fn($id): string => <<<JS
+            'callback' => Html::jsWithVars(fn ($id): string => <<<JS
 const slideout = new Craft.CpScreenSlideout('volumes/edit-volume', {params: {volumeId: $id}});
 slideout.on('submit', () => blocker.manager.refresh());
 slideout.on('close', () => reject());

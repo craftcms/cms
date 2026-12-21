@@ -119,8 +119,8 @@ readonly class Drafts
 
         $page = $this->elementQueryCriteria->page($query, $criteria);
         $drafts = array_values(array_map(
-            fn(ElementInterface $element): array => $this->elementSerializer->serialize($element, fields: $fields),
-            array_filter($page['elements'], static fn(ElementInterface $element): bool => Authorization::allows($actor, 'view', $element)),
+            fn (ElementInterface $element): array => $this->elementSerializer->serialize($element, fields: $fields),
+            array_filter($page['elements'], static fn (ElementInterface $element): bool => Authorization::allows($actor, 'view', $element)),
         ));
 
         return [

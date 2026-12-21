@@ -43,7 +43,7 @@ class Plugins
 
         $plugins = collect($this->plugins->getComposerPluginInfo() ?? [])
             ->keys()
-            ->map(function(mixed $handle) use ($pluginUpdates): array {
+            ->map(function (mixed $handle) use ($pluginUpdates): array {
                 assert(is_string($handle));
 
                 $plugin = $this->serialize($handle);
@@ -127,7 +127,7 @@ class Plugins
                 'arguments' => array_filter([
                     'handle' => $handle,
                     'edition' => $edition,
-                ], static fn(?string $value): bool => $value !== null),
+                ], static fn (?string $value): bool => $value !== null),
             ],
         ];
     }

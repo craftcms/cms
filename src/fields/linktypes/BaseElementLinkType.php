@@ -94,8 +94,8 @@ abstract class BaseElementLinkType extends BaseLinkType
     protected function sourcesSettingHtml(): ?string
     {
         $sources = Collection::make($this->availableSources())
-            ->keyBy(fn(array $source) => $source['key'])
-            ->map(fn(array $source) => $source['label']);
+            ->keyBy(fn (array $source) => $source['key'])
+            ->map(fn (array $source) => $source['label']);
 
         if ($sources->isEmpty()) {
             return null;
@@ -133,7 +133,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         $id = sprintf('elementselect%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $refHandle): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $refHandle): string => <<<JS
 (() => {
   const container = $('#' + $id);
   const field = container.closest('[data-link-field]').parent().data('linkField');
@@ -181,7 +181,7 @@ JS, [
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
         ))
-            ->filter(fn(array $source): bool => (
+            ->filter(fn (array $source): bool => (
                 ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
                 $source['type'] === ElementSources::TYPE_CUSTOM
             ))

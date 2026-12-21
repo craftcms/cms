@@ -55,7 +55,7 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testRulesDependOnWhereTheConditionIsUsed(): void
     {
-        $classes = fn(array $arguments): array => array_column($this->structured('condition_schema', $arguments)['rules'], 'class');
+        $classes = fn (array $arguments): array => array_column($this->structured('condition_schema', $arguments)['rules'], 'class');
 
         // Customize Sources leaves status to the index’s own status menu
         $sources = $classes(['context' => 'element-sources', 'elementType' => 'entries']);
@@ -64,7 +64,7 @@ class ConditionsCapabilityTest extends TestCase
 
         // Element rules only offer the layout’s own fields
         $layout = $this->structured('condition_schema', ['context' => 'field-layout', 'fieldLayout' => $this->entryType->getFieldLayout()->uid]);
-        $fieldUids = array_filter(array_map(fn(array $rule) => $rule['template']['fieldUid'] ?? null, $layout['rules']));
+        $fieldUids = array_filter(array_map(fn (array $rule) => $rule['template']['fieldUid'] ?? null, $layout['rules']));
         self::assertSame([$this->inLayout->uid], array_values($fieldUids));
         self::assertSame(UserCondition::class, $this->structured('condition_schema', [
             'context' => 'field-layout', 'fieldLayout' => $this->entryType->getFieldLayout()->uid, 'condition' => 'user',
@@ -78,10 +78,10 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testFieldLayoutConditionsAreValidatedAndSaved(): void
     {
-        $element = fn(array $condition): array => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => [
+        $element = fn (array $condition): array => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => [
             ['type' => CustomField::class, 'fieldUid' => $this->inLayout->uid, 'elementCondition' => ['conditionRules' => [$condition]]],
         ]]]]];
-        $update = fn(array $attributes): array => $this->callTool('configuration_update', [
+        $update = fn (array $attributes): array => $this->callTool('configuration_update', [
             'type' => 'entry-types',
             'identifier' => ['handle' => 'mcpConditional'],
             'attributes' => $attributes,
@@ -110,7 +110,7 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testRelationSelectionConditionsAreValidatedAndSaved(): void
     {
-        $create = fn(array $rule): array => $this->callTool('configuration_create', ['type' => 'fields', 'attributes' => [
+        $create = fn (array $rule): array => $this->callTool('configuration_create', ['type' => 'fields', 'attributes' => [
             'type' => Entries::class,
             'name' => 'MCP Related',
             'handle' => 'mcpRelated',

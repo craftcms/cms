@@ -171,7 +171,7 @@ class DeletionBlockers extends Component
                 new TrashedElementsBlocker(
                     Category::class,
                     ['groupId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The category group contains {num, number} {num, plural, =1{category} other{categories}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The category group contains {num, number} {num, plural, =1{category} other{categories}}.', ['num' => $num]),
                 ),
                 new SourceUsageBlocker(
                     CategoriesField::class,
@@ -179,7 +179,7 @@ class DeletionBlockers extends Component
                     $subject->name,
                     Table::CATEGORIES,
                     ['groupId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The category group is selected as a source for {num, number} {num, plural, =1{Categories field} other{Categories fields}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The category group is selected as a source for {num, number} {num, plural, =1{Categories field} other{Categories fields}}.', ['num' => $num]),
                 ),
                 new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
@@ -188,7 +188,7 @@ class DeletionBlockers extends Component
                 new TrashedElementsBlocker(
                     Entry::class,
                     ['typeId' => $subject->id],
-                    fn(int $num) => Craft::t('app', '{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', '{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
                 ),
                 new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
@@ -204,7 +204,7 @@ class DeletionBlockers extends Component
                 new TrashedElementsBlocker(
                     Entry::class,
                     ['sectionId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
                     ['additionalActions' => $this->moveEntriesActions($subject)],
                 ),
                 new SourceUsageBlocker(
@@ -213,7 +213,7 @@ class DeletionBlockers extends Component
                     $subject->name,
                     Table::ENTRIES,
                     ['sectionId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
                 ),
                 new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject)),
             ],
@@ -228,7 +228,7 @@ class DeletionBlockers extends Component
                 new TrashedElementsBlocker(
                     Tag::class,
                     ['groupId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The tag group contains {num, number} {num, plural, =1{tag} other{tags}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The tag group contains {num, number} {num, plural, =1{tag} other{tags}}.', ['num' => $num]),
                 ),
                 new SourceUsageBlocker(
                     TagsField::class,
@@ -236,7 +236,7 @@ class DeletionBlockers extends Component
                     $subject->name,
                     Table::TAGS,
                     ['groupId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The tag group is selected as a source for {num, number} {num, plural, =1{Tags field} other{Tags fields}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The tag group is selected as a source for {num, number} {num, plural, =1{Tags field} other{Tags fields}}.', ['num' => $num]),
                 ),
                 new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
             ],
@@ -248,7 +248,7 @@ class DeletionBlockers extends Component
                 new TrashedElementsBlocker(
                     Asset::class,
                     ['volumeId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
                 ),
                 new SourceUsageBlocker(
                     AssetsField::class,
@@ -256,7 +256,7 @@ class DeletionBlockers extends Component
                     $subject->name,
                     Table::ASSETS,
                     ['volumeId' => $subject->id],
-                    fn(int $num) => Craft::t('app', 'The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
+                    fn (int $num) => Craft::t('app', 'The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
                 ),
                 new UserPhotoVolumeBlocker($subject),
                 new ConditionReferencesBlocker($subject->uid, $this->getSubjectLabel($type, $subject), $subject->fieldLayoutId),
@@ -294,13 +294,13 @@ class DeletionBlockers extends Component
     public function getBlockerData(array $blockers): array
     {
         return array_values(array_map(
-            fn(DeletionBlockerInterface $blocker): array => [
+            fn (DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),
                 'actions' => $blocker->getActions(),
                 'expanded' => property_exists($blocker, 'expandDetails') && $blocker->expandDetails,
             ],
-            array_filter($blockers, fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive()),
+            array_filter($blockers, fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive()),
         ));
     }
 
@@ -362,7 +362,7 @@ class DeletionBlockers extends Component
                 $other->type !== Section::TYPE_SINGLE &&
                 isset($other->getSiteSettings()[$siteIds[0]]) &&
                 $user?->can("saveEntries:$other->uid") &&
-                empty(array_diff($typeIds, array_map(fn($entryType) => $entryType->id, $other->getEntryTypes())))
+                empty(array_diff($typeIds, array_map(fn ($entryType) => $entryType->id, $other->getEntryTypes())))
             ) {
                 $hasTarget = true;
                 break;
@@ -376,7 +376,7 @@ class DeletionBlockers extends Component
             [
                 'icon' => 'arrow-right',
                 'label' => Craft::t('app', 'Move entries'),
-                'callback' => Html::jsWithVars(fn($sectionId, $siteId, $sectionUid): string => <<<JS
+                'callback' => Html::jsWithVars(fn ($sectionId, $siteId, $sectionUid): string => <<<JS
 Craft.sendActionRequest('POST', 'deletion-blockers/section-entry-ids', {
   data: {sectionId: $sectionId},
 })
@@ -414,24 +414,24 @@ JS, [$section->id, $siteIds[0], $section->uid]),
     private function coreSubjectTypes(): array
     {
         return [
-            'category-group' => ['find' => fn($id) => Craft::$app->getCategories()->getGroupById((int)$id)],
-            'entry-type' => ['find' => fn($id) => Craft::$app->getEntries()->getEntryTypeById((int)$id)],
-            'field' => ['find' => fn($id) => Craft::$app->getFields()->getFieldById((int)$id)],
-            'filesystem' => ['find' => fn($id) => Craft::$app->getFs()->getFilesystemByHandle((string)$id)],
-            'global-set' => ['find' => fn($id) => Craft::$app->getGlobals()->getSetById((int)$id)],
-            'graphql-schema' => ['find' => fn($id) => Craft::$app->getGql()->getSchemaById((int)$id)],
-            'graphql-token' => ['find' => fn($id) => Craft::$app->getGql()->getTokenById((int)$id)],
-            'image-transform' => ['find' => fn($id) => Craft::$app->getImageTransforms()->getTransformById((int)$id)],
+            'category-group' => ['find' => fn ($id) => Craft::$app->getCategories()->getGroupById((int)$id)],
+            'entry-type' => ['find' => fn ($id) => Craft::$app->getEntries()->getEntryTypeById((int)$id)],
+            'field' => ['find' => fn ($id) => Craft::$app->getFields()->getFieldById((int)$id)],
+            'filesystem' => ['find' => fn ($id) => Craft::$app->getFs()->getFilesystemByHandle((string)$id)],
+            'global-set' => ['find' => fn ($id) => Craft::$app->getGlobals()->getSetById((int)$id)],
+            'graphql-schema' => ['find' => fn ($id) => Craft::$app->getGql()->getSchemaById((int)$id)],
+            'graphql-token' => ['find' => fn ($id) => Craft::$app->getGql()->getTokenById((int)$id)],
+            'image-transform' => ['find' => fn ($id) => Craft::$app->getImageTransforms()->getTransformById((int)$id)],
             'route' => [
-                'find' => fn($id) => Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $id),
-                'label' => fn(array $route): string => (string)($route['uriPattern'] ?? ''),
+                'find' => fn ($id) => Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $id),
+                'label' => fn (array $route): string => (string)($route['uriPattern'] ?? ''),
             ],
-            'section' => ['find' => fn($id) => Craft::$app->getEntries()->getSectionById((int)$id)],
-            'site' => ['find' => fn($id) => Craft::$app->getSites()->getSiteById((int)$id, true)],
-            'site-group' => ['find' => fn($id) => Craft::$app->getSites()->getGroupById((int)$id)],
-            'tag-group' => ['find' => fn($id) => Craft::$app->getTags()->getTagGroupById((int)$id)],
-            'user-group' => ['find' => fn($id) => Craft::$app->getUserGroups()->getGroupById((int)$id)],
-            'volume' => ['find' => fn($id) => Craft::$app->getVolumes()->getVolumeById((int)$id)],
+            'section' => ['find' => fn ($id) => Craft::$app->getEntries()->getSectionById((int)$id)],
+            'site' => ['find' => fn ($id) => Craft::$app->getSites()->getSiteById((int)$id, true)],
+            'site-group' => ['find' => fn ($id) => Craft::$app->getSites()->getGroupById((int)$id)],
+            'tag-group' => ['find' => fn ($id) => Craft::$app->getTags()->getTagGroupById((int)$id)],
+            'user-group' => ['find' => fn ($id) => Craft::$app->getUserGroups()->getGroupById((int)$id)],
+            'volume' => ['find' => fn ($id) => Craft::$app->getVolumes()->getVolumeById((int)$id)],
         ];
     }
 }

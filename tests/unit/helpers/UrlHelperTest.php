@@ -225,7 +225,7 @@ class UrlHelperTest extends TestCase
         $this->tester->mockCraftMethods('request', [
             'getToken' => 't0k3n',
             'getIsPreview' => true,
-            'getQueryParam' => fn(string $name): ?string => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
+            'getQueryParam' => fn (string $name): ?string => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
         ]);
         $this->tester->mockCraftMethods('tokens', [
             'getRemainingTokenUsages' => 1,
@@ -271,7 +271,7 @@ class UrlHelperTest extends TestCase
 
     public function testSiteUrlExceptions(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             UrlHelper::siteUrl('', null, null, 12892);
         });
     }

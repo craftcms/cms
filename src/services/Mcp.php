@@ -68,9 +68,9 @@ class Mcp extends Component
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
                 self::SCOPE_ADMIN => Craft::t('app', 'Full access'),
             ],
-            'userScopes' => fn(User $user, array $scopes): array => $user->admin ? $scopes : array_diff($scopes, [self::SCOPE_ADMIN]),
+            'userScopes' => fn (User $user, array $scopes): array => $user->admin ? $scopes : array_diff($scopes, [self::SCOPE_ADMIN]),
             'permissions' => ['accessMcp'],
-            'resourceUrl' => fn(): string => $this->getSettings()->url($this->getSettings()->authorizationRoute),
+            'resourceUrl' => fn (): string => $this->getSettings()->url($this->getSettings()->authorizationRoute),
             'consentDescription' => Craft::t('app', 'It will be able to use Craft’s MCP server on your behalf.'),
         ]);
     }

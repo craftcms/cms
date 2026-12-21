@@ -37,7 +37,7 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
                 'Durham, County' => 'DUR',
                 'Vale of Glamorgan, The' => 'VGL',
             ];
-            $this->setValues(array_map(fn(string $value) => $codesByName[$value] ?? $value, $this->getValues()));
+            $this->setValues(array_map(fn (string $value) => $codesByName[$value] ?? $value, $this->getValues()));
         }
     }
 

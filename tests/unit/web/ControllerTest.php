@@ -48,7 +48,7 @@ class ControllerTest extends TestCase
     {
         Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
 
-        $this->tester->expectThrowable(ForbiddenHttpException::class, function(): void {
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function (): void {
             // AllowAnonymous should redirect and Craft::$app->exit(); I.E. An exit exception
             $this->controller->beforeAction(new Action('not-allow-anonymous', $this->controller));
         });
@@ -83,9 +83,9 @@ class ControllerTest extends TestCase
 
         self::assertSame('test_1', $controller->createAction('test-_1')?->id);
         self::assertNull($controller->createAction('step--2'));
-        self::assertNotEmpty(array_filter(array_keys(Craft::$app->getDeprecator()->getRequestLogs()), fn(string $key): bool => str_starts_with($key, 'action:test/step-2-')));
+        self::assertNotEmpty(array_filter(array_keys(Craft::$app->getDeprecator()->getRequestLogs()), fn (string $key): bool => str_starts_with($key, 'action:test/step-2-')));
 
-        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function () use ($controller): void {
             $controller->beforeAction($controller->createAction('test-_1'));
         });
 
@@ -177,7 +177,7 @@ class ControllerTest extends TestCase
             {
                 return [
                     ['class' => VerbFilter::class, 'actions' => ['step-2' => ['POST']]],
-                    ['class' => AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn(): true => true]]],
+                    ['class' => AccessControl::class, 'only' => ['step4', 'step-4'], 'rules' => [['allow' => true, 'matchCallback' => fn (): true => true]]],
                 ];
             }
 
@@ -240,7 +240,7 @@ class ControllerTest extends TestCase
             public function behaviors(): array
             {
                 return [
-                    'conditional' => new class(['only' => ['unrelated'], 'when' => fn(): true => true]) extends ActionFilter {
+                    'conditional' => new class(['only' => ['unrelated'], 'when' => fn (): true => true]) extends ActionFilter {
                         use ConditionalFilterTrait;
                     },
                 ];
@@ -358,8 +358,8 @@ class ControllerTest extends TestCase
 
         // behaviors() sees the action belong to the controller, as it does during the request
         foreach ([
-            fn(Controller $controller): bool => $controller->action?->controller === $controller,
-            fn(Controller $controller): bool => Craft::$app->requestedAction?->controller === $controller,
+            fn (Controller $controller): bool => $controller->action?->controller === $controller,
+            fn (Controller $controller): bool => Craft::$app->requestedAction?->controller === $controller,
         ] as $condition) {
             $controller = new class('test', Craft::$app) extends Controller {
                 public ?\Closure $condition = null;
@@ -442,7 +442,7 @@ class ControllerTest extends TestCase
 
         self::assertTrue($controller->beforeAction($controller->createAction('step-2')));
 
-        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function () use ($controller): void {
             $controller->beforeAction($controller->createAction('step2'));
         });
 
@@ -455,7 +455,7 @@ class ControllerTest extends TestCase
             }
         };
 
-        $this->tester->expectThrowable(ForbiddenHttpException::class, function() use ($controller): void {
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function () use ($controller): void {
             $controller->beforeAction($controller->createAction('2fa'));
         });
     }

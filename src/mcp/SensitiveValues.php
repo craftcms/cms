@@ -39,7 +39,7 @@ class SensitiveValues
     {
         return preg_replace_callback(
             '/^([-+ ]?\s*(?:-\s+)?)([\w-]+)(:[ \t]+)(.+)$/m',
-            fn(array $match): string => $this->security->isSensitive($match[2])
+            fn (array $match): string => $this->security->isSensitive($match[2])
                 ? $match[1] . $match[2] . $match[3] . str_repeat('•', mb_strlen(trim($match[4], " \t'\"")))
                 : $match[0],
             $yaml,

@@ -50,7 +50,7 @@ class Expanded extends ElementExporter
 
         $data = [];
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query->with($eagerLoadableFields);
 
         foreach (Db::each($query) as $element) {
@@ -81,7 +81,7 @@ class Expanded extends ElementExporter
             }
 
             // sort the $elementArr so the keys are in the same order as the values in the $attributes table
-            uksort($elementArr, fn($a, $b): int => $attributes[$a] <=> $attributes[$b]);
+            uksort($elementArr, fn ($a, $b): int => $attributes[$a] <=> $attributes[$b]);
 
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {

@@ -221,8 +221,8 @@ readonly class ElementCriteria
 
         if ($type->is(Asset::class)) {
             return collect($this->access->models('volumes'))
-                ->filter(static fn(object $volume): bool => $volume instanceof Volume)
-                ->map(static fn(Volume $volume): FieldLayout => $volume->getFieldLayout())
+                ->filter(static fn (object $volume): bool => $volume instanceof Volume)
+                ->map(static fn (Volume $volume): FieldLayout => $volume->getFieldLayout())
                 ->values()
                 ->all();
         }

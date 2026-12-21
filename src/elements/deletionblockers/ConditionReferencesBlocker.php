@@ -363,14 +363,14 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         // Values that aren’t UIDs, such as dropdown options, aren’t configuration that can be deleted
         return array_values(array_filter(
             $values,
-            fn($value): bool => !is_string($value) || !StringHelper::isUUID($value) || isset($this->existingUids[$value]),
+            fn ($value): bool => !is_string($value) || !StringHelper::isUUID($value) || isset($this->existingUids[$value]),
         ));
     }
 
     private function refersToSubject(array $rule): bool
     {
         $found = false;
-        array_walk_recursive($rule, function($value) use (&$found): void {
+        array_walk_recursive($rule, function ($value) use (&$found): void {
             $found = $found || $value === $this->uid;
         });
 
@@ -429,7 +429,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         return [
             'icon' => 'pencil',
             'label' => Craft::t('app', 'Edit {name}', ['name' => $name]),
-            'callback' => Html::jsWithVars(fn($action, $params): string => <<<JS
+            'callback' => Html::jsWithVars(fn ($action, $params): string => <<<JS
 const slideout = new Craft.CpScreenSlideout($action, {params: $params});
 slideout.on('submit', () => blocker.manager.refresh());
 slideout.on('close', () => reject());

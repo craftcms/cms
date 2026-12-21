@@ -50,7 +50,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('elementChip', Cp::elementChipHtml(...), ['is_safe' => ['html']]),
             new TwigFunction('elementIndex', Cp::elementIndexHtml(...), ['is_safe' => ['html']]),
             new TwigFunction('fieldLayoutDesigner', Cp::fieldLayoutDesignerHtml(...), ['is_safe' => ['html']]),
-            new TwigFunction('findCrumb', fn(array $items): array => $this->findCrumb($items)),
+            new TwigFunction('findCrumb', fn (array $items): array => $this->findCrumb($items)),
             new TwigFunction('generatedFieldsTable', Cp::generatedFieldsTableHtml(...), ['is_safe' => ['html']]),
             new TwigFunction('iconSvg', Cp::iconSvg(...), ['is_safe' => ['html']]),
             new TwigFunction('siteMenuItems', Cp::siteMenuItems(...)),

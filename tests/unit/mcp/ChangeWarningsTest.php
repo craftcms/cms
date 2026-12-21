@@ -103,7 +103,7 @@ class ChangeWarningsTest extends TestCase
         self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
 
         $relatedFields = [];
-        $relationField = function(string $handle) use ($section, &$relatedFields): EntriesField {
+        $relationField = function (string $handle) use ($section, &$relatedFields): EntriesField {
             $field = $relatedFields[] = new EntriesField(['name' => $handle, 'handle' => $handle, 'sources' => ['singles']]);
             $field->setSelectionCondition(['class' => EntryCondition::class, 'conditionRules' => [
                 ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section->uid]],
@@ -112,12 +112,12 @@ class ChangeWarningsTest extends TestCase
             return $field;
         };
         $related = $relationField('warningRelated');
-        $selectionItem = fn(EntriesField $field): array => [
+        $selectionItem = fn (EntriesField $field): array => [
             'label' => $field->name,
             'description' => 'The field’s selection condition will no longer limit entries to Warning Blog.',
             'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $field->uid]],
         ];
-        $delete = fn(string $type, string $handle, ?string $acknowledgement = null): array => $this->structured('configuration_delete', array_filter([
+        $delete = fn (string $type, string $handle, ?string $acknowledgement = null): array => $this->structured('configuration_delete', array_filter([
             'type' => $type,
             'identifier' => ['handle' => $handle],
             'acknowledgement' => $acknowledgement,
@@ -196,7 +196,7 @@ class ChangeWarningsTest extends TestCase
         self::assertTrue(Craft::$app->getElements()->saveElement($author), json_encode($author->getErrors()));
         $admin = User::find()->admin()->one();
 
-        $entry = function(string $title, array $attributes = []) use ($section): Entry {
+        $entry = function (string $title, array $attributes = []) use ($section): Entry {
             $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->page->id, 'title' => $title, ...$attributes]);
             self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
             return $entry;
@@ -233,7 +233,7 @@ class ChangeWarningsTest extends TestCase
             // As in the control panel, the replacement must be an element the user can edit
             $editor = new User(['username' => 'warningEditor', 'email' => 'warning-editor@example.com']);
             self::assertTrue(Craft::$app->getElements()->saveElement($editor), json_encode($editor->getErrors()));
-            Craft::$app->getUserPermissions()->saveUserPermissions($editor->id, ['accessCp', ...array_map(fn($permission): string => "$permission:$section->uid", ['viewEntries', 'viewPeerEntries', 'saveEntries', 'deleteEntries'])]);
+            Craft::$app->getUserPermissions()->saveUserPermissions($editor->id, ['accessCp', ...array_map(fn ($permission): string => "$permission:$section->uid", ['viewEntries', 'viewPeerEntries', 'saveEntries', 'deleteEntries'])]);
             $own = $entry('Warning Own', ['authorId' => $editor->id]);
             $ownReplacement = $entry('Warning Own Replacement', ['authorId' => $editor->id]);
             Craft::$app->getUser()->setIdentity($editor);
@@ -270,7 +270,7 @@ class ChangeWarningsTest extends TestCase
         ]);
         $section->setEntryTypes([$this->page]);
         self::assertTrue(Craft::$app->getEntries()->saveSection($section), json_encode($section->getErrors()));
-        $entry = function(string $title) use ($section): Entry {
+        $entry = function (string $title) use ($section): Entry {
             $entry = new Entry(['sectionId' => $section->id, 'typeId' => $this->page->id, 'title' => $title]);
             self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
             return $entry;
@@ -279,7 +279,7 @@ class ChangeWarningsTest extends TestCase
         $replacement = $entry('Warning Other Form Page');
 
         // A plugin stores references to entries in its own table, and other plugin data refers to them too
-        $handler = function(DefineDeletionBlockersEvent $event) use ($target): void {
+        $handler = function (DefineDeletionBlockersEvent $event) use ($target): void {
             if ($event->type === 'element' && $event->subject->ids()->all() === [$target->id]) {
                 $event->blockers[] = new McpTestFormReferencesBlocker(['elementIds' => [$target->id]]);
                 $event->blockers[] = new McpTestReportsBlocker();
@@ -313,7 +313,7 @@ class ChangeWarningsTest extends TestCase
     {
         $transform = new ImageTransform(['name' => 'Warning Thumb', 'handle' => 'warningThumb', 'width' => 100]);
         self::assertTrue(Craft::$app->getImageTransforms()->saveTransform($transform), json_encode($transform->getErrors()));
-        $handler = function(DefineDeletionBlockersEvent $event): void {
+        $handler = function (DefineDeletionBlockersEvent $event): void {
             if ($event->type === 'image-transform') {
                 $event->blockers[] = new class() extends BaseObject implements DeletionBlockerInterface {
                     public function isActive(): bool

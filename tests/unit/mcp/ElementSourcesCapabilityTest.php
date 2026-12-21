@@ -97,7 +97,7 @@ class ElementSourcesCapabilityTest extends TestCase
         $added = array_column($document['addedNativeSources'], 'key');
         self::assertContains('section:section-1003---------------------uid', $added);
         self::assertNotContains('singles', $added);
-        $firstPageKeys = array_map(fn(array $source) => $source['key'] ?? $source['heading'], $document['pages'][0]['sources']);
+        $firstPageKeys = array_map(fn (array $source) => $source['key'] ?? $source['heading'], $document['pages'][0]['sources']);
         self::assertSame('', $firstPageKeys[3]);
         self::assertSame($added, array_values(array_unique(array_slice($firstPageKeys, 4))));
 
@@ -130,8 +130,8 @@ class ElementSourcesCapabilityTest extends TestCase
     public function testInvalidSidebarsAreRefusedWithoutChanges(): void
     {
         $revision = $this->callTool('element_sources_get', ['elementType' => 'entries'])['structuredContent']['revision'];
-        $page = fn(array ...$sources): array => ['pages' => [['name' => 'Entries', 'sources' => [['type' => 'native', 'key' => '*'], ...$sources]]]];
-        $customSource = fn(array $rule): array => ['type' => 'custom', 'label' => 'Probe', 'condition' => ['conditionRules' => [$rule]]];
+        $page = fn (array ...$sources): array => ['pages' => [['name' => 'Entries', 'sources' => [['type' => 'native', 'key' => '*'], ...$sources]]]];
+        $customSource = fn (array $rule): array => ['type' => 'custom', 'label' => 'Probe', 'condition' => ['conditionRules' => [$rule]]];
 
         foreach ([
             'unknown column' => [$page(['type' => 'native', 'key' => 'singles', 'columns' => ['status', 'nope']]), 'nope'],

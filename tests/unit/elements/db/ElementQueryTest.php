@@ -92,7 +92,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['id' => SORT_ASC])
             ->scalar();
 
-        $query = fn(): \craft\elements\db\AssetQuery => Asset::find()
+        $query = fn (): \craft\elements\db\AssetQuery => Asset::find()
             ->id($assetIds)
             ->site('*')
             ->unique()
@@ -100,7 +100,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['elements.id' => SORT_ASC])
             ->title('not Excluded');
 
-        $sitesById = fn(array $assets): array => array_map(fn(Asset $asset): array => [$asset->id, $asset->siteId], $assets);
+        $sitesById = fn (array $assets): array => array_map(fn (Asset $asset): array => [$asset->id, $asset->siteId], $assets);
 
         self::assertSame([[$assetA, 1001], [$assetB, $fallbackSiteId]], $sitesById($query()->all()));
         self::assertSame(2, (int)$query()->count());
@@ -117,7 +117,7 @@ class ElementQueryTest extends TestCase
         $query->query = new Query();
         $query->subQuery = new Query();
         $this->setInaccessibleProperty($query, '_searchResults', array_fill_keys(
-            array_map(fn(int $i): string => sprintf('%s-1', $i + 100), range(0, 11)),
+            array_map(fn (int $i): string => sprintf('%s-1', $i + 100), range(0, 11)),
             1,
         ));
 

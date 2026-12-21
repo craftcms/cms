@@ -228,7 +228,7 @@ class ViewTest extends TestCase
 
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->view->setTemplateMode('i dont exist');
         });
     }
@@ -247,8 +247,8 @@ class ViewTest extends TestCase
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [
             'demoHook' => [
-                fn(): string => '22',
-                fn($val) => $val[0],
+                fn (): string => '22',
+                fn ($val) => $val[0],
             ],
         ]);
 
@@ -281,7 +281,7 @@ class ViewTest extends TestCase
     #[DataProvider('getTemplateRootsDataProvider')]
     public function testGetTemplateRoots(array $expected, string $which, array $roots): void
     {
-        Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $event) use ($roots): void {
+        Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $event) use ($roots): void {
             $event->roots = $roots;
         });
 
@@ -293,10 +293,10 @@ class ViewTest extends TestCase
      */
     public function testGetTemplateRootsEvents(): void
     {
-        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(): void {
+        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (): void {
             $this->_getTemplateRoots('cp');
         });
-        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function(): void {
+        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (): void {
             $this->_getTemplateRoots('doesnt-matter-what-this-is');
         });
     }
@@ -587,7 +587,7 @@ TWIG;
             View::class,
             [],
             [
-                'registerJs' => function($inputJs, $inputPosition) use ($desiredJs, $desiredPosition): void {
+                'registerJs' => function ($inputJs, $inputPosition) use ($desiredJs, $desiredPosition): void {
                     self::assertSame($desiredJs, $inputJs);
                     self::assertSame($desiredPosition, $inputPosition);
                 },

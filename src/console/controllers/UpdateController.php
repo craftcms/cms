@@ -241,7 +241,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install(null, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install(null, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -459,7 +459,7 @@ class UpdateController extends Controller
         $output = '';
 
         try {
-            $composerService->install($requirements, function($type, $buffer) use (&$output): void {
+            $composerService->install($requirements, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -628,7 +628,7 @@ class UpdateController extends Controller
 
             if (!$user) {
                 $email = $this->prompt('Enter your email address to request a new license key:', [
-                    'validator' => fn(string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
+                    'validator' => fn (string $input, ?string & $error = null) => (new EmailValidator())->validate($input, $error),
                 ]);
                 $session->setIdentity(new User([
                     'email' => $email,

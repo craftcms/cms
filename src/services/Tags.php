@@ -87,7 +87,7 @@ class Tags extends Component
      */
     public function getAllTagGroupIds(): array
     {
-        return array_map(fn(TagGroup $group): ?int => $group->id, $this->getAllTagGroups());
+        return array_map(fn (TagGroup $group): ?int => $group->id, $this->getAllTagGroups());
     }
 
     /**
@@ -104,7 +104,7 @@ class Tags extends Component
 
             $this->_tagGroups = new MemoizableArray(
                 $records,
-                fn(TagGroupRecord $record): TagGroup => $this->_createTagGroupFromRecord($record),
+                fn (TagGroupRecord $record): TagGroup => $this->_createTagGroupFromRecord($record),
             );
         }
 

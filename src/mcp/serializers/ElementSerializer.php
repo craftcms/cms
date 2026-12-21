@@ -89,7 +89,7 @@ class ElementSerializer extends \yii\base\Component
         ?Closure $serializeNested = null,
         array $nestedPaths = [],
     ): array {
-        return $this->withBudget(fn(): array => $this->serializeInternal($element, $data, $public, $filterNulls, $fields, $serializeNested, $nestedPaths));
+        return $this->withBudget(fn (): array => $this->serializeInternal($element, $data, $public, $filterNulls, $fields, $serializeNested, $nestedPaths));
     }
 
     /**
@@ -109,7 +109,7 @@ class ElementSerializer extends \yii\base\Component
     ): mixed {
         $serializeNested ??= $this->defaultNestedSerializer($public);
 
-        return $this->withBudget(fn(): mixed => $this->resolveNested($value, self::NestedSummarize, $paths, $serializeNested));
+        return $this->withBudget(fn (): mixed => $this->resolveNested($value, self::NestedSummarize, $paths, $serializeNested));
     }
 
     /**
@@ -241,7 +241,7 @@ class ElementSerializer extends \yii\base\Component
      */
     private function defaultNestedSerializer(bool $public): Closure
     {
-        return function(ElementInterface $nested, array $paths = [], bool $summary = false) use ($public): ?array {
+        return function (ElementInterface $nested, array $paths = [], bool $summary = false) use ($public): ?array {
             if ($public || !Authorization::allows($this->actor->user(), 'view', $nested)) {
                 return null;
             }
@@ -307,7 +307,7 @@ class ElementSerializer extends \yii\base\Component
         $isList = array_is_list($value);
         // A list of only arrays and elements keeps its visible items; any other array, such as ['marker', $element],
         // is removed along with its hidden elements
-        $isCollection = $isList && !array_filter($value, fn(mixed $item): bool => !is_array($item) && !$this->isNestedValue($item));
+        $isCollection = $isList && !array_filter($value, fn (mixed $item): bool => !is_array($item) && !$this->isNestedValue($item));
         $resolved = [];
 
         foreach ($value as $key => $item) {

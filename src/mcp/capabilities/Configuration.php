@@ -82,16 +82,16 @@ class Configuration
         ?ConfigurationOperation $operation = null,
     ): array {
         $this->authorize();
-        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn(ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
+        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn (ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
 
         if ($type === null) {
             if ($operation !== null) {
                 throw new ToolCallException('Provide type when selecting an operation.');
             }
 
-            return ['types' => array_map(static fn(ConfigurationTypeInterface $type): array => [
+            return ['types' => array_map(static fn (ConfigurationTypeInterface $type): array => [
                 'type' => $type->handle(),
-                'operations' => array_map(static fn(ConfigurationOperation $operation): string => $operation->value, $operations),
+                'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operations),
             ], $this->types->types())];
         }
 
@@ -103,7 +103,7 @@ class Configuration
             return $this->operationSchema($type, $operation);
         }
 
-        return ['type' => $type->handle(), 'operations' => array_map(fn(ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
+        return ['type' => $type->handle(), 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
     }
 
     /** @return array<string, mixed> */
@@ -287,7 +287,7 @@ class Configuration
         $errors = $this->validator->validateAgainstJsonSchema($values, $this->schemas->for($type, $operation));
 
         if ($errors !== []) {
-            $messages = array_map(static fn(array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
+            $messages = array_map(static fn (array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
 
             throw new ToolCallException("Invalid $handle {$operation->value} input: " . implode('; ', $messages) . '. Call configuration_schema for accepted values.');
         }
@@ -363,7 +363,7 @@ class Configuration
 
         return match ($operation) {
             ConfigurationOperation::List => ['type' => $handle, 'count' => $result['count'], 'items' => array_map(
-                fn(array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
+                fn (array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
                 $result[$type->itemsKey()],
             )],
             ConfigurationOperation::Delete => ['type' => $handle, ...$result],

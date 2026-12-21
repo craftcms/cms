@@ -47,7 +47,7 @@ class AssetViewTest extends TestCase
     public function testViewReturnsEachImageScaledDownAfterItsLabel(): void
     {
         $assets = Asset::find()->filename(['shinybrad.png', 'shinybrad2.png'])->orderBy(['id' => SORT_DESC])->all();
-        $ids = array_map(fn(Asset $asset): ?int => $asset->id, $assets);
+        $ids = array_map(fn (Asset $asset): ?int => $asset->id, $assets);
 
         $result = $this->call('assets_view', ['ids' => $ids, 'size' => 100]);
 
@@ -85,7 +85,7 @@ class AssetViewTest extends TestCase
         // Assets read their volume's propagation method from the cached volume
         $volume = Craft::$app->getVolumes()->getVolumeById(1000);
         $volume->propagationMethod = PropagationMethod::Custom;
-        $otherSite = ArrayHelper::firstWhere(Craft::$app->getSites()->getAllSites(), fn(Site $site): bool => $site->id !== Craft::$app->getSites()->getCurrentSite()->id);
+        $otherSite = ArrayHelper::firstWhere(Craft::$app->getSites()->getAllSites(), fn (Site $site): bool => $site->id !== Craft::$app->getSites()->getCurrentSite()->id);
         $asset = $this->createAsset('photo.png', Craft::$app->getPath()->getTestsPath() . '/_craft/assets/shinybrad.png', $otherSite->id);
         self::assertNull(Asset::find()->id($asset->id)->one());
 

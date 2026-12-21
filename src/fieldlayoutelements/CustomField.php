@@ -468,8 +468,8 @@ class CustomField extends BaseField
         return [
             ...parent::fields(),
             'fieldUid' => 'fieldUid',
-            'editCondition' => fn(): ?array => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn(): ?array => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 
@@ -719,7 +719,7 @@ class CustomField extends BaseField
             ($element->id ?? false) &&
             !$static
         );
-        $html = $view->namespaceInputs(fn(): string => (string)parent::formHtml($element, $static), 'fields');
+        $html = $view->namespaceInputs(fn (): string => (string)parent::formHtml($element, $static), 'fields');
         $view->setIsDeltaRegistrationActive($isDeltaRegistrationActive);
 
         return $html;

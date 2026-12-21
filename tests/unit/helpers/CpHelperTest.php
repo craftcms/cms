@@ -123,7 +123,7 @@ class CpHelperTest extends TestCase
 
     public function testComponentStatusIndicatorHtml(): void
     {
-        $component = fn(?string $status): Statusable => new class($status) implements Statusable {
+        $component = fn (?string $status): Statusable => new class($status) implements Statusable {
             public function __construct(private readonly ?string $status)
             {
             }
@@ -149,7 +149,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('<label id="id-label" for="id">Label</label>', Cp::fieldHtml('<input>', ['label' => 'Label', 'id' => 'id']));
         self::assertStringNotContainsString('<label', Cp::fieldHtml('<input>', ['label' => '__blank__', ]));
         // invalid site ID
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Cp::fieldHtml('<input>', ['siteId' => -1]);
         });
         // fieldset + legend
@@ -177,7 +177,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('has-errors', $withErrors);
         self::assertRegExp('/<ul id="[\w\-]+" class="errors">/', $withErrors);
         // invalid template path
-        $this->tester->expectThrowable(TemplateLoaderException::class, function(): void {
+        $this->tester->expectThrowable(TemplateLoaderException::class, function (): void {
             Cp::fieldHtml('template:invalid/template.twig', []);
         });
     }

@@ -112,8 +112,8 @@ class GraphqlOAuthCest
         // Personal tokens can be renamed, but not other users' tokens or apps' tokens
         $tokens->rename($user, $grants['Preview']['tokenId'], 'Preview site');
         $I->assertContains('Preview site', array_column($tokens->grants($user), 'name'));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->rename($this->user([]), $grants['Preview']['tokenId'], 'Mine'));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->rename($user, 'nope', 'Mine'));
+        $I->expectThrowable(InvalidArgumentException::class, fn () => $tokens->rename($this->user([]), $grants['Preview']['tokenId'], 'Mine'));
+        $I->expectThrowable(InvalidArgumentException::class, fn () => $tokens->rename($user, 'nope', 'Mine'));
 
         // Revoking one personal token leaves the others alone
         $tokens->revoke($user, $grants['Build script']['clientId'], $grants['Build script']['tokenId']);
@@ -137,14 +137,14 @@ class GraphqlOAuthCest
         $request = new ServerRequest('POST', 'https://example.test/mcp', ['Authorization' => "Bearer $token"]);
         $I->assertSame($user->id, Craft::$app->getOAuth()->authenticate($request, 'mcp', scopes: $scopes)->id);
         $I->assertSame(['mcp:read'], $scopes);
-        $I->expectThrowable(OAuthServerException::class, fn() => Craft::$app->getOAuth()->authenticate($request, 'mcp', ['mcp:write']));
+        $I->expectThrowable(OAuthServerException::class, fn () => Craft::$app->getOAuth()->authenticate($request, 'mcp', ['mcp:write']));
 
         // It's listed once, with its scopes grouped by API, and revoking it revokes it for every API
         $grants = $tokens->grants($user);
         $I->assertCount(1, $grants);
         $I->assertSame(['graphql' => [Gql::SCOPE_READ], 'mcp' => ['mcp:read']], $grants[0]['scopes']);
         $tokens->revoke($user, $grants[0]['clientId'], $grants[0]['tokenId']);
-        $I->expectThrowable(OAuthServerException::class, fn() => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
+        $I->expectThrowable(OAuthServerException::class, fn () => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
         $I->haveHttpHeader('Authorization', "Bearer $token");
         $I->amOnPage('/actions/graphql/api?' . http_build_query(['query' => '{ ping }']));
         $I->seeResponseCodeIs(401);
@@ -152,7 +152,7 @@ class GraphqlOAuthCest
         // Tokens for one API still only work with that API
         $graphqlToken = $tokens->create($user, 'GraphQL only', [Gql::SCOPE_READ], new DateInterval('P7D'));
         $request = new ServerRequest('POST', 'https://example.test/mcp', ['Authorization' => "Bearer $graphqlToken"]);
-        $I->expectThrowable(OAuthServerException::class, fn() => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
+        $I->expectThrowable(OAuthServerException::class, fn () => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
     }
 
     public function testPersonalAccessTokenScopes(FunctionalTester $I): void
@@ -167,13 +167,13 @@ class GraphqlOAuthCest
         $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $token)['data']);
 
         // MCP tokens come from MCP clients, not the Tokens screen
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'MCP', ['mcp:read'], new DateInterval('P7D')));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'None', [], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn () => $tokens->create($user, 'MCP', ['mcp:read'], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn () => $tokens->create($user, 'None', [], new DateInterval('P7D')));
 
         // Plugins can offer their own scopes, as long as an OAuth resource defines them
         $tokens = new PersonalAccessTokens();
-        $tokens->registerScopeGroup('custom', fn(): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
-        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
+        $tokens->registerScopeGroup('custom', fn (): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
+        $I->expectThrowable(InvalidArgumentException::class, fn (): string => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
 
         // Without GraphQL, nothing offers personal access tokens
         Craft::$app->getConfig()->getGeneral()->enableGql = false;
@@ -200,7 +200,7 @@ class GraphqlOAuthCest
 
         // MCP tokens come from MCP clients, not the Tokens screen
         $I->assertArrayNotHasKey('mcp', $tokens->scopeGroupsFor(User::find()->admin()->one()));
-        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn (): string => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
 
         // But MCP clients the user has authorized are listed, and can be revoked
         $clientToken = $this->token($user, Mcp::SCOPE_WRITE, 'mcp', 'test-mcp');
@@ -213,7 +213,7 @@ class GraphqlOAuthCest
         $tokens->revoke($user, 'test-mcp');
         $I->assertSame([], $tokens->grants($user));
         $request = new ServerRequest('POST', 'https://example.test/mcp', ['Authorization' => "Bearer $clientToken"]);
-        $I->expectThrowable(OAuthServerException::class, fn() => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
+        $I->expectThrowable(OAuthServerException::class, fn () => Craft::$app->getOAuth()->authenticate($request, 'mcp'));
     }
 
     public function testRevokingTheLastGrantLeavesTheTokensScreen(FunctionalTester $I): void
@@ -379,8 +379,8 @@ class GraphqlOAuthCest
         $user = $this->user([], false);
         $tokens = Craft::$app->getPersonalAccessTokens();
         $I->assertSame([], $tokens->scopeGroupsFor($user));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
-        $I->expectThrowable(OAuthServerException::class, fn(): string => $this->token($user));
+        $I->expectThrowable(InvalidArgumentException::class, fn () => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(OAuthServerException::class, fn (): string => $this->token($user));
 
         // Admins don't need it
         $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token(User::find()->admin()->one()))['data']);

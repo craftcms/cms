@@ -224,7 +224,7 @@ class Application extends \yii\web\Application
                 // still match. PHP parses each segment's name, as it does for $_GET, so every name it reads as a
                 // preview param goes, and the redirect can't point back to itself.
                 [$path, $query] = array_pad(explode('?', $request->getUrl(), 2), 2, '');
-                $params = array_filter(explode('&', $query), function(string $param): bool {
+                $params = array_filter(explode('&', $query), function (string $param): bool {
                     parse_str($param, $parsed);
                     return !array_intersect(array_keys($parsed), ['x-craft-preview', 'x-craft-live-preview']);
                 });

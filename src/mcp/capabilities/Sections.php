@@ -290,7 +290,7 @@ class Sections
     private function siteSettings(array $settings): array
     {
         return array_map(
-            static fn(array $settings): SectionSiteSettings => new SectionSiteSettings($settings),
+            static fn (array $settings): SectionSiteSettings => new SectionSiteSettings($settings),
             $settings,
         );
     }
@@ -309,7 +309,7 @@ class Sections
             ...$config,
             'maxLevels' => is_array($structure) ? $structure['maxLevels'] ?? null : null,
             'siteSettings' => array_values(array_map(
-                static fn(SectionSiteSettings $settings): array => [
+                static fn (SectionSiteSettings $settings): array => [
                     'siteId' => $settings->siteId,
                     'enabledByDefault' => $settings->enabledByDefault,
                     'hasUrls' => $settings->hasUrls,

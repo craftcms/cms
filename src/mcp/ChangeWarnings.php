@@ -63,7 +63,7 @@ class ChangeWarnings
     {
         return $this->format(array_filter(
             $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete),
-            fn(DeletionBlockerInterface $blocker): bool => (
+            fn (DeletionBlockerInterface $blocker): bool => (
                 (!$transfersContent || !$blocker instanceof EntryAuthorsBlocker) &&
                 (!$replacesRelations || !$blocker instanceof ReplaceableDeletionBlockerInterface)
             ),
@@ -109,20 +109,20 @@ class ChangeWarnings
     private function format(array $blockers): array
     {
         // Details are control panel HTML, such as element indexes, so only resolvable blockers’ items are listed
-        return array_values(array_map(fn(DeletionBlockerInterface $blocker): array => array_filter([
+        return array_values(array_map(fn (DeletionBlockerInterface $blocker): array => array_filter([
             'key' => $blocker instanceof ResolvableDeletionBlockerInterface ? $blocker->getKey() : null,
             'summary' => $blocker->getSummary(),
             'replaceable' => $blocker instanceof ReplaceableDeletionBlockerInterface ? true : null,
             'items' => match (true) {
                 $blocker instanceof ConditionReferencesBlocker => $this->conditionItems($blocker),
-                $blocker instanceof ResolvableDeletionBlockerInterface => array_map(fn(array $item): array => array_filter([
+                $blocker instanceof ResolvableDeletionBlockerInterface => array_map(fn (array $item): array => array_filter([
                     'label' => $item['label'],
                     'count' => $item['count'],
                     'description' => $item['description'],
-                ], fn($value): bool => $value !== null), $blocker->getItems()),
+                ], fn ($value): bool => $value !== null), $blocker->getItems()),
                 default => null,
             },
-        ], fn($value): bool => $value !== null), array_filter($blockers, fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive())));
+        ], fn ($value): bool => $value !== null), array_filter($blockers, fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive())));
     }
 
     /**
@@ -203,7 +203,7 @@ class ChangeWarnings
     /** @return list<array<string, mixed>> */
     private function conditionItems(ConditionReferencesBlocker $blocker): array
     {
-        return array_map(fn(array $reference): array => array_filter([
+        return array_map(fn (array $reference): array => array_filter([
             'label' => $reference['label'],
             'description' => $reference['description'],
             'fix' => $this->fix($reference['owner']),

@@ -305,11 +305,11 @@ class Extension extends AbstractExtension implements GlobalsInterface
         $typeTest = ['node_class' => NonStringCoercingInputTest::class];
 
         return [
-            new TwigTest('array', fn($obj): bool => is_array($obj), $typeTest),
-            new TwigTest('boolean', fn($obj): bool => is_bool($obj), $typeTest),
-            new TwigTest('callable', fn($obj): bool => is_callable($obj), $typeTest),
-            new TwigTest('countable', fn($obj): bool => is_countable($obj), $typeTest),
-            new TwigTest('empty', function(bool $isSandboxed, $obj): bool {
+            new TwigTest('array', fn ($obj): bool => is_array($obj), $typeTest),
+            new TwigTest('boolean', fn ($obj): bool => is_bool($obj), $typeTest),
+            new TwigTest('callable', fn ($obj): bool => is_callable($obj), $typeTest),
+            new TwigTest('countable', fn ($obj): bool => is_countable($obj), $typeTest),
+            new TwigTest('empty', function (bool $isSandboxed, $obj): bool {
                 if ($obj instanceof Model) {
                     // assume the IteratorAggregate implementation was not intentional
                     return false;
@@ -322,15 +322,15 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
                 return CoreExtension::testEmpty($obj);
             }, [...$typeTest, 'needs_is_sandboxed' => true]),
-            new TwigTest('float', fn($obj): bool => is_float($obj), $typeTest),
-            new TwigTest('instance of', fn($obj, $class): bool => $obj instanceof $class, $typeTest),
-            new TwigTest('integer', fn($obj): bool => is_int($obj), $typeTest),
-            new TwigTest('missing', fn($obj): bool => $obj instanceof MissingComponentInterface, $typeTest),
-            new TwigTest('numeric', fn($obj): bool => is_numeric($obj), $typeTest),
-            new TwigTest('object', fn($obj): bool => is_object($obj), $typeTest),
-            new TwigTest('resource', fn($obj): bool => is_resource($obj), $typeTest),
-            new TwigTest('scalar', fn($obj): bool => is_scalar($obj), $typeTest),
-            new TwigTest('string', fn($obj): bool => is_string($obj), $typeTest),
+            new TwigTest('float', fn ($obj): bool => is_float($obj), $typeTest),
+            new TwigTest('instance of', fn ($obj, $class): bool => $obj instanceof $class, $typeTest),
+            new TwigTest('integer', fn ($obj): bool => is_int($obj), $typeTest),
+            new TwigTest('missing', fn ($obj): bool => $obj instanceof MissingComponentInterface, $typeTest),
+            new TwigTest('numeric', fn ($obj): bool => is_numeric($obj), $typeTest),
+            new TwigTest('object', fn ($obj): bool => is_object($obj), $typeTest),
+            new TwigTest('resource', fn ($obj): bool => is_resource($obj), $typeTest),
+            new TwigTest('scalar', fn ($obj): bool => is_scalar($obj), $typeTest),
+            new TwigTest('string', fn ($obj): bool => is_string($obj), $typeTest),
         ];
     }
 
@@ -538,7 +538,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         $source = new Source('', "$filterName filter");
-        return fn(mixed $item): mixed => TemplateHelper::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
+        return fn (mixed $item): mixed => TemplateHelper::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
     }
 
     /**
@@ -559,7 +559,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         $sandbox = $env->getExtension(SandboxExtension::class);
-        return function(mixed ...$args) use ($key, $value, $sandbox): mixed {
+        return function (mixed ...$args) use ($key, $value, $sandbox): mixed {
             $read = $key(...$args);
             if (is_string($value) ? is_object($read) : is_array($read)) {
                 $sandbox->ensureToStringAllowed($read);
@@ -984,7 +984,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         // http_build_query() encodes objects’ public properties without any sandbox checks
         if ($isSandboxed && is_array($url)) {
-            array_walk_recursive($url, function($value): void {
+            array_walk_recursive($url, function ($value): void {
                 if (is_object($value)) {
                     throw new RuntimeError('Arrays passed to the "url_encode" filter must not contain objects in sandbox mode.');
                 }
@@ -1006,7 +1006,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         try {
             $oldClasses = Html::parseTagAttributes($tag)['class'] ?? [];
-            $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
+            $newClasses = array_filter($oldClasses, fn (string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
             if ($newClasses !== []) {
@@ -1039,7 +1039,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
                 $regex === false ||
                 (
                     $regex === null &&
-                    !ArrayHelper::contains(array_keys($search), fn(string $str): bool => $this->isRegex($str))
+                    !ArrayHelper::contains(array_keys($search), fn (string $str): bool => $this->isRegex($str))
                 )
             ) {
                 return strtr($str, $search);
@@ -1378,7 +1378,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         $array = $this->sandboxItems($isSandboxed, $array);
         $key = $this->sandboxKey($env, $isSandboxed, $key, 'index');
-        $groups = array_map(fn($group): mixed => $this->sandboxKey($env, $isSandboxed, $group, 'index'), (array)$this->sandboxItems($isSandboxed, $groups));
+        $groups = array_map(fn ($group): mixed => $this->sandboxKey($env, $isSandboxed, $group, 'index'), (array)$this->sandboxItems($isSandboxed, $groups));
 
         return ArrayHelper::index($array, $key, $groups);
     }
@@ -1531,17 +1531,17 @@ class Extension extends AbstractExtension implements GlobalsInterface
     {
         $array = $this->sandboxItems($isSandboxed, $array);
         $key = is_array($key)
-            ? array_map(fn($k): mixed => $this->sandboxKey($env, $isSandboxed, $k, 'multisort'), $key)
+            ? array_map(fn ($k): mixed => $this->sandboxKey($env, $isSandboxed, $k, 'multisort'), $key)
             : $this->sandboxKey($env, $isSandboxed, $key, 'multisort');
 
         if ($isSandboxed) {
             // array_multisort() casts objects to strings when sorting them as strings
-            $checkToString = function(mixed $k) use ($env): mixed {
+            $checkToString = function (mixed $k) use ($env): mixed {
                 if (!$k instanceof Closure) {
                     return $k;
                 }
                 $sandbox = $env->getExtension(SandboxExtension::class);
-                return function(mixed ...$args) use ($k, $sandbox): mixed {
+                return function (mixed ...$args) use ($k, $sandbox): mixed {
                     $value = $k(...$args);
                     // Comparisons also call __toString() on objects nested in arrays
                     return $sandbox->ensureToStringAllowed($value);
@@ -1596,12 +1596,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('uuid', StringHelper::UUID(...)),
 
             // Element authorization functions
-            new TwigFunction('canCreateDrafts', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canCreateDrafts($element, $user)),
-            new TwigFunction('canDelete', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDelete($element, $user)),
-            new TwigFunction('canDeleteForSite', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDeleteForSite($element, $user)),
-            new TwigFunction('canDuplicate', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDuplicate($element, $user)),
-            new TwigFunction('canSave', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canSave($element, $user)),
-            new TwigFunction('canView', fn(ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canView($element, $user)),
+            new TwigFunction('canCreateDrafts', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canCreateDrafts($element, $user)),
+            new TwigFunction('canDelete', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDelete($element, $user)),
+            new TwigFunction('canDeleteForSite', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDeleteForSite($element, $user)),
+            new TwigFunction('canDuplicate', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canDuplicate($element, $user)),
+            new TwigFunction('canSave', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canSave($element, $user)),
+            new TwigFunction('canView', fn (ElementInterface $element, ?User $user = null) => Craft::$app->getElements()->canView($element, $user)),
 
             // HTML generation functions
             new TwigFunction('actionInput', Html::actionInput(...), ['is_safe' => ['html']]),
@@ -1609,12 +1609,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('csrfInput', Html::csrfInput(...), ['is_safe' => ['html']]),
             new TwigFunction('failMessageInput', Html::failMessageInput(...), ['is_safe' => ['html']]),
             new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('h1', fn(array|string $attributes = ''): string => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h2', fn(array|string $attributes = ''): string => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h3', fn(array|string $attributes = ''): string => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h4', fn(array|string $attributes = ''): string => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h5', fn(array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h6', fn(array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h1', fn (array|string $attributes = ''): string => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h2', fn (array|string $attributes = ''): string => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h3', fn (array|string $attributes = ''): string => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h4', fn (array|string $attributes = ''): string => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h5', fn (array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h6', fn (array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('hiddenInput', Html::hiddenInput(...), ['is_safe' => ['html']]),
             new TwigFunction('input', Html::input(...), ['is_safe' => ['html']]),
@@ -1650,7 +1650,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         $collection = Collection::make($this->sandboxItems($isSandboxed, $var));
 
         // If all the items are elements, return an ElementCollection instead
-        if ($collection->isNotEmpty() && $collection->doesntContain(fn($item): bool => !$item instanceof ElementInterface)) {
+        if ($collection->isNotEmpty() && $collection->doesntContain(fn ($item): bool => !$item instanceof ElementInterface)) {
             return ElementCollection::make($collection);
         }
 

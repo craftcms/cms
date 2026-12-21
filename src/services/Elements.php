@@ -947,7 +947,7 @@ class Elements extends Component
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
+        $elementIds = array_map(fn ($id): int => (int)$id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -957,9 +957,9 @@ class Elements extends Component
                 ->pairs();
         } else {
             $oldSortOrders = $nestedElements
-                ->keyBy(fn(ElementInterface $element): ?int => $element->id)
+                ->keyBy(fn (ElementInterface $element): ?int => $element->id)
                 /** @phpstan-ignore-next-line */
-                ->map(fn(NestedElementInterface $element): ?int => $element->getSortOrder())
+                ->map(fn (NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();
         }
 
@@ -1504,8 +1504,8 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites): void {
-            Craft::$app->getDb()->transaction(function() use ($element, $supportedSites): void {
+        $this->ensureBulkOp(function () use ($element, $supportedSites): void {
+            Craft::$app->getDb()->transaction(function () use ($element, $supportedSites): void {
                 // Start with the other sites (if any), so we don't update dateLastMerged until the end
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
                 if ($otherSiteIds !== []) {
@@ -1642,14 +1642,14 @@ class Elements extends Component
         // if we're working with a revision, ensure we mark element's custom fields as dirty;
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn(FieldInterface $field): ?string => $field->handle,
+                fn (FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }
 
         $updatedCanonical = $this->duplicateElement($element, $newAttributes);
 
-        Craft::$app->onAfterRequest(function() use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
+        Craft::$app->onAfterRequest(function () use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
             // Update change tracking for the canonical element
             $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
 
@@ -1699,7 +1699,7 @@ class Elements extends Component
         ?bool $updateSearchIndex = null,
         bool $touch = false,
     ): void {
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         // Fire a 'beforeResaveElements' event
         if ($this->hasEventHandlers(self::EVENT_BEFORE_RESAVE_ELEMENTS)) {
             $this->trigger(self::EVENT_BEFORE_RESAVE_ELEMENTS, new ElementQueryEvent([
@@ -1707,7 +1707,7 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
+        $this->ensureBulkOp(function () use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
             $position = 0;
 
             try {
@@ -1787,7 +1787,7 @@ class Elements extends Component
      */
     public function propagateElements(ElementQueryInterface $query, array|int|null $siteIds = null, bool $continueOnError = false): void
     {
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         // Fire a 'beforePropagateElements' event
         if ($this->hasEventHandlers(self::EVENT_BEFORE_PROPAGATE_ELEMENTS)) {
             $this->trigger(self::EVENT_BEFORE_PROPAGATE_ELEMENTS, new ElementQueryEvent([
@@ -1797,10 +1797,10 @@ class Elements extends Component
 
         if ($siteIds !== null) {
             // Typecast to integers
-            $siteIds = array_map(fn($siteId): int => (int)$siteId, (array)$siteIds);
+            $siteIds = array_map(fn ($siteId): int => (int)$siteId, (array)$siteIds);
         }
 
-        $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
+        $this->ensureBulkOp(function () use ($query, $siteIds, $continueOnError): void {
             $position = 0;
 
             try {
@@ -2022,7 +2022,7 @@ class Elements extends Component
             throw new InvalidElementException($mainClone, 'Element ' . $element->id . " could not be duplicated because it doesn't validate.");
         }
 
-        $this->ensureBulkOp(function() use (
+        $this->ensureBulkOp(function () use (
             $mainClone,
             $supportedSites,
             $element,
@@ -2439,7 +2439,7 @@ class Elements extends Component
                 ->from(['r' => Table::RELATIONS])
                 ->where(['r.targetId' => $mergedElement->id])
                 ->collect()
-                ->groupBy(['type', fn($r) => $r['sourceSiteId'] ?? '*']);
+                ->groupBy(['type', fn ($r) => $r['sourceSiteId'] ?? '*']);
 
             foreach ($data as $elementType => $typeData) {
                 foreach ($typeData as $siteId => $relations) {
@@ -2470,9 +2470,9 @@ class Elements extends Component
                             ) {
                                 // see if the prevailing element is related too
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
-                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
+                                    $value = array_values(array_filter($behavior->{$field->handle}, fn ($v): bool => $v != $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn($v): mixed => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
+                                    $value = array_map(fn ($v): mixed => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
                                 $element->setFieldValue($field->handle, $value);
                             }
@@ -2671,7 +2671,7 @@ class Elements extends Component
             return false;
         }
 
-        $this->ensureBulkOp(function() use ($element): void {
+        $this->ensureBulkOp(function () use ($element): void {
             $db = Craft::$app->getDb();
             $transaction = $db->beginTransaction();
             try {
@@ -2797,7 +2797,7 @@ class Elements extends Component
         // (element queries ignore the siteId param when there's only one site, so check that first)
         if (Craft::$app->getIsMultiSite(false, true)) {
             $multiSiteElementIds = $firstElement::find()
-                ->id(array_map(fn(ElementInterface $element): ?int => $element->id, $elements))
+                ->id(array_map(fn (ElementInterface $element): ?int => $element->id, $elements))
                 ->status(null)
                 ->drafts(null)
                 ->provisionalDrafts(null)
@@ -3081,7 +3081,7 @@ class Elements extends Component
         }
 
         // get all the unique users
-        $userIds = array_unique(array_map(fn(array $result) => $result['userId'], $results));
+        $userIds = array_unique(array_map(fn (array $result) => $result['userId'], $results));
         $users = User::find()
             ->id($userIds)
             ->status(null)
@@ -3105,7 +3105,7 @@ class Elements extends Component
                     $newerRecord->type === ElementActivity::TYPE_VIEW &&
                     $result['type'] !== ElementActivity::TYPE_VIEW
                 ) {
-                    $activity = $activity->filter(fn(ElementActivity $record): bool => $record !== $newerRecord);
+                    $activity = $activity->filter(fn (ElementActivity $record): bool => $record !== $newerRecord);
                     unset($activityByUserId[$result['userId']]);
                 } else {
                     continue;
@@ -3310,7 +3310,7 @@ class Elements extends Component
         $allRefTagTokens = [];
         $str = preg_replace_callback(
             self::REF_TAG_PATTERN,
-            function(array $matches) use (
+            function (array $matches) use (
                 $defaultSiteId,
                 $sitesService,
                 &$allRefTagTokens
@@ -3927,7 +3927,7 @@ class Elements extends Component
                         // Put the combined elements back in the order they were mapped in
                         asort($loadedPositions[$i]);
                         $combinedElements = $loadedElements[$i];
-                        $loadedElements[$i] = array_map(fn(int $key) => $combinedElements[$key], array_keys($loadedPositions[$i]));
+                        $loadedElements[$i] = array_map(fn (int $key) => $combinedElements[$key], array_keys($loadedPositions[$i]));
                         if ($combinedReverse) {
                             $loadedElements[$i] = array_reverse($loadedElements[$i]);
                         }
@@ -4071,7 +4071,7 @@ class Elements extends Component
     ): ElementInterface {
         $supportedSites = ArrayHelper::index(ElementHelper::supportedSitesForElement($element), 'siteId');
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites, $siteId, &$siteElement): void {
+        $this->ensureBulkOp(function () use ($element, $supportedSites, $siteId, &$siteElement): void {
             $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
 
             // Track this element in bulk operations
@@ -4112,7 +4112,7 @@ class Elements extends Component
         bool $saveContent = false,
         ?Element_SiteSettingsRecord &$siteSettingsRecord = null,
     ): bool {
-        return $this->_ensureSaveScope(function() use (
+        return $this->_ensureSaveScope(function () use (
             $element,
             $runValidation,
             $propagate,
@@ -4298,7 +4298,7 @@ class Elements extends Component
                 !$element->getCanonical()->getEnabledForSite())
             ) {
                 $names = array_map(
-                    fn(string $handle): string => "field:$handle",
+                    fn (string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
 
@@ -4320,7 +4320,7 @@ class Elements extends Component
             }
         }
 
-        $success = $this->ensureBulkOp(function() use (
+        $success = $this->ensureBulkOp(function () use (
             $element,
             $isNewElement,
             $originalFirstSave,
@@ -4596,7 +4596,7 @@ class Elements extends Component
                     $siteElements[$element->siteId] = $element;
                     $siteSettingsRecords[$element->siteId] = $siteSettingsRecord;
 
-                    $element->on(Element::EVENT_AFTER_PROPAGATE, function() use ($generatedFields, $siteElements, $siteSettingsRecords): void {
+                    $element->on(Element::EVENT_AFTER_PROPAGATE, function () use ($generatedFields, $siteElements, $siteSettingsRecords): void {
                         foreach ($siteElements as $siteId => $siteElement) {
                             $siteSettingsRecord = $siteSettingsRecords[$siteId];
                             $content = $siteSettingsRecord->content ?? [];
@@ -4689,7 +4689,7 @@ class Elements extends Component
             if ($updateSearchIndex && !$element->getIsRevision() && !ElementHelper::isRevision($element)) {
                 $searchableDirtyFields = array_filter(
                     $dirtyFields,
-                    fn(string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                    fn (string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                 );
 
                 if (
@@ -5016,7 +5016,7 @@ class Elements extends Component
 
 
         // Copy the dirty attributes (except title, slug and uri, which may be translatable)
-        $siteElement->setDirtyAttributes(array_filter($element->getDirtyAttributes(), fn(string $attribute): bool => $attribute !== 'title' && $attribute !== 'slug'));
+        $siteElement->setDirtyAttributes(array_filter($element->getDirtyAttributes(), fn (string $attribute): bool => $attribute !== 'title' && $attribute !== 'slug'));
 
         if ($saveContent) {
             // Copy any non-translatable field values

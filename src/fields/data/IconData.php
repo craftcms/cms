@@ -81,6 +81,6 @@ class IconData implements Serializable, Stringable
         }
 
         $terms = self::$_fontAwesomeIcons[$this->name]['terms'] ?? '';
-        return array_values(array_filter(explode(' ', $terms), fn(string $term): bool => $term !== ''));
+        return array_values(array_filter(explode(' ', $terms), fn (string $term): bool => $term !== ''));
     }
 }

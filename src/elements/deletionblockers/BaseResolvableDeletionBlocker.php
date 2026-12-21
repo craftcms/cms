@@ -71,7 +71,7 @@ abstract class BaseResolvableDeletionBlocker extends BaseObject implements Resol
     public function getDetails(): ?string
     {
         return Html::ul(array_map(
-            fn(array $item): string => Html::tag('strong', Html::encode($item['label'])) . ' – ' . Html::encode($item['description']),
+            fn (array $item): string => Html::tag('strong', Html::encode($item['label'])) . ' – ' . Html::encode($item['description']),
             $this->getItems(),
         ), ['encode' => false]);
     }
@@ -84,7 +84,7 @@ abstract class BaseResolvableDeletionBlocker extends BaseObject implements Resol
                 'icon' => $this->isDestructive() ? 'trash' : 'xmark',
                 'label' => $this->getResolutionLabel(),
                 'destructive' => $this->isDestructive(),
-                'callback' => Html::jsWithVars(fn($message): string => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     $this->getResolvedMessage(),
                 ]),
             ],

@@ -445,7 +445,7 @@ class MigrationManager extends Component
     /**
      * Returns a Query object prepped for retrieving migrations.
      *
-     * @return Query The query
+     * @return Query<array-key, array<string, mixed>> The query
      */
     private function _createMigrationQuery(): Query
     {

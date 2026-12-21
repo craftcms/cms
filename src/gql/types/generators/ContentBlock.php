@@ -48,9 +48,9 @@ class ContentBlock extends Generator implements GeneratorInterface, SingleGenera
         /** @var ContentBlockField $context */
         $typeName = ContentBlockElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): ContentBlockType => new ContentBlockType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ContentBlockType => new ContentBlockType([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context->getFieldLayout());
                 $contentBlockFields = array_merge(ContentBlockInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($contentBlockFields, $typeName);

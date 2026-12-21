@@ -99,7 +99,7 @@ class ProjectConfigTest extends TestCase
         $external ??= static::$external;
 
         $mockConfig = [
-            'getExternalConfig' => fn(): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
+            'getExternalConfig' => fn (): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
             'getInternalConfig' => new ReadOnlyProjectConfigData($internal),
             'persistInternalConfigValues' => null,
             'removeInternalConfigValuesByPaths' => null,
@@ -120,7 +120,7 @@ class ProjectConfigTest extends TestCase
         $readOnly = $projectConfig->readOnly;
         $projectConfig->readOnly = true;
 
-        $failToSet = function() use ($projectConfig): void {
+        $failToSet = function () use ($projectConfig): void {
             $projectConfig->set('oops', true);
         };
 
@@ -229,7 +229,7 @@ class ProjectConfigTest extends TestCase
     {
         $persisted = [];
         $pc = $this->getProjectConfig(null, null, [
-            'persistInternalConfigValues' => function(array $values) use (&$persisted): void {
+            'persistInternalConfigValues' => function (array $values) use (&$persisted): void {
                 $persisted[] = array_keys($values);
             },
             'storeYamlHistory' => null,
@@ -275,12 +275,12 @@ class ProjectConfigTest extends TestCase
             'fields' => [$fieldUid => ['handle' => 'body']],
         ];
         $pc = $this->make(ProjectConfig::class, [
-            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
+            'getCurrentWorkingConfig' => function () use (&$config): ProjectConfigData {
                 return new ProjectConfigData($config);
             },
         ]);
-        $listFiles = fn(): array => array_map(
-            fn($file): string => substr($file, strlen($basePath) + 1),
+        $listFiles = fn (): array => array_map(
+            fn ($file): string => substr($file, strlen($basePath) + 1),
             FileHelper::findFiles($basePath, ['except' => ['.gitignore']]),
         );
 
@@ -375,7 +375,7 @@ class ProjectConfigTest extends TestCase
         Craft::$app->set('projectConfig', $projectConfig);
         Craft::$app->set('elementSources', new \craft\services\ElementSources());
 
-        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled): void {
+        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function () use (&$handlerWasCalled): void {
             $handlerWasCalled = true;
             Craft::$app->getElementSources()->getSources(Category::class);
         });
@@ -430,10 +430,10 @@ class ProjectConfigTest extends TestCase
             ->setValue($projectConfig, new ReadOnlyProjectConfigData([], $projectConfig));
 
         $removed = [];
-        $projectConfig->onRemove(ProjectConfig::PATH_FIELDS . '.{uid}', function(ConfigEvent $event) use (&$removed): void {
+        $projectConfig->onRemove(ProjectConfig::PATH_FIELDS . '.{uid}', function (ConfigEvent $event) use (&$removed): void {
             $removed[] = $event->path;
         });
-        $projectConfig->onRemove('myPlugin.blockTypes.{uid}', function(ConfigEvent $event) use (&$removed): void {
+        $projectConfig->onRemove('myPlugin.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed): void {
             $removed[] = $event->path;
         });
 
@@ -456,7 +456,7 @@ class ProjectConfigTest extends TestCase
         $internalConfigProperty->setValue($projectConfig, new ReadOnlyProjectConfigData($this->internal, $projectConfig));
 
         $handled = [];
-        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled): void {
+        $projectConfig->onAdd('demo', function (ConfigEvent $event) use (&$handled): void {
             $handled[] = [$event->oldValue, $event->newValue];
         });
 

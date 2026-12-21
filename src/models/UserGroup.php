@@ -111,7 +111,7 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('user-settings/edit-group', {
     params: $params,

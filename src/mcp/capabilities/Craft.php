@@ -78,21 +78,21 @@ class Craft
             ->keys()
             ->map($this->elementTypes->make(...))
             ->filter($this->query->allows(...))
-            ->map(static fn(ElementType $type): string => $type->name)
+            ->map(static fn (ElementType $type): string => $type->name)
             ->values()
             ->all();
 
         return [
             'queryTypes' => $queryTypes,
             'criteria' => collect($queryTypes)
-                ->mapWithKeys(fn(string $name): array => [$name => $this->criteria->for($this->elementTypes->make($name))])
+                ->mapWithKeys(fn (string $name): array => [$name => $this->criteria->for($this->elementTypes->make($name))])
                 ->all(),
             'sites' => collect($this->access->models('sites'))->map($this->serializeSite(...))->all(),
             'sections' => collect($this->access->models('sections'))->map($this->serializeSection(...))->all(),
             'volumes' => collect($this->access->models('volumes'))->map($this->serializeVolume(...))->all(),
             'userGroups' => collect($this->access->models('userGroups'))->map($this->serializeUserGroup(...))->all(),
             'elementTypes' => collect($this->access->elementTypes())
-                ->map(fn(string $name): array => $this->elementTypes->make($name)->context())
+                ->map(fn (string $name): array => $this->elementTypes->make($name)->context())
                 ->all(),
         ];
     }

@@ -45,7 +45,7 @@ class UploadsController extends Controller
                 'only' => ['start'],
                 'enableRateLimitHeaders' => false,
                 // Users are limited by permissions; guests by IP, at Craft 6's limit, since each file is one start
-                'user' => fn(): ?\craft\filters\IpRateLimitIdentity => Craft::$app->getUser()->getIsGuest() && Craft::$app->getConfig()->getGeneral()->defaultRateLimit
+                'user' => fn (): ?\craft\filters\IpRateLimitIdentity => Craft::$app->getUser()->getIsGuest() && Craft::$app->getConfig()->getGeneral()->defaultRateLimit
                     ? new IpRateLimitIdentity(['keyPrefix' => 'upload-start', 'limit' => 60, 'window' => 60])
                     : null,
             ],

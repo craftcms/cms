@@ -158,11 +158,11 @@ class BaseBatchedElementJobTest extends TestCase
     public function testStoresAndReplaysDeferredBulkOpEventsAcrossBatches(): void
     {
         $calls = 0;
-        BulkOpEvent::defer(Entry::class, DeferredEventBatchedElementJobTestJob::EVENT_NAME, function() use (&$calls): void {
+        BulkOpEvent::defer(Entry::class, DeferredEventBatchedElementJobTestJob::EVENT_NAME, function () use (&$calls): void {
             $calls++;
         });
         $unrelatedCalls = 0;
-        BulkOpEvent::defer(Entry::class, 'testUnrelatedEvent', function() use (&$unrelatedCalls): void {
+        BulkOpEvent::defer(Entry::class, 'testUnrelatedEvent', function () use (&$unrelatedCalls): void {
             $unrelatedCalls++;
         });
 
@@ -172,7 +172,7 @@ class BaseBatchedElementJobTest extends TestCase
         $storedEvents = null;
         $nextJob = null;
         $ended = false;
-        $handler = function(PushEvent $event) use ($job, $db, &$storedEvents, &$nextJob): void {
+        $handler = function (PushEvent $event) use ($job, $db, &$storedEvents, &$nextJob): void {
             $event->handled = true;
             $nextJob = $event->job;
             // Push handlers aren't part of the batch

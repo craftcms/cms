@@ -112,7 +112,7 @@ readonly class Entries
             return $this->moved($entry->id, $owner, $targetField);
         }
 
-        if (!in_array($entry->getTypeId(), array_map(fn($type): ?int => $type->id, $targetField->getEntryTypes()), true)) {
+        if (!in_array($entry->getTypeId(), array_map(fn ($type): ?int => $type->id, $targetField->getEntryTypes()), true)) {
             throw new ToolCallException(sprintf('The %s field doesn’t accept %s entries.', $toField, $entry->getType()->handle));
         }
 
@@ -130,7 +130,7 @@ readonly class Entries
 
         $sortOrder = $this->insert($this->ids($target, $targetField), 0, $position);
 
-        $newId = Craft::$app->getDb()->transaction(function() use ($entry, $owner, $field, $target, $targetField, $sortOrder, $siteId): int {
+        $newId = Craft::$app->getDb()->transaction(function () use ($entry, $owner, $field, $target, $targetField, $sortOrder, $siteId): int {
             $copy = $this->elements->duplicateElement($entry, [
                 'fieldId' => $targetField->id,
                 'primaryOwnerId' => $target->id,

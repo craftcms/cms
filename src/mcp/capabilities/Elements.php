@@ -141,7 +141,7 @@ readonly class Elements
         $query = $adapter->listQuery($actor);
         $page = $this->elementQueryCriteria->page($query, $criteria);
 
-        $elements = array_values(array_filter($page['elements'], static fn(ElementInterface $element): bool => $adapter->canView($actor, $element)));
+        $elements = array_values(array_filter($page['elements'], static fn (ElementInterface $element): bool => $adapter->canView($actor, $element)));
 
         return $this->resourceLinks->result([
             'type' => $type,
@@ -149,7 +149,7 @@ readonly class Elements
             'limit' => $page['limit'],
             'offset' => $page['offset'],
             'nextOffset' => $page['nextOffset'],
-            'elements' => array_map(static fn(ElementInterface $element): array => $adapter->serialize($element, $fields, summary: true), $elements),
+            'elements' => array_map(static fn (ElementInterface $element): array => $adapter->serialize($element, $fields, summary: true), $elements),
         ], $elements);
     }
 
@@ -531,7 +531,7 @@ readonly class Elements
         }
 
         return [
-            'targets' => array_map(static fn(array $target): array => [
+            'targets' => array_map(static fn (array $target): array => [
                 'label' => $target['label'],
                 'url' => UrlHelper::urlWithParams($target['url'], $params),
             ], $targets),
@@ -550,7 +550,7 @@ readonly class Elements
     #[RequiresPermission('accessCp')]
     public function typesResource(): array
     {
-        $types = array_map(function(string $handle): array {
+        $types = array_map(function (string $handle): array {
             $schema = $this->adapter($handle)->schema();
 
             return [
@@ -652,7 +652,7 @@ readonly class Elements
         }
 
         $messages = array_map(
-            static fn(array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . $error['message'],
+            static fn (array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . $error['message'],
             array_slice($errors, 0, 3),
         );
 

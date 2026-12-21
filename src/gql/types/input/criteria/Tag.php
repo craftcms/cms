@@ -22,7 +22,7 @@ class Tag extends InputObjectType
     {
         $typeName = 'TagCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => TagArguments::getArguments(...),
         ]));

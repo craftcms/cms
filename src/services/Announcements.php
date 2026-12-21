@@ -80,7 +80,7 @@ class Announcements extends Component
         // Any enabled plugins?
         $pluginsService = Craft::$app->getPlugins();
         $enabledPluginHandles = array_map(
-            fn(PluginInterface $plugin): string => $plugin->getHandle(),
+            fn (PluginInterface $plugin): string => $plugin->getHandle(),
             $pluginsService->getAllPlugins(),
         );
         if ($enabledPluginHandles !== []) {
@@ -96,7 +96,7 @@ class Announcements extends Component
             $query->andWhere(['a.pluginId' => null]);
         }
 
-        return array_map(function(array $result) use ($pluginsService): array {
+        return array_map(function (array $result) use ($pluginsService): array {
             $plugin = !empty($result['pluginHandle']) ? $pluginsService->getPlugin($result['pluginHandle']) : null;
             if ($plugin) {
                 $icon = $pluginsService->getPluginIconSvg($plugin->getHandle());

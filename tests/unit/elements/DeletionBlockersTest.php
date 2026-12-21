@@ -175,7 +175,7 @@ class DeletionBlockersTest extends TestCase
         // Two entries relate to the blog entry, and one relates only to an entry in another section
         foreach ([[$target], [$target], [$other]] as $relatedIds) {
             $source = new Entry(['sectionId' => $this->pages->id, 'typeId' => $this->page->id, 'title' => 'Source']);
-            $source->setFieldValue('blockerRelated', array_map(fn(Entry $entry): ?int => $entry->id, $relatedIds));
+            $source->setFieldValue('blockerRelated', array_map(fn (Entry $entry): ?int => $entry->id, $relatedIds));
             $this->saveEntry($source);
         }
 
@@ -280,7 +280,7 @@ class DeletionBlockersTest extends TestCase
             self::assertSame(0, array_column($usage->getItems(), 'count', 'label')['Blocker Images'] ?? null);
 
             // Only the user photo volume gets the user photo blocker
-            self::assertSame([], array_filter($this->activeBlockers($this->blockers('volume', $volume)), fn($blocker): bool => $blocker instanceof UserPhotoVolumeBlocker));
+            self::assertSame([], array_filter($this->activeBlockers($this->blockers('volume', $volume)), fn ($blocker): bool => $blocker instanceof UserPhotoVolumeBlocker));
             $projectConfig->set('users.photoVolumeUid', $volume->uid);
             $photos = $this->activeBlocker($this->blockers('volume', $volume), UserPhotoVolumeBlocker::class);
             self::assertSame(['User Photos' => 0], array_column($photos->getItems(), 'count', 'label'));
@@ -365,7 +365,7 @@ class DeletionBlockersTest extends TestCase
         ]);
 
         try {
-            $descriptions = fn(string $type, mixed $subject): array => array_column(
+            $descriptions = fn (string $type, mixed $subject): array => array_column(
                 $this->activeBlocker($this->blockers($type, $subject), ConditionReferencesBlocker::class)->getItems(),
                 'description',
                 'label',
@@ -384,7 +384,7 @@ class DeletionBlockersTest extends TestCase
             ], $descriptions('user-group', $group));
 
             // Entry types and relation fields can be edited from the modal, once each; custom sources can't
-            $actions = fn(string $type, mixed $subject): array => array_column(
+            $actions = fn (string $type, mixed $subject): array => array_column(
                 $this->activeBlocker($this->blockers($type, $subject), ConditionReferencesBlocker::class)->getActions(),
                 'label',
             );
@@ -402,11 +402,11 @@ class DeletionBlockersTest extends TestCase
             // Deleting the Page entry type deletes its layout, so its conditions don't count
             self::assertSame([], array_filter(
                 $this->activeBlockers($this->blockers('entry-type', $this->page)),
-                fn($blocker): bool => $blocker instanceof ConditionReferencesBlocker,
+                fn ($blocker): bool => $blocker instanceof ConditionReferencesBlocker,
             ));
             self::assertSame([], array_filter(
                 $this->activeBlockers($this->blockers('section', $this->createSection('blockerUnused', [$this->page]))),
-                fn($blocker): bool => $blocker instanceof ConditionReferencesBlocker,
+                fn ($blocker): bool => $blocker instanceof ConditionReferencesBlocker,
             ));
         } finally {
             Craft::$app->getProjectConfig()->set(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class, $savedSources);
@@ -461,7 +461,7 @@ class DeletionBlockersTest extends TestCase
         ]);
 
         try {
-            $descriptions = fn(array $blockers): array => array_column(
+            $descriptions = fn (array $blockers): array => array_column(
                 $this->activeBlocker($blockers, ConditionReferencesBlocker::class)->getItems(),
                 'description',
                 'label',
@@ -527,10 +527,10 @@ class DeletionBlockersTest extends TestCase
         $transform = new ImageTransform(['id' => 99, 'name' => 'Thumb']);
         $thing = (object)['name' => 'Plugin thing'];
 
-        $registerHandler = function(RegisterDeletionSubjectTypesEvent $event) use ($thing): void {
-            $event->types['plugin-thing'] = ['find' => fn($id): ?\stdClass => $id === 'abc' ? $thing : null];
+        $registerHandler = function (RegisterDeletionSubjectTypesEvent $event) use ($thing): void {
+            $event->types['plugin-thing'] = ['find' => fn ($id): ?\stdClass => $id === 'abc' ? $thing : null];
         };
-        $defineHandler = function(DefineDeletionBlockersEvent $event) use ($custom): void {
+        $defineHandler = function (DefineDeletionBlockersEvent $event) use ($custom): void {
             if ($event->type === 'image-transform' && $event->subject->id === 99) {
                 $event->blockers[] = $custom;
             }
@@ -569,7 +569,7 @@ class DeletionBlockersTest extends TestCase
         $custom = $this->createMock(DeletionBlockerInterface::class);
         $custom->method('isActive')->willReturn(true);
         $seen = [];
-        $handler = function(DefineDeletionBlockersEvent $event) use ($custom, &$seen): void {
+        $handler = function (DefineDeletionBlockersEvent $event) use ($custom, &$seen): void {
             if ($event->type === 'element') {
                 $seen[] = [$event->subject->ids()->all(), $event->hardDelete];
                 $event->blockers[] = $custom;
@@ -603,7 +603,7 @@ class DeletionBlockersTest extends TestCase
      */
     private function activeBlockers(array $blockers): array
     {
-        return array_values(array_filter($blockers, fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive()));
+        return array_values(array_filter($blockers, fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive()));
     }
 
     /**
@@ -614,7 +614,7 @@ class DeletionBlockersTest extends TestCase
      */
     private function activeBlocker(array $blockers, string $class): ResolvableDeletionBlockerInterface
     {
-        $matches = array_values(array_filter($this->activeBlockers($blockers), fn($blocker): bool => $blocker instanceof $class));
+        $matches = array_values(array_filter($this->activeBlockers($blockers), fn ($blocker): bool => $blocker instanceof $class));
         self::assertCount(1, $matches, "Expected one active $class.");
 
         return $matches[0];
