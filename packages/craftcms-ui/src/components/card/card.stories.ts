@@ -427,6 +427,31 @@ export const Collapsible: Story = {
 };
 
 /**
+ * The `subtitle` slot holds secondary text after the label, such as a date or
+ * a collapsed card's preview, cut off with an ellipsis when there isn't room.
+ */
+export const Subtitle: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div style="display: grid; gap: 1rem; max-width: 420px">
+      <craft-card label="5.12.6" data-color="red" collapsible collapsed>
+        <span slot="subtitle">Dec 10, 2026</span>
+        <craft-badge slot="badge" fill="danger" size="small"
+          >Critical</craft-badge
+        >
+        Fixed a high-severity vulnerability.
+      </craft-card>
+      <craft-card label="Text block" collapsed>
+        <span slot="subtitle"
+          >Craft 6 brings some of our biggest accessibility improvements yet,
+          from faster ways to find what you need to clearer focus states.</span
+        >
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
  * `size="small"` beside the default: a shorter header with smaller text, and
  * `md` body padding, for cards in tight spots.
  */

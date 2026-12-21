@@ -125,7 +125,7 @@
     const card = event.currentTarget as Element;
     const target = event.target;
     const parts = card.querySelectorAll(
-      ':scope > [slot="label"], :scope > [slot="actions"]'
+      ':scope > :is([slot="label"], [slot="subtitle"], [slot="actions"])'
     );
     const inHeader =
       target instanceof Node && target !== card
@@ -271,6 +271,10 @@
 
         <div slot="label" class="flex gap-2 items-start min-w-0">
           <slot name="label" :id="id" :index="index" />
+        </div>
+
+        <div v-if="$slots.subtitle" slot="subtitle">
+          <slot name="subtitle" :id="id" :index="index" />
         </div>
 
         <div slot="actions" class="flex items-center" data-card-actions>

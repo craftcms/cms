@@ -82,6 +82,9 @@ const rule = (theme: CoverTheme) =>
  *   over it.
  * @slot label - Label content shown in the header; defaults to the `label`
  *   attribute, as a heading when `heading-level` is set.
+ * @slot subtitle - Secondary text after the label, on the same line, such as
+ *   a date or a preview of a collapsed card's content. Cut off with an
+ *   ellipsis when there isn't room. Outside a `collapsible` card's toggle.
  * @slot badge - Content that can be displayed before the actions at the end of
  *   the header, e.g. a status badge.
  * @slot actions - Action content shown at the end of the header, e.g. buttons.
@@ -105,6 +108,7 @@ const rule = (theme: CoverTheme) =>
  * @csspart cover - A cover card's image.
  * @csspart select - The `selectable` checkbox.
  * @csspart toggle - A `collapsible` card's toggle, around its label.
+ * @csspart subtitle - The wrapper around the `subtitle` slot.
  *
  * @event craft-selection-change - The `selectable` checkbox was toggled. Its
  *   `detail` holds `selected` and the click's `shiftKey`, for range selection.
@@ -319,6 +323,7 @@ export default class CraftCard extends Paddable(LitElement, {
         'header',
         'header-content',
         'label',
+        'subtitle',
         'badge',
         'actions'
       )
@@ -480,6 +485,7 @@ export default class CraftCard extends Paddable(LitElement, {
     return html`<slot name="header-content"
       ><slot name="header">
         ${this.collapsible ? this._renderToggle() : this._renderLabelSlot()}
+        <slot name="subtitle" class="card__subtitle" part="subtitle"></slot>
         <div class="card__header__suffix">
           <slot name="badge" class="card__badge" part="badge"></slot>
           <slot name="actions" class="card__actions" part="actions"></slot>

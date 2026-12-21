@@ -281,6 +281,7 @@ export default css`
      text is as tall as its capitals, so it's centered by those. */
   slot[name='header-content']::slotted(*),
   slot[name='header']::slotted(*),
+  .card__subtitle::slotted(*),
   .card__label::slotted(:not(:is(h1, h2, h3, h4, h5, h6, label))) {
     margin-block-start: calc((var(--c-size-control-sm) - 1lh) / 2);
   }
@@ -288,6 +289,17 @@ export default css`
   .card__label-text,
   .card__label::slotted(:is(h1, h2, h3, h4, h5, h6, label)) {
     margin-block-start: calc((var(--c-size-control-sm) - 1cap) / 2);
+  }
+
+  /* Takes the room the label leaves, on one line. Mixed from the header's own
+     text color, so it stays readable on colored and selected headers. */
+  .card__subtitle::slotted(*) {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: color-mix(in oklab, currentColor 75%, transparent);
   }
 
   /* A heading label looks like any other. */

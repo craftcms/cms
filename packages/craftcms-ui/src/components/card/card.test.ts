@@ -151,6 +151,28 @@ describe('craft-card thumbnail', () => {
   });
 });
 
+describe('craft-card subtitle', () => {
+  it('brings in the header on its own', async () => {
+    const element = await createCard(
+      {},
+      '<span slot="subtitle">Dec 10, 2026</span>Body'
+    );
+
+    expect(shadow(element, '.frame__header')).not.toBeNull();
+  });
+
+  it("sits outside a collapsible card's toggle", async () => {
+    const element = await createCard(
+      {label: '5.12.6', collapsible: ''},
+      '<span slot="subtitle">Dec 10, 2026</span>Body'
+    );
+    const slot = shadow(element, 'slot[name="subtitle"]') as HTMLSlotElement;
+
+    expect(slot.assignedElements()[0]?.textContent).toBe('Dec 10, 2026');
+    expect(slot.closest('.card__toggle')).toBeNull();
+  });
+});
+
 describe('craft-card collapsible', () => {
   const toggle = (element: CraftCard) =>
     shadow(element, '.card__toggle') as HTMLButtonElement | null;

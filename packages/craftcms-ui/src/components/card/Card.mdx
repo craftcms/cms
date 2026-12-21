@@ -139,6 +139,14 @@ The badge and actions stay outside the toggle, so they work whether the card is 
 
 <Canvas of={CardStories.Collapsible} sourceState="shown" />
 
+## Subtitle
+
+The `subtitle` slot holds secondary text after the label, on the same line, such as a release's date or a preview of a collapsed card's content.
+It takes whatever room the label leaves and is cut off with an ellipsis past that.
+On a `collapsible` card it sits outside the toggle, so it isn't part of the toggle's name.
+
+<Canvas of={CardStories.Subtitle} sourceState="shown" />
+
 ## Size
 
 `size="small"` is for cards in tight spots, such as a sidebar or under a timeline event.
