@@ -30,35 +30,9 @@ export default css`
     display: none;
   }
 
-  /* Lets a field group place the heading and input in its row's tracks
-     (see craft-field-group). */
+  /* Lets a field group put the heading and input in its row's tracks. */
   .form-field {
     display: contents;
-  }
-
-  /* Both groups name their column, so an input that spans both rows overlaps
-     the empty heading instead of being placed in a new column beside it. */
-  .form-field__group-one {
-    grid-area: 1 / 1;
-  }
-
-  .form-field__group-two {
-    grid-area: 2 / 1;
-  }
-
-  /* With no visible heading or instructions, a field group can span the
-     input over both tracks, when the field has its row to itself (see
-     craft-field-group). Visually hidden instructions are wrapped, so they
-     aren't a direct child. */
-  .form-field__group-one:not(
-      :has(> .form-field__label, > .form-field__help-text)
-    )
-    + .form-field__group-two,
-  .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
-      :has(> .form-field__help-text)
-    )
-    + .form-field__group-two {
-    grid-row: var(--c-field-headless-input-row, 2);
   }
 
   .form-field__status-indicator {

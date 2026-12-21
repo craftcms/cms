@@ -140,38 +140,28 @@ export default class CraftFieldGroup extends LitElement {
           container-type: inline-size;
         }
 
-        /* Each row takes two tracks, one for headings and instructions and
-           one for inputs. Every child spans both, so a child that isn't a
-           field can't leave a one-track hole for the next child to fill. */
+        /* Each row has two tracks: headings, then inputs. Every child spans
+           both, so the next child can't fill half a row. */
         craft-field-group > * {
           grid-column: 1 / -1;
           grid-row: span 2;
           min-width: 0;
         }
 
-        /* A field puts its heading and input in the row's two tracks, so the
-           inputs in a row line up however long the headings beside them are.
-           Without a row gap of its own, its input sits right below its
-           heading instead of a whole gap below. */
+        /* Fields that share a row put their headings and inputs in its two
+           tracks, so the inputs line up. A full-row field stays a block: a
+           subgrid lays its content out several times, which adds up in a
+           large Matrix field. In a flex group, such as a fieldset's
+           auto-widths row, align-content keeps a stretched field's rows at
+           the top. */
         craft-field-group > craft-field:not([hidden], .hidden) {
           display: grid;
           grid-template-columns: minmax(0, 1fr);
           grid-template-rows: subgrid;
           row-gap: 0;
-          /* In a flex group, such as a fieldset's auto-widths row, the field
-             isn't a subgrid. Stretched to a taller neighbor, it keeps its rows
-             at the top instead of growing them. */
           align-content: start;
-          --c-field-headless-input-row: 2;
         }
 
-        /* A field that has the row to itself has nothing to line up with, so
-           it stays a block: a subgrid lays out its content more than once
-           while the rows are sized, which adds up in a large Matrix field.
-           A field with no visible heading spans its input over both tracks
-           there, so the row gap leaves no space above it (see craft-field).
-           Beside other fields, its input stays in line with theirs. The
-           property is set on every field, so nested fields don't inherit it. */
         craft-field-group:not(.auto-widths)
           > craft-field:not(
             [hidden],
@@ -183,7 +173,6 @@ export default class CraftFieldGroup extends LitElement {
             .width-75
           ) {
           display: block;
-          --c-field-headless-input-row: 1 / span 2;
         }
 
         /* A line break gets no row of its own, since an empty row would still
