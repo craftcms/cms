@@ -17,14 +17,18 @@ use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\RouteRegistrar as McpRouteRegistrar;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Queue\QueueServiceProvider;
 use CraftCms\Cms\Route\ProjectConfigRoutes;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Support\Template;
+use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Once;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
@@ -34,7 +38,8 @@ use Laravel\Octane\Events\TickReceived;
  *
  * Octane boots the app once per worker and reuses it, while Craft keeps some state for the life of a request, and other
  * workers can change the project config in the meantime. {@see StdioEventDispatcher} also calls {@see prepare()} before
- * each request to the stdio MCP server, which is one long-running command.
+ * each request to the stdio MCP server, which is one long-running command, and {@see QueueServiceProvider} calls it
+ * before each job a queue worker runs.
  *
  * @internal
  *
@@ -52,6 +57,7 @@ class PrepareCraftForNextOperation
     public function handle(RequestReceived|TaskReceived|TickReceived $event): void
     {
         $this->prepare($event->sandbox);
+        $this->restoreIniSettings();
 
         // The router outlives the sandbox, but rebuilt routes are only bound in the sandbox, so the next operation's
         // sandbox, cloned from the root app, would match the new routes and generate URLs from the old ones.
@@ -71,8 +77,8 @@ class PrepareCraftForNextOperation
     }
 
     /**
-     * Resets the state that every long-lived process, such as an Octane worker or the stdio MCP server, keeps between
-     * the operations it handles.
+     * Resets the state that every long-lived process, such as an Octane worker, the stdio MCP server, or a queue worker,
+     * keeps between the operations it handles.
      */
     public function prepare(Application $app): void
     {
@@ -81,11 +87,19 @@ class PrepareCraftForNextOperation
         $app->make(CacheInvalidator::class)->invalidatePendingTags();
 
         // Memoized for a request, and they depend on its user, site, or language, or on content that can change.
+        // Octane flushes once() values itself, but queue workers and the stdio MCP server don’t.
+        Once::flush();
         Element::forgetSources();
         BaseElementLinkType::forgetFetchedElements();
         NestedElementManager::forgetRenderedPropagationKeys();
         Template::forgetFallbacks();
         TemplateLayoutElement::forgetTwig();
+
+        // Save changes made since the last save, such as while the process booted or during an Octane task or tick,
+        // which the reset would otherwise drop.
+        if (Cms::isInstalled()) {
+            $app->make(ProjectConfig::class)->flushChanges();
+        }
 
         // Another process may have changed the project config, and the records built from it, since this one loaded them.
         $app->make(ProjectConfig::class)->reset();
@@ -94,14 +108,29 @@ class PrepareCraftForNextOperation
         $app->make(Volumes::class)->reset();
         $app->make(SiteGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
+        $app->make(Plugins::class)->refreshPlugins();
         Cms::setDefaultTimezone();
+
+        // Another process, such as `craft:up` after a deploy, may have run the pending migrations.
+        $app->make(Updates::class)->reset();
+
         // Before the Settings → Routes routes, which yield to the endpoints these register
         $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();
         $app->make(ProjectConfigRoutes::class)->refresh();
+    }
 
-        // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
-        // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.
+    /**
+     * Restores the PHP settings that `CraftCms\Cms\maxPowerCaptain()` raises to the values they had before the first
+     * operation.
+     *
+     * PHP restores INI settings when a request ends, but a long-lived process never ends one. Queue jobs don’t call
+     * this, since a worker can run in-process after raising them for its jobs, as the control panel’s queue runner does.
+     */
+    public function restoreIniSettings(): void
+    {
+        // Recorded on the first operation rather than at boot, because Octane's FrankenPHP worker applies its request
+        // timeout after booting.
         self::$startingIniValues ??= [
             'memory_limit' => ini_get('memory_limit'),
             'max_execution_time' => ini_get('max_execution_time'),
