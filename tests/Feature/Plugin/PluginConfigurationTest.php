@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Config\ConfigServiceProvider;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Plugin\PluginSettings;
 use CraftCms\Cms\ProjectConfig\ConfigStorage;
@@ -14,6 +15,7 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\FluentTestPlugin;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPluginSettings;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $plugins = configurationTestPlugins();
@@ -186,4 +188,15 @@ it('gives loaded plugins the settings another process saved when a long-lived pr
     expect(FluentTestPlugin::getInstance()->getSettings())->toBe($settings)
         ->and($settings->validationData())->toBe(['foo' => 'Changed elsewhere', 'bar' => 'File bar'])
         ->and($this->plugins->getStoredPluginInfo('fluent-test-plugin')['settings'])->toBe(['bar' => 'Stored bar', 'foo' => 'Changed elsewhere']);
+});
+
+it('gives loaded plugins the config that refreshing plugin listeners set', function () {
+    $settings = $this->plugins->getPlugin('fluent-test-plugin')->getSettings();
+    Event::listen(RefreshingPlugin::class, function (RefreshingPlugin $event): void {
+        $event->config['settings']['bar'] = 'From a listener';
+    });
+
+    $this->plugins->refreshPlugins();
+
+    expect($settings->validationData())->toBe(['foo' => 'Stored foo', 'bar' => 'From a listener']);
 });

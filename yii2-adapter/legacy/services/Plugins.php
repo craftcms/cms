@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace craft\services;
 
 use Craft;
+use craft\base\Plugin;
 use craft\events\PluginEvent;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Events\PluginDisabled;
@@ -24,11 +25,13 @@ use CraftCms\Cms\Plugin\Events\PluginSettingsSaved;
 use CraftCms\Cms\Plugin\Events\PluginsLoading;
 use CraftCms\Cms\Plugin\Events\PluginUninstalled;
 use CraftCms\Cms\Plugin\Events\PluginUninstalling;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Events\SavingPluginSettings;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
 use CraftCms\Cms\Plugin\Plugins as PluginsService;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
+use CraftCms\Cms\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use Throwable;
@@ -581,6 +584,16 @@ class Plugins extends Component
                 }
 
                 Craft::$app->setModule($event->plugin->handle, $event->plugin);
+            }
+        );
+
+        // Plugin::create() merges the plugin’s config() into the config it’s created with, so it has to win here too
+        Event::listen(
+            RefreshingPlugin::class,
+            function(RefreshingPlugin $event) {
+                if ($event->plugin instanceof Plugin) {
+                    $event->config = Arr::merge($event->config, $event->plugin::config());
+                }
             }
         );
     }

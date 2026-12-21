@@ -26,6 +26,7 @@ use CraftCms\Cms\Plugin\Events\PluginsLoading;
 use CraftCms\Cms\Plugin\Events\PluginsRegistered;
 use CraftCms\Cms\Plugin\Events\PluginUninstalled;
 use CraftCms\Cms\Plugin\Events\PluginUninstalling;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Events\SavingPluginSettings;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
@@ -1171,6 +1172,10 @@ class Plugins
             if (isset($this->pluginConfigs[$handle])) {
                 $config = Arr::merge($config, $this->pluginConfigs[$handle]);
             }
+
+            // Plugin classes can add to the config they're created with, such as Yii adapter plugins' config()
+            event($event = new RefreshingPlugin($plugin, $config));
+            $config = $event->config;
 
             $plugin->edition = $config['edition'];
 
