@@ -305,6 +305,7 @@
 - Fixed a bug where long AI assistant replies could be cut off by PHP’s time limit, with an error that blamed the AI connection. ([#21936](https://github.com/craftcms/cms/issues/21936), [#21952](https://github.com/craftcms/cms/pull/21952))
 - Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
 - Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
+- Fixed a bug where case-insensitive “contains”, “begins with”, and “ends with” conditions on custom fields never matched search terms with uppercase letters on MySQL. ([#21964](https://github.com/craftcms/cms/pull/21964))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
