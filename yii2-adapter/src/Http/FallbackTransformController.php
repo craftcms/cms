@@ -23,7 +23,8 @@ class FallbackTransformController
     public function __invoke(Request $request): Response
     {
         try {
-            $transform = Crypt::decrypt($request->input('transform'));
+            // Caches store the response under the URL, so a request body mustn't pick the image.
+            $transform = Crypt::decrypt($request->query('transform'));
         } catch (DecryptException) {
             abort(400, 'Request contained an invalid transform param.');
         }
@@ -41,9 +42,10 @@ class FallbackTransformController
         $useOriginal = $transformString === 'original';
 
         if ($useOriginal && ($sourceDisk = $asset->getVolume()->sourceDisk()) instanceof LocalFilesystemAdapter) {
+            // The URL outlives a deleted asset, so caches shouldn't hold it for long, like native token transforms.
             return response()->file($sourceDisk->path($asset->getPath()), [
                 'Content-Disposition' => 'inline; filename="' . $asset->getFilename() . '"',
-                'Cache-Control' => 'public, max-age=31536000',
+                'Cache-Control' => 'public, max-age=86400',
             ]);
         }
 
@@ -73,9 +75,10 @@ class FallbackTransformController
 
         $responseFilename = sprintf('%s.%s', $asset->getFilename(false), $extension);
 
+        // The URL outlives a deleted asset, so caches shouldn't hold it for long, like native token transforms.
         return response()->file($path, [
             'Content-Disposition' => 'inline; filename="' . $responseFilename . '"',
-            'Cache-Control' => 'public, max-age=31536000',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 }

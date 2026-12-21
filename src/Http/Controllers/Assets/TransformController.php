@@ -94,7 +94,7 @@ readonly class TransformController
                 $request->query->has('transformId')
             ) {
                 CacheDependencyCollector::expireNow();
-                ResponseHeaders::cacheControl()->setPrivate()->setNoStore();
+                ResponseHeaders::cacheControl()->preventCaching();
             }
 
             return $response;
@@ -111,7 +111,8 @@ readonly class TransformController
         }
 
         if ($request->expectsJson()) {
-            return new JsonResponse(['url' => $url]);
+            // The URL can come from body params, and only Ajax requests get JSON.
+            return ResponseHeaders::preventCaching(new JsonResponse(['url' => $url]));
         }
 
         return redirect($url);
@@ -124,8 +125,8 @@ readonly class TransformController
     {
         $statusCode = $e instanceof HttpException && $e->getStatusCode() ? $e->getStatusCode() : 500;
 
-        return response()->file(Icons::resolveIconPath('image-slash'), [
+        return ResponseHeaders::preventCaching(response()->file(Icons::resolveIconPath('image-slash'), [
             'Content-Type' => 'image/svg+xml',
-        ])->setStatusCode($statusCode);
+        ])->setStatusCode($statusCode));
     }
 }

@@ -11,6 +11,7 @@ use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\View\CompiledViews;
@@ -107,7 +108,7 @@ readonly class CheckForUpdates
 
             TemplateMode::set(TemplateMode::Cp);
 
-            return response()->view('_special/dbupdate');
+            return ResponseHeaders::preventCaching(response()->view('_special/dbupdate'));
         }
 
         if ($request->isActionRequest()) {
