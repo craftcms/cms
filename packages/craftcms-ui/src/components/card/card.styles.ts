@@ -240,6 +240,19 @@ export default css`
     min-block-size: var(--c-card-header-min-height, var(--_header-height));
   }
 
+  /* Just tall enough for a small button, which header actions are. */
+  :host([size='small']) .card__header {
+    --c-size-header: calc(var(--c-size-control-sm) + var(--c-spacing-xs) * 2);
+  }
+
+  :host([size='small']) :is(.card__header, .card__footer) {
+    font-size: var(--c-text-sm);
+  }
+
+  :host([size='small']) .card-body {
+    --_body-padding: var(--c-spacing-md);
+  }
+
   /* The checkbox is as far from the header's start as from its top and
      bottom. */
   .card__header--selectable {

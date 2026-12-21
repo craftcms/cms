@@ -427,6 +427,38 @@ export const Collapsible: Story = {
 };
 
 /**
+ * `size="small"` beside the default: a shorter header with smaller text, and
+ * `md` body padding, for cards in tight spots.
+ */
+export const Small: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem; align-items: start"
+    >
+      ${['medium', 'small'].map(
+        (size) => html`
+          <div style="display: grid; gap: 0.5rem">
+            <craft-card size=${size} label="1 of 2 approved">
+              Ada Lovelace approved.
+            </craft-card>
+            <craft-card size=${size} label="2 changes" collapsible collapsed>
+              Title: Activity log → Activity timeline
+            </craft-card>
+            <craft-card size=${size} label="Allow create_entry?" collapsible>
+              <craft-button slot="actions" variant="primary" size="small"
+                >Approve</craft-button
+              >
+              The assistant wants to create an entry.
+            </craft-card>
+          </div>
+        `
+      )}
+    </div>
+  `,
+};
+
+/**
  * `data-color` tints the card with a palette color, shown beside its `active`
  * state. On a colored card, links take the card's text color and are
  * underlined, losing the underline on hover.

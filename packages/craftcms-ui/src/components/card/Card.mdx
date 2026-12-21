@@ -139,6 +139,14 @@ The badge and actions stay outside the toggle, so they work whether the card is 
 
 <Canvas of={CardStories.Collapsible} sourceState="shown" />
 
+## Size
+
+`size="small"` is for cards in tight spots, such as a sidebar or under a timeline event.
+Its header is just tall enough for a small button, its header and footer text is `--c-text-sm`, and its body is padded `md` on every side rather than growing with the card.
+`padding` and the `--c-card-padding-*` properties still win over it.
+
+<Canvas of={CardStories.Small} sourceState="shown" />
+
 ## Styling
 
 `padding` sets the spacing of every padded region from the shared spacing scale, the same as [Pane](?path=/docs/components-pane--docs) and [Callout](?path=/docs/components-callout--docs):

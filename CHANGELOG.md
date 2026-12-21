@@ -18,6 +18,7 @@
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Added the `header-content` and `footer-content` slots to `<craft-card>`, and the `header-content` and `label` slots to `<craft-pane>`.
 - Added the `collapsible` attribute to `<craft-card>`.
+- Added the `size` attribute to `<craft-card>`.
 - Added the `heading-level` attribute to `<craft-card>`.
 - `<craft-card>`’s `label` part is now also named `title`, and `<craft-pane>`’s `title` part is now also named `label`.
 - Deprecated `<craft-card>`’s `header` slot. `header-content` should be used instead.

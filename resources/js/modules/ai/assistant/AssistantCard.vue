@@ -23,7 +23,7 @@
   <article :aria-labelledby="headingId">
     <craft-card
       :id="`${headingId}-toggle`"
-      padding="md"
+      size="small"
       collapsible
       :heading-level="3"
       :collapsed="!expanded"
@@ -48,7 +48,6 @@
 
 <style scoped>
   .assistant-card__label {
-    font-size: var(--c-text-sm);
     font-weight: 600;
     overflow-wrap: anywhere;
   }

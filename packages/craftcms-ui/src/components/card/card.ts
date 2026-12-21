@@ -196,6 +196,12 @@ export default class CraftCard extends Paddable(LitElement, {
   @property({type: Boolean, reflect: true}) collapsible = false;
 
   /**
+   * `small` is for cards in tight spots, such as a sidebar or under a timeline
+   * event: a shorter header with smaller text, and `md` body padding.
+   */
+  @property({reflect: true}) size: 'small' | 'medium' = 'medium';
+
+  /**
    * Renders a checkbox at the start of the header, for cards in a list whose
    * items can be selected. It's checked while the card is `active`; toggling it
    * sets `active` and fires `craft-selection-change`. The list keeps track of

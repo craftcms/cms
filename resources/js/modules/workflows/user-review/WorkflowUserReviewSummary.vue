@@ -67,7 +67,7 @@
 </script>
 
 <template>
-  <craft-card class="workflow-user-review-summary">
+  <craft-card class="workflow-user-review-summary" size="small">
     <template v-if="approvalMode === 'total'">
       <span slot="label">
         {{
@@ -160,10 +160,6 @@
 </template>
 
 <style scoped>
-  .workflow-user-review-summary::part(body) {
-    padding: var(--c-spacing-md);
-  }
-
   .workflow-user-review-summary__reviewers {
     display: grid;
     gap: var(--c-spacing-xs);

@@ -25,6 +25,7 @@
     stays collapsed to its header. -->
   <craft-card
     v-if="showInline"
+    size="small"
     data-color="white"
     class="activity-timeline__changes"
     :label="changeCountLabel(changes.length)"
@@ -36,6 +37,7 @@
 
   <craft-card
     v-else
+    size="small"
     data-color="white"
     class="activity-timeline__changes"
     :label="changeCountLabel(changes.length)"
@@ -78,10 +80,6 @@
 
 <style scoped>
   .activity-timeline__changes {
-    --c-card-padding-inline: var(--c-spacing-md);
-    --c-card-padding-block: calc(
-      var(--c-spacing-md) - var(--c-spacing-sm) - 1px
-    );
     font-size: 0.875em;
   }
 </style>
