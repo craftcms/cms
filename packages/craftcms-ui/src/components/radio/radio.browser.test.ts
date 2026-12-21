@@ -65,25 +65,6 @@ it('shows its icon between the input and the label, sized to the text', async ()
   expect(icon!.height).toBeLessThan(label!.height * 1.5);
 });
 
-it('lines its help text up with the label, not the input', async () => {
-  document.body.innerHTML = `
-    <craft-radio>
-      <input slot="input" type="radio" id="remove" />
-      <label slot="label" for="remove">Remove</label>
-      <span slot="help-text">Remove the value.</span>
-    </craft-radio>`;
-  const radio = document.querySelector('craft-radio')!;
-  await radio.updateComplete;
-
-  const [input, label, helpText] = ['input', 'label', '[slot="help-text"]'].map(
-    (selector) => radio.querySelector(selector)!.getBoundingClientRect()
-  );
-
-  expect(label!.left).toBeGreaterThan(input!.right);
-  expect(helpText!.left).toBeCloseTo(label!.left, 0);
-  expect(helpText!.top).toBeGreaterThanOrEqual(label!.bottom);
-});
-
 it('takes no space without an icon', async () => {
   document.body.innerHTML = `
     <craft-radio>
@@ -100,18 +81,21 @@ it('takes no space without an icon', async () => {
   expect(label.left - input.right).toBeCloseTo(gap, 0);
 });
 
-it('stays hidden while it has the hidden attribute', async () => {
+it('lines its help text up under the label', async () => {
   document.body.innerHTML = `
-    <craft-radio hidden>
-      <input slot="input" type="radio" id="hidden-radio" />
-      <label slot="label" for="hidden-radio">Redact</label>
+    <craft-radio>
+      <input slot="input" type="radio" id="match" />
+      <label slot="label" for="match">Match</label>
+      <span slot="help-text">Also find the existing elements to update by it.</span>
     </craft-radio>`;
   const radio = document.querySelector('craft-radio')!;
   await radio.updateComplete;
 
-  expect(getComputedStyle(radio).display).toBe('none');
+  const label = radio.querySelector('label')!.getBoundingClientRect();
+  const help = radio
+    .querySelector('[slot="help-text"]')!
+    .getBoundingClientRect();
 
-  radio.hidden = false;
-
-  expect(getComputedStyle(radio).display).toBe('grid');
+  expect(help.left).toBeCloseTo(label.left, 0);
+  expect(help.top).toBeGreaterThanOrEqual(label.bottom);
 });

@@ -44,16 +44,10 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
     };
   }
 
-  /** Marks the host with `data-icon` while the icon slot has content, for the layout. */
-  #onIconSlotChange = (event: Event): void => {
-    const slot = event.target as HTMLSlotElement;
-    this.toggleAttribute('data-icon', slot.assignedNodes().length > 0);
-  };
-
   override render() {
     return html`<slot name="input"></slot>
       <div class="choice-field__icon" part="icon">
-        <slot name="icon" @slotchange=${this.#onIconSlotChange}></slot>
+        <slot name="icon"></slot>
       </div>
       <div class="choice-field__label">
         <slot name="label"></slot>
@@ -75,40 +69,16 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
           gap: 0 var(--c-spacing-md);
         }
 
+        /* help text lines up under the label rather than the input, as on a checkbox */
+        .choice-field__help-text {
+          padding-inline-start: calc(
+            var(--c-checkbox-size) + var(--c-spacing-md)
+          );
+        }
+
         /* Without a box of its own, an empty icon slot takes up no space. */
         .choice-field__icon {
           display: contents;
-        }
-
-        /*
-         * Like a checkbox, help text sits under the label, not the input. A
-         * radio with an icon keeps the wrapping layout above.
-         */
-        :host(
-          :not([hidden]):not([data-card]):not([data-button]):not(
-              [data-icon]
-            ):not([label-sr-only])
-        ) {
-          display: grid;
-          align-items: center;
-          grid-template-areas: 'input label' '. help-text';
-          grid-template-columns: auto 1fr;
-        }
-
-        :host(:not([data-card]):not([data-button]):not([data-icon]))
-          ::slotted(input) {
-          grid-area: input;
-        }
-
-        :host(:not([data-card]):not([data-button]):not([data-icon]))
-          .choice-field__label {
-          grid-area: label;
-        }
-
-        :host(:not([data-card]):not([data-button])) .choice-field__help-text {
-          font-size: 1em;
-          color: var(--c-text-quiet);
-          grid-area: help-text;
         }
 
         :host([data-card]) {
