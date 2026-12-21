@@ -18,18 +18,18 @@ ExportColumn::make('lastLoginAttemptIp', t('Last Login IP'))->sensitive();
 
 ### Masking
 
-Each column has one `ExportMask`:
+Only sensitive columns are masked. Each one has one `ExportMask`:
 
 | Mask | What the export writes |
 | --- | --- |
 | `remove` | Empties each value, and keeps the column. The default for sensitive columns that aren't custom fields. |
 | `redact` | `[redacted]` for each value that isn't empty. |
 | `hash` | An HMAC-SHA256 of each value, keyed with a key derived from the app key. The same value hashes the same in every export until the app key changes, so masked rows can still be joined. |
-| `none` | The value as it is. The default for other columns. |
+| `none` | The value as it is. Other columns are always exported this way, whatever mask a plan sets for them. |
 
 A sensitive custom field's column defaults to its layout's **Export Method**, or else the field's (`Field::$exportMask`), and offers only the masks its field type lists in `Field::exportMasks()`: Redact and Hash only for text fields, plus any the field type adds, such as `keepRegion` for Addresses fields. A mask a column doesn't offer falls back to its default. A field type's own mask reaches its `serializeValueForExport()` as `ExportColumn::fieldMask($settings)`, and the field applies it there, as `Addresses` keeps only each address's country and administrative area for `keepRegion`.
 
-An export plan sets masks on its columns. A code-registered plan sets them the same way:
+An export plan sets masks on its sensitive columns; the control panel shows a Mask setting only for those. A code-registered plan sets them the same way:
 
 ```php
 new ExportPlan()
