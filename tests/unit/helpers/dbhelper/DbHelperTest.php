@@ -87,6 +87,7 @@ class DbHelperTest extends TestCase
         return [
             'literal percent' => [true, 'Save 100% today', '*100%*'],
             'percent is not a wildcard' => [false, '100 items', '*100%*'],
+            'escaped percent' => [true, 'Save 100% today', '*100\\%*'],
             'not like literal percent' => [true, '100 items', '!= *100%*'],
             'literal underscore' => [false, 'a1b', '*a_b*'],
         ];
@@ -305,6 +306,11 @@ class DbHelperTest extends TestCase
                 ['like', 'foo', '%100\\%%', false],
                 'foo',
                 '*100%*',
+            ],
+            'like-escaped-percent' => [
+                ['like', 'foo', '%100\\%%', false],
+                'foo',
+                '*100\\%*',
             ],
             'not-like-literal-percent' => [
                 ['not like', 'foo', '100\\%%', false],

@@ -666,7 +666,7 @@ class Db
                 $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $val);
                 if ($like) {
                     // Treat % as a literal character, like _
-                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', str_replace('%', '\%', $val));
+                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\)%/', '\\\%', $val));
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
