@@ -4361,6 +4361,13 @@ class Elements extends Component
                     $element->dateCreated = $dateCreated;
                     $element->dateUpdated = $dateUpdated;
 
+                    // This save could land in the same second as a nested element save that touched this
+                    // element, so the new timestamp isn’t that user’s change. Forget it before the
+                    // transaction commits, so activity checks never see the timestamp attributed to them.
+                    if (!$isNewElement) {
+                        Craft::$app->getCache()->delete($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
+                    }
+
                     if ($isNewElement) {
                         // Save the element ID on the element model
                         $element->id = $elementRecord->id;
@@ -4784,13 +4791,18 @@ class Elements extends Component
         $owner = $element->getOwner();
 
         while ($owner !== null) {
+            // Record who made the change before it becomes visible to activity checks
+            if ($userId) {
+                Craft::$app->getCache()->set(
+                    $this->ownerTouchKey($owner->id, $date->getTimestamp()),
+                    $userId,
+                    3600,
+                );
+            }
+
             Db::update(Table::ELEMENTS, [
                 'dateUpdated' => $timestamp,
             ], ['id' => $owner->id]);
-
-            if ($userId) {
-                $this->recordOwnerTouch($owner->id, $date->getTimestamp(), $userId);
-            }
 
             if (!$owner instanceof NestedElementInterface) {
                 return;
@@ -4801,18 +4813,13 @@ class Elements extends Component
     }
 
     /**
-     * Remembers which user bumped an owner’s `dateUpdated` timestamp via [[touchOwners()]], so element editors
-     * don’t report the user’s own nested element saves as someone else’s changes.
+     * Returns the cache key that records which user bumped an owner’s `dateUpdated` timestamp via
+     * [[touchOwners()]], so element editors don’t report the user’s own nested element saves as someone
+     * else’s changes.
      */
-    private function recordOwnerTouch(int $ownerId, int $timestamp, int $userId): void
+    private function ownerTouchKey(int $ownerId, int $timestamp): string
     {
-        $cache = Craft::$app->getCache();
-        $key = "ownerTouches:$ownerId";
-        $touches = $cache->get($key) ?: [];
-        $touches[$timestamp] = $userId;
-        // A request can touch owners more than once, so keep a few recent touches
-        $touches = array_slice($touches, -10, preserve_keys: true);
-        $cache->set($key, $touches, 3600);
+        return "ownerTouch:$ownerId:$timestamp";
     }
 
     /**
@@ -4827,8 +4834,8 @@ class Elements extends Component
             return false;
         }
 
-        $touches = Craft::$app->getCache()->get("ownerTouches:$element->id") ?: [];
-        return ($touches[$element->dateUpdated->getTimestamp()] ?? null) === $userId;
+        $key = $this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp());
+        return Craft::$app->getCache()->get($key) === $userId;
     }
 
     /**
