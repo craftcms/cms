@@ -130,6 +130,7 @@
 - `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- Fixed a bug where HUDs, such as the field layout designer’s field library, had no outline in the light theme, and control panel modals lost theirs once a slideout had opened ([#21965](https://github.com/craftcms/cms/pull/21965))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21949](https://github.com/craftcms/cms/pull/21949))
 - Fixed a bug where long-running queue workers didn’t see project config changes made by other processes. ([#21928](https://github.com/craftcms/cms/issues/21928), [#21935](https://github.com/craftcms/cms/pull/21935))
@@ -304,10 +305,14 @@
 - Fixed a bug where publishing a release recorded every field of an approved draft as changed on its entry and the entry’s revision, rather than only the fields the draft changed. ([#21925](https://github.com/craftcms/cms/pull/21925))
 - Fixed a bug where long AI assistant replies could be cut off by PHP’s time limit, with an error that blamed the AI connection. ([#21936](https://github.com/craftcms/cms/issues/21936), [#21952](https://github.com/craftcms/cms/pull/21952))
 - Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
-- Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed a bug where text condition rules for Markdown fields didn’t match the fields’ Markdown. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed a bug where text field condition rules treated `0` as empty. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
+- Fixed a bug where case-insensitive “contains”, “begins with”, and “ends with” conditions on custom fields never matched search terms with uppercase letters on MySQL. ([#21964](https://github.com/craftcms/cms/pull/21964))
+- Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21959](https://github.com/craftcms/cms/pull/21959), [#21960](https://github.com/craftcms/cms/pull/21960))
+- Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards. ([#21967](https://github.com/craftcms/cms/pull/21967))
+- Fixed a bug where `_` characters in query params with `*` wildcards never matched on SQLite. ([#21967](https://github.com/craftcms/cms/pull/21967))
+- Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21967](https://github.com/craftcms/cms/pull/21967))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

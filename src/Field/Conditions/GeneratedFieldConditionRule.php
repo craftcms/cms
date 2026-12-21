@@ -33,6 +33,9 @@ use function CraftCms\Cms\t;
  */
 class GeneratedFieldConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface, ElementQueryConditionRuleInterface
 {
+    #[Override]
+    protected bool $caseInsensitive = true;
+
     public string $fieldUid;
 
     /** @var GeneratedField|false */
@@ -85,6 +88,10 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             return true;
         }
         $value = $element->getGeneratedFieldValues()[$field['handle']] ?? null;
+        // Numbers and booleans are stored as JSON, and queries compare them as text
+        if (is_scalar($value) && ! is_string($value)) {
+            $value = Json::encode($value);
+        }
 
         // Numbers and booleans are stored as JSON, and queries compare them as text
         if (is_scalar($value) && ! is_string($value)) {

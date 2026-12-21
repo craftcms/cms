@@ -72,7 +72,7 @@ abstract class Fs extends SavableComponent implements FsInterface, LegacySetting
                 ->required()
                 ->control(Text::make('url')
                     ->value($this->url)
-                    ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers(true, fn($value): bool => Str::isUrl($value)))
+                    ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers(true, fn ($value): bool => Str::isUrl($value)))
                     ->placeholder('//example.com/path/to/folder'))
                 ->tip(t('Type `$` to choose an environment variable, or `@` to choose an alias.')));
         }
@@ -142,7 +142,7 @@ abstract class Fs extends SavableComponent implements FsInterface, LegacySetting
 
     public function getReadOnlySettingsHtml(): ?string
     {
-        return Html::disableInputs(fn() => $this->getSettingsHtml());
+        return Html::disableInputs(fn () => $this->getSettingsHtml());
     }
 
     public function getDiskConfig(): array
@@ -171,7 +171,7 @@ abstract class Fs extends SavableComponent implements FsInterface, LegacySetting
         $rules[] = [
             'url',
             'required',
-            'when' => fn(self $fs) => $fs->hasUrls && $this->getShowUrlSetting(),
+            'when' => fn (self $fs) => $fs->hasUrls && $this->getShowUrlSetting(),
         ];
         $rules[] = [
             ['handle'],

@@ -13,7 +13,7 @@ return [
         'queue',
     ],
     'components' => [
-        'dumper' => function() {
+        'dumper' => function () {
             $dumper = new CliDumper();
             $dumper->setColors(Craft::$app->controller instanceof Controller && Craft::$app->controller->isColorEnabled());
             return $dumper;

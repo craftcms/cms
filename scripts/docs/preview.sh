@@ -13,7 +13,8 @@ set -euo pipefail
 mode=${1:-dev}
 cd "$(dirname "$0")/../.."
 root=$PWD
-major=$(sed -nE "s/.*VERSION = '([0-9]+)\..*/\1/p" src/Cms.php)
+# The major comes from src/Cms.php on 6.x and later, and src/config/app.php before that
+major=$({ sed -nE "s/.*VERSION = '([0-9]+)\..*/\1/p" src/Cms.php; sed -nE "s/.*'version' => '([0-9]+)\..*/\1/p" src/config/app.php; } 2>/dev/null | head -1 || true)
 ref=${DOCS_REF:-main}
 clone=.docs-preview
 
@@ -32,6 +33,8 @@ else
 fi
 
 cd "$clone"
+# browserslist would otherwise find craftcms/cms's own config in a folder above the clone
+export BROWSERSLIST=defaults
 npm ci --no-audit --no-fund --loglevel=error
 case "$mode" in
     dev) npm run docs:dev ;;

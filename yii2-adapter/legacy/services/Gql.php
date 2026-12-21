@@ -275,7 +275,7 @@ class Gql extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(GqlSchemaComponentsResolving::class, function(GqlSchemaComponentsResolving $event) {
+        Event::listen(GqlSchemaComponentsResolving::class, function (GqlSchemaComponentsResolving $event) {
             $service = self::service();
             if (!$service->hasEventHandlers(self::EVENT_REGISTER_GQL_SCHEMA_COMPONENTS)) {
                 return;
@@ -290,7 +290,7 @@ class Gql extends Component
             $event->mutations = $yiiEvent->mutations;
         });
 
-        Event::listen(GqlValidationRulesResolving::class, function(GqlValidationRulesResolving $event) {
+        Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
             $service = self::service();
             if (!$service->hasEventHandlers(self::EVENT_DEFINE_GQL_VALIDATION_RULES)) {
                 return;
@@ -304,7 +304,7 @@ class Gql extends Component
             $event->validationRules = $yiiEvent->validationRules;
         });
 
-        Event::listen(GqlQueryExecuting::class, function(GqlQueryExecuting $event) {
+        Event::listen(GqlQueryExecuting::class, function (GqlQueryExecuting $event) {
             $service = self::service();
             if (!$service->hasEventHandlers(self::EVENT_BEFORE_EXECUTE_GQL_QUERY)) {
                 return;
@@ -328,7 +328,7 @@ class Gql extends Component
             $event->result = $yiiEvent->result;
         });
 
-        Event::listen(ExecutedGqlQuery::class, function(ExecutedGqlQuery $event) {
+        Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event) {
             $service = self::service();
             if (!$service->hasEventHandlers(self::EVENT_AFTER_EXECUTE_GQL_QUERY)) {
                 return;

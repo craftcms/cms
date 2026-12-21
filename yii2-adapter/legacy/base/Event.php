@@ -41,7 +41,7 @@ class Event extends BaseEvent
         bool $append = true,
     ): void {
         $triggered = false;
-        static::on($class, $name, function(BaseEvent $event) use ($handler, &$triggered): void {
+        static::on($class, $name, function (BaseEvent $event) use ($handler, &$triggered): void {
             if (!$triggered) {
                 $triggered = true;
                 $handler($event);
