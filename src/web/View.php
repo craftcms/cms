@@ -2258,19 +2258,14 @@ JS;
             return $callback();
         }
 
-        $extension = $this->getTwig($templateMode)->getExtension(SandboxExtension::class);
-
-        if ($extension->isSandboxed()) {
-            return $callback();
-        }
-
-        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
-        $checker = $extension->getChecker();
-        $checker->setSandboxed(true);
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29. Sandboxed sections are counted, so leaving
+        // one doesn't disable the sandbox for other sandboxed renders that are still running.
+        $checker = $this->getTwig($templateMode)->getExtension(SandboxExtension::class)->getChecker();
+        $checker->enterSandbox();
         try {
             return $callback();
         } finally {
-            $checker->setSandboxed(false);
+            $checker->leaveSandbox();
         }
     }
 
