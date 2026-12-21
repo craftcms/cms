@@ -57,6 +57,7 @@ class PrepareCraftForNextOperation
     public function handle(RequestReceived|TaskReceived|TickReceived $event): void
     {
         $this->prepare($event->sandbox);
+        $this->restoreIniSettings();
 
         // The router outlives the sandbox, but rebuilt routes are only bound in the sandbox, so the next operation's
         // sandbox, cloned from the root app, would match the new routes and generate URLs from the old ones.
@@ -117,9 +118,19 @@ class PrepareCraftForNextOperation
         $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();
         $app->make(ProjectConfigRoutes::class)->refresh();
+    }
 
-        // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
-        // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.
+    /**
+     * Restores the PHP settings that `CraftCms\Cms\maxPowerCaptain()` raises to the values they had before the first
+     * operation.
+     *
+     * PHP restores INI settings when a request ends, but a long-lived process never ends one. Queue jobs don’t call
+     * this, since a worker can run in-process after raising them for its jobs, as the control panel’s queue runner does.
+     */
+    public function restoreIniSettings(): void
+    {
+        // Recorded on the first operation rather than at boot, because Octane's FrankenPHP worker applies its request
+        // timeout after booting.
         self::$startingIniValues ??= [
             'memory_limit' => ini_get('memory_limit'),
             'max_execution_time' => ini_get('max_execution_time'),

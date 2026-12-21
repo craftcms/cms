@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ConfigStorage;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\Job;
@@ -10,11 +11,13 @@ use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueServiceProvider;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\PHP;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -254,6 +257,26 @@ it('keeps project config changes the worker made before its first job', function
 
     expect(ProjectConfigJob::$seenNames)->toBe(['Renamed while booting'])
         ->and(DB::table('projectconfig')->where('path', 'system.name')->value('value'))->toBe(Json::encode('Renamed while booting'));
+});
+
+it('runs worker jobs with the memory limit the worker started with', function () {
+    // Records the starting limits, as an earlier Octane request or stdio MCP request would
+    app(PrepareCraftForNextOperation::class)->restoreIniSettings();
+    $memoryLimit = ini_get('memory_limit');
+    $workerMemoryLimit = PHP::sizeToBytes($memoryLimit) === 5 * 1024 ** 3 ? '6G' : '5G';
+    ini_set('memory_limit', $workerMemoryLimit);
+
+    try {
+        dispatch(fn () => Cache::put('jobMemoryLimit', ini_get('memory_limit')))
+            ->onConnection('database')
+            ->onQueue(Cms::config()->queue->name);
+
+        Artisan::call('queue:work', ['connection' => 'database', '--queue' => Cms::config()->queue->name, '--once' => true]);
+    } finally {
+        ini_set('memory_limit', $memoryLimit);
+    }
+
+    expect(Cache::get('jobMemoryLimit'))->toBe($workerMemoryLimit);
 });
 
 class ProjectConfigJob extends Job
