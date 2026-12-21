@@ -1,5 +1,11 @@
 import {afterEach, expect, it, vi} from 'vite-plus/test';
-import {createApp, defineComponent, h, type App} from 'vue';
+import {
+  createApp,
+  defineAsyncComponent,
+  defineComponent,
+  h,
+  type App,
+} from 'vue';
 import Widget from './Widget.vue';
 import WidgetHeaderActions from './WidgetHeaderActions.vue';
 import type {DashboardWidget} from './types';
@@ -38,8 +44,21 @@ function mount(
   });
   app.component('test-widget', TestWidget);
   app.component('test-widget-with-actions', TestWidgetWithActions);
+  app.component(
+    'test-widget-with-props',
+    defineAsyncComponent(async () => TestWidgetWithProps)
+  );
   app.mount(host);
 }
+
+/** A widget's component that takes the widget, but not its data. */
+const TestWidgetWithProps = defineComponent({
+  props: {widget: {type: Object, required: true}, id: Number},
+  setup:
+    (props, {slots}) =>
+    () =>
+      h('div', [slots.header?.(), `widget ${props.id}`]),
+});
 
 /** A widget's component that adds a button to the header. */
 const TestWidgetWithActions = defineComponent({
@@ -119,7 +138,43 @@ it('shows buttons the widget adds to its header, with no title or settings', asy
   });
 
   await vi.waitFor(() =>
-    expect(host.querySelector('.widget-header .refresh')).not.toBeNull()
+    expect(
+      host.querySelector('.widget-header-actions--bare .refresh')
+    ).not.toBeNull()
   );
-  expect(host.querySelector('.widget-header--bare')).not.toBeNull();
+  expect(host.querySelector('[slot=actions]')).toBeNull();
+});
+
+it('puts its title, subtitle, and settings button in the card’s header', async () => {
+  mount(undefined, {subtitle: 'Last 30 days'});
+
+  await vi.waitFor(() =>
+    expect(host.querySelector('[slot=label] h2')?.textContent?.trim()).toBe(
+      'Example'
+    )
+  );
+  expect(host.querySelector('[slot=subtitle]')?.textContent).toBe(
+    'Last 30 days'
+  );
+  expect(
+    host.querySelector('[slot=actions] .widget-settings-button')
+  ).not.toBeNull();
+});
+
+it('only gives its component the props it declares', async () => {
+  mount();
+  await vi.waitFor(() => expect(host.querySelector('h2')).not.toBeNull());
+  const root = host.querySelector('.front > div')!;
+  expect(root.getAttributeNames()).not.toContain('widget');
+  expect(root.getAttributeNames()).not.toContain('id');
+
+  app.unmount();
+  host.remove();
+  mount(undefined, {component: 'test-widget-with-props'});
+  await vi.waitFor(() =>
+    expect(host.querySelector('.front > div')?.textContent).toContain(
+      'widget 3'
+    )
+  );
+  expect(host.querySelector('.front > div')!.hasAttribute('data')).toBe(false);
 });

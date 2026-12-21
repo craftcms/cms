@@ -112,7 +112,7 @@
       </ul></craft-callout
     >
   </form>
-  <div class="widget-settings-footer">
+  <div slot="footer-content" class="widget-settings-footer">
     <craft-button
       type="submit"
       :form="formId"
@@ -131,27 +131,11 @@
 </template>
 
 <style scoped>
-  /* A footer band across the bottom of the card, with a hairline above,
-     like the header band at its top (see Widget.vue). It reaches past the
-     card body's padding (see card.styles.ts) to the card's edges, and is a
-     footer bar's height, 46px. */
+  /* Its parent card's footer, outside the form, so its buttons name the form
+     they submit. */
   .widget-settings-footer {
-    --_card-padding: clamp(
-      var(--c-spacing-lg),
-      2cqi + var(--c-spacing-md),
-      calc(var(--c-spacing) * 6)
-    );
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--c-spacing-md);
-    box-sizing: border-box;
-    min-block-size: calc(46rem / 16 + 1px);
-    margin-block: var(--_card-padding) calc(var(--_card-padding) * -1);
-    margin-inline: calc(var(--_card-padding) * -1);
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--_card-padding);
-    border-block-start: 1px solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
   }
 </style>
