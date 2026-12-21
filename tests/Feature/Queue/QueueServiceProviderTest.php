@@ -13,6 +13,7 @@ use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\PHP;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\QueueManager;
@@ -259,6 +260,18 @@ it('keeps project config changes the worker made before its first job', function
         ->and(DB::table('projectconfig')->where('path', 'system.name')->value('value'))->toBe(Json::encode('Renamed while booting'));
 });
 
+it('saves the project config changes a worker job made as soon as it finishes', function (bool $throws) {
+    $storedNames = [];
+    Event::listen([JobProcessed::class, JobExceptionOccurred::class], function () use (&$storedNames): void {
+        $storedNames[] = DB::table('projectconfig')->where('path', 'system.name')->value('value');
+    });
+    dispatch(new ProjectConfigJob('Renamed by a job', $throws))->onConnection('database');
+
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => Cms::config()->queue->name, '--once' => true]);
+
+    expect($storedNames)->toBe([Json::encode('Renamed by a job')]);
+})->with(['when it succeeds' => false, 'when it throws' => true]);
+
 it('runs worker jobs with the memory limit the worker started with', function () {
     // Records the starting limits, as an earlier Octane request or stdio MCP request would
     app(PrepareCraftForNextOperation::class)->restoreIniSettings();
@@ -283,8 +296,10 @@ class ProjectConfigJob extends Job
 {
     public static array $seenNames = [];
 
-    public function __construct(private readonly ?string $newName = null)
-    {
+    public function __construct(
+        private readonly ?string $newName = null,
+        private readonly bool $throws = false,
+    ) {
         parent::__construct();
     }
 
@@ -294,6 +309,10 @@ class ProjectConfigJob extends Job
 
         if ($this->newName !== null) {
             ProjectConfig::set('system.name', $this->newName);
+        }
+
+        if ($this->throws) {
+            throw new RuntimeException('Failed after changing the project config');
         }
     }
 }
