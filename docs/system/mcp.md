@@ -103,8 +103,8 @@ Under <Journey path="Settings, MCP, Public" />, turn on **Enable the public MCP 
 Categories, tags, and global sets aren’t available via MCP (but they can be [entrified](https://craftcms.com/blog/entrification)).
 
 Craft provides two tools, out of the box:
-- `craft-context-get` — Describes the content accessible to the client.
-- `craft-query` — Runs a query against the available content. Public queries return 25 results by default, and at most 100.
+- `craft_context_get` — Describes the content accessible to the client.
+- `craft_query` — Runs a query against the available content. Public queries return 25 results by default, and at most 100.
 
 ::: warning
 Approving a plugin-provided capability can expose data outside the content approvals above.
@@ -158,7 +158,7 @@ Craft only offers clients the capabilities available to them, based on the user�
 Field settings and project config values whose keys look sensitive (per the `security` component’s `sensitiveKeywords`) are redacted, including environment variable references. Assets can only be created from HTTPS URLs—Craft rejects local paths, private network addresses, redirects, and files that exceed your upload limits.
 
 ::: tip
-Clients learn how to work with Craft by calling the `info.get` tool, which returns instructions about the project, its content model, and installed plugins. You can add your own guidance to it with the `instructions` setting in `config/mcp.php`.
+Clients learn how to work with Craft by calling the `info_get` tool, which returns instructions about the project, its content model, and installed plugins. You can add your own guidance to it with the `instructions` setting in `config/mcp.php`.
 :::
 
 ## Configuration
@@ -186,7 +186,7 @@ return [
 ```
 
 `instructions`
-:   Site-specific guidance appended to the instructions returned by the `info.get` tool.
+:   Site-specific guidance appended to the instructions returned by the `info_get` tool.
 
 `filters`
 :   An array of Yii [action filter](https://www.yiiframework.com/doc/guide/2.0/en/structure-filters) definitions that are applied to authenticated MCP requests (like rate limiting).

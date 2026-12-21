@@ -24,7 +24,7 @@ use Mcp\Capability\Attribute\McpTool;
 
 class MyCapabilities
 {
-    #[McpTool(name: 'my-plugin.site-name', description: 'Returns the system name.')]
+    #[McpTool(name: 'my_plugin_site_name', description: 'Returns the system name.')]
     #[RequiresPermission('accessCp')]
     public function siteName(): string
     {
@@ -50,7 +50,7 @@ Event::on(
 );
 ```
 
-Craft collects registered classes the first time capabilities are discovered—it does not scan your plugin’s directories. Prefix capability names with your plugin’s handle; duplicate names are rejected.
+Craft collects registered classes the first time capabilities are discovered—it does not scan your plugin’s directories. Duplicate names are rejected. Name tools in lowercase snake case, prefixed with your plugin’s handle (like `my_plugin_site_name` or `my_plugin_orders_list`), and keep names to 64 characters or fewer. The MCP spec also allows dots and hyphens, but not every client accepts them. Craft’s own tools follow the same convention, like `elements_list` and `info_get`.
 
 ### Access Control
 
@@ -121,7 +121,7 @@ Event::on(
 
 ### Element Adapters
 
-Element types are exposed to the `elements.*` tools by _adapters_ implementing `craft\mcp\elements\ElementAdapter` (you can extend `craft\mcp\elements\BaseElementAdapter`). Register one with the adapter registry:
+Element types are exposed to the `elements_*` tools by _adapters_ implementing `craft\mcp\elements\ElementAdapter` (you can extend `craft\mcp\elements\BaseElementAdapter`). Register one with the adapter registry:
 
 ```php
 Craft::$app->get('mcp')->getElementAdapterRegistry()->register(MyElementAdapter::class);
@@ -155,8 +155,8 @@ Craft::$app->get('mcp')->getCheckRegistry()->register(MyCheck::class);
 
 Craft sends MCP clients instructions about how to work with the project. Plugins can add their own guidance by appending strings to the `instructions` array on two events:
 
-- `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS` (`craft\mcp\events\CollectingAdminInstructions`) adds to the full instructions returned by the `info.get` tool.
-- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS` (`craft\mcp\events\CollectingServerInstructions`) adds to the short instructions the authenticated and stdio servers send every client when it connects. Unlike `info.get`, users without control panel access receive these, so keep them brief.
+- `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS` (`craft\mcp\events\CollectingAdminInstructions`) adds to the full instructions returned by the `info_get` tool.
+- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS` (`craft\mcp\events\CollectingServerInstructions`) adds to the short instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these, so keep them brief.
 
 ```php
 use craft\mcp\AdminInstructions;
@@ -167,7 +167,7 @@ Event::on(
     AdminInstructions::class,
     AdminInstructions::EVENT_COLLECT_INSTRUCTIONS,
     function(CollectingAdminInstructions $event) {
-        $event->instructions[] = 'Use my-plugin.* tools to manage product reviews.';
+        $event->instructions[] = 'Use my_plugin_* tools to manage product reviews.';
     }
 );
 ```
