@@ -100,12 +100,11 @@ parameters:
                 files:
                     - src/config/app.php
                     - src/config/app.web.php
-        baseObjectConfigValidation:
-            skippedClasses:
-                -
-                    class: craft\models\FsListing
-                -
-                    class: craft\web\UrlRule
-                    attributes:
-                        - template
-                        - variables
+        skippedConfigClasses:
+            -
+                class: craft\models\FsListing
+            -
+                class: craft\web\UrlRule
+                attributes:
+                    - template
+                    - variables

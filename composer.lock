@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4291f3a73bca3a84fe8cb70f26df5773",
+    "content-hash": "5b9899c1c37c428a6805a14f23f470a3",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -10179,21 +10179,21 @@
         },
         {
             "name": "mspirkov/yii2-phpstan",
-            "version": "0.21.1",
+            "version": "1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mspirkov/yii2-phpstan.git",
-                "reference": "12a929c6e362cf9d2a03f88983379f5b5a853c39"
+                "reference": "6352459f90b191f1c5b44c6d08500c2f7551e57b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/12a929c6e362cf9d2a03f88983379f5b5a853c39",
-                "reference": "12a929c6e362cf9d2a03f88983379f5b5a853c39",
+                "url": "https://api.github.com/repos/mspirkov/yii2-phpstan/zipball/6352459f90b191f1c5b44c6d08500c2f7551e57b",
+                "reference": "6352459f90b191f1c5b44c6d08500c2f7551e57b",
                 "shasum": ""
             },
             "require": {
                 "php": ">=7.4",
-                "phpstan/phpstan": "^2.2",
+                "phpstan/phpstan": "^2.4",
                 "yiisoft/yii2": "^2.0.53"
             },
             "replace": {
@@ -10204,10 +10204,12 @@
                 "friendsofphp/php-cs-fixer": "^3.95",
                 "kubawerlos/php-cs-fixer-custom-fixers": "^3.37",
                 "mspirkov/yii2-db": "^0.3",
+                "nikic/php-parser": "^5.10",
                 "phpstan/phpstan-phpunit": "^2.1",
                 "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^9.6",
                 "rector/rector": "^2.9",
+                "shipmonk/composer-dependency-analyser": "^1.8",
                 "shipmonk/phpstan-rules": "^4.2",
                 "spaze/phpstan-disallowed-calls": "^4.15",
                 "yiisoft/yii2-mongodb": "^3.0",
@@ -10235,7 +10237,7 @@
             ],
             "authors": [
                 {
-                    "name": "Maksim Sprikov",
+                    "name": "Maksim Spirkov",
                     "email": "spirkov.2001@mail.ru"
                 }
             ],
@@ -10250,10 +10252,10 @@
             ],
             "support": {
                 "issues": "https://github.com/mspirkov/yii2-phpstan/issues",
-                "source": "https://github.com/mspirkov/yii2-phpstan/tree/0.21.1"
+                "source": "https://github.com/mspirkov/yii2-phpstan/tree/1.0.0"
             },
-            "time": "2026-12-06T07:54:01+00:00",
-            "published-time": "2026-12-06T07:56:20+00:00"
+            "time": "2026-12-21T12:40:27+00:00",
+            "published-time": "2026-12-21T13:03:58+00:00"
         },
         {
             "name": "myclabs/deep-copy",
