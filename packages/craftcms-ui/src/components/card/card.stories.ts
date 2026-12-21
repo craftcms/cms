@@ -297,15 +297,15 @@ export const CustomLabel: Story = {
   },
 };
 
-/** The `header` slot replaces the whole default label/actions header. */
+/** The `header-content` slot replaces the default label/actions content. */
 export const CustomHeader: Story = {
   args: {
-    'header-slot': `<div style="display: flex; align-items: center; justify-content: space-between; inline-size: 100%;">
+    'header-content-slot': `<div style="display: flex; align-items: center; justify-content: space-between; inline-size: 100%;">
   <strong>Custom header</strong>
   <em>anything goes here</em>
 </div>`,
     'default-slot':
-      'When the header slot is filled, the default label/actions layout is replaced entirely.',
+      'When the header-content slot is filled, the default label/actions layout is replaced entirely. The header bar stays.',
   },
 };
 

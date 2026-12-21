@@ -1599,11 +1599,14 @@ describe('selectable', () => {
     card.addEventListener('craft-selection-change', (event) =>
       reported.push((event as CustomEvent).detail)
     );
-    for (const type of ['mousedown', 'mouseup', 'click']) {
+    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick']) {
       card.addEventListener(type, () => reachedCard.push(type));
     }
 
     await userEvent.click(select(card));
+    select(card).dispatchEvent(
+      new MouseEvent('dblclick', {bubbles: true, composed: true})
+    );
     await userEvent.keyboard('{Shift>}');
     await userEvent.click(select(card));
     await userEvent.keyboard('{/Shift}');

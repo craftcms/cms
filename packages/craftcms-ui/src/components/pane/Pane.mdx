@@ -39,7 +39,8 @@ The footer is built for form actions, with dedicated slots for a primary action,
 
 <Canvas of={PaneStories.FullComposition} sourceState="shown" />
 
-Slotting `header` or `footer` replaces that whole region, padding included — for when the default layout is not what you want:
+Slotting `header` or `footer` replaces that whole region, padding included — for when the default layout is not what you want.
+To replace only what's inside the header or footer bar, and keep the bar, slot `header-content` or `footer-content`, as on `craft-card`:
 
 <Canvas of={PaneStories.CustomRegions} sourceState="shown" />
 
@@ -69,7 +70,7 @@ Values off that scale are ignored; set `--c-pane-padding` for anything else. Thi
 
 <Canvas of={PaneStories.CustomProperties} sourceState="shown" />
 
-The pane exposes seven CSS parts — `base`, `header`, `title`, `header-actions`, `body`, `footer`, and `footer-actions` — and thirteen custom properties. Both are listed under [Properties](#properties).
+The pane exposes seven CSS parts — `base`, `header`, `title` (also named `label`, as on `craft-card`), `header-actions`, `body`, `footer`, and `footer-actions` — and thirteen custom properties. Both are listed under [Properties](#properties).
 
 `base` is the outermost element and the scroll container, so it is the one carrying the surface treatment and, when content overflows, the focus ring.
 
@@ -85,7 +86,7 @@ Set `heading-level="1"` for a pane that really is the page's main heading, or a 
 <craft-pane label="Settings" heading-level="3"></craft-pane>
 ```
 
-Slotting your own heading into `title` still overrides all of this.
+Slotting your own heading into `label` still overrides all of this. `title` is another name for the same slot; `label` matches `craft-card`'s name, and takes precedence.
 
 A pane that clamps its height (`variant="code"`, or any pane with `--c-pane-max-block-size`) makes its scroll container a tab stop and a `region` while the content overflows, so it can be scrolled from the keyboard. Don't put `tabindex` on the host. The region takes its name from `label`, then from an `aria-label` on the host, and otherwise falls back to "Scrollable region". Name every pane that may scroll, so a page with several of them doesn't list several regions with the same name.
 

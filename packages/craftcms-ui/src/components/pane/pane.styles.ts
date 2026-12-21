@@ -113,15 +113,22 @@ export default css`
   /* Structure -------------------------------------------------------------- */
 
   .cp-pane {
+    --_frame-border-width: var(--_pane-border-width);
+    --_frame-border-style: var(--_pane-border-style);
+    --_frame-border-color: var(--_pane-border-color);
+    --_frame-radius: var(--_pane-radius);
+    --_frame-shadow: var(--_pane-shadow);
+    --_frame-divider-color: var(--_pane-divider-color);
+    /* One inset for every region. */
+    --_frame-header-inset: var(--_pane-spacing);
+    --_frame-body-inset-inline: var(--_pane-spacing);
+    --_frame-body-inset-block: var(--_pane-spacing);
+    --_frame-footer-inset-inline: var(--_pane-spacing);
+    --_frame-footer-inset-block: calc(var(--_pane-spacing) / 2);
     display: block;
     block-size: 100%;
     color: var(--_pane-color);
     background-color: var(--_pane-background);
-    border-radius: var(--_pane-radius);
-    border-width: var(--_pane-border-width);
-    border-style: var(--_pane-border-style);
-    border-color: var(--_pane-border-color);
-    box-shadow: var(--_pane-shadow);
     max-block-size: var(--_pane-max-block-size);
     overflow: var(--_pane-overflow);
     scrollbar-width: thin;
@@ -153,26 +160,10 @@ export default css`
   }
 
   .cp-pane__header {
-    /* Room for a small button, like other header bars, so a header is the
-       same height with or without actions. With the pane's top border and the
-       header's own bottom border, it's a header bar's height, as a card
-       header is. */
-    --_header-height: calc(var(--c-size-header) - var(--_pane-border-width));
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-sizing: border-box;
-    min-block-size: var(--_header-height);
-    padding-inline: var(--_pane-spacing);
-    padding-block: max(
-      0px,
-      calc((var(--_header-height) - 1px - var(--c-size-control-sm)) / 2)
-    );
     position: sticky;
     inset-block-start: 0;
     z-index: var(--c-layer-sticky, 10);
     background-color: var(--_pane-background);
-    border-block-end: 1px solid var(--_pane-divider-color);
   }
 
   .cp-pane__title {
@@ -189,17 +180,10 @@ export default css`
     gap: var(--c-spacing-sm);
   }
 
-  .cp-pane__body {
-    padding: var(--_pane-spacing);
-  }
-
   .cp-pane__footer {
     display: flex;
     align-items: center;
     background-color: var(--_pane-background);
-    border-block-start: 1px solid var(--_pane-divider-color);
-    padding-inline: var(--_pane-spacing);
-    padding-block: calc(var(--_pane-spacing) / 2);
     position: sticky;
     inset-block-end: 0;
     z-index: var(--c-layer-sticky, 10);

@@ -2,10 +2,12 @@ import {property, state} from 'lit/decorators.js';
 import type {CSSResultGroup, PropertyValues} from 'lit';
 import {html, LitElement, nothing, unsafeCSS} from 'lit';
 import {live} from 'lit/directives/live.js';
+import {html as staticHtml, unsafeStatic} from 'lit/static-html.js';
 import {styleMap} from 'lit/directives/style-map.js';
 import choiceInputStyles from '@src/styles/shared/choice-inputs.css?inline';
 import {t} from '@src/utilities/translate';
 import {Paddable} from '@src/mixins/Paddable.js';
+import frameStyles from '@src/styles/frame.styles.js';
 import styles from './card.styles.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {
@@ -20,6 +22,18 @@ import {
   type CoverTheme,
   type Luminance,
 } from './cover.js';
+
+const isWrapper = (el: Element) =>
+  el.tagName === 'DIV' || el.tagName === 'SPAN';
+
+/**
+ * Whether slotted content shows anything: text, or something other than empty
+ * wrappers, such as a checkbox, button, or icon.
+ */
+const shows = (el: Element): boolean =>
+  !!el.textContent?.trim() ||
+  !isWrapper(el) ||
+  Array.from(el.querySelectorAll('*')).some((child) => !isWrapper(child));
 
 /** Parses luminance set as a JSON string; anything unreadable is unknown. */
 const parseLuminance = (value: Luminance | string | null): Luminance | null => {
@@ -58,27 +72,31 @@ const rule = (theme: CoverTheme) =>
  * index views and other standalone content blocks.
  *
  * The header region is only rendered when the `label` attribute is set or the
- * `header`, `label`, `badge`, or `actions` slot has something to show, rather
- * than only empty `div`s and `span`s, so the body is flush with the card's top
- * otherwise. When no `header`
- * slot is provided, the header falls back to showing the `label`, `badge`, and
- * `actions` slots (with the `label` attribute as the default label content).
- * The footer region is only rendered when the `footer` slot is filled.
+ * `header-content`, `label`, `badge`, or `actions` slot has something to show,
+ * rather than only empty `div`s and `span`s, so the body is flush with the
+ * card's top otherwise. When no `header-content` slot is provided, the header
+ * falls back to showing the `label`, `badge`, and `actions` slots (with the
+ * `label` attribute as the default label content). The footer region is only
+ * rendered when the `footer-content` slot is filled.
  *
  * The card renders its own chrome, so attributes set on the host are left
  * alone — an `id`, `style` custom properties, and `data-*` metadata can all be
  * spread onto it without the component interfering.
  *
  * @slot - The card's body content.
- * @slot header - The full header region. Replaces the default
- *   `label`/`badge`/`actions` content when provided.
+ * @slot header-content - The contents of the header region. Replaces the
+ *   default `label`/`badge`/`actions` content while keeping the header bar,
+ *   and the checkbox of a `selectable` card, as `craft-pane`'s does.
+ * @slot header - Deprecated: use `header-content`, which takes precedence
+ *   over it.
  * @slot label - Label content shown in the header; defaults to the `label`
- *   attribute.
+ *   attribute, as a heading when `heading-level` is set.
  * @slot badge - Content that can be displayed before the actions at the end of
  *   the header, e.g. a status badge.
  * @slot actions - Action content shown at the end of the header, e.g. buttons.
- * @slot footer - Footer content. The footer is only rendered when this slot is
- *   filled.
+ * @slot footer-content - Footer content. The footer is only rendered when
+ *   this slot is filled. The same name as `craft-pane`'s.
+ * @slot footer - The same as `footer-content`, which takes precedence over it.
  * @slot thumbnail - Artwork shown in a fixed column beside the body. Rendered
  *   only while `show-thumb` is set; `thumb-alignment` puts the column at the
  *   start or the end of the body. Not shown on a cover card.
@@ -87,6 +105,7 @@ const rule = (theme: CoverTheme) =>
  *   the border.
  * @csspart header - The default header region.
  * @csspart label - The label slot within the header.
+ * @csspart title - The same as `label`, by `craft-pane`'s name for it.
  * @csspart badge - The wrapper around the `badge` slot.
  * @csspart actions - The wrapper around the `actions` slot.
  * @csspart body - The region holding the thumbnail column and the content.
@@ -137,11 +156,25 @@ export default class CraftCard extends Paddable(LitElement, {
   // component draws its own chrome rather than the server's `.card` classes.
   static override styles: CSSResultGroup = [
     unsafeCSS(choiceInputStyles),
+    frameStyles,
     styles,
   ];
 
   /** Label shown in the header when the `label` slot is not filled. */
   @property() label = '';
+
+  /**
+   * Renders the `label` attribute as a heading at this level, the same as
+   * `craft-pane`'s. It keeps the label's look. Unset, the label isn't a
+   * heading, as most cards are items in a list.
+   */
+  @property({type: Number, attribute: 'heading-level'}) headingLevel?:
+    | 1
+    | 2
+    | 3
+    | 4
+    | 5
+    | 6;
 
   /**
    * Whether the card is in an active/selected state. Reflected to the host as
@@ -245,10 +278,11 @@ export default class CraftCard extends Paddable(LitElement, {
   private _hasLabel(): boolean {
     return (
       !!this.label ||
-      hasSlotted(this, 'label') ||
       Array.from(this.children).some(
         (child) =>
-          child.slot === 'header' && !!child.querySelector('[data-card-label]')
+          (child.slot === 'label' && shows(child)) ||
+          (['header', 'header-content'].includes(child.slot) &&
+            !!child.querySelector('[data-card-label]'))
       )
     );
   }
@@ -268,18 +302,13 @@ export default class CraftCard extends Paddable(LitElement, {
       return true;
     }
 
-    const isWrapper = (el: Element) =>
-      el.tagName === 'DIV' || el.tagName === 'SPAN';
     return (
       !!this.label ||
       Array.from(this.children).some(
         (child) =>
-          ['header', 'label', 'badge', 'actions'].includes(child.slot) &&
-          (!!child.textContent?.trim() ||
-            !isWrapper(child) ||
-            Array.from(child.querySelectorAll('*')).some(
-              (el) => !isWrapper(el)
-            ))
+          ['header', 'header-content', 'label', 'badge', 'actions'].includes(
+            child.slot
+          ) && shows(child)
       )
     );
   }
@@ -378,6 +407,7 @@ export default class CraftCard extends Paddable(LitElement, {
   /**
    * Presses stay with the checkbox too: a list that selects on mousedown
    * would toggle the card, then the checkbox's own click would toggle it back.
+   * A double-click is two toggles, not a request to open the card.
    */
   #onSelectPress(event: MouseEvent): void {
     event.stopPropagation();
@@ -409,29 +439,42 @@ export default class CraftCard extends Paddable(LitElement, {
         @click=${this.#onSelectClick}
         @mousedown=${this.#onSelectPress}
         @mouseup=${this.#onSelectPress}
+        @dblclick=${this.#onSelectPress}
         @change=${this.#onSelectChange}
     /></span>`;
   }
 
   private _renderHeaderContent() {
-    return html`<slot name="header">
-      <slot name="label" class="card__label" part="label"
-        >${
-          this.label
-            ? html`<span class="card__label-text">${this.label}</span>`
-            : nothing
-        }</slot
-      >
-      <div class="card__header__suffix">
-        <slot name="badge" class="card__badge" part="badge"></slot>
-        <slot name="actions" class="card__actions" part="actions"></slot>
-      </div>
-    </slot>`;
+    return html`<slot name="header-content"
+      ><slot name="header">
+        <slot name="label" class="card__label" part="label title"
+          >${this.label ? this._renderLabel() : nothing}</slot
+        >
+        <div class="card__header__suffix">
+          <slot name="badge" class="card__badge" part="badge"></slot>
+          <slot name="actions" class="card__actions" part="actions"></slot>
+        </div> </slot
+    ></slot>`;
+  }
+
+  /**
+   * The `label` attribute, as a heading when `heading-level` is set. The
+   * level is clamped to the six real heading elements.
+   */
+  private _renderLabel() {
+    if (!this.headingLevel) {
+      return html`<span class="card__label-text">${this.label}</span>`;
+    }
+
+    const level = Math.min(6, Math.max(1, Number(this.headingLevel) || 2));
+    const tag = unsafeStatic(`h${level}`);
+
+    return staticHtml`<${tag} class="card__label-text">${this.label}</${tag}>`;
   }
 
   override render() {
     const hasSlottedHeader = this._hasHeaderContent();
-    const hasSlottedFooter = hasSlotted(this, 'footer');
+    const hasSlottedFooter = hasSlotted(this, 'footer', 'footer-content');
     const cover = this._cover();
     const showThumbnail =
       !cover && this.showThumb && hasSlotted(this, 'thumbnail');
@@ -441,6 +484,7 @@ export default class CraftCard extends Paddable(LitElement, {
         part="base"
         class="${classMap({
           card: true,
+          frame: true,
           'card--has-thumbnail': showThumbnail,
           'card--cover': !!cover,
           'card--cover-bar': cover?.header.treatment === 'bar',
@@ -468,17 +512,18 @@ export default class CraftCard extends Paddable(LitElement, {
             ? html`<div
                 class="${classMap({
                   card__header: true,
+                  frame__header: true,
                   'card__header--selectable': this.selectable,
                 })}"
                 part="header"
               >
-                ${
-                  this.selectable
-                    ? html`<div class="card__header-row">
-                        ${this._renderSelect()}${this._renderHeaderContent()}
-                      </div>`
-                    : this._renderHeaderContent()
-                }
+                <div class="card__header-row">
+                  ${
+                    this.selectable
+                      ? this._renderSelect()
+                      : html`<span class="card__header-strut"></span>`
+                  }${this._renderHeaderContent()}
+                </div>
               </div>`
             : nothing
         }
@@ -487,6 +532,7 @@ export default class CraftCard extends Paddable(LitElement, {
           part="body"
           class="${classMap({
             'card-body': true,
+            frame__body: true,
             'card-body--thumb-start':
               showThumbnail && this.thumbAlignment === 'start',
             'card-body--thumb-end':
@@ -508,8 +554,8 @@ export default class CraftCard extends Paddable(LitElement, {
 
         ${
           hasSlottedFooter
-            ? html`<div class="card__footer" part="footer">
-                <slot name="footer"></slot>
+            ? html`<div class="card__footer frame__footer" part="footer">
+                <slot name="footer-content"><slot name="footer"></slot></slot>
               </div>`
             : nothing
         }

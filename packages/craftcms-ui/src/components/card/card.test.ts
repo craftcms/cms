@@ -56,6 +56,55 @@ describe('craft-card header/footer presence', () => {
   });
 });
 
+describe('craft-card slot names shared with craft-pane', () => {
+  it('fills the header bar from header-content, keeping the checkbox', async () => {
+    const element = await createCard(
+      {selectable: ''},
+      '<div slot="header-content">Custom</div>Body'
+    );
+    const slot = shadow(
+      element,
+      '.card__header slot[name="header-content"]'
+    ) as HTMLSlotElement;
+
+    expect(slot.assignedElements().map((el) => el.textContent)).toEqual([
+      'Custom',
+    ]);
+    expect(shadow(element, '.card__select-input')).not.toBeNull();
+  });
+
+  it('still fills the header from the deprecated header slot', async () => {
+    const element = await createCard({}, '<div slot="header">Old</div>Body');
+
+    const slot = shadow(
+      element,
+      '.card__header slot[name="header"]'
+    ) as HTMLSlotElement;
+
+    expect(slot.assignedElements().map((el) => el.textContent)).toEqual([
+      'Old',
+    ]);
+  });
+
+  it('renders the footer for footer-content', async () => {
+    const element = await createCard(
+      {},
+      'Body<div slot="footer-content">Meta</div>'
+    );
+
+    expect(shadow(element, '.card__footer')).not.toBeNull();
+  });
+
+  it('renders the label as a heading only with heading-level', async () => {
+    const plain = await createCard({label: 'Entry'});
+    const heading = await createCard({label: 'Entry', 'heading-level': '3'});
+
+    expect(shadow(plain, '.card__label-text')?.tagName).toBe('SPAN');
+    expect(shadow(heading, '.card__label-text')?.tagName).toBe('H3');
+    expect(shadow(heading, '.card__label-text')?.textContent).toBe('Entry');
+  });
+});
+
 describe('craft-card thumbnail', () => {
   const thumb = '<img slot="thumbnail" src="data:," alt="">Body';
 

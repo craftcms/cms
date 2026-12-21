@@ -129,6 +129,46 @@ describe('craft-pane header/footer presence', () => {
     expect(shadow(element, '.cp-pane__title')).toBeNull();
   });
 
+  it.each(['label', 'title', 'header-content'])(
+    'renders the header for slotted %s content',
+    async (slotName) => {
+      const element = await createPane(
+        {},
+        `<span slot="${slotName}">Heading</span>Body`
+      );
+
+      expect(shadow(element, '.cp-pane__header')).not.toBeNull();
+    }
+  );
+
+  it('keeps the header bar around header-content', async () => {
+    const element = await createPane(
+      {label: 'Settings'},
+      '<div slot="header-content">Custom</div>Body'
+    );
+    const slot = shadow(
+      element,
+      '.cp-pane__header slot[name="header-content"]'
+    ) as HTMLSlotElement;
+
+    expect(slot.assignedElements().map((el) => el.textContent)).toEqual([
+      'Custom',
+    ]);
+  });
+
+  it('prefers the label slot to title, as craft-card names it', async () => {
+    const element = await createPane(
+      {},
+      '<span slot="title">Old</span><span slot="label">New</span>Body'
+    );
+    const label = shadow(element, 'slot[name="label"]') as HTMLSlotElement;
+
+    expect(label.assignedElements().map((el) => el.textContent)).toEqual([
+      'New',
+    ]);
+    expect(label.querySelector('slot[name="title"]')).not.toBeNull();
+  });
+
   it.each([
     'footer',
     'footer-content',
@@ -366,8 +406,9 @@ describe('craft-pane keyboard scrolling', () => {
     expect(ring).toContain(
       'outline-offset: calc(-1 * var(--c-focus-outline-width));'
     );
+    // The shared frame draws the radius from this.
     expect(rules().get(scrollContainerRule().selector)).toContain(
-      'border-radius: var(--_pane-radius);'
+      '--_frame-radius: var(--_pane-radius);'
     );
   });
 });

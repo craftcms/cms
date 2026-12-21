@@ -109,10 +109,13 @@ export default css`
       var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)),
       transparent 70%
     );
-    border: var(--c-card-border-width, 1px) solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
-    border-radius: var(--c-card-radius, var(--c-radius-md));
-    box-shadow: var(--c-card-shadow, var(--c-shadow-sm));
+    --_frame-border-width: var(--c-card-border-width, 1px);
+    --_frame-border-color: var(
+      --c-color-border-quiet,
+      var(--c-color-neutral-border-quiet)
+    );
+    --_frame-radius: var(--c-card-radius, var(--c-radius-md));
+    --_frame-shadow: var(--c-card-shadow, var(--c-shadow-sm));
     position: relative;
     box-sizing: border-box;
     height: 100%;
@@ -190,15 +193,21 @@ export default css`
     );
   }
 
+  /* The header and footer are inset tighter than the body. */
   .card__header,
   .card__footer {
+    --_frame-header-inset: var(--c-card-padding-inline, var(--c-spacing-md));
+    --_frame-footer-inset-inline: var(
+      --c-card-padding-inline,
+      var(--c-spacing-md)
+    );
+    --_frame-footer-inset-block: var(
+      --c-card-padding-block,
+      var(--c-spacing-sm)
+    );
+    --_frame-divider-color: var(--c-color-border-quiet);
     font-size: 0.875em;
-    padding-block: var(--c-card-padding-block, var(--c-spacing-sm));
-    padding-inline: var(--c-card-padding-inline, var(--c-spacing-md));
     background-color: var(--c-color-fill-quiet);
-    border-width: 0;
-    border-color: var(--c-color-border-quiet);
-    border-style: solid;
   }
 
   /* The footer sits inside the card's border, so its corners curve a border's
@@ -207,7 +216,6 @@ export default css`
     --_inner-radius: calc(
       var(--c-card-radius, var(--c-radius-md)) - var(--c-card-border-width, 1px)
     );
-    border-block-start-width: 1px;
     border-end-start-radius: var(--_inner-radius);
     border-end-end-radius: var(--_inner-radius);
   }
@@ -229,21 +237,7 @@ export default css`
   }
 
   .card__header {
-    /* Room for a small button, like other header bars, so a header is the
-       same height with or without actions. With the card's top border and the
-       header's own bottom border, it's a header bar's height. */
-    --_header-height: calc(
-      var(--c-size-header) - var(--c-card-border-width, 1px)
-    );
-    min-height: var(--c-card-header-min-height, var(--_header-height));
-    padding-block: calc(
-      (var(--_header-height) - 1px - var(--c-size-control-sm)) / 2
-    );
-    border-block-end-width: 1px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-sizing: border-box;
+    min-block-size: var(--c-card-header-min-height, var(--_header-height));
   }
 
   /* The checkbox is as far from the header's start as from its top and
@@ -254,40 +248,58 @@ export default css`
     );
   }
 
-  /* The checkbox comes first. Its box is a header control's height, with a
-     zero-width character for a baseline, so it's centered in the header bar
-     and the label's first line lines up with it however far the label wraps. */
+  /* The checkbox, or an empty strut without one, comes first, a header
+     control's height. The label's first line is centered on it, and the
+     actions sit beside it, however far the label wraps. */
   .card__header-row {
     display: flex;
     flex: 1;
     min-width: 0;
-    align-items: first baseline;
+    align-items: flex-start;
     gap: var(--c-spacing-md);
   }
 
-  .card__header-row ::slotted([slot='header']) {
+  .card__header-row ::slotted(:is([slot='header-content'], [slot='header'])) {
     flex: 1;
     min-width: 0;
   }
 
-  /* Beside the first line, rather than on the baseline, which a button's
-     would push down. */
+  /* Down far enough to center the first line on a header control. Trimmed
+     text is as tall as its capitals, so it's centered by those. */
+  slot[name='header-content']::slotted(*),
+  slot[name='header']::slotted(*),
+  .card__label::slotted(:not(:is(h1, h2, h3, h4, h5, h6, label))) {
+    margin-block-start: calc((var(--c-size-control-sm) - 1lh) / 2);
+  }
+
+  .card__label-text,
+  .card__label::slotted(:is(h1, h2, h3, h4, h5, h6, label)) {
+    margin-block-start: calc((var(--c-size-control-sm) - 1cap) / 2);
+  }
+
+  /* A heading label looks like any other. */
+  .card__label-text {
+    margin-block-end: 0;
+    margin-inline: 0;
+    font: inherit;
+  }
+
   .card__header-row .card__header__suffix {
-    align-self: flex-start;
     min-block-size: var(--c-size-control-sm);
     margin-inline-start: auto;
   }
 
-  .card__select {
-    display: inline-flex;
+  .card__select,
+  .card__header-strut {
+    display: flex;
     align-items: center;
     block-size: var(--c-size-control-sm);
     flex: none;
+  }
 
-    &::before {
-      content: '\\200b';
-      inline-size: 0;
-    }
+  .card__header-strut {
+    inline-size: 0;
+    margin-inline-end: calc(var(--c-spacing-md) * -1);
   }
 
   .card__select-input {
@@ -340,9 +352,9 @@ export default css`
     --_body-padding-block: var(--c-card-padding-block, var(--_body-padding));
     /* Fields in the card mark changes along its edge. */
     --c-field-indicator-inset: var(--_body-padding-inline);
+    --_frame-body-inset-inline: var(--_body-padding-inline);
+    --_frame-body-inset-block: var(--_body-padding-block);
     gap: var(--c-spacing-md);
-    padding-inline: var(--_body-padding-inline);
-    padding-block: var(--_body-padding-block);
   }
 
   .card-body--thumb-start {

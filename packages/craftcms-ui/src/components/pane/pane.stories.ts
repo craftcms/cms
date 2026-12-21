@@ -195,12 +195,12 @@ export const WithHeaderActions: Story = {
   `,
 };
 
-/** The `title` slot replaces the default `<h1>` while keeping the layout. */
+/** The `label` slot replaces the default heading while keeping the layout. */
 export const CustomTitle: Story = {
   render: () => html`
     <craft-pane>
       <span
-        slot="title"
+        slot="label"
         style="display: inline-flex; align-items: center; gap: 0.5em;"
       >
         <craft-icon name="newspaper"></craft-icon>
