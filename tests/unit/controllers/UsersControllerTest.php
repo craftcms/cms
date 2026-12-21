@@ -16,6 +16,7 @@ use craft\enums\CmsEdition;
 use craft\errors\ImageException;
 use craft\mail\Message;
 use craft\models\UserGroup;
+use craft\records\Authenticator as AuthenticatorRecord;
 use craft\records\User as UserRecord;
 use craft\test\TestCase;
 use UnitTester;
@@ -357,21 +358,52 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    #[DataProvider('arrayAuthFormParamDataProvider')]
+    public function testArrayAuthFormParams(array $params): void
+    {
+        $user = User::find()->admin()->one();
+        self::assertNotNull($user);
+        Craft::$app->getAuth()->setUser($user);
+
+        // Give the user an active TOTP authenticator, so the form renders up to the returnUrl check
+        $authenticator = new AuthenticatorRecord();
+        $authenticator->userId = $user->id;
+        $authenticator->auth2faSecret = 'JBSWY3DPEHPK3PXP';
+        self::assertTrue($authenticator->save());
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->runAction('actionAuthForm', 'GET', $params);
+    }
+
+    public static function arrayAuthFormParamDataProvider(): array
+    {
+        return [
+            'method' => [['method' => ['x']]],
+            'returnUrl' => [['returnUrl' => ['x']]],
+        ];
+    }
+
     #[DataProvider('arrayTokenCodeDataProvider')]
-    public function testArrayTokenCode(string $action): void
+    public function testArrayTokenCode(string $action, string $method, string $uidParam): void
     {
         $user = User::find()->status(null)->one();
         self::assertNotNull($user);
 
         $this->expectException(BadRequestHttpException::class);
-        $this->runAction($action, 'GET', ['id' => $user->uid, 'code' => ['x']]);
+        $this->runAction($action, $method, [
+            $uidParam => $user->uid,
+            'code' => ['x'],
+            'newPassword' => 'SuperSecret123!',
+        ]);
     }
 
     public static function arrayTokenCodeDataProvider(): array
     {
         return [
-            'set-password' => ['actionSetPassword'],
-            'verify-email' => ['actionVerifyEmail'],
+            'set-password token' => ['actionSetPassword', 'GET', 'id'],
+            'verify-email token' => ['actionVerifyEmail', 'GET', 'id'],
+            'set-password' => ['actionSetPassword', 'POST', 'id'],
+            'verify-email' => ['actionVerifyEmail', 'POST', 'uid'],
         ];
     }
 
@@ -445,6 +477,7 @@ class UsersControllerTest extends TestCase
     protected function _after(): void
     {
         Craft::$app->getUser()->logout(false);
+        Craft::$app->getAuth()->setUser(null);
 
         foreach (User::find()->email(self::EMAIL)->status(null)->all() as $user) {
             $this->tester->deleteElement($user);
