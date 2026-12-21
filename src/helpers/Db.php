@@ -439,7 +439,7 @@ class Db
      * - an array of column names (optionally prefixed with a table name) set to `SORT_ASC` or `SORT_DESC`, and/or
      *   [[ExpressionInterface]] objects
      *
-     * @since 5.11.6
+     * @since 5.12.0
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
     {
