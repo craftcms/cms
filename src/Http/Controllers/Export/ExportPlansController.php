@@ -52,6 +52,11 @@ class ExportPlansController
      */
     private const int RECENT_RUNS = 3;
 
+    /**
+     * The session key holding the plan an element index's “Save as export plan” prefills the new plan's form with.
+     */
+    private const string INDEX_PLAN_SESSION_KEY = 'exportPlanFromIndex';
+
     public function __construct(
         private readonly Request $request,
         private readonly ExportPlans $exportPlans,
@@ -96,7 +101,10 @@ class ExportPlansController
 
     public function create(): CpScreenResponse
     {
-        return $this->editScreen(new ExportPlan(['editable' => true]));
+        // an element index's “Save as export plan” prefills the new plan
+        $prefill = $this->request->session()->get(self::INDEX_PLAN_SESSION_KEY);
+
+        return $this->editScreen(new ExportPlan([...(is_array($prefill) ? $prefill : []), 'editable' => true]));
     }
 
     public function edit(string $handle): CpScreenResponse
@@ -240,9 +248,14 @@ class ExportPlansController
         $condition = $request->filterConditionConfig() ?? $request->condition()?->getConfig();
         $sort = collect($request->array('sort'))->first(fn (mixed $item): bool => is_array($item) && is_string($item['field'] ?? null));
 
+        // a section's source names the section, which the form can then change
+        $section = str_starts_with($sourceKey, 'section:') ? substr($sourceKey, 8) : null;
+
         $source = new $sourceClass([
             'site' => $site?->handle,
-            'indexSource' => $sourceKey,
+            ...($section !== null && property_exists($sourceClass, 'section')
+                ? ['section' => $section]
+                : ['indexSource' => $sourceKey]),
             'condition' => $condition,
             'orderBy' => $sort !== null && preg_match('/^[\w.]+$/', $sort['field'])
                 ? $sort['field'].' '.(($sort['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc')
@@ -257,14 +270,13 @@ class ExportPlansController
             ->format(is_string($data['format'] ?? null) && app(ExportFormats::class)->get($data['format']) !== null ? $data['format'] : 'csv')
             ->source(new ExportStep($source, ExportColumnMode::Chosen, $columns));
 
-        if (! $this->exportPlans->savePlan($plan)) {
-            return $this->asFailure(t('Couldn’t save export plan.'), ['errors' => $plan->errors()->getMessages()]);
-        }
-
-        return $this->asSuccess(
-            t('Export plan saved.'),
-            redirect: route('craft.cp.export.edit', ['handle' => $plan->handle]),
-        );
+        // opens the new plan's form with the index's settings, for the user to review and save
+        return redirect()->route('craft.cp.export.create')->with(self::INDEX_PLAN_SESSION_KEY, [
+            'name' => $plan->name,
+            'handle' => $plan->handle,
+            'format' => $plan->format,
+            'steps' => $plan->serializeSteps(),
+        ]);
     }
 
     private function editScreen(ExportPlan $plan): CpScreenResponse

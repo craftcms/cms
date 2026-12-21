@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -178,26 +179,39 @@ it('queues an element index export of more elements than it downloads straight a
     Queue::assertPushed(StartExport::class);
 });
 
-it('saves an element index’s source, sort and visible columns as an editable plan', function () {
+it('opens a new plan prefilled with an element index’s section, sort and visible columns, without saving it', function () {
     ($this->entry)('Beta');
     ($this->entry)('Alpha');
 
-    postJson(action([ExportPlansController::class, 'fromIndex']), [
+    $response = post(action([ExportPlansController::class, 'fromIndex']), [
         'context' => 'index',
         'source' => "section:{$this->section->uid}",
         'elementType' => Entry::class,
         'criteria' => ['status' => null],
         'sort' => [['field' => 'title', 'direction' => 'desc']],
         'columns' => ['slug', 'title'],
-    ])->assertOk();
+    ])->assertRedirect(route('craft.cp.export.create'));
 
+    expect(app(ExportPlans::class)->getEditablePlans())->toBeEmpty();
+
+    $values = get($response->headers->get('location'))->assertOk()->viewData('page')['props']['ui']['values'];
+
+    expect($values['type'])->toBe(EntryExportSource::class)
+        ->and($values['settings'])->toMatchArray([
+            'section' => $this->section->uid,
+            'indexSource' => null,
+            'orderBy' => 'title desc',
+        ])
+        ->and($values['columnMode'])->toBe(ExportColumnMode::Chosen->value);
+
+    // the user saves the form as it was prefilled
+    post(action([ExportPlansController::class, 'store']), $values)->assertRedirect();
     $plan = app(ExportPlans::class)->getEditablePlans()->sole();
     $stream = fopen('php://memory', 'w+b');
     Export::writePlan($plan, $stream);
     rewind($stream);
 
-    expect($plan->isEditable())->toBeTrue()
-        ->and(explode("\n", stream_get_contents($stream)))->toBe(['Slug,Title', 'beta,Beta', 'alpha,Alpha', '']);
+    expect(explode("\n", stream_get_contents($stream)))->toBe(['Slug,Title', 'beta,Beta', 'alpha,Alpha', '']);
 });
 
 it('runs a plan from the command line, to a file or as a queued run', function () {
