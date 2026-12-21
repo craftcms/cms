@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Database\Query\Builder;
 use Override;
@@ -84,6 +85,11 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             return true;
         }
         $value = $element->getGeneratedFieldValues()[$field['handle']] ?? null;
+
+        // Numbers and booleans are stored as JSON, and queries compare them as text
+        if (is_scalar($value) && ! is_string($value)) {
+            $value = Json::encode($value);
+        }
 
         return $this->matchValue($value);
     }

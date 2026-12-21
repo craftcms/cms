@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
+use CraftCms\Cms\FieldLayout\FieldLayout;
+
+it('matches number and boolean values as the text element queries compare', function (mixed $generatedValue, string $operator, string $ruleValue, bool $expected) {
+    $fieldLayout = new FieldLayout;
+    $fieldLayout->setGeneratedFields([
+        ['uid' => 'f4e4d1c8-0c5f-4f4b-9a1e-2b6f0c9d7a31', 'name' => 'Generated', 'handle' => 'generated'],
+    ]);
+    $condition = Entry::createCondition();
+    $condition->setFieldLayouts([$fieldLayout]);
+
+    $rule = new GeneratedFieldConditionRule([
+        'fieldUid' => 'f4e4d1c8-0c5f-4f4b-9a1e-2b6f0c9d7a31',
+        'operator' => $operator,
+        'value' => $ruleValue,
+    ]);
+    $rule->setCondition($condition);
+
+    $entry = new Entry;
+    $entry->setGeneratedFieldValues(['generated' => $generatedValue]);
+
+    expect($rule->matchElement($entry))->toBe($expected);
+})->with([
+    'contains: integer' => [2024, '**', '02', true],
+    'contains: integer without the value' => [2024, '**', '9', false],
+    'begins with: float' => [1.5, 'bw', '1.', true],
+    'ends with: integer' => [2024, 'ew', '24', true],
+    'equals: true' => [true, '=', 'true', true],
+    'equals: true is not false' => [true, '=', 'false', false],
+    'does not equal: false' => [false, '!=', 'false', false],
+    'contains: string' => ['Hello', '**', 'ell', true],
+]);

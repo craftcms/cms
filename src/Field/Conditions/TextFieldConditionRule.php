@@ -8,6 +8,7 @@ use CraftCms\Cms\Condition\BaseTextConditionRule;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
+use CraftCms\Cms\Field\Data\MarkdownData;
 use Stringable;
 
 /**
@@ -34,6 +35,11 @@ class TextFieldConditionRule extends BaseTextConditionRule implements ElementCon
     /** @param Stringable|string|null $value */
     protected function matchFieldValue(mixed $value): bool
     {
+        // Queries search Markdown fields’ raw Markdown
+        if ($value instanceof MarkdownData) {
+            $value = $value->getRaw();
+        }
+
         return $this->matchValue($value);
     }
 }
