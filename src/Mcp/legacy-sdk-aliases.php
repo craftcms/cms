@@ -221,6 +221,13 @@ use Mcp\Server\Server;
     // ClientLogger extends psr/log's AbstractLogger, which can't load while Composer's older psr/log is loaded during
     // its scripts, so alias the old name as soon as mcp/sdk loads ClientLogger instead.
     $legacyClientLogger = 'Mcp\\Capability\\Logger\\ClientLogger';
+
+    if (class_exists(ClientLogger::class, false)) {
+        class_alias(ClientLogger::class, $legacyClientLogger);
+
+        return;
+    }
+
     $aliasClientLogger = static function (string $class) use (&$aliasClientLogger, $legacyClientLogger): void {
         if (strcasecmp($class, $legacyClientLogger) === 0) {
             class_exists(ClientLogger::class);
