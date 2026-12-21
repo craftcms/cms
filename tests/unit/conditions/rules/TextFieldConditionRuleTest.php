@@ -85,7 +85,7 @@ class TextFieldConditionRuleTest extends TestCase
         return [
             'contains' => ['**', 'craftcms.com', true],
             'equals: ignores case' => ['=', 'https://CraftCMS.com/docs', true],
-            'does not contain' => ['**', 'example.com', false],
+            'contains: no match' => ['**', 'example.com', false],
         ];
     }
 }
