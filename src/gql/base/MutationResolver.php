@@ -122,7 +122,7 @@ abstract class MutationResolver extends Component
      * and throw an exception if not.
      *
      * @throws Error
-     * @since 5.11.6
+     * @since 5.12.0
      */
     protected function requireAllowedSitesForElement(ElementInterface $element): void
     {

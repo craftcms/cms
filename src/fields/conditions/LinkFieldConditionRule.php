@@ -94,7 +94,9 @@ class LinkFieldConditionRule extends TextFieldConditionRule
             return $value?->getType() === $this->linkType;
         }
 
-        return parent::matchFieldValue($value);
+        // Queries compare the stored link value
+        /** @var LinkData|null $value */
+        return parent::matchFieldValue($value?->serialize()['value'] ?? null);
     }
 
     protected function defineRules(): array

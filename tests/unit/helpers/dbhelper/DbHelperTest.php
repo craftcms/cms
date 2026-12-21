@@ -71,6 +71,28 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive, $columnType));
     }
 
+    #[DataProvider('parseParamLikeQueryDataProvider')]
+    public function testParseParamLikeQuery(bool $expected, string $text, string $param): void
+    {
+        $text = Craft::$app->getDb()->quoteValue($text);
+        $matches = (new Query())
+            ->from(['t' => "(SELECT $text AS [[v]])"])
+            ->where(Db::parseParam('t.v', $param))
+            ->exists();
+        self::assertSame($expected, $matches);
+    }
+
+    public static function parseParamLikeQueryDataProvider(): array
+    {
+        return [
+            'literal percent' => [true, 'Save 100% today', '*100%*'],
+            'percent is not a wildcard' => [false, '100 items', '*100%*'],
+            'escaped percent' => [true, 'Save 100% today', '*100\\%*'],
+            'not like literal percent' => [true, '100 items', '!= *100%*'],
+            'literal underscore' => [false, 'a1b', '*a_b*'],
+        ];
+    }
+
     #[DataProvider('escapeParamDataProvider')]
     public function testEscapeParam(string $expected, string $value): void
     {
@@ -274,6 +296,31 @@ class DbHelperTest extends TestCase
                 ['foo' => 'bar'],
                 'foo',
                 'bar',
+            ],
+            'like' => [
+                ['like', 'foo', '%100%', false],
+                'foo',
+                '*100*',
+            ],
+            'like-literal-percent' => [
+                ['like', 'foo', '%100\\%%', false],
+                'foo',
+                '*100%*',
+            ],
+            'like-escaped-percent' => [
+                ['like', 'foo', '%100\\%%', false],
+                'foo',
+                '*100\\%*',
+            ],
+            'not-like-literal-percent' => [
+                ['not like', 'foo', '100\\%%', false],
+                'foo',
+                '!= 100%*',
+            ],
+            'equals-percent' => [
+                ['foo' => '100%'],
+                'foo',
+                '100%',
             ],
             'multi-array-format' => [
                 self::MULTI_PARSEPARAM,
