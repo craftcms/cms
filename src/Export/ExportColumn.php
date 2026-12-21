@@ -69,7 +69,8 @@ class ExportColumn
 
     /**
      * @var string The mask a sensitive column gets unless an export chooses another: an `ExportMask` value, or a mask
-     *             from `$masks`. A custom field’s column uses the field’s “On export” choice.
+     *             from `$masks`. A field’s column uses its layout element’s {@see BaseField::exportMask()}: the
+     *             layout’s Export Method, or else the field’s own (Remove for native fields).
      */
     public private(set) string $defaultMask = 'remove';
 
@@ -189,13 +190,14 @@ class ExportColumn
 
     /**
      * Names the native field whose attribute the column holds. The column offers the field's
-     * {@see BaseField::exportMasks()}, and the field redacts and hashes its values.
+     * {@see BaseField::exportMasks()}, defaults to its {@see BaseField::exportMask()}, and the field redacts and
+     * hashes its values.
      */
     public function nativeField(BaseField $field): self
     {
         $this->nativeField = $field;
 
-        return $this->masks($field->exportMasks());
+        return $this->masks($field->exportMasks(), $field->exportMask());
     }
 
     /**

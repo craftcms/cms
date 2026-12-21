@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\OrganizationField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\LayoutElements\FullNameField;
 use CraftCms\Cms\FieldLayout\LayoutElements\TitleField;
@@ -61,7 +62,7 @@ it('stores whether a field holds sensitive data only when a layout changes its d
 ]);
 
 it('lets native fields offer more export methods, stored only when a layout chooses one', function () {
-    $field = fn (array $config = []) => new class($config) extends TitleField
+    $field = fn (array $config = []) => new class($config) extends OrganizationField
     {
         public function exportMasks(): array
         {
@@ -69,7 +70,7 @@ it('lets native fields offer more export methods, stored only when a layout choo
         }
     };
 
-    expect(new TitleField(['exportMask' => 'redact'])->exportMask())->toBe('remove')
+    expect(new OrganizationField(['exportMask' => 'redact'])->exportMask())->toBe('remove')
         ->and($field(['exportMask' => ''])->exportMask())->toBe('remove')
         ->and($field(['exportMask' => ''])->toArray())->not->toHaveKey('exportMask')
         ->and($field(['exportMask' => 'remove'])->toArray())->not->toHaveKey('exportMask')

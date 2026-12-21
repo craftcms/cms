@@ -25,6 +25,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\LatLongField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Users\EmailField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
@@ -35,6 +36,7 @@ use CraftCms\Cms\Support\Facades\Export;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Structures;
+use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Export\UserExportSource;
@@ -316,8 +318,11 @@ it('masks each nested entry’s sensitive fields as their own settings say, keep
     $phone = FieldModel::factory()->create(['handle' => 'phone', 'type' => Email::class, 'exportMask' => 'redact']);
     $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true, 'exportMask' => 'remove']);
     $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
+    $code = FieldModel::factory()->create(['handle' => 'code', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
     $nestedType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $phone->uid, 'sensitive' => true]),
+        // the layout's Export Method wins over the field's
+        new CustomField(config: ['fieldUid' => $code->uid, 'exportMask' => 'hash']),
         new CustomField(config: ['fieldUid' => $count->uid]),
         new CustomField(config: ['fieldUid' => $note->uid]),
     ]))->create(['handle' => 'contact']);
@@ -327,19 +332,25 @@ it('masks each nested entry’s sensitive fields as their own settings say, keep
         ->element;
     $uid = 'uid:'.Str::uuid();
     $owner->setFieldValueFromRequest('blocks', [
-        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => ['phone' => 'office@example.com', 'count' => 3, 'note' => 'Call after 5']]],
+        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => ['phone' => 'office@example.com', 'code' => 'AB12', 'count' => 3, 'note' => 'Call after 5']]],
         'sortOrder' => [$uid],
     ]);
     expect(Elements::saveElement($owner))->toBeTrue();
     $source = fn () => new EntryExportSource(['section' => $owner->getSection()->handle]);
     $fields = fn (array $masks = [], bool $allowUnmasked = true) => exportJson($source(), ['title', 'blocks'], masks: $masks, allowUnmasked: $allowUnmasked)[0]['blocks'][0]['fields'];
-    $masked = ['phone' => 'redacted@example.invalid', 'count' => null, 'note' => 'Call after 5'];
+    $appKey = app(Encrypter::class)->getKey();
+    $masked = [
+        'phone' => 'redacted@example.invalid',
+        'code' => hash_hmac('sha256', 'AB12', hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')),
+        'count' => null,
+        'note' => 'Call after 5',
+    ];
 
     expect($source()->columns(['blocks'])[0]->masks)->toBe([['label' => 'Use each field’s setting', 'value' => 'eachField']])
         ->and($fields())->toBe($masked)
         // the column offers no mask of its own for the nested fields to inherit
         ->and($fields(['blocks' => 'hash']))->toBe($masked)
-        ->and($fields(['blocks' => 'none']))->toBe(['phone' => 'office@example.com', 'count' => 3, 'note' => 'Call after 5'])
+        ->and($fields(['blocks' => 'none']))->toBe(['phone' => 'office@example.com', 'code' => 'AB12', 'count' => 3, 'note' => 'Call after 5'])
         ->and($fields(['blocks' => 'none'], allowUnmasked: false))->toBe($masked);
 
     $response = app(ElementExporters::class)->export(app(ElementExporters::class)->createExporter(Expanded::class, Entry::class), Entry::find()->id($owner->id), 'json');
@@ -375,6 +386,12 @@ it('masks native fields with values that pass their validation, so the export ca
 
         expect($user->validate($columns))->toBeTrue($mask.': '.json_encode($user->errors()->toArray()));
     }
+
+    // the layout's Export Method is the column's default
+    $fieldLayout = Users::getFieldLayout();
+    $fieldLayout->getFirstElementByType(EmailField::class)->exportMask = 'redact';
+    expect(Users::saveLayout($fieldLayout))->toBeTrue();
+    expect(exportJson(new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]), ['email'])[0]['email'])->toBe('redacted@example.invalid');
 
     // address lines take any text, but coordinates must be numbers, so they can only be removed
     expect(array_column((new AddressField)->exportMasks(), 'value'))->toBe(['remove', 'redact', 'hash'])

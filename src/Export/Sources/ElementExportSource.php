@@ -792,7 +792,7 @@ class ElementExportSource extends ExportSource
         if (! $layoutElement->isSensitive() && $field instanceof ElementContainerFieldInterface && self::containerHasSensitiveData($field)) {
             $column->masksNested();
         } elseif ($field instanceof FieldType) {
-            $column->masks($field::exportMasks(), $field->exportMask);
+            $column->masks($layoutElement->exportMasks(), $layoutElement->exportMask());
         }
 
         // Link fields export their values, not their linked elements
@@ -907,7 +907,7 @@ class ElementExportSource extends ExportSource
      * with each field's default export settings. Container fields export their nested elements' values with this.
      *
      * With `$maskSensitiveData`, the values of the fields the element's layout marks as sensitive data are masked as
-     * each field's own settings say (removed, unless the field's “On export” setting says otherwise), and container
+     * each field's own settings say (the layout's Export Method, or else the field's own, or Remove), and container
      * fields mask the sensitive data of the elements nested in them the same way.
      *
      * With `$craftFormat`, the values are for the Craft format, as `ExportColumn::CRAFT_FORMAT` describes.
