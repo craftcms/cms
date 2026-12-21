@@ -40,7 +40,7 @@
     :label="currentUser.name ?? currentUser.username"
     :src="currentUser.avatar?.src"
     :srcset="currentUser.avatar?.srcset"
-    :animated="currentUser.avatar?.animated ?? false"
+    :animated="currentUser.avatar?.animated || undefined"
     :size="sizeMap[size]"
     loading="eager"
     decorative
