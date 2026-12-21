@@ -7,7 +7,7 @@ import {Paddable} from '@src/mixins/Paddable.js';
 import hostStyles from '@src/styles/host.styles.js';
 import {t} from '@src/utilities/translate.js';
 import {
-  hasSlotted,
+  hasVisibleSlotted,
   LightDomController,
 } from '@src/controllers/LightDomController';
 import frameStyles from '@src/styles/frame.styles.js';
@@ -248,7 +248,7 @@ export default class CraftPane extends Paddable(LitElement, {
   }
 
   private _syncSlotPresence() {
-    this._hasSlottedHeader = hasSlotted(
+    this._hasSlottedHeader = hasVisibleSlotted(
       this,
       'header',
       'header-content',
@@ -256,7 +256,7 @@ export default class CraftPane extends Paddable(LitElement, {
       'label',
       'header-actions'
     );
-    this._hasSlottedFooter = hasSlotted(
+    this._hasSlottedFooter = hasVisibleSlotted(
       this,
       'footer',
       'footer-content',

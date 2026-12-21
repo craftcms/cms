@@ -16,6 +16,7 @@ For a compact reference to a single entity in a list, use [Chip](?path=/docs/com
 ## Regions
 
 A card has four regions, and each one is only rendered when there is something to put in it.
+A slot that holds only empty `div` or `span` wrappers counts as empty, so a wrapper whose contents a framework renders conditionally doesn't leave an empty bar behind.
 A card with body content alone is a plain bordered surface with no header or footer chrome.
 
 The header appears as soon as the `label` attribute is set, or the `header-content`, `label`, or `actions` slot is filled:

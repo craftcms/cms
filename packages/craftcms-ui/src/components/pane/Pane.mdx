@@ -25,7 +25,7 @@ The two are orthogonal and combine freely. `appearance` picks the surface treatm
 
 ## Regions
 
-Header and footer each render only when there is something in them, so a pane holding only body content is a plain padded surface.
+Header and footer each render only when there is something in them, so a pane holding only body content is a plain padded surface. A slot that holds only empty `div` or `span` wrappers counts as empty, so a wrapper whose contents a framework renders conditionally doesn't leave an empty bar behind. `craft-card` follows the same rule.
 
 <Canvas of={PaneStories.WithHeader} sourceState="shown" />
 

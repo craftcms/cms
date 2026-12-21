@@ -12,7 +12,9 @@ import styles from './card.styles.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {
   hasSlotted,
+  hasVisibleSlotted,
   LightDomController,
+  showsContent,
 } from '@src/controllers/LightDomController';
 import {
   coverAppearance,
@@ -22,18 +24,6 @@ import {
   type CoverTheme,
   type Luminance,
 } from './cover.js';
-
-const isWrapper = (el: Element) =>
-  el.tagName === 'DIV' || el.tagName === 'SPAN';
-
-/**
- * Whether slotted content shows anything: text, or something other than empty
- * wrappers, such as a checkbox, button, or icon.
- */
-const shows = (el: Element): boolean =>
-  !!el.textContent?.trim() ||
-  !isWrapper(el) ||
-  Array.from(el.querySelectorAll('*')).some((child) => !isWrapper(child));
 
 /** Parses luminance set as a JSON string; anything unreadable is unknown. */
 const parseLuminance = (value: Luminance | string | null): Luminance | null => {
@@ -280,7 +270,7 @@ export default class CraftCard extends Paddable(LitElement, {
       !!this.label ||
       Array.from(this.children).some(
         (child) =>
-          (child.slot === 'label' && shows(child)) ||
+          (child.slot === 'label' && showsContent(child)) ||
           (['header', 'header-content'].includes(child.slot) &&
             !!child.querySelector('[data-card-label]'))
       )
@@ -304,11 +294,13 @@ export default class CraftCard extends Paddable(LitElement, {
 
     return (
       !!this.label ||
-      Array.from(this.children).some(
-        (child) =>
-          ['header', 'header-content', 'label', 'badge', 'actions'].includes(
-            child.slot
-          ) && shows(child)
+      hasVisibleSlotted(
+        this,
+        'header',
+        'header-content',
+        'label',
+        'badge',
+        'actions'
       )
     );
   }
@@ -474,7 +466,11 @@ export default class CraftCard extends Paddable(LitElement, {
 
   override render() {
     const hasSlottedHeader = this._hasHeaderContent();
-    const hasSlottedFooter = hasSlotted(this, 'footer', 'footer-content');
+    const hasSlottedFooter = hasVisibleSlotted(
+      this,
+      'footer',
+      'footer-content'
+    );
     const cover = this._cover();
     const showThumbnail =
       !cover && this.showThumb && hasSlotted(this, 'thumbnail');
