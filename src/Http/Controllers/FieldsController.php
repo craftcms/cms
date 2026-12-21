@@ -252,6 +252,7 @@ class FieldsController
             'values.name' => ['nullable', 'string'],
             'values.handle' => ['nullable', 'string'],
             'values.instructions' => ['nullable', 'string'],
+            'values.instructionsPosition' => ['nullable', 'string'],
             'values.searchable' => ['nullable', 'boolean'],
             'values.translationMethod' => ['nullable', 'string'],
             'values.translationKeyFormat' => ['nullable', 'string'],
