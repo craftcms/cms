@@ -61,6 +61,8 @@ class GeneratedFieldConditionRuleTest extends TestCase
             'equals: true is not false' => [true, '=', 'false', false],
             'does not equal: false' => [false, '!=', 'false', false],
             'contains: string' => ['Hello', '**', 'ell', true],
+            'equals: ignores case' => ['Hello', '=', 'hello', true],
+            'does not equal: null' => [null, '!=', 'hello', false],
         ];
     }
 }

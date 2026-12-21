@@ -23,6 +23,8 @@ use yii\db\Schema;
  */
 class GeneratedFieldConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
+    protected bool $caseInsensitive = true;
+
     /**
      * The generated field’s UUID.
      */
