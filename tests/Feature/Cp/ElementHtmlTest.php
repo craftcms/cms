@@ -206,7 +206,6 @@ describe('elementCardHtml', function () {
             ->createElementWithFields()->element;
         $layout = $entry->getFieldLayout();
         $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
-        $attributes = $this->elementHtml->elementCardAttributes($entry);
         $inline = $this->elementHtml->elementCardHtml($entry);
         $separate = $this->elementHtml->elementCardThumbHtml($entry);
 
@@ -214,11 +213,9 @@ describe('elementCardHtml', function () {
             ->not->toContainTag('craft-thumbnail');
 
         if ($supportedMode === 'fit') {
-            expect($attributes['class'])->toContain('thumb-end');
             expect($inline)->toContainTag('craft-thumbnail', ['mode' => 'fit', 'sizes' => 'calc(120rem/16)']);
             expect($separate)->toContainTag('craft-thumbnail', ['mode' => 'fit', 'sizes' => 'calc(120rem/16)']);
         } else {
-            expect($attributes['class'])->not->toContain('thumb-end');
             expect($inline)->not->toContainTag('craft-thumbnail');
             expect($separate)->toBe('');
         }

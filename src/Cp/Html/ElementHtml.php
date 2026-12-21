@@ -1112,15 +1112,6 @@ readonly class ElementHtml
         $coverUrl = $coverAsset?->getCardCoverUrl();
         $luminance = $coverUrl !== null ? $coverAsset->analysis?->colors?->luminance : null;
 
-        $thumb = $elementThumb?->getHtml(120, ImageTransformMode::Fit);
-        $thumbAlignment = $element->getFieldLayout()?->getCardThumbAlignment() ?? 'end';
-
-        if ($thumb) {
-            if ($thumbAlignment) {
-                $classes[] = 'thumb-'.$thumbAlignment;
-            }
-        }
-
         return Arr::merge(
             $this->baseElementAttributes($element, $config),
             [

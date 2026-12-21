@@ -381,11 +381,7 @@ function syncAttributes(target: Element, replacement: Element): void {
 }
 
 function isServerStateClass(name: string): boolean {
-  return (
-    name === 'error' ||
-    name.startsWith('cp-color-') ||
-    name.startsWith('thumb-')
-  );
+  return name === 'error' || name.startsWith('cp-color-');
 }
 
 /**
