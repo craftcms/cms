@@ -86,13 +86,14 @@ to the `@craftcms/garnish` package.
   self-booting custom element wrapping `.layoutdesigner`.
 - `element-sort.ts` — `ElementSort`, which drags layout elements within and
   between tabs, in from the library, and out of the layout, on pragmatic
-  drag-and-drop with the shared drop line. It's the designer's
+  drag-and-drop with the shared shadow placeholder. It's the designer's
   `elementDrag`, and keeps `addItems()`/`removeItems()` for code written
   against `ElementDrag`.
 - `tab-sort.ts` — `TabSort`, which drags tabs within and between the content
-  and sidebar columns on pragmatic drag-and-drop, with the shared drop line.
-  It's the designer's `tabDrag`, and keeps `addItems()`/`removeItems()` for
-  code written against `TabDrag`.
+  and sidebar columns on pragmatic drag-and-drop. A dragged tab's place is a
+  `fld-tab-slot`, spaced like a tab, holding the shared shadow. It's the
+  designer's `tabDrag`, and keeps `addItems()`/`removeItems()` for code
+  written against `TabDrag`.
 - `drags.ts` — the Garnish `BaseDrag` / `TabDrag` / `ElementDrag`. The
   designer doesn't use them; they're kept for plugins, on
   `Craft.FieldLayoutDesigner`.

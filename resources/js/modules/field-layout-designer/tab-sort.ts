@@ -13,7 +13,6 @@ import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
 import {t} from '@craftcms/ui/utilities/translate';
 import {announce} from '@/common/announcer';
 import {setDragPreview} from '@/common/utils/drag-preview';
-import {DropLine} from '@/common/utils/drop-line';
 import {listEnd, listPosition} from '@/common/utils/sortable-list';
 import {fldTabData} from './support';
 import type {FieldLayoutDesigner} from './field-layout-designer';
@@ -29,9 +28,9 @@ interface Placement {
 
 /**
  * Drags tabs within and between the content and sidebar columns, with
- * pragmatic drag-and-drop and the drop line other lists use: the tab stays
- * in place, faded, and a line (`DropLine`) shows where it would land. Content
- * tabs wrap into
+ * pragmatic drag-and-drop and the shadow placeholder other lists use: the
+ * tab leaves its slot, and a slot with a placeholder its size
+ * (`cp-drag-shadow`) takes the one it would land in. Content tabs wrap into
  * rows, so they're hit-tested by their left and right edges, and sidebar
  * tabs by their top and bottom ones. A tab dropped into the other column
  * takes on its type.
@@ -51,9 +50,7 @@ export class TabSort {
   #refreshQueued = false;
   /** What the last press landed on, since `canDrag` doesn't get the event. */
   #pressed: Element | null = null;
-  /** Where the tab would land now, if anywhere. */
-  #placement: Placement | null = null;
-  readonly #line = new DropLine();
+  #slot: HTMLElement | null = null;
   #source: HTMLElement | null = null;
   #session: ReorderSession | null = null;
 
@@ -121,8 +118,8 @@ export class TabSort {
 
   /**
    * Moves a tab from the keyboard, from its reorder button's Move action. It
-   * stays in place, faded, so its button keeps focus, and the line shows
-   * where it would land.
+   * stays in place, faded, so its button keeps focus, and a slot shows where
+   * it would land.
    */
   startKeyboardMove(tab: HTMLElement, button: CraftReorderButton): void {
     this.#session?.cancel();
@@ -150,19 +147,18 @@ export class TabSort {
           : t('Content Tabs'),
       }),
       announce: (message) => announce(message),
-      onPreview: (gap) =>
-        this.#place(
-          gap === null
-            ? null
-            : this.#isColumn(items[gap]!)
-              ? {target: items[gap]!, before: false}
-              : {target: items[gap]!, before: true}
-        ),
+      onPreview: (gap) => {
+        if (gap === null) {
+          this.#removeSlot();
+        } else {
+          this.#placeSlot({target: items[gap]!, before: true});
+        }
+      },
       onCommit: (gap) =>
         this.#settle(tab, (el) => this.#insertAt(items[gap]!, el)),
       onEnd: () => {
         tab.classList.remove('cp-drag-source');
-        this.#place(null);
+        this.#removeSlot();
         this.#source = null;
         this.#session = null;
       },
@@ -253,7 +249,7 @@ export class TabSort {
       dropTargetForElements({
         element: tab,
         canDrop: this.#canDrop,
-        // Keeps the line where it was while the pointer crosses a gap.
+        // Keeps the slot where it was while the pointer crosses a gap.
         getIsSticky: () => true,
         getData: ({input}) =>
           attachClosestEdge(
@@ -278,25 +274,28 @@ export class TabSort {
     });
   }
 
-  /** Fades the dragged tab, which stays where it is while it's dragged. */
+  /**
+   * Takes the tab out of its column, once the browser has its picture, and
+   * puts the slot in its place.
+   */
   #lift(tab: HTMLElement): void {
     this.#source = tab;
     document.body.classList.add('dragging');
-    tab.classList.add('cp-drag-source');
+    this.#placeSlot({target: tab, before: true});
+    tab.classList.add('cp-drag-lifted');
   }
 
   #follow(location: DragLocationHistory): void {
     const placement = this.#placementFor(location);
     if (placement) {
-      this.#place(placement);
+      this.#placeSlot(placement);
     }
   }
 
   /**
-   * Where the tab would land: beside the tab under the pointer, or at the end
-   * of the column under it. Null outside the columns, and between the tabs of
-   * the column the tab, or its line, is already in, which leaves the line
-   * where it was.
+   * Where the tab would land: beside the tab under the pointer, or in the
+   * column under it, where the slot already is or at its end. Null outside
+   * the columns, which leaves the slot where it was.
    */
   #placementFor(location: DragLocationHistory): Placement | null {
     for (const target of location.current.dropTargets) {
@@ -308,10 +307,7 @@ export class TabSort {
 
       const column = target.data.column;
       if (column instanceof HTMLElement) {
-        const current = this.#placement?.target;
-        return this.#source?.parentElement === column ||
-          current === column ||
-          current?.parentElement === column
+        return this.#slot?.parentElement === column
           ? null
           : {target: column, before: false};
       }
@@ -330,76 +326,61 @@ export class TabSort {
   }
 
   /**
-   * Keeps `placement` as where the tab would land, and draws its line, unless
-   * it would land where it is. After a column, it's after the column's last
-   * tab, or the column is marked when it has none.
+   * Puts the slot at `placement`. It's spaced like a tab (`fld-tab-slot`),
+   * and holds a placeholder as tall as the dragged tab without its spacing.
+   * A placement after a column appends to it.
    */
-  #place(placement: Placement | null): void {
-    const source = this.#source;
-
-    if (placement && source) {
-      const {target, before} = placement;
-      const unmoved = this.#isColumn(target)
-        ? target.lastElementChild === source
-        : target === source ||
-          (before
-            ? target.previousElementSibling === source
-            : target.nextElementSibling === source);
-
-      if (unmoved) {
-        placement = null;
+  #placeSlot(placement: Placement): void {
+    if (!this.#slot) {
+      if (!this.#source) {
+        return;
       }
+      const style = getComputedStyle(this.#source);
+      const height =
+        this.#source.getBoundingClientRect().height -
+        parseFloat(style.paddingBlockEnd || '0');
+      this.#slot = document.createElement('div');
+      this.#slot.className = 'fld-tab-slot';
+      this.#slot.setAttribute('aria-hidden', 'true');
+      const shadow = document.createElement('div');
+      shadow.className = 'cp-drag-shadow';
+      shadow.style.blockSize = `${height}px`;
+      this.#slot.append(shadow);
     }
 
-    this.#placement = placement;
-
-    if (!placement) {
-      this.#line.hide();
+    const {target, before} = placement;
+    if (this.#isColumn(target)) {
+      if (target.lastElementChild !== this.#slot) {
+        target.append(this.#slot);
+      }
       return;
     }
 
-    let {target, before} = placement;
-
-    if (this.#isColumn(target)) {
-      const last = [
-        ...target.querySelectorAll<HTMLElement>(':scope > .fld-tab'),
-      ]
-        .filter((tab) => tab !== source)
-        .at(-1);
-
-      if (!last) {
-        this.#line.showInto(target);
-        return;
-      }
-
-      target = last;
-      before = false;
+    const sibling = before
+      ? target.previousElementSibling
+      : target.nextElementSibling;
+    if (sibling === this.#slot) {
+      return;
     }
 
-    this.#line.show(
-      target,
-      before,
-      this.#isSidebarColumn(target.parentElement) ? 'vertical' : 'horizontal'
-    );
+    if (before) {
+      target.before(this.#slot);
+    } else {
+      target.after(this.#slot);
+    }
   }
 
   #drop(location: DragLocationHistory): void {
     const tab = this.#source;
-    const placement = this.#placement;
-    this.#reset();
+    const slot = this.#slot;
     // Escape, or letting go outside the designer, ends over no target.
-    if (!tab || !placement || location.current.dropTargets.length === 0) {
+    if (!tab || !slot || location.current.dropTargets.length === 0) {
+      this.#reset();
       return;
     }
 
-    const {target, before} = placement;
-    this.#settle(tab, (el) =>
-      this.#isColumn(target)
-        ? target.append(el)
-        : before
-          ? target.before(el)
-          : target.after(el)
-    );
+    this.#settle(tab, (el) => slot.replaceWith(el));
+    this.#reset();
   }
 
   /**
@@ -422,10 +403,15 @@ export class TabSort {
     this.#designer.refreshReorderPositions();
   }
 
+  #removeSlot(): void {
+    this.#slot?.remove();
+    this.#slot = null;
+  }
+
   #reset(): void {
-    this.#source?.classList.remove('cp-drag-source');
+    this.#source?.classList.remove('cp-drag-lifted');
     this.#source = null;
-    this.#place(null);
+    this.#removeSlot();
     document.body.classList.remove('dragging');
   }
 }

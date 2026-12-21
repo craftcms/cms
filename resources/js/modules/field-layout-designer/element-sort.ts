@@ -8,7 +8,6 @@ import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reor
 import {ReorderSession} from '@craftcms/ui/utilities/reorder-session';
 import {announce} from '@/common/announcer';
 import {setDragPreview} from '@/common/utils/drag-preview';
-import {DropLine} from '@/common/utils/drop-line';
 import {listEnd, listPosition} from '@/common/utils/sortable-list';
 import {fldElementData, fldTabData} from './support';
 import type {FieldLayoutDesigner} from './field-layout-designer';
@@ -29,8 +28,9 @@ interface Placement {
 
 /**
  * Drags layout elements between and within tabs, with pragmatic drag-and-drop
- * and the drop line other lists use: the dragged element stays in place,
- * faded, and a line (`DropLine`) shows where it would land.
+ * and the shadow placeholder other lists use: a placed element leaves its
+ * slot, and a placeholder its height (`cp-drag-shadow`) takes the slot it
+ * would land in.
  *
  * Each placed element's reorder button moves it from the keyboard: Move up
  * and Move down step into the neighboring tab past a tab's ends, and Move
@@ -52,10 +52,10 @@ export class ElementSort {
   #refreshQueued = false;
   /** What the last press landed on, since `canDrag` doesn't get the event. */
   #pressed: Element | null = null;
+  #shadow: HTMLElement | null = null;
   #source: HTMLElement | null = null;
-  /** Where the element would land now, if anywhere. */
-  #placement: Placement | null = null;
-  readonly #line = new DropLine();
+  /** The source's height, measured before it's hidden. */
+  #sourceHeight = 0;
   #session: ReorderSession | null = null;
 
   constructor(designer: FieldLayoutDesigner) {
@@ -137,7 +137,7 @@ export class ElementSort {
   /**
    * Moves a placed element from the keyboard, from its reorder button's Move
    * action. It stays in place, faded, so its button keeps focus, and the
-   * line shows where it would land.
+   * shadow shows where it would land.
    */
   startKeyboardMove(element: HTMLElement, button: CraftReorderButton): void {
     this.#session?.cancel();
@@ -148,7 +148,7 @@ export class ElementSort {
       return;
     }
 
-    this.#source = element;
+    this.#setSource(element);
     element.classList.add('cp-drag-source');
     this.#session = new ReorderSession({
       button,
@@ -163,12 +163,17 @@ export class ElementSort {
         list: this.#tabName(items[listEnd(items, gap, isAddButton)]!),
       }),
       announce: (message) => announce(message),
-      onPreview: (gap) =>
-        this.#place(gap === null ? null : {target: items[gap]!, before: true}),
+      onPreview: (gap) => {
+        if (gap === null) {
+          this.#removeShadow();
+        } else {
+          this.#placeShadow({target: items[gap]!, before: true});
+        }
+      },
       onCommit: (gap) => this.#settle(element, (el) => items[gap]!.before(el)),
       onEnd: () => {
         element.classList.remove('cp-drag-source');
-        this.#place(null);
+        this.#removeShadow();
         this.#source = null;
         this.#session = null;
       },
@@ -266,21 +271,42 @@ export class ElementSort {
     return element.hasAttribute('data-mandatory');
   }
 
-  /** Fades the dragged element, which stays where it is while it's dragged. */
+  /**
+   * Takes a placed element out of its tab, once the browser has its picture,
+   * and puts the shadow in its slot. A library element stays, faded.
+   */
   #lift(element: HTMLElement): void {
-    this.#source = element;
+    this.#setSource(element);
     document.body.classList.add('dragging');
-    element.classList.add('cp-drag-source');
+
+    if (this.#isLibraryElement(element)) {
+      element.classList.add('cp-drag-source');
+      return;
+    }
+
+    this.#placeShadow({target: element, before: true});
+    element.classList.add('cp-drag-lifted');
   }
 
-  /** Moves the line to where the element would land now. */
+  /**
+   * Keeps the element being moved, and its height for the shadow, which a
+   * shadow made after the element is hidden can't measure.
+   */
+  #setSource(element: HTMLElement): void {
+    this.#source = element;
+    this.#sourceHeight = element.getBoundingClientRect().height;
+  }
+
+  /** Moves the shadow to where the element would land now. */
   #follow(location: DragLocationHistory): void {
     const placement = this.#placementFor(location);
 
-    if (placement || !this.#source || !this.#isMandatory(this.#source)) {
-      // Letting go outside the tabs takes the element out, or does nothing,
-      // so the line goes. A mandatory element's stays where it last was.
-      this.#place(placement);
+    if (placement) {
+      this.#placeShadow(placement);
+    } else if (!this.#source || !this.#isMandatory(this.#source)) {
+      // Letting go here takes the element out, or does nothing, so the
+      // shadow goes. A mandatory element's stays where it last was.
+      this.#removeShadow();
     }
   }
 
@@ -322,49 +348,49 @@ export class ElementSort {
   }
 
   /**
-   * Keeps `placement` as where the element would land, and draws its line,
-   * unless it would land where it is. Before an Add button, the line is
-   * after the element above it, or the tab is marked when it has none.
+   * Puts the shadow at `placement`, as tall as the dragged element. A
+   * placement after a tab's content element appends to it.
    */
-  #place(placement: Placement | null): void {
-    const source = this.#source;
-
-    if (
-      placement &&
-      source &&
-      !this.#isLibraryElement(source) &&
-      placement.before &&
-      placement.target.previousElementSibling === source
-    ) {
-      placement = null;
-    }
-
-    this.#placement = placement;
-
-    if (!placement) {
-      this.#line.hide();
-      return;
+  #placeShadow(placement: Placement): void {
+    if (!this.#shadow) {
+      if (!this.#source) {
+        return;
+      }
+      this.#shadow = document.createElement('div');
+      this.#shadow.className = 'cp-drag-shadow';
+      this.#shadow.setAttribute('aria-hidden', 'true');
+      this.#shadow.style.blockSize = `${this.#sourceHeight}px`;
     }
 
     const {target, before} = placement;
-    const content = target.closest('.fld-tabcontent');
+    if (target === this.#shadow) {
+      return;
+    }
 
-    if (target.matches('.fld-tabcontent, [command="--add-field"]')) {
-      const above = [
-        ...(content?.querySelectorAll(':scope > .fld-element') ?? []),
-      ]
-        .filter((element) => element !== source)
-        .at(-1);
-
-      if (above) {
-        this.#line.show(above, false, 'vertical');
-      } else {
-        this.#line.showInto(content ?? target);
+    if (target.matches('.fld-tabcontent')) {
+      if (target.lastElementChild !== this.#shadow) {
+        target.append(this.#shadow);
       }
       return;
     }
 
-    this.#line.show(target, before, 'vertical');
+    const sibling = before
+      ? target.previousElementSibling
+      : target.nextElementSibling;
+    if (sibling === this.#shadow) {
+      return;
+    }
+
+    if (before) {
+      target.before(this.#shadow);
+    } else {
+      target.after(this.#shadow);
+    }
+  }
+
+  #removeShadow(): void {
+    this.#shadow?.remove();
+    this.#shadow = null;
   }
 
   #drop(location: DragLocationHistory): void {
@@ -374,18 +400,15 @@ export class ElementSort {
       this.#follow(location);
     }
     const source = this.#source;
-    const placement = this.#placement;
+    const shadow = this.#shadow;
     // Escape, or letting go outside the designer, ends over no target.
     const cancelled = location.current.dropTargets.length === 0;
-    // A mandatory element can't be taken out: it stays where it last was.
     const removing =
       !cancelled &&
-      !placement &&
-      !!source &&
-      !this.#isMandatory(source) &&
+      !shadow?.isConnected &&
       location.current.dropTargets.some((target) => target.data.remove);
 
-    if (!source || cancelled || (!placement && !removing)) {
+    if (!source || cancelled || (!shadow?.isConnected && !removing)) {
       this.#reset();
       return;
     }
@@ -398,15 +421,8 @@ export class ElementSort {
       return;
     }
 
-    const {target, before} = placement!;
+    this.#settle(source, (el) => shadow!.replaceWith(el));
     this.#reset();
-    this.#settle(source, (el) =>
-      target.matches('.fld-tabcontent')
-        ? target.append(el)
-        : before
-          ? target.before(el)
-          : target.after(el)
-    );
   }
 
   /**
@@ -459,9 +475,9 @@ export class ElementSort {
   }
 
   #reset(): void {
-    this.#source?.classList.remove('cp-drag-source');
+    this.#source?.classList.remove('cp-drag-source', 'cp-drag-lifted');
     this.#source = null;
-    this.#place(null);
+    this.#removeShadow();
     document.body.classList.remove('dragging');
   }
 }
