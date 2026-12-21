@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export\Sources;
 
 use Closure;
+use CraftCms\Cms\Component\Contracts\Chippable;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
@@ -19,6 +20,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\LatLongField;
@@ -96,8 +98,7 @@ class ElementExportSource extends ExportSource
 
     /**
      * @var string|null The key of an element index source, such as `section:{uid}` or a custom source's key. The
-     *                  elements must be listed by it, and the source's table columns are what the index columns
-     *                  export.
+     *                  elements must be listed by it.
      */
     public protected(set) ?string $indexSource = null;
 
@@ -357,7 +358,7 @@ class ElementExportSource extends ExportSource
                 ->all())
             ->placeholder(t('None'))
             ->reactive())
-            ->instructions(t('Export only what this source lists in the element index. Its table columns are the index columns.'));
+            ->instructions(t('Export only what this source lists in the element index.'));
 
         $nodes[] = Field::make(t('{type} Criteria', ['type' => $elementType::displayName()]), ConditionBuilder::make('condition')
             ->conditionClass($elementType::createCondition()::class)
@@ -693,12 +694,25 @@ class ElementExportSource extends ExportSource
         $columns = [];
 
         foreach ($this->fieldLayouts() as $fieldLayout) {
-            foreach ($fieldLayout->getTabs() as $tab) {
-                foreach ($tab->getElements() as $layoutElement) {
-                    if (! $layoutElement instanceof BaseField) {
-                        continue;
-                    }
+            array_push($columns, ...self::layoutColumns($fieldLayout));
+        }
 
+        return $columns;
+    }
+
+    /**
+     * Returns a column for each field in a field layout, as `fieldLayoutColumns()` does for the source's layouts.
+     * Columns of nested elements offer these for each of their `$nestedLayouts`.
+     *
+     * @return list<ExportColumn>
+     */
+    public static function layoutColumns(FieldLayout $fieldLayout): array
+    {
+        $columns = [];
+
+        foreach ($fieldLayout->getTabs() as $tab) {
+            foreach ($tab->getElements() as $layoutElement) {
+                if ($layoutElement instanceof BaseField) {
                     array_push($columns, ...self::layoutElementColumns($layoutElement));
                 }
             }
@@ -787,6 +801,13 @@ class ElementExportSource extends ExportSource
             ->field($field)
             ->settings($field->exportColumnSettings())
             ->sensitive($layoutElement->isSensitive());
+
+        if ($field instanceof ElementContainerFieldInterface) {
+            $column->nestedLayouts(array_map(fn (FieldLayoutProviderInterface $provider): array => [
+                'label' => $provider instanceof Chippable ? $provider->getUiLabel() : (string) $layoutElement->label(),
+                'layout' => $provider->getFieldLayout(),
+            ], array_values($field->getFieldLayoutProviders())));
+        }
 
         // nested elements' sensitive data is marked in their own layouts, and masked within each of them
         if (! $layoutElement->isSensitive() && $field instanceof ElementContainerFieldInterface && self::containerHasSensitiveData($field)) {
@@ -904,17 +925,21 @@ class ElementExportSource extends ExportSource
 
     /**
      * Returns the values of an element's custom fields, keyed by handle, as `serializeValueForExport()` gives them
-     * with each field's default export settings. Container fields export their nested elements' values with this.
+     * with each field's default export settings, or those `$columns` gives it. Container fields export their nested
+     * elements' values with this.
      *
      * With `$maskSensitiveData`, the values of the fields the element's layout marks as sensitive data are masked as
-     * each field's own settings say (the layout's Export Method, or else the field's own, or Remove), and container
-     * fields mask the sensitive data of the elements nested in them the same way.
+     * each field's own settings say (the layout's Export Method, or else the field's own, or Remove), or as
+     * `$columns` says, and container fields mask the sensitive data of the elements nested in them the same way.
      *
      * With `$craftFormat`, the values are for the Craft format, as `ExportColumn::CRAFT_FORMAT` describes.
      *
+     * @param  array{columnMode?: string, columns?: list<array<string, mixed>>}|null  $columns  Which fields to export,
+     *                                                                                          and how, from
+     *                                                                                          `ExportColumn::nestedColumns()`.
      * @return array<string, mixed>
      */
-    public static function fieldValues(ElementInterface $element, bool $maskSensitiveData = false, bool $craftFormat = false): array
+    public static function fieldValues(ElementInterface $element, bool $maskSensitiveData = false, bool $craftFormat = false, ?array $columns = null): array
     {
         $values = [];
 
@@ -926,12 +951,21 @@ class ElementExportSource extends ExportSource
             }
 
             $column = self::customFieldColumn($field, $layoutElement);
+            $chosen = ExportColumn::nestedColumn($columns, $column->key);
+
+            if ($chosen === null) {
+                continue;
+            }
+
             // nothing is inherited from the column the element is nested in: each field gets its own default mask
-            $mask = $maskSensitiveData ? ExportMask::resolve([$column])[$column->key] : ExportMask::None;
+            $mask = $maskSensitiveData
+                ? ExportMask::resolve([$column], isset($chosen['mask']) ? [$column->key => $chosen['mask']] : [])[$column->key]
+                : ExportMask::None;
             $value = $column->value($element, [
-                ...$column->resolveSettings([]),
-                ExportColumn::MASK_SENSITIVE_DATA => $maskSensitiveData,
+                ...$column->resolveSettings(is_array($chosen['settings'] ?? null) ? $chosen['settings'] : []),
+                ExportColumn::MASK_SENSITIVE_DATA => $maskSensitiveData && ! ($column->masksNested && $mask === ExportMask::None),
                 ExportColumn::CRAFT_FORMAT => $craftFormat,
+                ExportColumn::NESTED => is_array($chosen['nested'] ?? null) ? $chosen['nested'] : [],
                 ...($column->appliesMask($mask) ? [ExportColumn::FIELD_MASK => $mask instanceof ExportMask ? $mask->value : $mask] : []),
             ]);
 
@@ -943,15 +977,19 @@ class ElementExportSource extends ExportSource
 
     /**
      * Masks the attributes of a nested element's exported values that its field layout marks as sensitive data, such
-     * as an address's lines or a Matrix entry's title, as each native field's own settings say. Custom field values
-     * are masked by `fieldValues()`.
+     * as an address's lines or a Matrix entry's title, as each native field's own settings say, or as `$columns`
+     * says, and leaves out the attributes of native fields `$columns` leaves out. Custom field values are masked by
+     * `fieldValues()`.
      *
      * @param  array<string, mixed>  $values  The element's exported values, keyed by attribute.
+     * @param  array{columnMode?: string, columns?: list<array<string, mixed>>}|null  $columns  Which fields to export,
+     *                                                                                          and how, from
+     *                                                                                          `ExportColumn::nestedColumns()`.
      * @return array<string, mixed>
      */
-    public static function maskAttributes(ElementInterface $element, array $values, bool $maskSensitiveData): array
+    public static function maskAttributes(ElementInterface $element, array $values, bool $maskSensitiveData, ?array $columns = null): array
     {
-        if (! $maskSensitiveData) {
+        if (! $maskSensitiveData && $columns === null) {
             return $values;
         }
 
@@ -961,12 +999,27 @@ class ElementExportSource extends ExportSource
                     continue;
                 }
 
-                $columns = self::layoutElementColumns($layoutElement);
-                $masks = ExportMask::resolve($columns);
+                foreach (self::layoutElementColumns($layoutElement) as $column) {
+                    if (! array_key_exists($column->key, $values)) {
+                        continue;
+                    }
 
-                foreach ($columns as $column) {
-                    if (array_key_exists($column->key, $values) && $masks[$column->key] instanceof ExportMask) {
-                        $values[$column->key] = $column->mask($values[$column->key], $masks[$column->key], $element);
+                    $chosen = ExportColumn::nestedColumn($columns, $column->key);
+
+                    if ($chosen === null) {
+                        unset($values[$column->key]);
+
+                        continue;
+                    }
+
+                    if (! $maskSensitiveData) {
+                        continue;
+                    }
+
+                    $mask = ExportMask::resolve([$column], isset($chosen['mask']) ? [$column->key => $chosen['mask']] : [])[$column->key];
+
+                    if ($mask instanceof ExportMask) {
+                        $values[$column->key] = $column->mask($values[$column->key], $mask, $element);
                     }
                 }
             }

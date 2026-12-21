@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Export\EntryExportSource;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Formats\Xlsx;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Sources\QueryExportSource;
@@ -396,4 +397,60 @@ it('masks native fields with values that pass their validation, so the export ca
     // address lines take any text, but coordinates must be numbers, so they can only be removed
     expect(array_column((new AddressField)->exportMasks(), 'value'))->toBe(['remove', 'redact', 'hash'])
         ->and(array_column((new LatLongField)->exportMasks(), 'value'))->toBe(['remove']);
+});
+
+it('exports only the nested fields a plan chooses, as it chooses, at any depth', function () {
+    $secret = FieldModel::factory()->create(['handle' => 'secret', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'remove']);
+    $memo = FieldModel::factory()->create(['handle' => 'memo', 'type' => PlainText::class]);
+    $detailType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $secret->uid]),
+        new CustomField(config: ['fieldUid' => $memo->uid]),
+    ]))->create(['handle' => 'detail']);
+    $details = FieldModel::factory()->create(['handle' => 'details', 'type' => Matrix::class, 'settings' => ['entryTypes' => [$detailType->id]]]);
+    $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
+    $links = FieldModel::factory()->create(['handle' => 'links', 'type' => Entries::class]);
+    $contactType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $note->uid]),
+        new CustomField(config: ['fieldUid' => $links->uid]),
+        new CustomField(config: ['fieldUid' => $details->uid]),
+    ]))->create(['handle' => 'contact']);
+    $linked = EntryModel::factory()->createElement(['title' => 'Linked']);
+    $owner = EntryModel::factory()
+        ->withField('blocks', Matrix::class, ['entryTypes' => [$contactType->id]])
+        ->createElementWithFields(['title' => 'Owner'])
+        ->element;
+    $uid = 'uid:'.Str::uuid();
+    $detailUid = 'uid:'.Str::uuid();
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => [
+            'note' => 'Call after 5',
+            'links' => [$linked->id],
+            'details' => [
+                'entries' => [$detailUid => ['type' => 'detail', 'title' => 'Entrance', 'fields' => ['secret' => 'AB12', 'memo' => 'Back door']]],
+                'sortOrder' => [$detailUid],
+            ],
+        ]]],
+        'sortOrder' => [$uid],
+    ]);
+    expect(Elements::saveElement($owner))->toBeTrue();
+
+    $source = fn () => new EntryExportSource(['section' => $owner->getSection()->handle]);
+    $blocks = $source()->columns(['blocks'])[0];
+    $contactLayout = array_key_first($blocks->nestedLayouts);
+    $detailsColumn = array_find(EntryExportSource::layoutColumns($blocks->nestedLayouts[$contactLayout]['layout']), fn ($column) => $column->key === 'details');
+    $detailLayout = array_key_first($detailsColumn->nestedLayouts);
+    $fields = fn (array $nested, bool $allowUnmasked = true) => exportJson($source(), ['blocks'], columnSettings: ['blocks' => [ExportColumn::NESTED => $nested]], allowUnmasked: $allowUnmasked)[0]['blocks'][0]['fields'];
+    $nested = [$contactLayout => ['columnMode' => 'chosen', 'columns' => [
+        ['key' => 'links', 'settings' => ['exportAs' => 'uid']],
+        ['key' => 'details', 'nested' => [$detailLayout => ['columnMode' => 'all', 'columns' => [['key' => 'secret', 'mask' => 'none']]]]],
+    ]]];
+
+    expect($blocks->nestedLayouts[$contactLayout]['label'])->toBe($contactType->name)
+        ->and(array_keys($fields([])))->toBe(['note', 'links', 'details'])
+        ->and($fields([])['links'])->toBe(['Linked'])
+        ->and($fields([])['details'][0]['fields'])->toBe(['secret' => null, 'memo' => 'Back door'])
+        ->and(array_keys($fields($nested)))->toBe(['links', 'details'])
+        ->and($fields($nested)['links'])->toBe([$linked->uid])
+        ->and($fields($nested)['details'][0]['fields'])->toBe(['secret' => 'AB12', 'memo' => 'Back door'])
+        ->and($fields($nested, allowUnmasked: false)['details'][0]['fields'])->toBe(['secret' => null, 'memo' => 'Back door']);
 });

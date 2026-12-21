@@ -146,8 +146,9 @@ class UserExportSource extends ElementExportSource
             ),
             ExportColumn::make('admin', t('Admin')),
             ExportColumn::make('lastLoginDate', t('Last Login')),
-            ExportColumn::make('addresses', t('Addresses'), fn (User $user, array $settings): array => Addresses::exportAddresses($user->getAddresses(), ExportColumn::masksSensitiveData($settings), ExportColumn::isCraftFormat($settings)))
+            ExportColumn::make('addresses', t('Addresses'), fn (User $user, array $settings): array => Addresses::exportAddresses($user->getAddresses(), ExportColumn::masksSensitiveData($settings), ExportColumn::isCraftFormat($settings), $settings))
                 ->with([['path' => 'addresses', 'criteria' => ['status' => null]]])
+                ->nestedLayouts([['label' => t('Addresses'), 'layout' => app(AddressesService::class)->getFieldLayout()]])
                 ->masksNested(self::layoutHasSensitiveData(app(AddressesService::class)->getFieldLayout())),
         ];
     }

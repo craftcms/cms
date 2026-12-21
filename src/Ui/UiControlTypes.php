@@ -22,6 +22,7 @@ use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\Ui\Controls\ElementSites;
 use CraftCms\Cms\Ui\Controls\EntrySelect;
 use CraftCms\Cms\Ui\Controls\EntryTypeSelect;
+use CraftCms\Cms\Ui\Controls\ExportColumns;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner;
 use CraftCms\Cms\Ui\Controls\FieldSelect;
 use CraftCms\Cms\Ui\Controls\GroupedEntryTypeManager;
@@ -76,6 +77,7 @@ class UiControlTypes extends TypeRegistry
         ElementSites::class,
         EntrySelect::class,
         EntryTypeSelect::class,
+        ExportColumns::class,
         FieldLayoutDesigner::class,
         FieldSelect::class,
         GroupedEntryTypeManager::class,

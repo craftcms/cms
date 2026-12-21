@@ -8,10 +8,12 @@ use BackedEnum;
 use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Export\Data\ExportColumnSetting;
+use CraftCms\Cms\Export\Enums\ExportColumnMode;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Field;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
@@ -99,6 +101,15 @@ class ExportColumn
     public private(set) ?FieldInterface $field = null;
 
     /**
+     * @var array<string, array{label: string, layout: FieldLayout}> The field layouts of the nested elements the
+     *                                                               column holds, such as a Matrix field's entry
+     *                                                               types', keyed by layout UID. A plan can choose
+     *                                                               how each one's fields are exported, which the
+     *                                                               value callback gets as the `nested` setting.
+     */
+    public private(set) array $nestedLayouts = [];
+
+    /**
      * The column setting that's true when a value callback should mask the sensitive fields of nested elements, each
      * as its own settings say.
      */
@@ -118,6 +129,14 @@ class ExportColumn
      * `['uid' => '…', 'username' => 'jo']`, and assets also hold their file's URL and folder path.
      */
     public const string CRAFT_FORMAT = 'craftFormat';
+
+    /**
+     * The column setting that says how the fields of nested elements are exported, keyed by the UID of their field
+     * layout, as the column's `$nestedLayouts`. Each layout's settings are shaped like a plan's columns:
+     * `{columnMode: 'all'|'chosen', columns: list<{key, settings?, mask?, nested?}>}`, where a column's key is a
+     * custom field's handle or a native field's attribute. Layouts without settings export all their fields.
+     */
+    public const string NESTED = 'nested';
 
     /**
      * @param  Closure(mixed $item, array<string, mixed> $settings): mixed  $value  Returns the column's value for an item.
@@ -307,6 +326,82 @@ class ExportColumn
         $this->field = $field;
 
         return $this;
+    }
+
+    /**
+     * Names the field layouts of the nested elements the column holds, so a plan can choose how their fields are
+     * exported. Layouts without a UID are left out, as a plan can't refer to them.
+     *
+     * @param  list<array{label: string, layout: FieldLayout}>  $layouts
+     */
+    public function nestedLayouts(array $layouts): self
+    {
+        $this->nestedLayouts = [];
+
+        foreach ($layouts as $layout) {
+            if ($layout['layout']->uid !== null) {
+                $this->nestedLayouts[$layout['layout']->uid] = $layout;
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Returns how a value callback should export a nested element's fields: the settings its field layout has in the
+     * `nested` setting, or null to export them all with their defaults.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array{columnMode?: string, columns?: list<array<string, mixed>>}|null
+     */
+    public static function nestedColumns(array $settings, ElementInterface $element): ?array
+    {
+        $uid = $element->getFieldLayout()?->uid;
+        $columns = $uid !== null ? ($settings[self::NESTED][$uid] ?? null) : null;
+
+        return is_array($columns) ? $columns : null;
+    }
+
+    /**
+     * Returns the settings a nested field is exported with, from what `nestedColumns()` returns, or null if it's left
+     * out.
+     *
+     * @param  array{columnMode?: string, columns?: list<array<string, mixed>>}|null  $columns
+     * @return array{settings?: array<string, mixed>, mask?: string, nested?: array<string, mixed>}|null
+     */
+    public static function nestedColumn(?array $columns, string $key): ?array
+    {
+        foreach ($columns['columns'] ?? [] as $column) {
+            if (is_array($column) && ($column['key'] ?? null) === $key) {
+                return $column;
+            }
+        }
+
+        return ($columns['columnMode'] ?? null) === ExportColumnMode::Chosen->value ? null : [];
+    }
+
+    /**
+     * Returns nested fields' settings without the masks that leave them unmasked, so they get their default masks,
+     * for an export by someone who can't export sensitive data.
+     *
+     * @param  array<string, mixed>  $nested  The `nested` setting.
+     * @return array<string, mixed>
+     */
+    public static function withoutUnmaskedNested(array $nested): array
+    {
+        foreach ($nested as $uid => $layout) {
+            foreach (is_array($layout['columns'] ?? null) ? $layout['columns'] : [] as $i => $column) {
+                if (($column['mask'] ?? null) === ExportMask::None->value) {
+                    unset($nested[$uid]['columns'][$i]['mask']);
+                }
+
+                if (is_array($column['nested'] ?? null)) {
+                    $nested[$uid]['columns'][$i]['nested'] = self::withoutUnmaskedNested($column['nested']);
+                }
+            }
+        }
+
+        return $nested;
     }
 
     public function aliases(string ...$aliases): self

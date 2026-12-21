@@ -399,6 +399,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('export/render-ui', [ExportPlansController::class, 'renderUi']);
             Route::post('export/plan-from-index', [ExportPlansController::class, 'fromIndex']);
         });
+        Route::middleware('can:viewExportPlans')->post('export/nested-columns', [ExportPlansController::class, 'nestedColumns']);
         Route::middleware('can:deleteExportPlans')->delete('export/delete', [ExportPlansController::class, 'destroy']);
         Route::middleware('can:triggerExportPlans')->post('export/run', [ExportPlansController::class, 'run']);
 

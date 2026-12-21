@@ -19,6 +19,7 @@ use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\Jobs\FinishExport;
 use CraftCms\Cms\Export\Jobs\StartExport;
 use CraftCms\Cms\Export\Models\ExportRun;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -203,7 +204,7 @@ it('opens a new plan prefilled with an element index’s section, sort and visib
             'indexSource' => null,
             'orderBy' => 'title desc',
         ])
-        ->and($values['columnMode'])->toBe(ExportColumnMode::Chosen->value);
+        ->and($values['allColumns'])->toBeFalse();
 
     // the user saves the form as it was prefilled
     post(action([ExportPlansController::class, 'store']), $values)->assertRedirect();
@@ -330,7 +331,6 @@ it('stores a mask only when it differs from the field’s “On export” choice
         'handle' => 'orders',
         'type' => EntryExportSource::class,
         'settings' => ['section' => 'orders'],
-        'columnMode' => 'chosen',
         'columns' => [
             'notes' => ['include' => true, 'mask' => 'redact'],
             'count' => ['include' => true, 'mask' => 'hash'],
@@ -348,7 +348,6 @@ it('lets only those who can export sensitive data save a plan that leaves it unm
         'name' => 'People',
         'handle' => 'people',
         'type' => UserExportSource::class,
-        'columnMode' => 'chosen',
         'columns' => [
             'username' => ['include' => true, 'mask' => 'hash'],
             'email' => ['include' => true, 'mask' => 'none'],
@@ -362,3 +361,89 @@ it('lets only those who can export sensitive data save a plan that leaves it unm
     'can export sensitive data' => [['exportSensitiveData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
     'can’t' => [[], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email'], ['key' => 'fullName']]],
 ]);
+
+function nestedFieldsRequest(array $permissions): array
+{
+    $code = FieldModel::factory()->create(['handle' => 'code', 'type' => PlainText::class, 'sensitive' => true]);
+    $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
+    $blockType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $code->uid]),
+        new CustomField(config: ['fieldUid' => $note->uid]),
+    ]))->create(['handle' => 'block']);
+    $blocks = FieldModel::factory()->create(['handle' => 'blocks', 'type' => Matrix::class, 'settings' => ['entryTypes' => [$blockType->id]]]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $blocks->uid]),
+    ]))->create();
+    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'pages']);
+    Fields::refreshFields();
+    Sections::refreshSections();
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());
+
+    return [
+        ['type' => EntryExportSource::class, 'settings' => ['section' => 'pages'], 'path' => ['blocks']],
+        array_key_first(new EntryExportSource(['section' => 'pages'])->columns(['blocks'])[0]->nestedLayouts),
+    ];
+}
+
+it('shows each field of a column’s nested elements, and whether the plan includes it', function () {
+    [$request, $layout] = nestedFieldsRequest([]);
+
+    $ui = postJson(action([ExportPlansController::class, 'nestedColumns']), [...$request, 'nested' => [
+        $layout => ['columnMode' => 'chosen', 'columns' => [['key' => 'note']]],
+    ]])->assertOk()->json('ui.values.nested.'.$layout);
+
+    expect($ui['all'])->toBeFalse()
+        ->and(array_map(fn (array $row) => [$row['include'], $row['mask']], $ui['columns']))->toBe([
+            'code' => [false, 'remove'],
+            'note' => [true, 'none'],
+        ]);
+});
+
+it('lets only those who can export sensitive data leave nested fields unmasked', function (array $permissions, array $columns) {
+    [$request, $layout] = nestedFieldsRequest($permissions);
+
+    $nested = postJson(action([ExportPlansController::class, 'nestedColumns']), [...$request, 'apply' => true, 'values' => ['nested' => [
+        $layout => ['all' => false, 'columns' => [
+            'code' => ['include' => true, 'mask' => 'none'],
+            'note' => ['include' => false, 'mask' => 'hash'],
+        ]],
+    ]]])->assertOk()->json('nested');
+
+    expect($nested)->toBe([$layout => ['columnMode' => 'chosen', 'columns' => $columns]]);
+})->with([
+    'can export sensitive data' => [['exportSensitiveData'], [['key' => 'code', 'mask' => 'none']]],
+    'can’t' => [[], [['key' => 'code']]],
+]);
+
+it('exports every column with all columns chosen, the plan’s first, with their header labels', function () {
+    ($this->entry)('Alpha');
+    $plan = ($this->newsPlan)();
+    $plan->step->columnMode = ExportColumnMode::All;
+    $stream = fopen('php://memory', 'w+b');
+    Export::writePlan($plan, $stream);
+    rewind($stream);
+    $headers = str_getcsv(explode("\n", stream_get_contents($stream))[0], escape: '');
+
+    expect(array_slice($headers, 0, 3))->toBe(['Headline', 'ID', 'UID'])
+        ->and(count($headers))->toBe(count($plan->step->source->columns()));
+});
+
+it('loads plans that exported their element index source’s table columns as plans that chose them', function () {
+    DB::table(Table::EXPORT_PLANS)->insert([
+        'name' => 'Indexed',
+        'handle' => 'indexed',
+        'format' => 'csv',
+        'steps' => Json::encode([[
+            'type' => EntryExportSource::class,
+            'settings' => ['indexSource' => "section:{$this->section->uid}", 'columnMode' => 'index'],
+        ]]),
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+        'uid' => Str::uuid()->toString(),
+    ]);
+    $step = app(ExportPlans::class)->getPlanByHandle('indexed')->step;
+
+    expect($step->columnMode)->toBe(ExportColumnMode::Chosen)
+        ->and($step->columnKeys())->toBe($step->source->indexColumnKeys())
+        ->and($step->columnKeys())->not->toBeEmpty();
+});

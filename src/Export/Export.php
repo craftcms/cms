@@ -79,6 +79,15 @@ class Export
         $formatClass = $this->format($format);
         $exportColumns = $source->columns($columns);
         $masks = ExportMask::resolve($exportColumns, $masks, $allowUnmasked);
+
+        if (! $allowUnmasked) {
+            foreach ($columnSettings as $key => $settings) {
+                if (is_array($settings[ExportColumn::NESTED] ?? null)) {
+                    $columnSettings[$key][ExportColumn::NESTED] = ExportColumn::withoutUnmaskedNested($settings[ExportColumn::NESTED]);
+                }
+            }
+        }
+
         $rows = $this->rows($source, $source->items($this->with($exportColumns, $transformer)), $exportColumns, $columnSettings, $transformer, $masks, $this->isCraftFormat($format));
         // a transformer decides the rows' keys, so the headers follow its first row
         $headers = $this->headers($exportColumns, $labels, $transformer !== null ? $rows->current() : null, $masks);

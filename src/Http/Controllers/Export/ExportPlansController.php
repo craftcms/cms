@@ -14,11 +14,13 @@ use CraftCms\Cms\Export\Enums\ExportColumnMode;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
 use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\ExportPlans;
 use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Models\ExportRun;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -32,6 +34,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -146,6 +149,9 @@ class ExportPlansController
         ]);
         $uid = $data['values']['uid'] ?? null;
         $existing = $uid ? $this->exportPlans->getPlanByUid((string) $uid, editableOnly: true) : null;
+
+        // the form only has the checkbox once a source is chosen, and a plan starts with all columns
+        $data['values']['allColumns'] ??= true;
 
         return new JsonResponse([
             'ui' => new ExportPlanEditViewModel($this->planFromValues($data['values'], $existing), $this->uiResolver, canExportSensitiveData: $this->canExportSensitiveData())->ui(),
@@ -312,7 +318,8 @@ class ExportPlansController
     {
         $type = is_string($values['type'] ?? null) && $values['type'] !== '' ? $values['type'] : null;
         $settings = is_array($values['settings'] ?? null) ? $values['settings'] : [];
-        $columnMode = ExportColumnMode::tryFrom((string) ($values['columnMode'] ?? '')) ?? ExportColumnMode::All;
+        $all = filter_var($values['allColumns'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $columnMode = $all ? ExportColumnMode::All : ExportColumnMode::Chosen;
 
         $plan = new ExportPlan([
             'uid' => $existing?->uid,
@@ -338,7 +345,7 @@ class ExportPlansController
             'settings' => [
                 ...$settings,
                 'columnMode' => $columnMode->value,
-                'columns' => ExportPlanEditViewModel::chosenColumns(is_array($values['columns'] ?? null) ? $values['columns'] : []),
+                'columns' => ExportPlanEditViewModel::chosenColumns(is_array($values['columns'] ?? null) ? $values['columns'] : [], $all),
             ],
         ]]);
 
@@ -350,7 +357,7 @@ class ExportPlansController
         }
 
         if ($plan->step !== null) {
-            $plan->step->columns = $this->normalizeMasks($plan->step);
+            $plan->step->columns = $this->normalizeColumns($plan->step->source->columns(), $plan->step->columns);
         }
 
         return $plan;
@@ -359,17 +366,20 @@ class ExportPlansController
     /**
      * Stores only the masks that differ from a column's default, so a column marked as sensitive data later is removed
      * rather than kept as it was. Only people with the `exportSensitiveData` permission can leave a sensitive column
-     * unmasked; for anyone else, it gets its default mask.
+     * unmasked; for anyone else, it gets its default mask. The fields of nested elements are stored the same way, for
+     * the field layouts their column has.
      *
-     * @return list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>
+     * @param  list<ExportColumn>  $available  The columns the plan's columns can be.
+     * @param  list<array<string, mixed>>  $columns
+     * @return list<array<string, mixed>>
      */
-    private function normalizeMasks(ExportStep $step): array
+    private function normalizeColumns(array $available, array $columns): array
     {
         $canExportSensitiveData = $this->canExportSensitiveData();
-        $columns = [];
+        $normalized = [];
 
-        foreach ($step->columns as $chosen) {
-            $column = $step->source->columns([$chosen['key']])[0] ?? null;
+        foreach ($columns as $chosen) {
+            $column = array_find($available, fn (ExportColumn $column): bool => $column->matches((string) ($chosen['key'] ?? '')));
 
             if ($column !== null && isset($chosen['mask'])) {
                 $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportSensitiveData)[$column->key];
@@ -382,10 +392,96 @@ class ExportPlansController
                 }
             }
 
-            $columns[] = $chosen;
+            if (isset($chosen['nested'])) {
+                $nested = $column !== null && is_array($chosen['nested']) ? $this->normalizeNested($column, $chosen['nested']) : [];
+                unset($chosen['nested']);
+
+                if ($nested !== []) {
+                    $chosen['nested'] = $nested;
+                }
+            }
+
+            $normalized[] = $chosen;
         }
 
-        return $columns;
+        return $normalized;
+    }
+
+    /**
+     * Normalizes how a column exports its nested fields, as `normalizeColumns()` does, leaving out field layouts the
+     * column doesn't have, and those that export all their fields with their defaults.
+     *
+     * @param  array<array-key, mixed>  $nested
+     * @return array<string, array{columnMode: string, columns: list<array<string, mixed>>}>
+     */
+    private function normalizeNested(ExportColumn $column, array $nested): array
+    {
+        $normalized = [];
+
+        foreach ($nested as $uid => $layout) {
+            if (! is_array($layout) || ! isset($column->nestedLayouts[$uid])) {
+                continue;
+            }
+
+            $mode = ExportColumnMode::tryFrom((string) ($layout['columnMode'] ?? '')) ?? ExportColumnMode::All;
+            $columns = $this->normalizeColumns(
+                ElementExportSource::layoutColumns($column->nestedLayouts[$uid]['layout']),
+                array_values(array_filter(is_array($layout['columns'] ?? null) ? $layout['columns'] : [], fn (mixed $column): bool => is_array($column) && is_string($column['key'] ?? null))),
+            );
+
+            // with all fields exported, a field that sets nothing needn't be listed
+            if ($mode === ExportColumnMode::All) {
+                $columns = array_values(array_filter($columns, fn (array $column): bool => count($column) > 1));
+            }
+
+            if ($mode === ExportColumnMode::Chosen || $columns !== []) {
+                $normalized[(string) $uid] = ['columnMode' => $mode->value, 'columns' => $columns];
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Returns the slideout for the fields of a column's nested elements, such as a Matrix field's entries, for the
+     * edit screen's current values. With `values`, it reads the slideout's posted values; otherwise, the column's
+     * `nested` value. With `apply`, it returns what the column's `nested` value should be.
+     */
+    public function nestedColumns(): JsonResponse
+    {
+        $data = $this->request->validate([
+            'type' => ['required', 'string'],
+            'settings' => ['sometimes', 'array'],
+            'path' => ['required', 'array', 'min:1'],
+            'path.*' => ['string'],
+            'nested' => ['sometimes', 'nullable', 'array'],
+            'values' => ['sometimes', 'nullable', 'array'],
+        ]);
+        abort_unless(is_subclass_of($data['type'], ExportSource::class), 400, 'Invalid export source type.');
+
+        try {
+            $source = new $data['type']($data['settings'] ?? []);
+        } catch (InvalidArgumentException $e) {
+            abort(400, $e->getMessage());
+        }
+
+        $column = ExportPlanEditViewModel::columnAt($source, $data['path']);
+        abort_if($column === null || $column->nestedLayouts === [], 400, 'Column not found.');
+
+        $nested = $this->normalizeNested($column, isset($data['values'])
+            ? ExportPlanEditViewModel::nestedColumns(is_array($data['values']['nested'] ?? null) ? $data['values']['nested'] : [])
+            : $data['nested'] ?? []);
+
+        if ($this->request->boolean('apply')) {
+            return new JsonResponse(['nested' => (object) $nested]);
+        }
+
+        $readOnly = $this->request->boolean('readOnly') || ! $this->request->craftUser()?->can('saveExportPlans');
+        $plan = new ExportPlan(['editable' => true])->source(new ExportStep($source));
+
+        return new JsonResponse([
+            'ui' => new ExportPlanEditViewModel($plan, $this->uiResolver, $readOnly, $this->canExportSensitiveData())->nestedUi($column, $data['path'], $nested),
+        ]);
     }
 
     private function canExportSensitiveData(): bool

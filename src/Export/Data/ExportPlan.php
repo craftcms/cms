@@ -143,7 +143,7 @@ class ExportPlan extends Component
      *
      * `$columns` lists the columns to export, in order; without it, the plan exports all the source's columns.
      *
-     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>}>|null  $columns
+     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string, nested?: array<string, mixed>}>|null  $columns
      * @param  class-string<BaseExportTransformer>|BaseExportTransformer|null  $transformer
      */
     public function source(
@@ -250,10 +250,6 @@ class ExportPlan extends Component
 
             foreach ($settingsValidator->errors()->messages() as $attribute => $messages) {
                 $errors->add("settings.$attribute", ...$messages);
-            }
-
-            if ($this->step->columnMode === ExportColumnMode::Index && $this->step->columnKeys() === null) {
-                $errors->add('columnMode', t('Choose an element index source to export its table columns.'));
             }
 
             if ($this->step->columnMode === ExportColumnMode::Chosen && $this->step->columns === []) {

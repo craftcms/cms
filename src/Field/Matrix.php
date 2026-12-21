@@ -1304,8 +1304,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             'title' => $entry->title,
             'slug' => $entry->slug,
             'enabled' => $entry->enabled,
-            'fields' => ElementExportSource::fieldValues($entry, $mask, ExportColumn::isCraftFormat($settings)),
-        ], $mask), array_values($value->all()));
+            'fields' => ElementExportSource::fieldValues($entry, $mask, ExportColumn::isCraftFormat($settings), ExportColumn::nestedColumns($settings, $entry)),
+        ], $mask, ExportColumn::nestedColumns($settings, $entry)), array_values($value->all()));
     }
 
     /** @return array<int|string,array{title:string|null,slug:string|null,type:string,enabled:bool,enabledForSite:bool|null,collapsed:bool,fields:array<string,mixed>}> */

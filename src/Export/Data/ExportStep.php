@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Export\Data;
 
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
 use CraftCms\Cms\Export\Enums\ExportMask;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
@@ -34,11 +35,13 @@ class ExportStep
     public bool $allowUnmasked = true;
 
     /**
-     * `$columns` lists the chosen columns, in order, for `ExportColumnMode::Chosen`. Each can set a header label,
-     * column settings, such as `exportAs`, and a mask (an `ExportMask` value). Columns marked as sensitive data are
-     * removed unless their mask says otherwise, and in the other column modes.
+     * `$columns` lists the columns to export, in order, for `ExportColumnMode::Chosen`. For `ExportColumnMode::All`,
+     * it lists the columns to export first, and the rest follow. Each can set a header label, column settings, such
+     * as `exportAs`, a mask (an `ExportMask` value), and, for a column of nested elements, how their fields are
+     * exported (see `ExportColumn::NESTED`). Columns marked as sensitive data are removed unless their mask says
+     * otherwise.
      *
-     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string}>  $columns
+     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string, nested?: array<string, mixed>}>  $columns
      * @param  class-string<BaseExportTransformer>|BaseExportTransformer|null  $transformer
      */
     public function __construct(
@@ -75,10 +78,17 @@ class ExportStep
             is_array($settings['columns'] ?? null) ? $settings['columns'] : [],
             fn (mixed $column): bool => is_array($column) && is_string($column['key'] ?? null) && $column['key'] !== '',
         ));
-        unset($settings['columnMode'], $settings['columns']);
+        $source = new $type(array_diff_key($settings, ['columnMode' => true, 'columns' => true]));
+
+        // plans could once export their element index source's table columns, which they now choose
+        if (($settings['columnMode'] ?? null) === 'index') {
+            $keys = $source instanceof ElementExportSource ? $source->indexColumnKeys() : null;
+            $columnMode = $keys !== null ? ExportColumnMode::Chosen : ExportColumnMode::All;
+            $columns = array_map(fn (string $key): array => ['key' => $key], $keys ?? []);
+        }
 
         return new self(
-            source: new $type($settings),
+            source: $source,
             columnMode: $columnMode,
             columns: $columns,
             transformer: is_string($step['transformer'] ?? null) && $step['transformer'] !== '' ? $step['transformer'] : null,
@@ -110,30 +120,36 @@ class ExportStep
     }
 
     /**
-     * Returns the keys of the columns to export, in order, or null for all the source's columns.
+     * Returns the keys of the columns to export, in order, or null for all the source's columns in their own order.
      *
      * @return list<string>|null
      */
     public function columnKeys(): ?array
     {
-        return match ($this->columnMode) {
-            ExportColumnMode::All => null,
-            ExportColumnMode::Index => $this->source instanceof ElementExportSource ? $this->source->indexColumnKeys() : null,
-            ExportColumnMode::Chosen => array_map(fn (array $column): string => $column['key'], $this->columns),
-        };
+        $keys = array_map(fn (array $column): string => $column['key'], $this->columns);
+
+        if ($this->columnMode === ExportColumnMode::Chosen) {
+            return $keys;
+        }
+
+        if ($keys === []) {
+            return null;
+        }
+
+        // the plan's columns first, then the rest, such as those of fields added since
+        $listed = array_map(fn (ExportColumn $column): string => $column->key, $this->source->columns($keys));
+        $all = array_map(fn (ExportColumn $column): string => $column->key, $this->source->columns());
+
+        return [...$listed, ...array_values(array_diff($all, $listed))];
     }
 
     /**
-     * Returns the header labels the chosen columns set, keyed by column key.
+     * Returns the header labels the plan's columns set, keyed by column key.
      *
      * @return array<string, string>
      */
     public function labels(): array
     {
-        if ($this->columnMode !== ExportColumnMode::Chosen) {
-            return [];
-        }
-
         $labels = [];
 
         foreach ($this->columns as $column) {
@@ -146,21 +162,25 @@ class ExportStep
     }
 
     /**
-     * Returns the settings the chosen columns set, keyed by column key.
+     * Returns the settings the plan's columns set, keyed by column key, with how the fields of nested elements are
+     * exported as `ExportColumn::NESTED`. Nested fields left unmasked get their default masks unless the step allows
+     * unmasked data.
      *
      * @return array<string, array<string, mixed>>
      */
     public function columnSettings(): array
     {
-        if ($this->columnMode !== ExportColumnMode::Chosen) {
-            return [];
-        }
-
         $settings = [];
 
         foreach ($this->columns as $column) {
             if (is_array($column['settings'] ?? null)) {
                 $settings[$column['key']] = $column['settings'];
+            }
+
+            if (is_array($column['nested'] ?? null)) {
+                $settings[$column['key']][ExportColumn::NESTED] = $this->allowUnmasked
+                    ? $column['nested']
+                    : ExportColumn::withoutUnmaskedNested($column['nested']);
             }
         }
 
@@ -168,16 +188,12 @@ class ExportStep
     }
 
     /**
-     * Returns the masks the chosen columns set, keyed by column key.
+     * Returns the masks the plan's columns set, keyed by column key.
      *
      * @return array<string, string>
      */
     public function masks(): array
     {
-        if ($this->columnMode !== ExportColumnMode::Chosen) {
-            return [];
-        }
-
         $masks = [];
 
         foreach ($this->columns as $column) {

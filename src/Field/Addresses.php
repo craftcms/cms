@@ -721,7 +721,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             ], $value->all());
         }
 
-        return self::exportAddresses($value->all(), ExportColumn::masksSensitiveData($settings), ExportColumn::isCraftFormat($settings));
+        return self::exportAddresses($value->all(), ExportColumn::masksSensitiveData($settings), ExportColumn::isCraftFormat($settings), $settings);
     }
 
     /**
@@ -753,9 +753,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
      *
      * @param  iterable<Address>  $addresses
      * @param  bool  $craftFormat  Whether the addresses are exported in the Craft format.
+     * @param  array<string, mixed>  $settings  The column's settings, whose `ExportColumn::NESTED` setting says which
+     *                                          of the address fields to export, and how.
      * @return list<array<string, mixed>>
      */
-    public static function exportAddresses(iterable $addresses, bool $maskSensitiveData = false, bool $craftFormat = false): array
+    public static function exportAddresses(iterable $addresses, bool $maskSensitiveData = false, bool $craftFormat = false, array $settings = []): array
     {
         $exported = [];
 
@@ -766,8 +768,9 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $values[$attribute] = $address->{$attribute};
             }
 
-            $values['fields'] = ElementExportSource::fieldValues($address, $maskSensitiveData, $craftFormat);
-            $exported[] = ElementExportSource::maskAttributes($address, $values, $maskSensitiveData);
+            $columns = ExportColumn::nestedColumns($settings, $address);
+            $values['fields'] = ElementExportSource::fieldValues($address, $maskSensitiveData, $craftFormat, $columns);
+            $exported[] = ElementExportSource::maskAttributes($address, $values, $maskSensitiveData, $columns);
         }
 
         return $exported;

@@ -55,6 +55,8 @@ const lazyControls = {
   TableControl: () => import('./TableControl.vue'),
   AdminTableNode: () => import('./AdminTableNode.vue'),
   TableColumnsControl: () => import('./TableColumnsControl.vue'),
+  ExportColumnsControl: () =>
+    import('@/modules/export/ExportColumnsControl.vue'),
   AddressControl: () => import('./AddressControl.vue'),
   ElementSitesControl: () => import('./ElementSitesControl.vue'),
   GroupedEntryTypeManagerControl: () =>
@@ -127,6 +129,10 @@ export function registerUiComponents(
   components.register('craft:table', lazyControls.TableControl);
   components.register('craft:admin-table', lazyControls.AdminTableNode);
   components.register('craft:table-columns', lazyControls.TableColumnsControl);
+  components.register(
+    'craft:export-columns',
+    lazyControls.ExportColumnsControl
+  );
   components.register('craft:link', LinkControl);
   components.register('craft:address', lazyControls.AddressControl);
   components.register('craft:icon-picker', IconPickerControl);
