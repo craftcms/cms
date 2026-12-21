@@ -416,7 +416,7 @@ it('keeps the advanced attributes an update leaves out of links in Matrix entrie
     $field = Field::factory()->create([
         'handle' => 'link',
         'type' => Link::class,
-        'settings' => ['advancedFields' => ['target', 'title'], 'fullGraphqlData' => true],
+        'settings' => ['advancedFields' => ['target', 'title'], 'fullGraphqlData' => false],
     ]);
     $blockType = EntryType::factory()->withField($field)->create(['handle' => 'cta', 'hasTitleField' => false]);
     $blocks = Field::factory()->create([
