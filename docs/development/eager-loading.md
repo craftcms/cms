@@ -353,9 +353,9 @@ Ultimately, Craft normalizes both maps to something more like the first example,
 
 ## Eager-Loading Image Transforms
 
-Another _N+1_ problem occurs when looping through a set of assets, and applying image transforms to each of them. For each transform, Craft needs to execute a query to see if the transform already exists.
+Another _N+1_ problem can occur when looping through a set of assets, and applying image transforms to each of them. Craft needs to check whether each transform already exists. It checks the transforms that have already been generated for up to 100 assets from the same query at once, but checks the rest one at a time.
 
-This problem can be solved with the `withTransforms` asset criteria parameter:
+You can check the rest up front with the `withTransforms` asset criteria parameter:
 
 ```twig
 {% set assets = entry.assetsField

@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Claim;
@@ -520,13 +521,20 @@ class ImageTransformer
         }
 
         $transformString = ImageTransformHelper::getTransformString($transform);
-        $preloaded = app(PreloadedTransformIndexes::class)->get($asset->id, $transformString, $transform->format);
+        $preloadedIndexes = app(PreloadedTransformIndexes::class);
+        $preloaded = $preloadedIndexes->get($asset->id, $transformString, $transform->format);
+
+        if ($preloaded === null && $asset->id !== null && ! $preloadedIndexes->hasLoadedGeneratedIndexes($asset->id)) {
+            $this->preloadGeneratedTransformIndexes($asset);
+            $preloaded = $preloadedIndexes->get($asset->id, $transformString, $transform->format);
+        }
+
         if ($preloaded !== null) {
             if ($this->validateTransformIndexResult($preloaded, $transform, $asset)) {
                 return $preloaded;
             }
 
-            app(PreloadedTransformIndexes::class)->forget($preloaded);
+            $preloadedIndexes->forget($preloaded);
         }
 
         // Check if an entry exists already
@@ -569,6 +577,45 @@ class ImageTransformer
         $this->storeTransformIndexData($index);
 
         return $index;
+    }
+
+    /**
+     * Preloads the generated transform indexes of an asset, and of up to 99 other images it was queried with, so
+     * finding their other transforms doesn’t need a query for each one.
+     *
+     * Transforms that haven’t been generated yet are left out, since another request could be generating them.
+     */
+    private function preloadGeneratedTransformIndexes(Asset $asset): void
+    {
+        $preloadedIndexes = app(PreloadedTransformIndexes::class);
+        $assetIds = [$asset->id => true];
+
+        foreach ($asset->elementQueryResult ?? [] as $element) {
+            if (count($assetIds) === 100) {
+                break;
+            }
+
+            if (
+                $element instanceof Asset &&
+                $element->id !== null &&
+                $element->kind === FileKind::Image->value &&
+                ! $preloadedIndexes->hasLoadedGeneratedIndexes($element->id)
+            ) {
+                $assetIds[$element->id] = true;
+            }
+        }
+
+        $assetIds = array_keys($assetIds);
+        $results = $this->createTransformIndexQuery()
+            ->whereIntegerInRaw('assetId', $assetIds)
+            ->where('fileExists', true)
+            ->get();
+
+        foreach ($results as $result) {
+            $preloadedIndexes->put(new ImageTransformIndex((array) $result), (array) $result);
+        }
+
+        $preloadedIndexes->markGeneratedIndexesLoaded($assetIds);
     }
 
     private function validateTransformIndexResult(ImageTransformIndex $result, ImageTransform $transform, Asset $asset): bool
