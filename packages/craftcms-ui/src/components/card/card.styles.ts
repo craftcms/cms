@@ -311,7 +311,9 @@ export default css`
     align-items: flex-start;
     gap: var(--c-spacing-sm);
     min-width: 0;
-    padding: 0;
+    padding-block: 0;
+    /* Room for the inset focus ring after the label. */
+    padding-inline: 0 var(--c-spacing-sm);
     border: 0;
     background: none;
     color: inherit;
@@ -320,10 +322,12 @@ export default css`
     cursor: pointer;
   }
 
+  /* Drawn inside the toggle: it starts at the card's edge, which would clip a
+     ring outside it. */
   .card__toggle:focus-visible {
     outline: var(--c-focus-outline-width, 2px)
       var(--c-focus-outline-style, solid) var(--c-color-focus-outline);
-    outline-offset: var(--c-focus-outline-offset, 2px);
+    outline-offset: calc(var(--c-focus-outline-width, 2px) * -1);
     border-radius: var(--c-radius-sm);
   }
 
