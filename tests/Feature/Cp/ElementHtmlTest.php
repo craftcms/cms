@@ -236,7 +236,7 @@ describe('elementCardHtml', function () {
     it('puts the card’s title bar in its header', function () {
         $html = $this->elementHtml->elementCardHtml(Entry::factory()->createElement(), ['showActionMenu' => true]);
 
-        expect($html)->toContainTag('div', ['slot' => 'header']);
+        expect($html)->toContainTag('div', ['slot' => 'header-content']);
     });
 
     it('renders hidden input in field context', function () {

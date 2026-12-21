@@ -222,7 +222,7 @@
             slot="thumbnail"
             class="card-thumb-placeholder"
           />
-          <PlaceholderShape slot="header" class="card-label-placeholder" />
+          <PlaceholderShape slot="label" class="card-label-placeholder" />
           <PlaceholderShape />
           <PlaceholderShape class="card-text-placeholder" />
         </craft-card>

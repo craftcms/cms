@@ -317,7 +317,7 @@ export class CardViewDesigner extends Base {
 
     this.syncPreviewIconThumb(card, chip, icon, color);
 
-    const header = card.querySelector(':scope > [slot="header"]');
+    const header = card.querySelector(':scope > [slot="header-content"]');
     if (!header) {
       return;
     }

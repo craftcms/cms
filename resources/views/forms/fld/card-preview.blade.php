@@ -42,7 +42,7 @@
     @endif
 >
     @if ($showHeader)
-        <div slot="header"></div>
+        <div slot="header-content"></div>
     @endif
 
     @unless ($coverSrc)

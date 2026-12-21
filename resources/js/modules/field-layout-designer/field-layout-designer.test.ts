@@ -265,7 +265,7 @@ it('gives the card preview the owner’s name, color, and icon', async () => {
       <div class="cvd">
         <div class="cvd-preview">
           <craft-chip class="cvd-chip"><div>Title</div></craft-chip>
-          <craft-card><div slot="header"></div></craft-card>
+          <craft-card><div slot="header-content"></div></craft-card>
         </div>
       </div>
     </form>`;
@@ -286,7 +286,7 @@ it('gives the card preview the owner’s name, color, and icon', async () => {
   designer.syncPreviewAppearance();
 
   const card = document.querySelector('craft-card')!;
-  const header = card.querySelector('[slot="header"]')!;
+  const header = card.querySelector('[slot="header-content"]')!;
   expect(card.getAttribute('data-color')).toBe('rose');
   expect(header.querySelector('craft-icon')?.getAttribute('name')).toBe(
     'newspaper'

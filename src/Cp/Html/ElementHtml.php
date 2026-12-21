@@ -658,10 +658,10 @@ readonly class ElementHtml
 
     private function cardTitlebarHtml(string $labelHtml, string $actionsHtml, ?string $checkboxCardId = null): string
     {
-        // `card-titlebar` is kept for Craft 5 scripts; core selects `[slot="header"]`.
+        // `card-titlebar` is kept for Craft 5 scripts; core selects `[slot="header-content"]`.
         return Html::beginTag('div', [
             'class' => ['card-titlebar', 'flex', 'gap-2', 'items-start', 'justify-between', 'w-full'],
-            'slot' => 'header',
+            'slot' => 'header-content',
         ]).
             ($checkboxCardId !== null
                 ? Html::tag('div', $this->componentCheckboxHtml(sprintf('%s-label', $checkboxCardId)).$labelHtml, [

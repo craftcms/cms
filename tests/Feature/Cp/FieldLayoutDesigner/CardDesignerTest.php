@@ -188,7 +188,7 @@ it('shows the thumb style setting, and thumb alignment unless there’s no thumb
 it('gives only entry cards a header in the preview, for their entry type’s label', function (string $type, bool $header) {
     $card = new Crawler('<div>'.app(CardDesigner::class)->previewHtml(new FieldLayout(['type' => $type])).'</div>')->filter('craft-card');
 
-    expect($card->filter('[slot="header"]')->count())->toBe($header ? 1 : 0);
+    expect($card->filter('[slot="header-content"]')->count())->toBe($header ? 1 : 0);
 })->with([
     'entry type' => [Entry::class, true],
     'asset volume' => [Asset::class, false],
