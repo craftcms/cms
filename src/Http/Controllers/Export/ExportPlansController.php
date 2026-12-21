@@ -271,7 +271,7 @@ class ExportPlansController
             ->source(new ExportStep($source, ExportColumnMode::Chosen, $columns));
 
         // opens the new plan's form with the index's settings, for the user to review and save
-        return redirect()->route('craft.cp.export.create')->with(self::INDEX_PLAN_SESSION_KEY, [
+        return to_route('craft.cp.export.create')->with(self::INDEX_PLAN_SESSION_KEY, [
             'name' => $plan->name,
             'handle' => $plan->handle,
             'format' => $plan->format,
