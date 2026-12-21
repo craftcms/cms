@@ -37,6 +37,11 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     #[Override]
     protected bool $reloadOnOperatorChange = true;
 
+    /**
+     * Whether {@see matchValue()} should ignore case for all operators, as the rule’s query does.
+     */
+    protected bool $caseInsensitive = false;
+
     /** @return array<string, mixed> */
     #[Override]
     public function getConfig(): array
@@ -161,19 +166,24 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return true;
         }
 
+        $normalize = fn (mixed $v): mixed => $this->caseInsensitive && is_string($v) ? mb_strtolower($v) : $v;
+        $value = $normalize($value);
+        $ruleValue = $normalize($this->value);
+
         return match ($this->operator) {
-            self::OPERATOR_EQ => $value == $this->value,
-            self::OPERATOR_NE => $value != $this->value,
-            self::OPERATOR_LT => $value < $this->value,
-            self::OPERATOR_LTE => $value <= $this->value,
-            self::OPERATOR_GT => $value > $this->value,
-            self::OPERATOR_GTE => $value >= $this->value,
+            self::OPERATOR_EQ => $value == $ruleValue,
+            // SQL never matches NULL with !=
+            self::OPERATOR_NE => $value !== null && $value != $ruleValue,
+            self::OPERATOR_LT => $value < $ruleValue,
+            self::OPERATOR_LTE => $value <= $ruleValue,
+            self::OPERATOR_GT => $value > $ruleValue,
+            self::OPERATOR_GTE => $value >= $ruleValue,
             self::OPERATOR_BEGINS_WITH => is_string($value) && str_starts_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_ENDS_WITH => is_string($value) && str_ends_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_CONTAINS => is_string($value) && str_contains(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_NOT_CONTAINS => is_string($value) && ! str_contains(mb_strtolower($value), mb_strtolower($this->value)),
-            self::OPERATOR_IN => in_array($value, Json::decodeIfJson($this->value)),
-            self::OPERATOR_NOT_IN => ! in_array($value, Json::decodeIfJson($this->value)),
+            self::OPERATOR_IN => in_array($value, array_map($normalize, (array) Json::decodeIfJson($this->value))),
+            self::OPERATOR_NOT_IN => ! in_array($value, array_map($normalize, (array) Json::decodeIfJson($this->value))),
             default => throw new RuntimeException("Invalid operator: $this->operator"),
         };
     }

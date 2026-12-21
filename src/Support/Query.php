@@ -150,6 +150,7 @@ readonly class Query
         $connection = $query->getConnection();
         $isMysql = $connection->isMysql();
         $isPgsql = $connection->isPgsql();
+        $isSqlite = $connection instanceof SQLiteConnection;
 
         // Only PostgreSQL supports case-sensitive strings on non-JSON column values
         if ($isMysql && $columnType !== self::TYPE_JSON) {
@@ -167,7 +168,7 @@ readonly class Query
             $paramOperator = QueryParam::AND;
         }
 
-        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed): void {
+        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $isSqlite, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed): void {
             $boolean = match ($paramOperator) {
                 QueryParam::AND => 'and',
                 default => 'or',
@@ -226,11 +227,10 @@ readonly class Query
                     $value = trim($value);
 
                     // This could be a LIKE condition
-                    if ($operator === '=' || $operator === '!=') {
-                        $value = preg_replace('/^\*|(?<!\\\)\*$/', '%', $value, -1, $count);
-                        $like = (bool) $count;
-                    } else {
-                        $like = false;
+                    $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $value);
+                    if ($like) {
+                        // Treat % as a literal character, like _
+                        $value = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\\)%/', '\\\\%', $value));
                     }
 
                     // Unescape any asterisks and :empty:/:notempty:
@@ -255,6 +255,13 @@ readonly class Query
                         if ($caseInsensitive && $isMysql) {
                             // Compare a lowercase pattern to the lowercased column
                             $query->where($caseColumn, $operator, self::escapeForLike(mb_strtolower($value)), boolean: $boolean);
+
+                            continue;
+                        }
+
+                        if ($isSqlite) {
+                            // SQLite's LIKE has no default escape character
+                            $query->whereRaw(sprintf("%s %s ? escape '\\'", $query->getGrammar()->wrap($column), $operator), [self::escapeForLike($value)], $boolean);
 
                             continue;
                         }
