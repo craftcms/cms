@@ -68,7 +68,7 @@
     <section v-for="message in localMessages" :key="message.key">
       <h2 class="cp-h2 mb-2">{{ message.heading }}</h2>
       <craft-card>
-        <span slot="label" class="font-medium">{{ message.subject }}</span>
+        <span slot="label">{{ message.subject }}</span>
 
         <craft-button
           slot="actions"

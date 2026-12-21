@@ -113,7 +113,7 @@
       <ul class="grid gap-3" role="list">
         <li v-for="skill in skills" :key="skill.id">
           <craft-card>
-            <span slot="label" class="font-medium">{{ skill.title }}</span>
+            <span slot="label">{{ skill.title }}</span>
 
             <div slot="actions" class="flex gap-1">
               <craft-button
