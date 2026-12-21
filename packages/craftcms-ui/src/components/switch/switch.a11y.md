@@ -37,7 +37,7 @@ Shares `FormControl` with `craft-input`; see `input.a11y.md` for label, help tex
 ### Reflow and zoom
 
 - [x] The switch row is only as tall as the switch button, at both sizes. Per WCAG 1.4.10 (Reflow). Verified by `is only as tall as its switch` in `switch.browser.test.ts`.
-- [ ] Long `on-label` and `off-label` text wraps at a 320px viewport instead of pushing the switch past its container. Per WCAG 1.4.10 (Reflow). Not yet verified.
+- [x] Long `on-label` and `off-label` text wraps at a 320px viewport instead of pushing the switch past its container. Per WCAG 1.4.10 (Reflow). Verified by `centers its switch on the first line of a wrapping state label, at both sizes` in `switch.browser.test.ts`.
 
 ## Depends on usage
 
