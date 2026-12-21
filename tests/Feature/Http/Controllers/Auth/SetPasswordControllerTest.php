@@ -31,6 +31,18 @@ test('show returns invalid token response for invalid user uid', function () {
     ]))->assertRedirect();
 });
 
+test('show rejects array uid and code params', function (string $param) {
+    $user = User::findOne();
+    $params = [
+        'uid' => $user->uid,
+        'code' => Users::setVerificationCodeOnUser($user),
+    ];
+    $params[$param] = [$params[$param]];
+
+    getJson(cp_url(CpAuthPath::SetPassword->value, $params))
+        ->assertJsonValidationErrors([$param]);
+})->with(['uid', 'code']);
+
 test('show returns invalid token response for invalid code', function () {
     $user = User::findOne();
 

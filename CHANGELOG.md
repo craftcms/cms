@@ -304,6 +304,7 @@
 - Fixed a bug where publishing a release recorded every field of an approved draft as changed on its entry and the entry’s revision, rather than only the fields the draft changed. ([#21925](https://github.com/craftcms/cms/pull/21925))
 - Fixed a bug where long AI assistant replies could be cut off by PHP’s time limit, with an error that blamed the AI connection. ([#21936](https://github.com/craftcms/cms/issues/21936), [#21952](https://github.com/craftcms/cms/pull/21952))
 - Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
+- Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

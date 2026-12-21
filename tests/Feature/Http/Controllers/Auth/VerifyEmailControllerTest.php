@@ -19,6 +19,7 @@ use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 test('show redirects for invalid user uid', function () {
@@ -27,6 +28,18 @@ test('show redirects for invalid user uid', function () {
         'code' => 'some-code',
     ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
+
+test('show rejects array uid and code params', function (string $param) {
+    $user = User::findOne();
+    $params = [
+        'uid' => $user->uid,
+        'code' => Users::setVerificationCodeOnUser($user),
+    ];
+    $params[$param] = [$params[$param]];
+
+    getJson(cp_url(CpAuthPath::VerifyEmail->value, $params))
+        ->assertJsonValidationErrors([$param]);
+})->with(['uid', 'code']);
 
 test('show redirects for invalid code', function () {
     $user = User::findOne();
