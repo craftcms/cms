@@ -33,7 +33,7 @@ readonly class UserReviewSummary
 
     /**
      * @param  Collection<int, User>  $reviewers
-     * @return array<string, list<array{name: string, avatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}}>>
+     * @return array<string, list<array{name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>>
      */
     private static function reviewers(UserReviewState $state, Collection $reviewers): array
     {
@@ -47,7 +47,7 @@ readonly class UserReviewSummary
 
     /**
      * @param  Collection<int, User>  $reviewers
-     * @return list<array{name: string, avatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}}>
+     * @return list<array{name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>
      */
     private static function serialize(Collection $reviewers): array
     {

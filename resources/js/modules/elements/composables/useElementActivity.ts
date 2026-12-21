@@ -9,7 +9,7 @@ export interface ElementActivityEntry {
   userName: string;
   /** Server-rendered thumbnail. */
   userThumb: string;
-  /** What `<craft-avatar>` needs to show the user. */
+  /** The `<craft-avatar>` attributes that show the user. */
   userAvatar: UserAvatarData;
   type: string;
   message: string;

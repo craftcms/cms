@@ -1,7 +1,6 @@
 <script setup lang="ts">
   /** Who else is working on the element right now. */
   import {t} from '@craftcms/ui';
-  import UserAvatar from '@/common/components/UserAvatar.vue';
   import type {ElementActivityEntry} from '@/modules/elements/composables/useElementActivity';
 
   defineProps<{
@@ -24,7 +23,11 @@
       role="img"
       class="inline-flex"
     >
-      <UserAvatar :avatar="entry.userAvatar" :size="24" decorative />
+      <craft-avatar
+        v-bind="entry.userAvatar"
+        size="24"
+        decorative
+      ></craft-avatar>
     </span>
   </div>
 </template>

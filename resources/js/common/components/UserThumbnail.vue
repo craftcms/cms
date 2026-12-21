@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import UserAvatar from '@/common/components/UserAvatar.vue';
   import useCraftData from '@/common/composables/useCraftData';
 
   /**
@@ -32,13 +31,13 @@
     :style="{'--size': `${sizeMap[size] / 16}rem`}"
     aria-hidden="true"
   />
-  <UserAvatar
+  <craft-avatar
     v-else-if="currentUser"
-    :avatar="currentUser.avatar"
+    v-bind="currentUser.avatar"
     :size="sizeMap[size]"
     loading="eager"
     decorative
-  />
+  ></craft-avatar>
 </template>
 
 <style scoped>

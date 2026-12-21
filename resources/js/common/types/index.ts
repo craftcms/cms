@@ -11,17 +11,20 @@ import type {UiValues} from '@/modules/ui/types';
 
 export type OptionData = ComboboxOptionData;
 
-/** What `<craft-avatar>` needs to show a user, as `User::getAvatar()` returns it. */
+/**
+ * The `<craft-avatar>` attributes that show a user, as `User::getAvatar()`
+ * returns them, for binding with `v-bind`.
+ */
 export interface UserAvatarData {
-  /** The avatar's label, which its initials come from. */
-  name: string;
+  /** The user's name, which the initials come from. */
+  label: string;
   /** Square crops of the user's thumbnail image, or `null` to draw their initials. */
   src: string | null;
   srcset: string | null;
-  /** Whether the image may be animated, so only its first frame is shown. */
-  animated: boolean;
-  /** The two `--color-{name}-500` palette colors of the initials' gradient. */
-  photoColors: readonly [string, string];
+  /** `true` if the image may be animated, or `null` to leave the attribute out. */
+  animated: true | null;
+  /** The initials' gradient, in the user's colors. */
+  style: string;
 }
 
 export interface BaseOption {

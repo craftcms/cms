@@ -113,7 +113,7 @@ it('credits entries to their authors by name, with their avatars', function () {
     $authors = (new RecentEntries)->props()['entries'][0]['authors'];
 
     expect(array_column($authors, 'name'))->toBe(['Jane Doe'])
-        ->and($authors[0]['avatar'])->toMatchArray(['name' => 'Jane Doe', 'src' => null, 'srcset' => null]);
+        ->and($authors[0]['avatar'])->toMatchArray(['label' => 'Jane Doe', 'src' => null, 'srcset' => null]);
 });
 
 it('rejects element ID templates in its criteria', function () {

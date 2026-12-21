@@ -303,7 +303,7 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
         return 'craft:widget-recent-entries';
     }
 
-    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, authors: list<array{id: int|null, name: string, avatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}}>}>} */
+    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, authors: list<array{id: int|null, name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>}>} */
     public function props(): array
     {
         // Entries pulled from a single section don't need it named, as the default title already does.

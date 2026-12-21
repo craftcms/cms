@@ -8,13 +8,7 @@ import WorkflowUserReviewSummary from '../user-review/WorkflowUserReviewSummary.
 
 const reviewer = (name: string) => ({
   name,
-  avatar: {
-    name,
-    src: null,
-    srcset: null,
-    animated: false,
-    photoColors: ['red', 'blue'],
-  },
+  avatar: {label: name, src: null, srcset: null, animated: null, style: ''},
 });
 
 const messages = vi.hoisted(() => ({

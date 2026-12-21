@@ -50,7 +50,7 @@ export type AvatarStackPerson = {
   id?: number | string | null;
   /** Shown in the avatar's tooltip, and read by screen readers. */
   name: string;
-  /** What `<craft-avatar>` needs to show a user, such as their `getAvatar()`. Takes precedence over `thumbHtml`. */
+  /** The `<craft-avatar>` attributes that show a user, such as their `getAvatar()`. Takes precedence over `thumbHtml`. */
   avatar?: UserAvatarData | null;
   /** The avatar's thumbnail markup, such as an element's `getThumbHtml()`. */
   thumbHtml?: string | null;

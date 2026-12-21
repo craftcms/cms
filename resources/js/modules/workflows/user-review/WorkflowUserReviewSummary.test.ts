@@ -4,13 +4,7 @@ import WorkflowUserReviewSummary from './WorkflowUserReviewSummary.vue';
 
 const reviewer = (name: string) => ({
   name,
-  avatar: {
-    name,
-    src: null,
-    srcset: null,
-    animated: false,
-    photoColors: ['red', 'blue'],
-  },
+  avatar: {label: name, src: null, srcset: null, animated: null, style: ''},
 });
 
 type WorkflowReviewData = CraftCms.Cms.Workflow.Data.WorkflowReviewData;

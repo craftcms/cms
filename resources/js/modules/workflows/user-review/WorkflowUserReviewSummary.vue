@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import {computed} from 'vue';
-  import UserAvatar from '@/common/components/UserAvatar.vue';
   import type {UserAvatarData} from '@/common/types';
 
   type WorkflowReviewData = CraftCms.Cms.Workflow.Data.WorkflowReviewData;
@@ -92,7 +91,11 @@
         >
           <span class="workflow-user-review-summary__reviewer">
             <span class="workflow-user-review-summary__thumb">
-              <UserAvatar :avatar="reviewer.avatar" :size="24" decorative />
+              <craft-avatar
+                v-bind="reviewer.avatar"
+                size="24"
+                decorative
+              ></craft-avatar>
             </span>
             <span class="workflow-user-review-summary__name text-box-trim">
               {{ reviewer.name }}
@@ -141,7 +144,11 @@
           >
             <span class="workflow-user-review-summary__reviewer">
               <span class="workflow-user-review-summary__thumb">
-                <UserAvatar :avatar="reviewer.avatar" :size="24" decorative />
+                <craft-avatar
+                  v-bind="reviewer.avatar"
+                  size="24"
+                  decorative
+                ></craft-avatar>
               </span>
               <span class="workflow-user-review-summary__name text-box-trim">
                 {{ reviewer.name }}

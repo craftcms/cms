@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import {computed, useId} from 'vue';
-  import UserAvatar from '@/common/components/UserAvatar.vue';
   import type {AvatarStackPerson} from './types';
 
   /**
@@ -33,7 +32,7 @@
         role="img"
         tabindex="0"
       >
-        <UserAvatar :avatar="person.avatar" decorative />
+        <craft-avatar v-bind="person.avatar" decorative></craft-avatar>
       </span>
       <span
         v-else

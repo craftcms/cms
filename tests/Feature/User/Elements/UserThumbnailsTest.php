@@ -86,11 +86,11 @@ it('shares square crops of the user photo for the account menu avatar', function
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('craft.currentUser.avatar', [
-                'name' => $user->getName(),
+                'label' => $user->getName(),
                 'src' => $hasPhoto ? '/transforms/40x40.webp' : null,
                 'srcset' => $hasPhoto ? '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w' : null,
-                'animated' => false,
-                'photoColors' => $user->photoColors(),
+                'animated' => null,
+                'style' => sprintf('--c-avatar-color-start: var(--color-%s-500); --c-avatar-color-end: var(--color-%s-500)', ...$user->photoColors()),
             ])
             ->where('craft.currentUser.customThumb', false));
 })->with([

@@ -346,12 +346,12 @@ class HandleInertiaRequests extends Middleware
      * The user's thumbnail, for the account menu:
      *
      * - `thumbHtml`: the thumbnail's HTML.
-     * - `avatar`: what `<craft-avatar>` needs to show the user, as [[User::getAvatar()]] returns it, at the menu's
-     *   40px item size.
+     * - `avatar`: the `<craft-avatar>` attributes that show the user, as [[User::getAvatar()]] returns them, at the
+     *   menu's 40px item size.
      * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
      *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
      *
-     * @return array{thumbHtml: string|null, avatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}, customThumb: bool}
+     * @return array{thumbHtml: string|null, avatar: array{label: string, src: string|null, srcset: string|null, animated: true|null, style: string}, customThumb: bool}
      */
     private function thumbProps(User $user): array
     {

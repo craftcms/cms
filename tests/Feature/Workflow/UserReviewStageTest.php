@@ -73,10 +73,10 @@ it('carries eligible approvals into a later user review stage and completes it w
         ->and(userReviewEvents($this->entry, WorkflowTransition::Approve))->toHaveCount(1)
         ->and(userReviewEvents($this->entry, WorkflowTransition::StageApproved))->toHaveCount(0)
         ->and(collect($this->workflows->reviewData($this->draft, $this->author)->runs)->firstWhere('current')->stages[0]->summaryProps['approvedReviewers'])->sequence(
-            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->name->toBe($this->reviewers[0]->getName()),
+            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->label->toBe($this->reviewers[0]->getName()),
         )
         ->and(collect($this->workflows->reviewData($this->draft, $this->author)->runs)->firstWhere('current')->stages[1]->summaryProps['carriedReviewers'])->sequence(
-            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->name->toBe($this->reviewers[0]->getName()),
+            fn ($reviewer) => $reviewer->name->toBe($this->reviewers[0]->name)->avatar->label->toBe($this->reviewers[0]->getName()),
         )
         ->and($this->reviewers[0]->notifications()->count())->toBe(1);
 });

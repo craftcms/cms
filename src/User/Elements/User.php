@@ -1339,15 +1339,16 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     }
 
     /**
-     * Returns what `<craft-avatar>` needs to show the user at a size, in CSS pixels:
+     * Returns the `<craft-avatar>` attributes that show the user at a size, in CSS pixels:
      *
-     * - `name`: the avatar's label, which its initials come from.
+     * - `label`: the user's name, which the initials come from.
      * - `src` and `srcset`: the image the user's thumbnail shows, as square crops at the size and twice it, or `null` if
      *   it doesn't show an image that can be cropped, so the avatar draws the initials.
-     * - `animated`: whether the image may be animated, so the avatar shows only its first frame.
-     * - `photoColors`: the colors of the initials' gradient, as [[photoColors()]] returns them.
+     * - `animated`: `true` if the image may be animated, so the avatar shows only its first frame, or else `null`, so
+     *   the attribute is left out.
+     * - `style`: the initials' gradient, in the colors [[photoColors()]] returns.
      *
-     * @return array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}
+     * @return array{label: string, src: string|null, srcset: string|null, animated: true|null, style: string}
      */
     public function getAvatar(int $size): array
     {
@@ -1365,12 +1366,14 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $urls[$width] = $url;
         }
 
+        [$color1, $color2] = $this->photoColors();
+
         return [
-            'name' => $this->getName(),
+            'label' => $this->getName(),
             'src' => $urls[$size] ?? null,
             'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
-            'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true),
-            'photoColors' => $this->photoColors(),
+            'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true) ? true : null,
+            'style' => "--c-avatar-color-start: var(--color-$color1-500); --c-avatar-color-end: var(--color-$color2-500)",
         ];
     }
 

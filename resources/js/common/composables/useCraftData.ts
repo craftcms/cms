@@ -9,7 +9,7 @@ export interface CpUser {
   email: string | null;
   id: number | null;
   thumbHtml: string | null;
-  /** What `<craft-avatar>` needs to show the user, at the account menu’s 40px size. */
+  /** The `<craft-avatar>` attributes that show the user, at the account menu’s 40px size. */
   avatar: UserAvatarData;
   /** Whether `thumbHtml` comes from the user field layout’s thumb sources but isn’t an image, so it should be shown instead of the avatar. */
   customThumb: boolean;
