@@ -52,7 +52,6 @@
 
 # Ignore exporting the adapter and built assets as they are split off and released on their own.
 /yii2-adapter export-ignore
-/cms-assets export-ignore
 
 # Workbench is only for development
 /workbench export-ignore

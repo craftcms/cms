@@ -1,0 +1,1 @@
+import{U as e,Ut as t,xt as n}from"./vue.esm-bundler-lWR-joT2.js";var r=Symbol(`dashboard-widget-color`);function i(n){t(r,e(()=>n()??void 0))}function a(){return n(r,e(()=>`gray`))}var o=[`white`,`gray`,`slate`,`black`];function s(e){return!!e&&!o.includes(e)}export{i as n,a as r,s as t};

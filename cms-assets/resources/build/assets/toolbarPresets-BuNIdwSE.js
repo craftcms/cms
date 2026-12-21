@@ -1,0 +1,1 @@
+var e=[`bold`,`italic`,`strikethrough`,`code`,`h1`,`h2`,`h3`,`quote`,`unordered-list`,`ordered-list`,`check-list`,`link`];export{e as t};

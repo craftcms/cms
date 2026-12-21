@@ -1,0 +1,1 @@
+import{r as e,t}from"./announcer-ynXj6mid.js";function n(n={}){return{announcement:e,announce:e=>t(e,n)}}export{n as t};

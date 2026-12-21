@@ -1,0 +1,1 @@
+import{n as e}from"./translate.ts-Bwy_d8K7.js";import"./cp-TD45o93j.js";import{U as t}from"./vue.esm-bundler-lWR-joT2.js";var n=1e4;function r(n,r){let i=t(()=>Math.max(0,[...n.value].length-r));return{overage:i,overageMessage:t(()=>i.value>0?e(`{num, number} {num, plural, =1{character} other{characters}} over the limit`,{num:i.value}):null)}}export{r as n,n as t};

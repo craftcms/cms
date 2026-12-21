@@ -38,7 +38,7 @@ readonly class Cms
      *
      * @internal
      */
-    public const string CANARY_VERSION = self::VERSION.'-dev';
+    public const string CANARY_VERSION = '6.0.0-beta.4+20261221.3207537';
 
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 

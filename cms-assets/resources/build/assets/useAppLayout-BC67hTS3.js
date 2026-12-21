@@ -1,0 +1,1 @@
+import{Vn as e,_n as t}from"./vue.esm-bundler-lWR-joT2.js";import{d as n}from"./dist-0rv3PBRw.js";import{h as r}from"./screen-CAm2v8j9.js";function i(i){let a=i instanceof Function?i:()=>i,o=r();if(o){t(()=>o.set(a()));return}let s=new Set;t(()=>{let e=a();Object.keys(e).forEach(e=>s.add(e)),n(e)}),e(()=>n(Object.fromEntries([...s].map(e=>[e,void 0]))))}export{i as t};

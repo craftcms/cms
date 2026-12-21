@@ -128,6 +128,9 @@
       "providers": [
         "CraftCms\\Yii2Adapter\\Yii2ServiceProvider"
       ]
+    },
+    "branch-alias": {
+      "dev-6.x-canary": "6.0.999.x-dev"
     }
   },
   "minimum-stability": "dev",

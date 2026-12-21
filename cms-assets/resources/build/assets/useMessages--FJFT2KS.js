@@ -1,0 +1,1 @@
+import{Ft as e,jt as t}from"./vue.esm-bundler-lWR-joT2.js";import{a as n,c as r,o as i,r as a,u as o}from"./messages-BlRcTLhv.js";function s(){return{showMessage:i,notice:r,success:o,error:n}}function c(n,r){let i=null;e(()=>{i=a(n,r)}),t(()=>i?.())}export{s as n,c as t};

@@ -37,7 +37,6 @@
     "bacon/bacon-qr-code": "^3.0",
     "commerceguys/addressing": "^2.3.0",
     "composer/semver": "^3.3.2",
-    "craftcms/cms-assets": "self.version",
     "craftcms/laravel-aliases": "^2.0",
     "craftcms/laravel-dependency-aware-cache": "^1.2.4",
     "craftcms/laravel-ruleset-validation": "^1.1.1",
@@ -127,7 +126,7 @@
     "ext-exif": "Adds support for parsing image EXIF data.",
     "ext-imagick": "Adds support for more image processing formats and options.",
     "intervention/image-driver-vips": "Adds support for image processing with libvips (requires ext-ffi and libvips).",
-    "ext-iconv": "Adds support for more character encodings than PHP\u2019s built-in mb_convert_encoding() function, which Craft will take advantage of when converting strings to UTF-8.",
+    "ext-iconv": "Adds support for more character encodings than PHP’s built-in mb_convert_encoding() function, which Craft will take advantage of when converting strings to UTF-8.",
     "laravel/socialite": "Adds OAuth login support for providers configured with `GeneralConfig::oauthProviders()`."
   },
   "autoload": {
@@ -261,8 +260,14 @@
         "Volumes": "CraftCms\\Cms\\Support\\Facades\\Volumes",
         "Workflows": "CraftCms\\Cms\\Support\\Facades\\Workflows"
       }
+    },
+    "branch-alias": {
+      "dev-6.x-canary": "6.0.999.x-dev"
     }
   },
   "minimum-stability": "dev",
-  "prefer-stable": true
+  "prefer-stable": true,
+  "replace": {
+    "craftcms/cms-assets": "self.version"
+  }
 }

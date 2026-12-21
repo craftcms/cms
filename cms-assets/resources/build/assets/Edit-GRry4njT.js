@@ -1,0 +1,1 @@
+import{G as e,Vt as t,nt as n}from"./vue.esm-bundler-lWR-joT2.js";import{t as r}from"./ElementEditor-CLErbtR2.js";var i=n({__name:`Edit`,props:{userId:{},redirectUrl:{}},setup(n){let i=n,a=()=>({userId:i.userId});return(n,i)=>(t(),e(r,{"save-data":a}))}});export{i as default};
