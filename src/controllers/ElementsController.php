@@ -2315,7 +2315,7 @@ JS, [
             $owner = $owner instanceof NestedElementInterface ? $owner->getOwner() : null;
         }
 
-        if (!$ownerIds) {
+        if ($ownerIds === []) {
             return [];
         }
 
