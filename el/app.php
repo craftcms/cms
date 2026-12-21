@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Διαγραφή του «{title}»; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.',
     'Stop' => 'Διακοπή',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Ο βοηθός δεν μπόρεσε να απαντήσει. Δοκιμάστε ξανά ή ζητήστε από έναν διαχειριστή να ελέγξει τη σύνδεση AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Η απάντηση του βοηθού διακόπηκε πριν ολοκληρωθεί. Δοκιμάστε ξανά ή ζητήστε λιγότερα κάθε φορά.',
     'The assistant is waiting for your approval.' => 'Ο βοηθός περιμένει την έγκρισή σας.',
     'Thinking…' => 'Σκέφτεται…',
     'This can delete or overwrite content or settings.' => 'Αυτό μπορεί να διαγράψει ή να αντικαταστήσει περιεχόμενο ή ρυθμίσεις.',

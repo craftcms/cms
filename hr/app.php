@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Izbrisati „{title}“? Ovo se ne može poništiti.',
     'Stop' => 'Zaustavi',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asistent nije mogao odgovoriti. Pokušajte ponovno ili zamolite administratora da provjeri AI vezu.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Odgovor asistenta prekinut je prije nego što je završio. Pokušajte ponovno ili tražite manje odjednom.',
     'The assistant is waiting for your approval.' => 'Asistent čeka vaše odobrenje.',
     'Thinking…' => 'Razmišljam…',
     'This can delete or overwrite content or settings.' => 'Ovo može izbrisati ili prebrisati sadržaj ili postavke.',

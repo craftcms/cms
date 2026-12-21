@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Delete “{title}”? This can’t be undone.',
     'Stop' => 'Stop',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.',
     'The assistant is waiting for your approval.' => 'The assistant is waiting for your approval.',
     'Thinking…' => 'Thinking…',
     'This can delete or overwrite content or settings.' => 'This can delete or overwrite content or settings.',

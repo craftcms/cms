@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'ลบ “{title}” หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้',
     'Stop' => 'หยุด',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'ผู้ช่วยไม่สามารถตอบกลับได้ ลองอีกครั้ง หรือขอให้ผู้ดูแลระบบตรวจสอบการเชื่อมต่อ AI',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'คำตอบของผู้ช่วยถูกตัดก่อนที่จะเสร็จ ลองอีกครั้ง หรือขอให้น้อยลงในแต่ละครั้ง',
     'The assistant is waiting for your approval.' => 'ผู้ช่วยกำลังรอการอนุมัติจากคุณ',
     'Thinking…' => 'กำลังคิด…',
     'This can delete or overwrite content or settings.' => 'การดำเนินการนี้อาจลบหรือเขียนทับเนื้อหาหรือการตั้งค่า',

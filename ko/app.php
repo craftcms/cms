@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '“{title}”을(를) 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.',
     'Stop' => '중지',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => '어시스턴트가 응답하지 못했습니다. 다시 시도하거나 관리자에게 AI 연결을 확인해 달라고 요청하십시오.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => '어시스턴트의 응답이 끝나기 전에 끊겼습니다. 다시 시도하거나 한 번에 요청하는 양을 줄이십시오.',
     'The assistant is waiting for your approval.' => '어시스턴트가 회원님의 승인을 기다리고 있습니다.',
     'Thinking…' => '생각 중…',
     'This can delete or overwrite content or settings.' => '콘텐츠나 설정이 삭제되거나 덮어쓰일 수 있습니다.',

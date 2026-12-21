@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Smazat „{title}“? Tuto akci nelze vrátit zpět.',
     'Stop' => 'Zastavit',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asistent nemohl odpovědět. Zkuste to znovu nebo požádejte administrátora o kontrolu připojení AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Odpověď asistenta byla přerušena dřív, než skončila. Zkuste to znovu nebo žádejte méně najednou.',
     'The assistant is waiting for your approval.' => 'Asistent čeká na vaše schválení.',
     'Thinking…' => 'Přemýšlení…',
     'This can delete or overwrite content or settings.' => 'Může to smazat nebo přepsat obsah či nastavení.',

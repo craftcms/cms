@@ -2070,6 +2070,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Eyða „{title}“? Ekki er hægt að afturkalla þetta.',
     'Stop' => 'Stöðva',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Aðstoðin gat ekki svarað. Reyndu aftur eða biddu stjórnanda að athuga tenginguna við gervigreindina.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Svar aðstoðarinnar rofnaði áður en því lauk. Reyndu aftur eða biddu um minna í einu.',
     'The assistant is waiting for your approval.' => 'Aðstoðin bíður eftir samþykki þínu.',
     'Thinking…' => 'Hugsar…',
     'This can delete or overwrite content or settings.' => 'Þetta getur eytt eða skrifað yfir efni eða stillingar.',
