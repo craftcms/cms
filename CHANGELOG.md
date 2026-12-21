@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 6
 
-## Unreleased
+## 6.0.0-beta.5 - 2026-12-21
 
 - Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))
 - Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
