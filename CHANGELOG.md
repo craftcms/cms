@@ -282,6 +282,7 @@
 - Fixed a bug where element index sort options and column headings could be labeled `__blank__` for fields whose labels were hidden. ([#21869](https://github.com/craftcms/cms/pull/21869))
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21869](https://github.com/craftcms/cms/pull/21869))
 - Fixed a bug where the current user’s account screens, other than My Account, showed the wrong Created at and Updated at dates. ([#21863](https://github.com/craftcms/cms/pull/21863))
+- Fixed a bug where the current user’s custom field values were missing in the control panel. ([#21972](https://github.com/craftcms/cms/pull/21972))
 - Fixed a bug where bulk operations that ran across several queue jobs could end without replaying events from earlier batches. ([#21864](https://github.com/craftcms/cms/pull/21864))
 - Fixed a bug where Passport’s device authorization routes returned 500 errors. Craft now disables Passport’s device authorization grant; apps can enable it by setting `Laravel\Passport\Passport::$deviceCodeGrantEnabled` to `true` from a service provider’s `register()` method. ([#21866](https://github.com/craftcms/cms/pull/21866))
 - Fixed a bug where settings screens didn’t warn about unsaved changes when leaving them, or when switching to a tab without a Save button. ([#21851](https://github.com/craftcms/cms/pull/21851))
