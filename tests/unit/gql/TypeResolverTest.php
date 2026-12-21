@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -101,22 +102,20 @@ class TypeResolverTest extends TestCase
     /**
      * Run the test.
      *
-     * @param string $elementType The element class providing the elements
-     * @phpstan-param class-string<ElementInterface> $elementType
+     * @param class-string<ElementInterface> $elementType The element class providing the elements
      * @param array $params Querying parameters to use
-     * @param string $resolverClass The resolver class being tested
-     * @phpstan-param class-string<Resolver> $resolverClass
+     * @param class-string<Resolver> $resolverClass The resolver class being tested
      * @param bool $mustNotBeSame Whether the results should differ instead
      * @throws Exception
      */
-    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false)
+    public function _runResolverTest(string $elementType, array $params, string $resolverClass, bool $mustNotBeSame = false): void
     {
         $elementQuery = Craft::configure($elementType::find(), $params);
 
         // Get the elements and their IDs. Element types' default orders can tie (users all sort
         // equally by active/pending status), so the resolver's query keeps these results' order.
         $elementResults = $elementQuery->all();
-        $ids = array_map(fn(ElementInterface $element): ?int => $element->id, $elementResults);
+        $ids = array_map(fn (ElementInterface $element): ?int => $element->id, $elementResults);
 
         $sourceElement = new ExampleElement();
         $sourceElement->someField = $elementType::find()->id($ids)->fixedOrder();

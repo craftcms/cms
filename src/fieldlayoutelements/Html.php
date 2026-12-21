@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,16 +21,12 @@ use yii\base\NotSupportedException;
  */
 class Html extends FieldLayoutElement
 {
-    /**
-     * Constructor
-     */
-    public function __construct(private string $html, array $config = [])
+    public function __construct(private readonly string $html, array $config = [])
     {
         parent::__construct($config);
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException
      */
     public function selectorHtml(): string
@@ -37,9 +34,6 @@ class Html extends FieldLayoutElement
         throw new NotSupportedException(sprintf('%s should not be included in user-modifyable field layouts.', self::class));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         return HtmlHelper::tag('div', $this->html);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -137,7 +136,7 @@ class Db
 
         // If this isn’t a JSON column and the value is an object or array, JSON-encode it
         if (is_object($value) || is_array($value)) {
-            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB])) {
+            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB], true)) {
                 return ArrayHelper::toArray($value);
             }
             return Json::encode($value);
@@ -306,7 +305,7 @@ class Db
         }
 
         // Postgres doesn't impose a limit for text/binary fields
-        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY])) {
+        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY], true)) {
             return null;
         }
 
@@ -346,7 +345,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column type, if it can be determined.
-     *
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -359,7 +357,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column length/size.
-     *
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -387,7 +384,6 @@ class Db
 
     /**
      * Returns a simplified version of a given column type.
-     *
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -410,7 +406,6 @@ class Db
 
     /**
      * Returns whether two column type definitions are relatively compatible with each other.
-     *
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -419,7 +414,6 @@ class Db
 
     /**
      * Returns whether the given column type is numeric.
-     *
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -428,7 +422,6 @@ class Db
 
     /**
      * Returns whether the given column type is textual.
-     *
      */
     public static function isTextualColumnType(string $columnType): bool
     {
@@ -491,7 +484,7 @@ class Db
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 
@@ -587,7 +580,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -678,7 +671,7 @@ class Db
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
-                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                     $val = ltrim($val, '\\');
                 } else {
                     $val = str_replace('\*', '*', $val);
@@ -710,13 +703,13 @@ class Db
             }
 
             // ['or', 1, 2, 3] => IN (1, 2, 3)
-            if ($param->operator == QueryParam::OR && $operator === '=') {
+            if ($param->operator === QueryParam::OR && $operator === '=') {
                 $inVals[] = $val;
                 continue;
             }
 
             // ['and', '!=1', '!=2', '!=3'] => NOT IN (1, 2, 3)
-            if ($param->operator == QueryParam::AND && $operator === '!=') {
+            if ($param->operator === QueryParam::AND && $operator === '!=') {
                 $notInVals[] = $val;
                 continue;
             }
@@ -724,11 +717,11 @@ class Db
             $condition[] = [$operator, $caseColumn, $val];
         }
 
-        if (!empty($inVals)) {
+        if ($inVals !== []) {
             $condition[] = self::_inCondition($caseColumn, $inVals);
         }
 
-        if (!empty($notInVals)) {
+        if ($notInVals !== []) {
             $c = ['not', self::_inCondition($caseColumn, $notInVals)];
 
             if ($columnType === Schema::TYPE_JSON) {
@@ -763,7 +756,7 @@ class Db
     {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -810,7 +803,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -867,7 +860,7 @@ class Db
         if (is_array($value)) {
             return [
                 'or',
-                ...array_map(fn($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
+                ...array_map(fn ($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
             ];
         }
 
@@ -899,7 +892,7 @@ class Db
 
         $condition = [$column => $value];
         if ($defaultValue === $value && $value !== null) {
-            $condition = ['or', $condition, [$column => null]];
+            return ['or', $condition, [$column => null]];
         }
 
         return $condition;
@@ -989,7 +982,7 @@ class Db
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {
@@ -1474,8 +1467,6 @@ class Db
         }
 
         if ($key === null) {
-            // todo: remove comment when phpstan#5401 is fixed
-            /** @phpstan-ignore-next-line */
             return $parsed;
         }
 
@@ -1733,7 +1724,6 @@ class Db
 
     /**
      * Starts a new batch query for batch() and each().
-     *
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {
@@ -1745,7 +1735,7 @@ class Db
             if (!is_object($db) || is_callable($db)) {
                 $db = Craft::createObject($db);
             }
-            $db->on(Connection::EVENT_AFTER_OPEN, function() use ($db): void {
+            $db->on(Connection::EVENT_AFTER_OPEN, function () use ($db): void {
                 $db->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             });
         }
@@ -1761,10 +1751,10 @@ class Db
         ]);
 
         if ($unbuffered) {
-            $result->on(BatchQueryResult::EVENT_FINISH, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_FINISH, function () use ($db): void {
                 $db->close();
             });
-            $result->on(BatchQueryResult::EVENT_RESET, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_RESET, function () use ($db): void {
                 $db->close();
             });
         }

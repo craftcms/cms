@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -213,7 +214,7 @@ class TagsController extends Controller
                 $title = Search::normalizeKeywords($tag->title);
             }
 
-            if ($title == $search) {
+            if ($title === $search) {
                 $exactMatches[] = 1;
                 $exactMatch = true;
             } else {

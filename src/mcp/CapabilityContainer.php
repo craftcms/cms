@@ -15,14 +15,14 @@ use yii\di\Container;
 /** Resolves MCP capabilities without rebinding Craft's application service container. */
 class CapabilityContainer implements ContainerInterface
 {
-    private Container $container;
+    private readonly Container $container;
 
     public function __construct()
     {
         $this->container = new Container();
 
         foreach (array_keys(\Yii::$container->getDefinitions()) as $id) {
-            $this->container->set($id, static fn() => \Yii::$container->get($id));
+            $this->container->set($id, static fn () => \Yii::$container->get($id));
         }
 
         foreach ((new ReflectionObject(Craft::$app))->getMethods() as $method) {
@@ -30,19 +30,19 @@ class CapabilityContainer implements ContainerInterface
 
             if ($method->isPublic() && $method->getNumberOfRequiredParameters() === 0 && $type instanceof ReflectionNamedType && str_starts_with($type->getName(), 'craft\\services\\')) {
                 $getter = $method->getName();
-                $this->container->set($type->getName(), static fn() => Craft::$app->$getter());
+                $this->container->set($type->getName(), static fn () => Craft::$app->$getter());
             }
         }
 
         // Yii's getSecurity() has no return type, so the reflection loop above can't discover it
-        $this->container->set(Security::class, static fn() => Craft::$app->getSecurity());
+        $this->container->set(Security::class, static fn () => Craft::$app->getSecurity());
         $this->container->set(\Psr\Log\LoggerInterface::class, Logger::class);
-        $this->container->set(GeneralConfig::class, static fn() => Craft::$app->getConfig()->getGeneral());
-        $this->container->set(Settings::class, static fn() => Craft::$app->get('mcp')->getSettings());
-        $this->container->set(CapabilityRegistry::class, static fn() => Craft::$app->get('mcp')->getCapabilityRegistry());
-        $this->container->set(ElementAdapterRegistry::class, static fn() => Craft::$app->get('mcp')->getElementAdapterRegistry());
-        $this->container->set(CheckRegistry::class, static fn() => Craft::$app->get('mcp')->getCheckRegistry());
-        $this->container->set(CapabilityContainer::class, fn(): static => $this);
+        $this->container->set(GeneralConfig::class, static fn () => Craft::$app->getConfig()->getGeneral());
+        $this->container->set(Settings::class, static fn () => Craft::$app->get('mcp')->getSettings());
+        $this->container->set(CapabilityRegistry::class, static fn () => Craft::$app->get('mcp')->getCapabilityRegistry());
+        $this->container->set(ElementAdapterRegistry::class, static fn () => Craft::$app->get('mcp')->getElementAdapterRegistry());
+        $this->container->set(CheckRegistry::class, static fn () => Craft::$app->get('mcp')->getCheckRegistry());
+        $this->container->set(CapabilityContainer::class, fn (): static => $this);
     }
 
     public function get(string $id): mixed

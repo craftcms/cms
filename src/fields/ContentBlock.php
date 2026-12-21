@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use craft\base\FieldLayoutProviderInterface;
 use craft\base\NestedElementInterface;
 use craft\behaviors\EventBehavior;
 use craft\db\Query;
+use craft\db\Table as DbTable;
 use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\db\ContentBlockQuery;
 use craft\elements\db\EagerLoadPlan;
@@ -35,6 +37,7 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\Json as JsonHelper;
+use craft\helpers\StringHelper;
 use craft\models\FieldLayout;
 use craft\web\assets\cp\CpAsset;
 use DateTime;
@@ -57,25 +60,16 @@ class ContentBlock extends Field implements
     private const VIEW_MODE_PANE = 'pane';
     private const VIEW_MODE_INLINE = 'inline';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Content Block');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'block';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -84,25 +78,83 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|null', ContentBlockElement::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
     /**
-     * @var string The field’s view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @inheritdoc
+     *
+     * Supports the `:empty:` and `:notempty:` params. A content block counts as not empty when any of its
+     * fields matches `:notempty:`.
+     */
+    public static function queryCondition(array $instances, mixed $value, array &$params): array|false
+    {
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
+        if ($value === 'not :empty:') {
+            $value = ':notempty:';
+        }
+
+        if (!in_array($value, [':empty:', ':notempty:'], true)) {
+            return false;
+        }
+
+        /** @var self $field */
+        $field = reset($instances);
+        $ns = $field->handle . '_' . StringHelper::randomString(5);
+
+        $fieldConditions = [];
+        foreach ($field->getFieldLayout()->getCustomFields() as $blockField) {
+            $condition = $blockField::queryCondition([$blockField], ':notempty:', $params);
+            if ($condition !== false && $condition !== null) {
+                $fieldConditions[] = $condition;
+            }
+        }
+
+        if ($fieldConditions === []) {
+            return $value === ':empty:' ? ['not', '0=1'] : ['and', '0=1'];
+        }
+
+        // Alias the block's own rows as `elements` and `elements_sites`, which is where its fields look
+        // for their values and the element they belong to.
+        $blockHasContentQuery = (new Query())
+            ->from(['elements' => DbTable::ELEMENTS])
+            ->innerJoin(['elements_sites' => DbTable::ELEMENTS_SITES], '[[elements_sites.elementId]] = [[elements.id]]')
+            ->where("[[elements_sites.id]] = [[elements_sites_$ns.id]]")
+            ->andWhere(['or', ...$fieldConditions]);
+
+        $existsQuery = (new Query())
+            ->from(["contentblocks_$ns" => DbTable::CONTENTBLOCKS])
+            ->innerJoin(["elements_$ns" => DbTable::ELEMENTS], "[[elements_$ns.id]] = [[contentblocks_$ns.id]]")
+            ->innerJoin(["elements_owners_$ns" => DbTable::ELEMENTS_OWNERS], "[[elements_owners_$ns.elementId]] = [[contentblocks_$ns.id]]")
+            ->innerJoin(
+                ["elements_sites_$ns" => DbTable::ELEMENTS_SITES],
+                "[[elements_sites_$ns.elementId]] = [[contentblocks_$ns.id]] and [[elements_sites_$ns.siteId]] = [[elements_sites.siteId]]",
+            )
+            ->where([
+                "contentblocks_$ns.fieldId" => $field->id,
+                "elements_$ns.draftId" => null,
+            ])
+            // Revisions can still own content blocks that were trashed since
+            ->andWhere(['or', ["elements_$ns.dateDeleted" => null], ['not', ['elements.revisionId' => null]]])
+            ->andWhere("[[elements_owners_$ns.ownerId]] = [[elements.id]]")
+            ->andWhere(['exists', $blockHasContentQuery]);
+
+        return [$value === ':empty:' ? 'not exists' : 'exists', $existsQuery];
+    }
+
+    /**
+     * @var self::VIEW_MODE_* The field’s view mode
      */
     public string $viewMode = self::VIEW_MODE_GROUPED;
 
@@ -118,14 +170,14 @@ class ContentBlock extends Field implements
         if (!isset($this->_contentBlockManager)) {
             $this->_contentBlockManager = new NestedElementManager(
                 ContentBlockElement::class,
-                fn(ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
+                fn (ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
                         'fieldId' => $this->id,
                     ],
                     'propagationMethod' => PropagationMethod::All,
-                    'valueGetter' => fn(ElementInterface $owner) => ElementCollection::make([
+                    'valueGetter' => fn (ElementInterface $owner) => ElementCollection::make([
                         $owner->getFieldValue($this->handle),
                     ]),
                 ],
@@ -135,9 +187,6 @@ class ContentBlock extends Field implements
         return $this->_contentBlockManager;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): array
     {
         $fieldLayout = $this->getFieldLayout();
@@ -149,14 +198,11 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
             ...parent::defineRules(),
-            [['fieldLayout'], fn() => $this->validateFieldLayout()],
+            [['fieldLayout'], $this->validateFieldLayout(...)],
         ];
     }
 
@@ -185,33 +231,21 @@ class ContentBlock extends Field implements
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayoutProviders(): array
     {
         return [$this];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         if (!isset($this->_fieldLayout)) {
@@ -296,9 +330,6 @@ class ContentBlock extends Field implements
         $this->_fieldLayout = $layout;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -314,18 +345,12 @@ class ContentBlock extends Field implements
         return $this->contentBlockManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
         return $owner && Craft::$app->getElements()->canView($owner, $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -351,41 +376,26 @@ class ContentBlock extends Field implements
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -402,17 +412,11 @@ class ContentBlock extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->_normalizeValueInternal($value, $element, true);
@@ -481,7 +485,7 @@ class ContentBlock extends Field implements
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn(ElementInterface $e): bool => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -541,7 +545,7 @@ class ContentBlock extends Field implements
         // Existing element?
         if ($owner?->id) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(
+                ElementQuery::EVENT_BEFORE_PREPARE => function (
                     CancelableEvent $event,
                     ContentBlockQuery $query,
                 ) use ($owner): void {
@@ -582,9 +586,6 @@ class ContentBlock extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var ContentBlockElement $value */
@@ -597,9 +598,6 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
         /** @var ContentBlockElement $value */
@@ -612,41 +610,26 @@ class ContentBlock extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->contentBlockManager()->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showStatus(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function useFieldset(): bool
     {
         return $this->viewMode !== self::VIEW_MODE_INLINE;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         if (!$element?->id) {
@@ -660,9 +643,6 @@ class ContentBlock extends Field implements
         return $this->inputHtmlInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($value, $element, true);
@@ -685,7 +665,7 @@ class ContentBlock extends Field implements
         $form = $this->getFieldLayout()->createForm($value, $static);
         $view->setNamespace($originalNamespace);
 
-        $formHtml = $view->namespaceInputs(fn(): string => $form->render(), $this->handle);
+        $formHtml = $view->namespaceInputs(fn (): string => $form->render(), $this->handle);
 
         $settings = [
             'baseInputName' => $namespace,
@@ -697,7 +677,7 @@ class ContentBlock extends Field implements
             'visibleLayoutElements' => $form->getVisibleElements(),
         ];
 
-        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $settings): string => <<<JS
 (() => {
   new Craft.ContentBlockEditor($('#' + $id), $settings);
 })();
@@ -725,14 +705,11 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateContentBlock($element),
+                $this->validateContentBlock(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
@@ -758,17 +735,11 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->contentBlockManager()->getSearchKeywords($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return [
@@ -779,9 +750,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return ContentBlockInputType::getType($this);
@@ -790,27 +758,18 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function afterSave(bool $isNew): void
     {
         Craft::$app->getFields()->saveLayout($this->getFieldLayout(), false);
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->contentBlockManager()->maintainNestedElements($element, $isNew);
         parent::afterElementPropagate($element, $isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -823,9 +782,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDeleteForSite(ElementInterface $element): bool
     {
         $elementsService = Craft::$app->getElements();
@@ -843,9 +799,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any entries for this element
@@ -857,7 +810,7 @@ JS, [
     /**
      * Creates an array of entries based on the given serialized data.
      *
-     * @param array $value The raw field value
+     * @param array<string, mixed> $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
      */

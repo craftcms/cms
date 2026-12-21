@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\models;
 
 use craft\base\Model;
 use DateTime;
+use Stringable;
 
 /**
  * AssetIndexData model class.
@@ -16,7 +18,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class AssetIndexData extends Model
+class AssetIndexData extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -74,9 +76,6 @@ class AssetIndexData extends Model
      */
     public bool $inProgress = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

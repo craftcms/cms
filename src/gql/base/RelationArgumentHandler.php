@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,12 +11,14 @@ namespace craft\gql\base;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
+use craft\errors\GqlException;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Component;
+use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
 
 /**
- * Class RelationArgumentHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -34,7 +37,32 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
-            /** @var ElementQuery $elementQuery */
+            // Drop any query builder keys (`where`, `join`, `select`, etc.) before configuring the
+            // query, so relation arguments can’t set raw SQL on it. The element query resolver in
+            // `craft\gql\types\elements\Element` cleanses its arguments the same way.
+            // `orderBy` is a supported argument here (e.g. with `limit`), so it’s kept if it’s safe.
+            // An explicit `null` is kept too, since it turns off the default order.
+            $hasOrderBy = array_key_exists('orderBy', $criteria);
+            $orderBy = $criteria['orderBy'] ?? null;
+            $criteria = Component::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
+
+            if ($orderBy !== null && $orderBy !== '') {
+                if (
+                    !is_string($orderBy) ||
+                    (
+                        !in_array(strtolower(trim($orderBy)), ['rand()', 'random()'], true) &&
+                        !Db::isSafeOrderBy($orderBy)
+                    )
+                ) {
+                    throw new GqlException('Illegal value for `orderBy` argument.');
+                }
+            }
+
+            if ($hasOrderBy) {
+                $criteria['orderBy'] = $orderBy;
+            }
+
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
         }
@@ -42,9 +70,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $idSets;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleArgumentCollection(array $argumentList = []): array
     {
         if (!array_key_exists($this->argumentName, $argumentList)) {
@@ -78,7 +103,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
         $relatedTo = $this->prepareRelatedTo($argumentList['relatedTo'] ?? []);
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             $relatedTo = ['and'];
         }
 
@@ -92,9 +117,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $argumentList;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         // Recursively parse nested arguments.
@@ -115,12 +137,13 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     /**
      * Prepare the `relatedTo` argument.
      *
+     * @param array<int, mixed> $relatedTo
      */
     protected function prepareRelatedTo(array $relatedTo): array
     {
         // Convert numeric arrays to ['and', ['element' => [...]]]
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             return [];
         }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class UsernameValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->usernameValidator = new UsernameValidator();

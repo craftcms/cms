@@ -196,7 +196,7 @@ readonly class Assets
         $asset->setFieldValues($fieldValues);
         $this->assetAdapter->authorizeAssetSave($actor, $asset);
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($actor, $asset, $fieldValues, $folder, $selectionCondition): array {
             $filename = \craft\helpers\Assets::prepareAssetName($filename);
             $tempFolder = $selectionCondition ? $this->assets->getUserTemporaryUploadFolder($actor) : null;
             $staged = $tempFolder && $tempFolder->id !== $folder->id;
@@ -252,7 +252,7 @@ readonly class Assets
                 }
 
                 // The staged asset was saved with the temporary volume’s field layout, so save its field values now
-                if ($fieldValues) {
+                if ($fieldValues !== []) {
                     $asset->setVolumeId($folder->volumeId);
                     $asset->setFieldValues($fieldValues);
                     $asset->setScenario(Asset::SCENARIO_DEFAULT);
@@ -295,7 +295,7 @@ readonly class Assets
             throw new ToolCallException('Provide a file reference.');
         }
 
-        return $this->mcpAssetUploads->consumeFile($file, $filename, function(string $path, string $filename) use ($asset): array {
+        return $this->mcpAssetUploads->consumeFile($file, $filename, function (string $path, string $filename) use ($asset): array {
             $asset->sanitizeOnUpload = true;
             $this->assets->replaceAssetFile($asset, $path, \craft\helpers\Assets::prepareAssetName($filename), \craft\helpers\FileHelper::getMimeType($path, checkExtension: false));
 
@@ -399,7 +399,7 @@ readonly class Assets
     {
         $errors = (new \Mcp\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException('Invalid asset attributes.');
         }
     }

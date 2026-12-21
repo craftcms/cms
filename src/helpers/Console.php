@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,9 +67,6 @@ class Console extends \yii\helpers\Console
         return str_repeat('   ', self::$indent);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function output($string = null): int|bool
     {
         self::$outputCount++;
@@ -81,7 +79,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line): string => static::indentStr() . $line, $lines);
+                $lines = array_map(fn (string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -115,7 +113,7 @@ class Console extends \yii\helpers\Console
         if (static::streamSupportsAnsiColors(STDOUT)) {
             $args = func_get_args();
             array_shift($args);
-            if (!empty($args)) {
+            if ($args !== []) {
                 $string = self::ansiFormat($string, $args);
             }
         }
@@ -134,9 +132,6 @@ class Console extends \yii\helpers\Console
         return $controller instanceof Controller && $controller->isColorEnabled();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function markdownToAnsi($markdown)
     {
         $parser = new MarkdownParser();
@@ -228,6 +223,7 @@ class Console extends \yii\helpers\Console
      * @param array[] $data The table data
      * @throws InvalidValueException if an `align` value is invalid
      * @since 3.7.23
+     * @param array<string, mixed> $options
      */
     public static function table(array $headers, array $data, array $options = []): void
     {
@@ -257,7 +253,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size) => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);
@@ -267,6 +263,7 @@ class Console extends \yii\helpers\Console
     /**
      * @param int[] $sizes
      * @throws InvalidValueException
+     * @param array<string, mixed> $options
      */
     private static function _tableRow(array $row, array $sizes, array $options): void
     {

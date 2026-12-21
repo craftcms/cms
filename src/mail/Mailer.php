@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -93,9 +94,6 @@ class Mailer extends \yii\symfonymailer\Mailer
         return $message;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function send($message): bool
     {
         // Fire a 'beforePrep' event
@@ -106,7 +104,9 @@ class Mailer extends \yii\symfonymailer\Mailer
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $sitesService = Craft::$app->getSites();
         $view = Craft::$app->getView();
-        $currentSite = $messageSite = $twig = null;
+        $currentSite = null;
+        $messageSite = null;
+        $twig = null;
         $language = Craft::$app->language;
         $generateTransformsBeforePageLoad = $generalConfig->generateTransformsBeforePageLoad;
         $originalSettings = [];

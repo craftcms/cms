@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Assets
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -94,7 +93,7 @@ class Assets
     {
         $volume = $asset->getVolume();
         $pathParts = explode('/', $asset->folderPath . ($uri ?? $asset->getFilename()));
-        $path = implode('/', array_map('rawurlencode', $pathParts));
+        $path = implode('/', array_map(rawurlencode(...), $pathParts));
         $rootUrl = $volume->getRootUrl() ?? '';
         $url = $rootUrl . $path;
 
@@ -146,7 +145,7 @@ class Assets
             if ($transformFs !== $fs) {
                 $fss[] = $transformFs;
             }
-            $matchingFs = ArrayHelper::contains($fss, function(FsInterface $fs) use ($url): bool {
+            $matchingFs = ArrayHelper::contains($fss, function (FsInterface $fs) use ($url): bool {
                 if (!$fs->hasUrls) {
                     return false;
                 }
@@ -244,7 +243,7 @@ class Assets
         $title = StringHelper::upperCaseFirst(implode(' ', StringHelper::toWords($filename, false, true)));
 
         if (mb_strlen($title) > 255) {
-            $title = rtrim(mb_substr($title, 0, 255), ' ');
+            return rtrim(mb_substr($title, 0, 255), ' ');
         }
 
         return $title;
@@ -255,7 +254,7 @@ class Assets
      *
      * @param VolumeFolder $sourceParentFolder Folder whose nested folder structure should be mirrored.
      * @param VolumeFolder $destinationFolder The destination folder
-     * @param array $targetTreeMap map of relative path => existing folder ID
+     * @param array<string, mixed> $targetTreeMap map of relative path => existing folder ID
      * @return array map of original folder ID => new folder ID
      */
     public static function mirrorFolderStructure(VolumeFolder $sourceParentFolder, VolumeFolder $destinationFolder, array $targetTreeMap = []): array
@@ -270,7 +269,7 @@ class Assets
             $relativePath = substr($sourceFolder->path, $sourcePrefixLength);
 
             // If we have a target tree map, try to see if we should just point to an existing folder.
-            if (!empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
+            if ($targetTreeMap !== [] && isset($targetTreeMap[$relativePath])) {
                 $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
             } else {
                 $folder = new VolumeFolder();
@@ -338,7 +337,7 @@ class Assets
     public static function sortFolderTree(array &$tree): void
     {
         /** @phpstan-ignore parameterByRef.type */
-        ArrayHelper::multisort($tree, fn($folder) => $folder->getVolume()->sortOrder);
+        ArrayHelper::multisort($tree, fn ($folder) => $folder->getVolume()->sortOrder);
     }
 
     /**
@@ -381,7 +380,6 @@ class Assets
 
     /**
      * Returns the label of a given file kind.
-     *
      */
     public static function getFileKindLabel(string $kind): string
     {
@@ -779,7 +777,7 @@ class Assets
         $configLimit = Craft::$app->getConfig()->getGeneral()->maxUploadFileSize;
 
         if ($configLimit) {
-            $uploadInBytes = min($uploadInBytes, $configLimit);
+            return min($uploadInBytes, $configLimit);
         }
 
         return $uploadInBytes;
@@ -822,7 +820,7 @@ class Assets
     public static function parseSrcsetSize(mixed $size): array
     {
         if (is_numeric($size)) {
-            $size = $size . 'w';
+            $size .= 'w';
         }
         if (!is_string($size)) {
             throw new InvalidArgumentException('Invalid srcset size');
@@ -936,7 +934,6 @@ class Assets
 
     /**
      * Returns whether the given filesystem is used to store temporary asset uploads.
-     *
      */
     public static function isTempUploadFs(FsInterface $fs): bool
     {
@@ -991,15 +988,15 @@ class Assets
                 trim($renderedSubpath, '/') != $renderedSubpath ||
                 str_contains($renderedSubpath, '//') ||
                 Collection::make(explode('/', $renderedSubpath))
-                    ->contains(fn(string $segment): bool => ElementHelper::isTempSlug($segment))
+                    ->contains(fn (string $segment): bool => ElementHelper::isTempSlug($segment))
             ) {
                 throw new InvalidSubpathException($subpath);
             }
 
             // Sanitize the subpath
-            $segments = array_filter(explode('/', $renderedSubpath), fn(string $segment): bool => $segment !== ':ignore:');
+            $segments = array_filter(explode('/', $renderedSubpath), fn (string $segment): bool => $segment !== ':ignore:');
             $generalConfig = Craft::$app->getConfig()->getGeneral();
-            $segments = array_map(fn(string $segment): string => FileHelper::sanitizeFilename($segment, [
+            $segments = array_map(fn (string $segment): string => FileHelper::sanitizeFilename($segment, [
                 'asciiOnly' => $generalConfig->convertFilenamesToAscii,
             ]), $segments);
             $subpath = implode('/', $segments);

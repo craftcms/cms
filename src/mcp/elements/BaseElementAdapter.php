@@ -109,7 +109,7 @@ abstract class BaseElementAdapter implements ElementAdapter
             'fieldSchemaContext' => $this->fieldSchemaContextSchema(),
             'duplicateModes' => $this->duplicateModes(),
             'notes' => $this->notes(),
-        ], static fn(mixed $value): bool => $value !== null && $value !== []);
+        ], static fn (mixed $value): bool => $value !== null && $value !== []);
     }
 
     public function listQuery(User $actor): ElementQueryInterface
@@ -141,7 +141,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     public function canDelete(User $actor, ElementInterface $element): bool
     {
-        return Authorization::allows($actor, 'delete', $element);
+        // Like the control panel, require view access first, which includes access to the element's site
+        return Authorization::allows($actor, 'view', $element) && Authorization::allows($actor, 'delete', $element);
     }
 
     public function serialize(ElementInterface $element, ?array $fields = null, bool $summary = false): array

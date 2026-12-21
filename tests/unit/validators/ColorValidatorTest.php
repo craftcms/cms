@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class ColorValidatorTest extends TestCase
 
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testPattern(): void
     {
         self::assertSame('/^(?:#[0-9a-f]{6}|transparent)$/', $this->colorValidator->pattern);
@@ -48,9 +46,7 @@ class ColorValidatorTest extends TestCase
      */
     public function testNormalizeColorException(): void
     {
-        $this->tester->expectThrowable(ErrorException::class, function(): void {
-            ColorValidator::normalizeColor('');
-        });
+        $this->tester->expectThrowable(ErrorException::class, fn (): string => ColorValidator::normalizeColor(''));
     }
 
     #[DataProvider('colorValidatorAttributesDataProvider')]
@@ -135,9 +131,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->model = new ExampleModel();

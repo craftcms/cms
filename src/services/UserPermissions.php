@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -148,7 +149,7 @@ class UserPermissions extends Component
         foreach ($this->getAllPermissions() as $group) {
             $filteredPermissions = $this->_filterUnassignablePermissions($group['permissions'], $user);
 
-            if (!empty($filteredPermissions)) {
+            if ($filteredPermissions !== []) {
                 $allowedPermissions[] = [
                     'heading' => $group['heading'],
                     'permissions' => $filteredPermissions,
@@ -195,7 +196,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user group has a given permission.
-     *
      */
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
@@ -215,7 +215,7 @@ class UserPermissions extends Component
         Craft::$app->requireEdition(CmsEdition::Team);
 
         // Lowercase the permissions
-        $permissions = array_map('strtolower', $permissions);
+        $permissions = array_map(strtolower(...), $permissions);
 
         // Filter out any orphaned permissions, keeping stored ones that aren't registered right now
         $permissions = array_merge(
@@ -251,7 +251,6 @@ class UserPermissions extends Component
 
     /**
      * Returns all of a given user’s permissions.
-     *
      */
     public function getPermissionsByUserId(int $userId): array
     {
@@ -294,7 +293,7 @@ class UserPermissions extends Component
                 ->column();
         }
 
-        return array_values(array_filter($permissions, fn(string $permission): bool => !$this->validatePermission($permission)));
+        return array_values(array_filter($permissions, fn (string $permission): bool => !$this->validatePermission($permission)));
     }
 
     /**
@@ -325,7 +324,6 @@ class UserPermissions extends Component
 
     /**
      * Returns whether a given user has a given permission.
-     *
      */
     public function doesUserHavePermission(int $userId, string $checkPermission): bool
     {
@@ -360,7 +358,7 @@ class UserPermissions extends Component
         ]);
 
         // Lowercase the permissions
-        $permissions = array_map('strtolower', $permissions);
+        $permissions = array_map(strtolower(...), $permissions);
 
         // Filter out any orphaned permissions
         $groupPermissions = $this->getGroupPermissionsByUserId($userId);
@@ -369,7 +367,7 @@ class UserPermissions extends Component
             $this->_storedUnregisteredPermissions($permissions, $storedPermissions),
         );
 
-        if (!empty($permissions)) {
+        if ($permissions !== []) {
             $userPermissionVals = [];
 
             foreach ($permissions as $permissionName) {
@@ -888,7 +886,7 @@ class UserPermissions extends Component
     {
         $filteredPermissions = [];
 
-        if (!empty($postedPermissions)) {
+        if ($postedPermissions !== []) {
             foreach ($this->getAllPermissions() as $group) {
                 $this->_findSelectedPermissions($group['permissions'], $postedPermissions, $groupPermissions, $filteredPermissions);
             }
@@ -907,11 +905,11 @@ class UserPermissions extends Component
      */
     private function _storedUnregisteredPermissions(array $postedPermissions, array $storedPermissions): array
     {
-        $storedPermissions = array_map('strtolower', $storedPermissions);
+        $storedPermissions = array_map(strtolower(...), $storedPermissions);
 
         return array_values(array_unique(array_filter(
             $postedPermissions,
-            fn(string $permission): bool => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
+            fn (string $permission): bool => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
         )));
     }
 
@@ -949,7 +947,6 @@ class UserPermissions extends Component
 
     /**
      * Returns a permission record based on its name. If a record doesn't exist, it will be created.
-     *
      */
     private function _getPermissionRecordByName(string $permissionName): UserPermissionRecord
     {
@@ -967,6 +964,9 @@ class UserPermissions extends Component
         return $permissionRecord;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createUserPermissionsQuery(): Query
     {
         return (new Query())

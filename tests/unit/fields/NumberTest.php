@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace crafttests\unit\fields;
 
 use Codeception\Attribute\DataProvider;
+use craft\elements\Entry;
 use craft\fields\Number;
 use craft\test\TestCase;
 
@@ -19,6 +21,9 @@ use craft\test\TestCase;
  */
 class NumberTest extends TestCase
 {
+    /**
+     * @param array<string, mixed> $config
+     */
     #[DataProvider('previewPlaceholderHtmlDataProvider')]
     public function testPreviewPlaceholderHtml(array $config): void
     {
@@ -45,6 +50,31 @@ class NumberTest extends TestCase
             'more steps than PHP_INT_MAX' => [['decimals' => 18, 'min' => 0, 'max' => 10]],
             'max just below a step' => [['decimals' => 0, 'min' => 0, 'max' => 2999999999, 'step' => 3000000000]],
             'large bounds' => [['decimals' => 0, 'min' => 1000000000000, 'max' => 1000000000001, 'step' => 1]],
+        ];
+    }
+
+    public function testSettingsThatArentNumbersAreStillCast(): void
+    {
+        // @phpstan-ignore mspirkovYii2.baseObjectInstantiationValidation (localized setting, as posted by the field settings form)
+        $field = new Number(['min' => ['locale' => 'en-US', 'value' => '1.2.3']]);
+
+        self::assertSame(1.2, $field->min);
+    }
+
+    #[DataProvider('previewFormatDataProvider')]
+    public function testPreviewHtmlShowsValuesThatArentNumbersAsText(string $previewFormat): void
+    {
+        $field = new Number(['previewFormat' => $previewFormat, 'previewCurrency' => 'USD', 'decimals' => 2]);
+
+        self::assertSame('12&lt;b&gt;kg', $field->getPreviewHtml('12<b>kg', new Entry()));
+    }
+
+    public static function previewFormatDataProvider(): array
+    {
+        return [
+            'decimal' => [Number::FORMAT_DECIMAL],
+            'currency' => [Number::FORMAT_CURRENCY],
+            'unformatted' => [Number::FORMAT_NONE],
         ];
     }
 

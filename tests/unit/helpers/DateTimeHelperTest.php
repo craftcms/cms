@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,27 +45,21 @@ class DateTimeHelperTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /**
-     *
-     */
     public function testPause(): void
     {
         // Use a slightly-off time so we don't have to sleep()
         $now = (new DateTime('now'))->modify('-1 minute');
         $timestamp = $now->getTimestamp();
         DateTimeHelper::pause($now);
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::pause();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertNotEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertNotSame($timestamp, DateTimeHelper::currentTimeStamp());
     }
 
-    /**
-     *
-     */
     public function testToday(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -73,9 +68,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testTomorrow(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -84,9 +76,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testYesterday(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -95,9 +84,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -116,9 +102,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -137,9 +120,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastWeek(): void
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -158,9 +138,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -169,9 +146,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -180,9 +154,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastMonth(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -191,9 +162,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testThisYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -202,9 +170,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testLastYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -213,9 +178,6 @@ class DateTimeHelperTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testNextYear(): void
     {
         $utc = new DateTimeZone('UTC');
@@ -589,7 +551,7 @@ class DateTimeHelperTest extends TestCase
         return [
             'timestamp' => [new DateTime('@1625575906'), 1625575906],
             'now' => [
-                fn(): DateTime => new DateTime(),
+                fn (): DateTime => new DateTime(),
                 'now',
             ],
             'no-params' => [false, ['date' => '', 'time' => '']],
@@ -598,16 +560,16 @@ class DateTimeHelperTest extends TestCase
             'empty-string' => [false, ''],
             'empty-array' => [false, []],
             'year' => [
-                fn(): DateTime => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
+                fn (): DateTime => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')),
                 '2021',
             ],
             'datetime-with-timezone' => [
-                fn(): DateTime => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
+                fn (): DateTime => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')),
                 ['datetime' => '2021-09-01T12:00', 'timezone' => 'Europe/Berlin'],
             ],
             'datetime-immutable' => [
-                fn(): DateTime => new DateTime('@1625575906'),
-                fn(): DateTimeImmutable => new DateTimeImmutable('@1625575906'),
+                fn (): DateTime => new DateTime('@1625575906'),
+                fn (): DateTimeImmutable => new DateTimeImmutable('@1625575906'),
             ],
             'other-locale' => [
                 new DateTime('2023-09-26 00:00:00', new DateTimeZone('UTC')),
@@ -660,7 +622,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function formatsWithTimezoneDataProvider(): array
     {
-        $dt = function() {
+        $dt = function (): DateTime {
             $dt = new DateTime('2018-08-09 20:00:00', new DateTimeZone('Asia/Tokyo'));
             $dt->setTimezone(new DateTimeZone(Craft::$app->getTimeZone()));
 
@@ -681,7 +643,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function toDateTimeWithTzFormatsDataProvider(): array
     {
-        $basicDateTimeCreator = function($timezone): DateTime {
+        $basicDateTimeCreator = function ($timezone): DateTime {
             $tz = new DateTimezone($timezone);
             return new DateTime('2018-08-09 20:00:00', $tz);
         };
@@ -708,7 +670,7 @@ class DateTimeHelperTest extends TestCase
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
-        $dt = function($dateParam = '2018-08-09 20:00:00') {
+        $dt = function ($dateParam = '2018-08-09 20:00:00'): DateTime {
             $systemTimezone = new DateTimezone(Craft::$app->getTimeZone());
             $utcTz = new DateTimeZone('UTC');
 
@@ -905,9 +867,6 @@ class DateTimeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->setTimeZone('America/Los_Angeles');

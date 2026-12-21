@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use yii\base\InvalidConfigException;
  */
 class SingleSectionUriValidator extends UriFormatValidator
 {
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         if (!$model instanceof Section_SiteSettings || $attribute !== 'uriFormat') {

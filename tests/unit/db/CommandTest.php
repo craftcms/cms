@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class CommandTest extends TestCase
         'token' => 'test',
     ];
 
-    /**
-     *
-     */
     public function testEnsureCommand(): void
     {
         self::assertInstanceOf(Command::class, Craft::$app->getDb()->createCommand());
@@ -65,7 +63,7 @@ class CommandTest extends TestCase
     /**
      * @throws Exception
      */
-    public function clearSession()
+    public function clearSession(): void
     {
         Craft::$app->getDb()->createCommand()
             ->truncateTable(Table::SESSIONS)
@@ -76,6 +74,7 @@ class CommandTest extends TestCase
      * Updates a session row.
      *
      * @throws Exception
+     * @param array<string, mixed> $values
      */
     public function updateSession(array $values): array
     {
@@ -93,7 +92,6 @@ class CommandTest extends TestCase
 
     /**
      * Gets a session row
-     *
      */
     public function getSession(array $condition): array
     {

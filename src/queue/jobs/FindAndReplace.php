@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,7 +44,7 @@ class FindAndReplace extends BaseBatchedJob
         ];
 
         if (Craft::$app->getDb()->getIsPgsql()) {
-            $where[] = ['like', "CAST(\"content\" AS TEXT)", $this->find];
+            $where[] = ['like', 'CAST("content" AS TEXT)', $this->find];
         } else {
             $where[] = ['like', "content", $this->find];
         }
@@ -57,9 +58,6 @@ class FindAndReplace extends BaseBatchedJob
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         // for this job, we need to ensure the offset is zero for each batch;
@@ -106,9 +104,6 @@ class FindAndReplace extends BaseBatchedJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Replacing “{find}” with “{replace}”', [

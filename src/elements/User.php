@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -181,73 +182,46 @@ class User extends Element implements IdentityInterface
     public const SCENARIO_REGISTRATION = 'registration';
     public const SCENARIO_PASSWORD = 'password';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'User');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'user');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Users');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'users');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'user';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function trackChanges(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasThumbs(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasStatuses(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function statuses(): array
     {
         return [
@@ -273,7 +247,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @return UserQuery The newly created [[UserQuery]] instance.
      */
     public static function find(): UserQuery
@@ -282,7 +255,6 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @return UserCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -290,9 +262,6 @@ class User extends Element implements IdentityInterface
         return Craft::createObject(UserCondition::class, [static::class]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [
@@ -366,9 +335,6 @@ class User extends Element implements IdentityInterface
         return $sources;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineActions(string $source): array
     {
         $actions = [];
@@ -387,48 +353,19 @@ class User extends Element implements IdentityInterface
         return $actions;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSearchableAttributes(): array
     {
         return ['username', 'fullName', 'firstName', 'lastName', 'email'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSortOptions(): array
     {
         if (Craft::$app->getConfig()->getGeneral()->useEmailAsUsername) {
-            $attributes = [
+            return [
                 'email' => Craft::t('app', 'Email'),
                 'fullName' => Craft::t('app', 'Full Name'),
                 'firstName' => Craft::t('app', 'First Name'),
                 'lastName' => Craft::t('app', 'Last Name'),
-                [
-                    'label' => Craft::t('app', 'Last Login'),
-                    'orderBy' => 'lastLoginDate',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Created'),
-                    'orderBy' => 'dateCreated',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Updated'),
-                    'orderBy' => 'dateUpdated',
-                    'defaultDir' => 'desc',
-                ],
-            ];
-        } else {
-            $attributes = [
-                'username' => Craft::t('app', 'Username'),
-                'fullName' => Craft::t('app', 'Full Name'),
-                'firstName' => Craft::t('app', 'First Name'),
-                'lastName' => Craft::t('app', 'Last Name'),
-                'email' => Craft::t('app', 'Email'),
                 [
                     'label' => Craft::t('app', 'Last Login'),
                     'orderBy' => 'lastLoginDate',
@@ -447,12 +384,30 @@ class User extends Element implements IdentityInterface
             ];
         }
 
-        return $attributes;
+        return [
+            'username' => Craft::t('app', 'Username'),
+            'fullName' => Craft::t('app', 'Full Name'),
+            'firstName' => Craft::t('app', 'First Name'),
+            'lastName' => Craft::t('app', 'Last Name'),
+            'email' => Craft::t('app', 'Email'),
+            [
+                'label' => Craft::t('app', 'Last Login'),
+                'orderBy' => 'lastLoginDate',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Created'),
+                'orderBy' => 'dateCreated',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Updated'),
+                'orderBy' => 'dateUpdated',
+                'defaultDir' => 'desc',
+            ],
+        ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineTableAttributes(): array
     {
         return array_merge(parent::defineTableAttributes(), array_filter([
@@ -471,9 +426,6 @@ class User extends Element implements IdentityInterface
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineDefaultTableAttributes(string $source): array
     {
         return [
@@ -485,9 +437,6 @@ class User extends Element implements IdentityInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
         /** @var UserQuery $elementQuery */
@@ -498,9 +447,6 @@ class User extends Element implements IdentityInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineCardAttributes(): array
     {
         $i18n = Craft::$app->getI18n();
@@ -508,19 +454,19 @@ class User extends Element implements IdentityInterface
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => Craft::t('app', 'Email'),
-                'placeholder' => fn(): string => 'test@example.com',
+                'placeholder' => fn (): string => 'test@example.com',
             ],
             'username' => [
                 'label' => Craft::t('app', 'Username'),
-                'placeholder' => fn() => Craft::t('app', 'Username'),
+                'placeholder' => fn () => Craft::t('app', 'Username'),
             ],
             'firstName' => [
                 'label' => Craft::t('app', 'First Name'),
-                'placeholder' => fn() => Craft::t('app', 'First Name'),
+                'placeholder' => fn () => Craft::t('app', 'First Name'),
             ],
             'lastName' => [
                 'label' => Craft::t('app', 'Last Name'),
-                'placeholder' => fn() => Craft::t('app', 'Last Name'),
+                'placeholder' => fn () => Craft::t('app', 'Last Name'),
             ],
             'fullName' => [
                 'label' => Craft::t('app', 'Full Name'),
@@ -528,23 +474,23 @@ class User extends Element implements IdentityInterface
             ],
             'groups' => [
                 'label' => Craft::t('app', 'Groups'),
-                'placeholder' => fn() => Craft::t('app', 'Group Name'),
+                'placeholder' => fn () => Craft::t('app', 'Group Name'),
             ],
             'affiliatedSite' => [
                 'label' => Craft::t('app', 'Affiliated Site'),
-                'placeholder' => fn() => Craft::t('app', 'Site Name'),
+                'placeholder' => fn () => Craft::t('app', 'Site Name'),
             ],
             'preferredLanguage' => [
                 'label' => Craft::t('app', 'Preferred Language'),
-                'placeholder' => fn() => $i18n->getLocaleById('en')->getDisplayName(Craft::$app->language),
+                'placeholder' => fn () => $i18n->getLocaleById('en')->getDisplayName(Craft::$app->language),
             ],
             'preferredLocale' => [
                 'label' => Craft::t('app', 'Preferred Locale'),
-                'placeholder' => fn() => $i18n->getLocaleById('en-US')->getDisplayName(Craft::$app->language),
+                'placeholder' => fn () => $i18n->getLocaleById('en-US')->getDisplayName(Craft::$app->language),
             ],
             'isCredentialed' => [
                 'label' => Craft::t('app', 'Credentialed'),
-                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Credentialed'),
                     'icon' => 'check',
@@ -552,11 +498,11 @@ class User extends Element implements IdentityInterface
             ],
             'lastLoginDate' => [
                 'label' => Craft::t('app', 'Last Login'),
-                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn (): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'is2faEnabled' => [
                 'label' => Craft::t('app', 'Two-Step Verification'),
-                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Two-Step Verification'),
                     'icon' => 'check',
@@ -566,15 +512,14 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @inheritdoc
      * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
-        if ($handle == 'addresses') {
+        if ($handle === 'addresses') {
             $map = (new Query())
                 ->select([
                     'source' => 'primaryOwnerId',
@@ -587,7 +532,7 @@ class User extends Element implements IdentityInterface
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn(AddressQuery $query, array $result, self $source): ElementInterface =>
+                'createElement' => fn (AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                     $query->createElement(['owner' => $source] + $result),
@@ -614,9 +559,6 @@ class User extends Element implements IdentityInterface
     // IdentityInterface Methods
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public static function findIdentity($id): ?self
     {
         /** @var User|null $user */
@@ -641,9 +583,6 @@ class User extends Element implements IdentityInterface
         return $user;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function findIdentityByAccessToken($token, $type = null): ?self
     {
         throw new NotSupportedException('"findIdentityByAccessToken" is not implemented.');
@@ -832,9 +771,6 @@ class User extends Element implements IdentityInterface
      */
     private bool $sendVerificationEmailAfterRequest = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -880,9 +816,6 @@ class User extends Element implements IdentityInterface
         return parent::__toString();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPostEditUrl(): ?string
     {
         if (
@@ -895,9 +828,6 @@ class User extends Element implements IdentityInterface
         return 'users';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function crumbs(): array
     {
         if (Craft::$app->edition === CmsEdition::Solo) {
@@ -912,17 +842,11 @@ class User extends Element implements IdentityInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function uiLabel(): ?string
     {
         return $this->getName() ?: $this->email;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = parent::attributes();
@@ -937,9 +861,6 @@ class User extends Element implements IdentityInterface
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -949,9 +870,6 @@ class User extends Element implements IdentityInterface
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         $labels = parent::attributeLabels();
@@ -967,14 +885,11 @@ class User extends Element implements IdentityInterface
         return $labels;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
 
-        $treatAsActive = fn(): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
+        $treatAsActive = fn (): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
             self::SCENARIO_REGISTRATION,
             self::SCENARIO_ACTIVATION,
         ]);
@@ -985,7 +900,7 @@ class User extends Element implements IdentityInterface
         $rules[] = [['email', 'unverifiedEmail'], 'email', 'enableIDN' => App::supportsIdn(), 'enableLocalIDN' => App::supportsIdn()];
         $rules[] = [['email', 'username', 'fullName', 'firstName', 'lastName', 'password', 'unverifiedEmail'], 'string', 'max' => 255];
         $rules[] = [['verificationCode'], 'string', 'max' => 100];
-        $rules[] = [['email'], 'required', 'when' => fn(): bool => !$this->getIsDraft()];
+        $rules[] = [['email'], 'required', 'when' => fn (): bool => !$this->getIsDraft()];
         $rules[] = [['lastLoginAttemptIp'], 'string', 'max' => 45];
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -999,7 +914,7 @@ class User extends Element implements IdentityInterface
             $generalConfig->showFirstAndLastNameFields ? ['firstName', 'lastName'] : ['fullName'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
+            'when' => fn (): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
         ];
 
         if (Craft::$app->getIsInstalled()) {
@@ -1045,7 +960,7 @@ class User extends Element implements IdentityInterface
         ];
 
         $rules[] = [
-            ['fullName', 'firstName', 'lastName', 'username'], function($attribute, $params, Validator $validator): void {
+            ['fullName', 'firstName', 'lastName', 'username'], function ($attribute, $params, Validator $validator): void {
                 if (str_contains($this->$attribute, '://')) {
                     $validator->addError($this, $attribute, Craft::t('app', 'Invalid value “{value}”.'));
                 }
@@ -1055,18 +970,11 @@ class User extends Element implements IdentityInterface
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
-
     public function safeAttributes(): array
     {
         return ArrayHelper::withoutValue(parent::safeAttributes(), 'photoId');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributesFromRequest($values): void
     {
         unset(
@@ -1117,9 +1025,6 @@ class User extends Element implements IdentityInterface
         parent::setAttributesFromRequest($values);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributes($values, $safeOnly = true): void
     {
         if (array_key_exists('firstName', $values) || array_key_exists('lastName', $values)) {
@@ -1127,7 +1032,8 @@ class User extends Element implements IdentityInterface
             $this->fullName = null;
         } elseif (array_key_exists('fullName', $values)) {
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $this->firstName = $this->lastName = null;
+            $this->firstName = null;
+            $this->lastName = null;
         }
 
         parent::setAttributes($values, $safeOnly);
@@ -1208,9 +1114,6 @@ class User extends Element implements IdentityInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
@@ -1221,9 +1124,6 @@ class User extends Element implements IdentityInterface
         return $scenarios;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         return Craft::$app->getFields()->getLayoutByType(self::class);
@@ -1262,7 +1162,7 @@ class User extends Element implements IdentityInterface
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(): AddressQuery => $this->createAddressQuery(),
+                fn (): AddressQuery => $this->createAddressQuery(),
                 [
                     'attribute' => 'addresses',
                     'propagationMethod' => PropagationMethod::None,
@@ -1273,9 +1173,6 @@ class User extends Element implements IdentityInterface
         return $this->_addressManager;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterRestore(): void
     {
         $this->getAddressManager()->restoreNestedElements($this);
@@ -1289,9 +1186,6 @@ class User extends Element implements IdentityInterface
             ->orderBy(['id' => SORT_ASC]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getAuthKey(): ?string
     {
         $token = Craft::$app->getUser()->getToken();
@@ -1310,9 +1204,6 @@ class User extends Element implements IdentityInterface
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAuthKey($authKey): ?bool
     {
         $data = Json::decodeIfJson($authKey);
@@ -1509,10 +1400,10 @@ class User extends Element implements IdentityInterface
         }
 
         if (is_numeric($group)) {
-            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->id == $group);
+            return ArrayHelper::contains($this->getGroups(), fn (UserGroup $g): bool => $g->id == $group);
         }
 
-        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->handle === $group);
+        return ArrayHelper::contains($this->getGroups(), fn (UserGroup $g): bool => $g->handle === $group);
     }
 
     /**
@@ -1597,9 +1488,7 @@ class User extends Element implements IdentityInterface
     #[AllowedInSandbox]
     public function getFriendlyName(): ?string
     {
-        if (!isset($this->_friendlyName)) {
-            $this->_friendlyName = $this->_defineFriendlyName() ?? false;
-        }
+        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
 
         return $this->_friendlyName ?: null;
     }
@@ -1643,9 +1532,6 @@ class User extends Element implements IdentityInterface
         return Craft::$app->getSites()->getSiteById($this->affiliatedSiteId, true);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStatus(): ?string
     {
         // If they're disabled or archived, go with that
@@ -1673,9 +1559,6 @@ class User extends Element implements IdentityInterface
         return self::STATUS_INACTIVE;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbUrl(int $size): ?string
     {
         $photo = $this->getPhoto();
@@ -1687,9 +1570,6 @@ class User extends Element implements IdentityInterface
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbSvg(): ?string
     {
         if (!$this->uid) {
@@ -1697,7 +1577,7 @@ class User extends Element implements IdentityInterface
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         // Choose a color based on the UUID
         $uid = strtolower($this->uid ?? '00ff');
@@ -1728,33 +1608,21 @@ class User extends Element implements IdentityInterface
 XML;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbAlt(): ?string
     {
         return $this->getPhoto()->alt ?? $this->getName();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function hasRoundedThumb(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAnother(): ?ElementInterface
     {
         return Craft::createObject(self::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         if (parent::canView($user)) {
@@ -1767,9 +1635,6 @@ XML;
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         if (!$this->id) {
@@ -1783,17 +1648,11 @@ XML;
         return $user->can('editUsers');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicate(User $user): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         if (Craft::$app->edition === CmsEdition::Solo) {
@@ -1883,7 +1742,6 @@ XML;
 
     /**
      * Returns whether the user has shunned a given message.
-     *
      */
     public function hasShunned(string $message): bool
     {
@@ -1933,9 +1791,6 @@ XML;
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function cpEditUrl(): ?string
     {
         if (Craft::$app->getRequest()->getIsCpRequest() && $this->getIsCurrent()) {
@@ -1949,9 +1804,6 @@ XML;
         return UrlHelper::cpUrl("users/$this->id");
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function safeActionMenuItems(): array
     {
         if (!$this->id || $this->getIsUnpublishedDraft()) {
@@ -2068,7 +1920,7 @@ XML;
             }
 
             if (
-                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE]) &&
+                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE], true) &&
                 $canAdministrateUsers &&
                 !$isCurrentUser
             ) {
@@ -2115,7 +1967,7 @@ XML;
                         'label' => Craft::t('app', 'Copy impersonation URL…'),
                     ];
 
-                    $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
+                    $view->registerJsWithVars(fn ($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
       Craft.sendActionRequest('POST', 'users/get-impersonation-url', {
@@ -2148,9 +2000,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function destructiveActionMenuItems(): array
     {
         if (!$this->id || $this->getIsUnpublishedDraft()) {
@@ -2206,7 +2055,7 @@ JS, [
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
     Craft.sendActionRequest('POST', 'users/get-password-reset-url', {
@@ -2313,9 +2162,6 @@ JS, [
         return in_array($locale, $locales, true) ? $locale : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
         switch ($plan->handle) {
@@ -2362,9 +2208,6 @@ JS, [
     // Indexes, etc.
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     protected function attributeHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -2372,7 +2215,7 @@ JS, [
                 return $this->email ? Html::mailto(Html::encode($this->email)) : '';
 
             case 'groups':
-                return implode(', ', array_map(fn(UserGroup $group) => Html::encode(Craft::t('site', $group->name)), $this->getGroups()));
+                return implode(', ', array_map(fn (UserGroup $group) => Html::encode(Craft::t('site', $group->name)), $this->getGroups()));
 
             case 'preferredLanguage':
                 $language = $this->getPreferredLanguage();
@@ -2390,22 +2233,20 @@ JS, [
                         'label' => Craft::t('app', 'Two-Step Verification'),
                         'icon' => $enabled ? 'check' : 'xmark',
                     ]);
-                } else {
-                    if (!$enabled) {
-                        return '';
-                    }
-
-                    return Html::tag('span', '', [
-                        'class' => 'checkbox-icon',
-                        'role' => 'img',
-                        'title' => Craft::t('app', 'Enabled'),
-                        'aria' => [
-                            'label' => Craft::t('app', 'Enabled'),
-                        ],
-                    ]);
+                }
+                if (!$enabled) {
+                    return '';
                 }
 
-                // no break
+                return Html::tag('span', '', [
+                    'class' => 'checkbox-icon',
+                    'role' => 'img',
+                    'title' => Craft::t('app', 'Enabled'),
+                    'aria' => [
+                        'label' => Craft::t('app', 'Enabled'),
+                    ],
+                ]);
+
             case 'isCredentialed':
                 $value = $this->getIsCredentialed();
                 if ($this->viewMode === 'cards') {
@@ -2420,9 +2261,6 @@ JS, [
         return parent::attributeHtml($attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function htmlAttributes(string $context): array
     {
         $currentUser = Craft::$app->getUser()->getIdentity();
@@ -2435,24 +2273,18 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusFieldHtml(): string
     {
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function metadata(): array
     {
         $formatter = Craft::$app->getFormatter();
 
         return [
             Craft::t('app', 'Email') => Html::a($this->email, "mailto:$this->email"),
-            Craft::t('app', 'Cooldown Time Remaining') => function() use ($formatter) {
+            Craft::t('app', 'Cooldown Time Remaining') => function () use ($formatter) {
                 if (
                     !$this->locked ||
                     !Craft::$app->getConfig()->getGeneral()->cooldownDuration ||
@@ -2463,7 +2295,7 @@ JS, [
                 return $formatter->asDuration($duration);
             },
             Craft::t('app', 'Created at') => $formatter->asDatetime($this->dateCreated, Formatter::FORMAT_WIDTH_SHORT, true),
-            Craft::t('app', 'Last login') => function() use ($formatter) {
+            Craft::t('app', 'Last login') => function () use ($formatter) {
                 if ($this->pending) {
                     return false;
                 }
@@ -2472,13 +2304,13 @@ JS, [
                 }
                 return $formatter->asDatetime($this->lastLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
-            Craft::t('app', 'Last login fail') => function() use ($formatter) {
+            Craft::t('app', 'Last login fail') => function () use ($formatter) {
                 if (!$this->locked || !$this->lastInvalidLoginDate) {
                     return false;
                 }
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
-            Craft::t('app', 'Login fail count') => function() use ($formatter) {
+            Craft::t('app', 'Login fail count') => function () use ($formatter) {
                 if (!$this->locked) {
                     return false;
                 }
@@ -2487,9 +2319,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function deletionBlockers(ElementCollection $elements, bool $hardDelete): array
     {
         return [
@@ -2499,7 +2328,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -2510,9 +2338,6 @@ JS, [
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     final public function beforeSave(bool $isNew): bool
     {
         if (
@@ -2530,7 +2355,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      * @throws Exception
      */
@@ -2594,16 +2418,19 @@ JS, [
             $hash = Craft::$app->getSecurity()->hashPassword($this->newPassword);
             $this->lastPasswordChangeDate = DateTimeHelper::currentUTCDateTime();
 
-            $record->password = $this->password = $hash;
+            $record->password = $hash;
+            $this->password = $hash;
             $record->invalidLoginWindowStart = null;
-            $record->invalidLoginCount = $this->invalidLoginCount = null;
+            $record->invalidLoginCount = null;
+            $this->invalidLoginCount = null;
             $record->verificationCode = null;
             $record->verificationCodeIssuedDate = null;
             $record->lastPasswordChangeDate = Db::prepareDateForDb($this->lastPasswordChangeDate);
 
             // If the user required a password reset *before this request*, then set passwordResetRequired to false
             if (!$isNew && $record->getOldAttribute('passwordResetRequired')) {
-                $record->passwordResetRequired = $this->passwordResetRequired = false;
+                $record->passwordResetRequired = false;
+                $this->passwordResetRequired = false;
             }
 
             $this->newPassword = null;
@@ -2656,9 +2483,6 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -2678,7 +2502,6 @@ JS, [
     /**
      * Validates a cookie's stored user agent against the current request's user agent string,
      * if the 'requireMatchingUserAgentForSession' config setting is enabled.
-     *
      */
     private function _validateUserAgent(string $userAgent): bool
     {

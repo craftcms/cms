@@ -44,12 +44,12 @@ class Configuration
     private const RevisionNote = 'Pass the revision you last read or wrote as expectedRevision. If the record has changed since, nothing is changed; read it again and redo your change. Without expectedRevision, newer changes can be overwritten.';
 
     public function __construct(
-        private McpActor $actor,
-        private GeneralConfig $config,
-        private ConfigurationSchema $schemas,
-        private SchemaValidator $validator,
-        private CapabilityContainer $container,
-        private ProjectConfig $projectConfig,
+        private readonly McpActor $actor,
+        private readonly GeneralConfig $config,
+        private readonly ConfigurationSchema $schemas,
+        private readonly SchemaValidator $validator,
+        private readonly CapabilityContainer $container,
+        private readonly ProjectConfig $projectConfig,
     ) {
     }
 
@@ -63,16 +63,16 @@ class Configuration
     public function schema(?ConfigurationType $type = null, ?ConfigurationOperation $operation = null): array
     {
         $this->authorize();
-        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn(ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
+        $operations = array_values(array_filter(ConfigurationOperation::cases(), fn (ConfigurationOperation $operation): bool => !$operation->writes() || $this->config->allowAdminChanges));
 
         if ($type === null) {
             if ($operation !== null) {
                 throw new ToolCallException('Provide type when selecting an operation.');
             }
 
-            return ['types' => array_map(static fn(ConfigurationType $type): array => [
+            return ['types' => array_map(static fn (ConfigurationType $type): array => [
                 'type' => $type->value,
-                'operations' => array_map(static fn(ConfigurationOperation $operation): string => $operation->value, $operations),
+                'operations' => array_map(static fn (ConfigurationOperation $operation): string => $operation->value, $operations),
             ], ConfigurationType::cases())];
         }
 
@@ -82,7 +82,7 @@ class Configuration
             return $this->operationSchema($type, $operation);
         }
 
-        return ['type' => $type->value, 'operations' => array_map(fn(ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
+        return ['type' => $type->value, 'operations' => array_map(fn (ConfigurationOperation $operation): array => $this->operationSchema($type, $operation), $operations)];
     }
 
     /** @return array<string, mixed> */
@@ -235,7 +235,7 @@ class Configuration
         $errors = $this->validator->validateAgainstJsonSchema($values, $this->schemas->for($type, $operation));
 
         if ($errors !== []) {
-            $messages = array_map(static fn(array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
+            $messages = array_map(static fn (array $error): string => "{$error['pointer']}: {$error['message']}", array_slice($errors, 0, 3));
 
             throw new ToolCallException("Invalid {$type->value} {$operation->value} input: " . implode('; ', $messages) . '. Call configuration_schema for accepted values.');
         }
@@ -254,7 +254,7 @@ class Configuration
 
         return match ($operation) {
             ConfigurationOperation::List => ['type' => $type->value, 'count' => $result['count'], 'items' => array_map(
-                fn(array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
+                fn (array $item): array => [...$item, 'revision' => $this->revision($type, $item)],
                 $result[$type->itemsKey()],
             )],
             ConfigurationOperation::Delete => ['type' => $type->value, ...$result],

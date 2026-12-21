@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ use Craft;
 use craft\base\FsInterface;
 use craft\base\Model;
 use craft\helpers\Html;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -22,7 +24,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class VolumeFolder extends Model
+class VolumeFolder extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -67,9 +69,6 @@ class VolumeFolder extends Model
 
     private bool $_hasChildren;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

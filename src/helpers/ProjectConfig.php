@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use yii\caching\ChainedDependency;
 use yii\caching\ExpressionDependency;
 
 /**
- * Class ProjectConfig
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  */
@@ -255,7 +254,6 @@ class ProjectConfig
 
     /**
      * Resets the static memoization variables.
-     *
      */
     public static function reset(): void
     {
@@ -280,7 +278,7 @@ class ProjectConfig
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (!is_array($value) || !empty($value)) {
+            if (!is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
@@ -323,7 +321,7 @@ class ProjectConfig
                     }
                 }
 
-                if (!empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfigService::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -380,6 +378,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function packAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -433,6 +432,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function unpackAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -465,6 +465,7 @@ class ProjectConfig
      * Flatten a config array to a dot.based.key array.
      *
      * @since 3.4.0
+     * @param array<string, mixed> $result
      */
     public static function flattenConfigArray(array $array, string $path, array &$result): void
     {
@@ -551,6 +552,7 @@ class ProjectConfig
      * Recursively looks for an array of component configs (sub-arrays indexed by UUIDs), within the given config array.
      *
      * @return bool whether the config was split
+     * @param array<string, mixed> $splitConfig
      */
     private static function splitConfigIntoComponentsInternal(array &$config, array &$splitConfig, ?string $path = null): bool
     {
@@ -577,7 +579,7 @@ class ProjectConfig
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (!empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);
@@ -591,11 +593,10 @@ class ProjectConfig
 
     /**
      * Returns whether the given project config item is an array of component configs, where each key is a UUID, and each item is a sub-array.
-     *
      */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
@@ -619,7 +620,7 @@ class ProjectConfig
         $projectConfig = Craft::$app->getProjectConfig();
         $cacheKey = ProjectConfigService::DIFF_CACHE_KEY . ($invert ? ':reverse' : '');
 
-        return Craft::$app->getCache()->getOrSet($cacheKey, function() use ($projectConfig, $invert): string {
+        return Craft::$app->getCache()->getOrSet($cacheKey, function () use ($projectConfig, $invert): string {
             $currentConfig = static::cleanupConfig($projectConfig->get());
             $pendingConfig = static::cleanupConfig($projectConfig->get(null, true));
 
@@ -656,9 +657,14 @@ class ProjectConfig
         $foundTimestamp = false;
 
         // Conflict stuff. "bt" = "before timestamp"; "at" = "after timestamp"
-        $inMine = $inTheirs = $foundTimestampInConflict = false;
+        $inMine = false;
+        $inTheirs = false;
+        $foundTimestampInConflict = false;
         $mineMarker = null;
-        $btMine = $atMine = $btTheirs = $atTheirs = null;
+        $btMine = null;
+        $atMine = null;
+        $btTheirs = null;
+        $atTheirs = null;
         $conflictDl = "=======\n";
 
         $newContents = '';
@@ -702,8 +708,12 @@ class ProjectConfig
                         }
                         $foundTimestamp = true;
                     }
-                    $inMine = $inTheirs = false;
-                    $btMine = $atMine = $btTheirs = $atTheirs = null;
+                    $inMine = false;
+                    $inTheirs = false;
+                    $btMine = null;
+                    $atMine = null;
+                    $btTheirs = null;
+                    $atTheirs = null;
                     continue;
                 }
             }
@@ -762,7 +772,7 @@ class ProjectConfig
 
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
-            return array_map(fn(string $segment): string => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -804,10 +814,10 @@ class ProjectConfig
     {
         $segments = static::pathSegments($path);
         array_pop($segments);
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
-        $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
         return implode('.', $segments);
     }
 }

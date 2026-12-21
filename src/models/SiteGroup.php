@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,6 +13,7 @@ use craft\base\Model;
 use craft\helpers\App;
 use craft\records\SiteGroup as SiteGroupRecord;
 use craft\validators\UniqueValidator;
+use Stringable;
 
 /**
  * SiteGroup model class.
@@ -20,7 +22,7 @@ use craft\validators\UniqueValidator;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class SiteGroup extends Model
+class SiteGroup extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -58,9 +60,6 @@ class SiteGroup extends Model
         $this->_name = $name;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();
@@ -68,9 +67,6 @@ class SiteGroup extends Model
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -78,9 +74,6 @@ class SiteGroup extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -116,7 +109,7 @@ class SiteGroup extends Model
      */
     public function getSiteIds(): array
     {
-        return array_map(fn(Site $site): ?int => $site->id, $this->getSites());
+        return array_map(fn (Site $site): ?int => $site->id, $this->getSites());
     }
 
     /**

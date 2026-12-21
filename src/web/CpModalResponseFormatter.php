@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,7 +30,6 @@ class CpModalResponseFormatter extends Component implements ResponseFormatterInt
     public const FORMAT = 'cp-modal';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function format($response)
@@ -65,7 +65,7 @@ class CpModalResponseFormatter extends Component implements ResponseFormatterInt
             $view->setNamespace(null);
         }
 
-        $content = $view->namespaceInputs(function() use ($behavior) {
+        $content = $view->namespaceInputs(function () use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,7 +27,7 @@ class PageRenderChecksCest
 
     public ?User $currentUser = null;
 
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()
@@ -41,7 +42,7 @@ class PageRenderChecksCest
     /**
      * @dataProvider pagesDataProvider
      */
-    public function test200Page(FunctionalTester $I, Example $example)
+    public function test200Page(FunctionalTester $I, Example $example): void
     {
         $I->amOnPage('/' . $this->cpTrigger . $example['url']);
         $I->seeInTitle($example['title']);

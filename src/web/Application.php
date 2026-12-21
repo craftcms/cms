@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -113,9 +114,6 @@ class Application extends \yii\web\Application
         $this->debugBootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -128,9 +126,6 @@ class Application extends \yii\web\Application
         \yii\base\Application::bootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setTimeZone($value): void
     {
         parent::setTimeZone($value);
@@ -200,7 +195,7 @@ class Application extends \yii\web\Application
                 $request->getToken() !== null ||
                 $request->getSiteToken() !== null ||
                 $hasPreviewParam ||
-                ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
+                ($request->getIsActionRequest() && (!$request->getIsLoginRequest() || !$request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
             }
@@ -298,7 +293,7 @@ class Application extends \yii\web\Application
                         $auth = $this->getAuth();
                         $user = $userSession->getIdentity();
                         if ($auth->is2faRequired($user) && !$auth->hasActiveMethod($user)) {
-                            return $this->runAction('users/setup-2fa');
+                            return $this->runAction('users/setup2fa');
                         }
                     }
 
@@ -309,7 +304,7 @@ class Application extends \yii\web\Application
                             LicenseKeyStatus::Astray->value,
                             'wrong_edition',
                         ]);
-                        if (!empty($licenseIssues)) {
+                        if ($licenseIssues !== []) {
                             $hash = App::licensingIssuesHash($licenseIssues);
                             if ($this->_showLicensingIssuesScreen($hash)) {
                                 return $this->runAction('app/licensing-issues', [
@@ -355,7 +350,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @inheritdoc
      * @param string $route
      * @param array $params
      * @return BaseResponse|null The result of the action, normalized into a Response object
@@ -373,9 +367,6 @@ class Application extends \yii\web\Application
         return $response;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($id, $throwException = true): ?object
     {
         // Is this the first time the queue component is requested?
@@ -436,14 +427,14 @@ class Application extends \yii\web\Application
         // Only load the debug toolbar if it's enabled for the user, or Dev Mode is enabled and the request wants it
         $user = $this->getUser()->getIdentity();
         $pref = $request->getIsCpRequest() ? 'enableDebugToolbarForCp' : 'enableDebugToolbarForSite';
-        if (!(
-            ($user && $user->admin && $user->getPreference($pref)) ||
-            (App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')
-        )) {
+        if (
+            !($user && $user->admin && $user->getPreference($pref)) &&
+            (!App::devMode() || $request->getHeaders()->get('X-Debug') !== 'enable')
+        ) {
             return;
         }
 
-        $svg = rawurlencode(file_get_contents(dirname(__DIR__) . '/icons/custom-icons/c-debug.svg'));
+        $svg = rawurlencode(file_get_contents(__DIR__ . '/../icons/custom-icons/c-debug.svg'));
         DebugModule::setYiiLogo("data:image/svg+xml;charset=utf-8,$svg");
 
         // Determine the base path using reflection in case it wasn't loaded from @vendor
@@ -630,18 +621,17 @@ class Application extends \yii\web\Application
      * If there is not cached app path or the existing cached app path does not match the current one, let’s run the
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
-     *
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
         // Only run for control panel requests and if we’re not in the middle of an update.
         if (
             $request->getIsCpRequest() &&
-            !(
-                $request->getIsActionRequest() &&
+            (
+                !$request->getIsActionRequest() ||
                 (
-                    ArrayHelper::firstValue($request->getActionSegments()) === 'updater' ||
-                    $request->getActionSegments() === ['app', 'migrate']
+                    ArrayHelper::firstValue($request->getActionSegments()) !== 'updater' &&
+                    $request->getActionSegments() !== ['app', 'migrate']
                 )
             )
         ) {
@@ -705,9 +695,6 @@ class Application extends \yii\web\Application
         throw new ServiceUnavailableHttpException();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function end($status = 0, $response = null)
     {
         // If we're already sending a template response, just throw an exception

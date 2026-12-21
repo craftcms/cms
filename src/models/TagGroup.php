@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use craft\records\TagGroup as TagGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * TagGroup model.
@@ -24,7 +26,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class TagGroup extends Model implements FieldLayoutProviderInterface
+class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
 {
     /**
      * @var int|null ID
@@ -57,9 +59,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
      */
     public ?DateTime $dateDeleted = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -70,9 +69,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -81,9 +77,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -120,17 +113,11 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         return Craft::t('site', $this->name) ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */

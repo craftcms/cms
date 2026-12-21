@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,9 +39,9 @@ class ComponentHelperTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @phpstan-param class-string $class
-     * @phpstan-param class-string|null $instanceOf
-     * @phpstan-param class-string $exceptionClass
+     * @param class-string $class
+     * @param class-string|null $instanceOf
+     * @param class-string $exceptionClass
      */
     #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
@@ -69,7 +70,7 @@ class ComponentHelperTest extends TestCase
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent): void {
+            function () use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -116,15 +117,15 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn(): ComponentInterface => Component::createComponent(ComponentExample::class),
+                fn (): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn(): ComponentInterface => Component::createComponent([
+                fn (): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],
             'dependency-heavy' => [
-                function() {
+                function () {
                     /** @var DependencyHeavyComponentExample $component */
                     $component = Component::createComponent([
                         'type' => DependencyHeavyComponentExample::class,

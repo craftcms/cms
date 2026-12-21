@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,14 +45,8 @@ use yii\web\Response;
  */
 class InstallController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // The web-based installer is only available in Dev Mode
@@ -113,13 +108,13 @@ class InstallController extends Controller
         $defaultSiteUrl = InstallHelper::defaultSiteUrl();
         $defaultSiteLanguage = InstallHelper::defaultSiteLanguage();
 
-        return $this->renderTemplate('_special/install/index.twig', compact(
-            'showDbScreen',
-            'license',
-            'defaultSystemName',
-            'defaultSiteUrl',
-            'defaultSiteLanguage',
-        ));
+        return $this->renderTemplate('_special/install/index.twig', [
+            'showDbScreen' => $showDbScreen,
+            'license' => $license,
+            'defaultSystemName' => $defaultSystemName,
+            'defaultSiteUrl' => $defaultSiteUrl,
+            'defaultSiteLanguage' => $defaultSiteLanguage,
+        ]);
     }
 
     /**
@@ -150,7 +145,7 @@ class InstallController extends Controller
             $errors['tablePrefix'][] = Craft::t('app', 'Prefix must be 5 or less characters long.');
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             // Test the connection
             /** @var Connection $db */
             $db = Craft::createObject(App::dbConfig($dbConfig));
@@ -170,7 +165,7 @@ class InstallController extends Controller
             }
         }
 
-        $validates = empty($errors);
+        $validates = $errors === [];
 
         return $validates ?
             $this->asSuccess() :
@@ -386,12 +381,8 @@ class InstallController extends Controller
 
         // If the .env file doesn't exist or isn't writable, we definitely can't do anything about it
         $path = Craft::$app->getConfig()->getDotEnvPath();
-        if (!file_exists($path) || !is_writable($path)) {
-            return false;
-        }
-
         // Nothing else to worry about, thanks to `CRAFT_X` environment variable overrides
-        return true;
+        return file_exists($path) && is_writable($path);
     }
 
     /**

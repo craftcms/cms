@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,41 +24,26 @@ use yii\base\InvalidArgumentException;
  */
 class AddressField extends BaseField
 {
-    /**
-     * @inheritdoc
-     */
     public function attribute(): string
     {
         return 'address';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function mandatory(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasCustomWidth(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewHtml(ElementInterface $element): string
     {
         /** @var Address $element */
@@ -66,34 +52,22 @@ class AddressField extends BaseField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function showLabel(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         // we need it for the card view designer
         return Craft::t('app', 'Address');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorLabel(): ?string
     {
         return Craft::t('app', 'Address');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -103,7 +77,7 @@ class AddressField extends BaseField
         $view = Craft::$app->getView();
 
         if (!$static) {
-            $view->registerJsWithVars(fn($namespace): string => <<<JS
+            $view->registerJsWithVars(fn ($namespace): string => <<<JS
     (() => {
         const initFields = (values) => {
             const fields = {};
@@ -203,33 +177,26 @@ class AddressField extends BaseField
         return Cp::addressFieldsHtml($element, $static);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         // Not actually needed since we're overriding formHtml()
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if ($element instanceof Address) {
             return $this->previewHtml($element);
-        } else {
-            $address = new Address([
-                'countryCode' => 'US',
-                'administrativeArea' => 'AK',
-                'addressLine1' => 'Address Line 1',
-                'locality' => 'Some City',
-                'postalCode' => '12345',
-            ]);
-            return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
-                'class' => 'no-truncate',
-            ]);
         }
+        $address = new Address([
+            'countryCode' => 'US',
+            'administrativeArea' => 'AK',
+            'addressLine1' => 'Address Line 1',
+            'locality' => 'Some City',
+            'postalCode' => '12345',
+        ]);
+        return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
+            'class' => 'no-truncate',
+        ]);
     }
 }

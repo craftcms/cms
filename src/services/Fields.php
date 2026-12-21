@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -217,8 +218,7 @@ class Fields extends Component
     /**
      * Returns all available field type classes.
      *
-     * @return string[] The available field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The available field type classes
      */
     public function getAllFieldTypes(): array
     {
@@ -265,14 +265,13 @@ class Fields extends Component
     /**
      * Returns all field types that have a column in the content table.
      *
-     * @return string[] The field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The field type classes
      */
     public function getFieldTypesWithContent(): array
     {
         return ArrayHelper::where(
             $this->getAllFieldTypes(),
-            fn(string $class): bool => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
+            fn (string $class): bool => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -282,8 +281,7 @@ class Fields extends Component
      *
      * @param FieldInterface $field The current field to base compatible fields on
      * @param bool $includeCurrent Whether $field's class should be included
-     * @return string[] The compatible field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The compatible field type classes
      */
     public function getCompatibleFieldTypes(FieldInterface $field, bool $includeCurrent = true): array
     {
@@ -355,8 +353,7 @@ class Fields extends Component
     /**
      * Returns all field types which manage nested entries.
      *
-     * @return string[] The field type classes which manage nested entries
-     * @phpstan-return class-string<ElementContainerFieldInterface>[]
+     * @return class-string<ElementContainerFieldInterface>[] The field type classes which manage nested entries
      */
     public function getNestedEntryFieldTypes(): array
     {
@@ -377,8 +374,7 @@ class Fields extends Component
     /**
      * Returns all available relational field type classes.
      *
-     * @return string[] The available relational field type classes
-     * @phpstan-return class-string<BaseRelationField>[]
+     * @return class-string<BaseRelationField>[] The available relational field type classes
      * @since 5.1.6
      */
     public function getRelationalFieldTypes(): array
@@ -397,8 +393,7 @@ class Fields extends Component
      * Creates a field with a given config.
      *
      * @template T of FieldInterface
-     * @param class-string<T>|array $config The field’s class name, or its config, with a `type` value and optionally a `settings` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>,id?:int|string,uid?:string} $config
+     * @param class-string<T>|array{type:class-string<T>,id?:int|string,uid?:string} $config The field’s class name, or its config, with a `type` value and optionally a `settings` value
      * @return T The field
      */
     public function createField(mixed $config): FieldInterface
@@ -439,7 +434,7 @@ class Fields extends Component
 
         $this->_fields ??= new MemoizableArray(
             $this->_createFieldQuery()->all(),
-            fn(array $config): FieldInterface => $this->createField($config),
+            fn (array $config): FieldInterface => $this->createField($config),
         );
 
         if ($context === false) {
@@ -476,7 +471,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field::dbType() !== null,
+            fn (FieldInterface $field): bool => $field::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -493,7 +488,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field::dbType() === null,
+            fn (FieldInterface $field): bool => $field::dbType() === null,
             keepKeys: false,
         );
     }
@@ -511,7 +506,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field instanceof $type,
+            fn (FieldInterface $field): bool => $field instanceof $type,
             keepKeys: false
         );
     }
@@ -862,7 +857,7 @@ class Fields extends Component
         foreach ($this->getAllLayouts() as $layout) {
             if (
                 ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
-                $layout->isFieldIncluded(fn(BaseField $layoutField): bool => (
+                $layout->isFieldIncluded(fn (BaseField $layoutField): bool => (
                     $layoutField instanceof CustomField &&
                     $layoutField->getFieldUid() === $field->uid
                 ))
@@ -911,7 +906,7 @@ class Fields extends Component
                 $layoutConfigs = [];
             }
 
-            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config): FieldLayout => $this->_layoutFromConfig($config));
+            $this->_layouts = new MemoizableArray($layoutConfigs, fn (array $config): FieldLayout => $this->_layoutFromConfig($config));
         }
 
         return $this->_layouts;
@@ -1096,6 +1091,7 @@ class Fields extends Component
      * Creates a field layout from the given config.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public function createLayout(array $config): FieldLayout
     {
@@ -1107,7 +1103,7 @@ class Fields extends Component
      * Creates a field layout element instance from its config.
      *
      * @template T of FieldLayoutElement
-     * @phpstan-param array{type:class-string<T>} $config
+     * @param array{type:class-string<T>} $config
      * @return T
      * @throws InvalidArgumentException if `$config['type']` does not implement [[FieldLayoutElement]]
      * @since 3.5.0
@@ -1265,7 +1261,7 @@ class Fields extends Component
 
     private function updateFieldConditionRules(FieldLayout $layout, array $replacedFields): void
     {
-        if (empty($replacedFields)) {
+        if ($replacedFields === []) {
             return;
         }
 
@@ -1285,6 +1281,9 @@ class Fields extends Component
         }
     }
 
+    /**
+     * @param array<string, mixed> $replacedFields
+     */
     private function updateElementCondition(?ElementConditionInterface $condition, array $replacedFields): void
     {
         if (!$condition) {
@@ -1423,7 +1422,6 @@ class Fields extends Component
     /**
      * Sets a new field version, so the CustomFieldBehavior class
      * will get regenerated on the next request.
-     *
      */
     public function updateFieldVersion(): void
     {
@@ -1440,6 +1438,7 @@ class Fields extends Component
      * Applies a field save to the database.
      *
      * @since 3.1.0
+     * @param array<string, mixed> $data
      */
     public function applyFieldSave(string $fieldUid, array $data, string $context): void
     {
@@ -1565,7 +1564,7 @@ class Fields extends Component
         if ($orderBy === 'type') {
             /** @var Collection<class-string<FieldInterface>> $types */
             $types = Collection::make($this->getAllFieldTypes())
-                ->sortBy(fn(string $class) => $class::displayName());
+                ->sortBy(fn (string $class) => $class::displayName());
             if ($sortDir === SORT_DESC) {
                 $types = $types->reverse();
             }
@@ -1581,7 +1580,7 @@ class Fields extends Component
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (!empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->andWhere(['or', ...$searchParams]);
             }
         }
@@ -1626,7 +1625,6 @@ class Fields extends Component
 
     /**
      * Returns the array of sql "like" params to be used in the 'where' param for the query.
-     *
      */
     private function _getSearchParams(string $term): array
     {
@@ -1645,6 +1643,8 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createFieldQuery(): Query
     {
@@ -1684,6 +1684,7 @@ class Fields extends Component
     /**
      * Returns a Query object prepped for retrieving layouts.
      *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {
@@ -1709,7 +1710,6 @@ class Fields extends Component
 
     /**
      * Returns a field record for a given UID
-     *
      */
     private function _getFieldRecord(string $uid, bool $withTrashed = false): FieldRecord
     {

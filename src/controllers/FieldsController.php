@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,9 +53,6 @@ class FieldsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -219,10 +217,10 @@ class FieldsController extends Controller
         }
 
         $response
-                ->prepareScreen(function(): void {
+                ->prepareScreen(function (): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
-                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace): string => <<<JS
+                    $view->registerJsWithVars(fn ($typeId, $settingsId, $namespace): string => <<<JS
 new Craft.FieldSettingsToggle('#' + $typeId, '#' + $settingsId, $namespace, {
   wrapWithTypeClassDiv: true
 });
@@ -248,7 +246,7 @@ JS, [
             $response
                 ->metaSidebarHtml(Cp::metadataHtml([
                 Craft::t('app', 'ID') => $field->id,
-                Craft::t('app', 'Used by') => function() use ($fieldsService, $field) {
+                Craft::t('app', 'Used by') => function () use ($fieldsService, $field) {
                     $layouts = $fieldsService->findFieldUsages($field);
                     if (empty($layouts)) {
                         return Html::tag('i', Craft::t('app', 'No usages'));
@@ -256,8 +254,8 @@ JS, [
 
                     /** @var FieldLayout[][] $layoutsByType */
                     $layoutsByType = ArrayHelper::index($layouts,
-                        fn(FieldLayout $layout): string => $layout->uid,
-                        [fn(FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__'],
+                        fn (FieldLayout $layout): string => $layout->uid,
+                        [fn (FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__'],
                     );
                     /** @var FieldLayout[] $unknownLayouts */
                     $unknownLayouts = ArrayHelper::remove($layoutsByType, '__UNKNOWN__');
@@ -279,7 +277,7 @@ JS, [
                     unset($typeLayouts);
 
                     $labels = [];
-                    $items = array_map(function(FieldLayout $layout) use (&$labels) {
+                    $items = array_map(function (FieldLayout $layout) use (&$labels): string {
                         /** @var FieldLayoutProviderInterface&Chippable $provider */
                         $provider = $layout->provider;
                         $label = $labels[] = $provider->getUiLabel();
@@ -363,7 +361,7 @@ JS, [
             $settings = ArrayHelper::getValue($postedOldSettings, $oldNamespace, []);
 
             // Remove any settings that aren't defined by the same class between both types
-            $settings = array_filter($settings, function($attribute) use ($type, $oldType): bool {
+            $settings = array_filter($settings, function ($attribute) use ($type, $oldType): bool {
                 try {
                     $r1 = new ReflectionProperty($type, $attribute);
                     $r2 = new ReflectionProperty($oldType, $attribute);
@@ -491,7 +489,7 @@ JS, [
         $element = $this->_fldComponent();
         $namespace = StringHelper::randomString(10);
         $view = Craft::$app->getView();
-        $html = $view->namespaceInputs(fn(): string => $element->getSettingsHtml(), $namespace);
+        $html = $view->namespaceInputs(fn (): string => $element->getSettingsHtml(), $namespace);
 
         return $this->asJson([
             'settingsHtml' => $html,

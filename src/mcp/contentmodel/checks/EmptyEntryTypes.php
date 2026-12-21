@@ -26,7 +26,7 @@ class EmptyEntryTypes extends BaseCheck
         $entryTypeIds = $this->entryIdsBy('typeId');
 
         return collect($this->entryTypes->getAllEntryTypes())
-            ->reject(static fn(EntryType $entryType): bool => isset($entryTypeIds[$entryType->id]))
+            ->reject(static fn (EntryType $entryType): bool => isset($entryTypeIds[$entryType->id]))
             ->map($this->modelFinding(...))
             ->values();
     }

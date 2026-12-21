@@ -39,7 +39,7 @@ class McpController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['catalog', 'server-card'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('mcp-discovery'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('mcp-discovery'),
             ],
         ];
     }
@@ -170,7 +170,7 @@ class McpController extends Controller
             ];
         }
 
-        if (!$entries) {
+        if ($entries === []) {
             throw new NotFoundHttpException();
         }
 
@@ -216,7 +216,7 @@ class McpController extends Controller
         $etag = '"' . sha1($json) . '"';
         $headers->set('ETag', $etag)->set('Content-Type', $contentType);
 
-        if (in_array($etag, array_map('trim', explode(',', (string)$this->request->getHeaders()->get('If-None-Match'))), true)) {
+        if (in_array($etag, array_map(trim(...), explode(',', (string)$this->request->getHeaders()->get('If-None-Match'))), true)) {
             $this->response->setStatusCode(304);
             return $this->response;
         }

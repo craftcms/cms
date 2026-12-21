@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -68,7 +69,7 @@ class ElementRelationParamParser extends BaseObject
         if (
             isset($relatedToParam[0]) &&
             is_string($relatedToParam[0]) &&
-            in_array($relatedToParam[0], ['and', 'or'])
+            in_array($relatedToParam[0], ['and', 'or'], true)
         ) {
             $glue = array_shift($relatedToParam);
             if ($glue === 'and' && count($relatedToParam) < 2) {
@@ -83,7 +84,7 @@ class ElementRelationParamParser extends BaseObject
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
+            fn ($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
         )->all();
 
         if ($glue === 'or') {
@@ -102,7 +103,7 @@ class ElementRelationParamParser extends BaseObject
                 }
             }
 
-            if (!empty($orElements)) {
+            if ($orElements !== []) {
                 $relatedToParam[] = static::normalizeRelatedToCriteria($orElements, $siteId);
             }
         }
@@ -135,7 +136,7 @@ class ElementRelationParamParser extends BaseObject
 
         // Normalize the sourceSite param (should be an ID or list of IDs)
         if ($relCriteria['sourceSite']) {
-            $sourceSiteIds = array_map(function(mixed $site) {
+            $sourceSiteIds = array_map(function (mixed $site) {
                 if ($site instanceof Site) {
                     return $site->id;
                 }
@@ -173,7 +174,7 @@ class ElementRelationParamParser extends BaseObject
                 if (
                     isset($elements[0]) &&
                     is_string($elements[0]) &&
-                    in_array($elements[0], ['and', 'or'])
+                    in_array($elements[0], ['and', 'or'], true)
                 ) {
                     $glue = array_shift($elements);
                     if ($glue === 'and' && count($elements) < 2) {
@@ -202,7 +203,7 @@ class ElementRelationParamParser extends BaseObject
         $relatedToParam = static::normalizeRelatedToParam($relatedToParam, $siteId);
         $glue = array_shift($relatedToParam);
 
-        if (empty($relatedToParam)) {
+        if ($relatedToParam === []) {
             return false;
         }
 
@@ -220,7 +221,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
@@ -235,7 +236,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Parses a part of a relatedTo element query param and returns the condition or `false` if there's an issue.
-     *
      */
     private function _subparse(mixed $relCriteria): mixed
     {
@@ -279,7 +279,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($relElementIds)) {
+        if ($relElementIds === []) {
             return false;
         }
 
@@ -360,7 +360,7 @@ class ElementRelationParamParser extends BaseObject
                             }
                         }
 
-                        if (empty($nestedFieldIds)) {
+                        if ($nestedFieldIds === []) {
                             continue;
                         }
                     }
@@ -393,7 +393,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$sourcesAlias.fieldId" => $nestedFieldIds]);
                         }
                     } else {
@@ -422,7 +422,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$nestedElementTargetsAlias.fieldId" => $nestedFieldIds]);
                         }
                     }
@@ -440,7 +440,7 @@ class ElementRelationParamParser extends BaseObject
         // If there were no fields, or there are some non-Matrix fields, add the
         // normal relation condition. (Basically, run this code if the rel criteria wasn't exclusively for
         // Matrix fields.)
-        if (empty($relCriteria['field']) || !empty($relationFieldIds)) {
+        if (empty($relCriteria['field']) || $relationFieldIds !== []) {
             if ($dir === self::DIR_FORWARD) {
                 self::$_relateSourcesCount++;
                 $relTableAlias = 'sources' . self::$_relateSourcesCount;
@@ -466,18 +466,18 @@ class ElementRelationParamParser extends BaseObject
                 ]);
             }
 
-            if (!empty($relationFieldIds)) {
+            if ($relationFieldIds !== []) {
                 $subQuery->andWhere(["$relTableAlias.fieldId" => $relationFieldIds]);
             }
 
             $conditions[] = ['elements.id' => $subQuery];
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
-        if (count($conditions) == 1) {
+        if (count($conditions) === 1) {
             return $conditions[0];
         }
 
@@ -488,7 +488,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Returns a field model based on its handle or ID.
-     *
      */
     private function _getField(mixed $field, ?array &$fieldHandleParts, bool $useElementQueryFields): ?FieldInterface
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,26 +21,17 @@ use yii\validators\Validator;
 class TemplateValidator extends Validator
 {
     /**
-     * @var string The template mode to use when looking for the template
-     * @phpstan-var View::TEMPLATE_MODE_SITE|View::TEMPLATE_MODE_CP
+     * @var View::TEMPLATE_MODE_SITE|View::TEMPLATE_MODE_CP The template mode to use when looking for the template
      */
     public string $templateMode = View::TEMPLATE_MODE_SITE;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = str_replace('{template}', '{value}', Craft::t('app', 'Unable to find the template “{template}”.'));
-        }
+        $this->message ??= str_replace('{template}', '{value}', Craft::t('app', 'Unable to find the template “{template}”.'));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue($value): ?array
     {
         if (Craft::$app->getView()->resolveTemplate($value, $this->templateMode) === false) {

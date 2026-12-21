@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,72 +33,47 @@ use yii\validators\InlineValidator;
  */
 class Tag extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Tag');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'tag');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Tags');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'tags');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'tag';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasUris(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @return TagQuery The newly created [[TagQuery]] instance.
      */
     public static function find(): TagQuery
@@ -106,7 +82,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @return TagCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -114,9 +89,6 @@ class Tag extends Element
         return Craft::createObject(TagCondition::class, [static::class]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [];
@@ -142,16 +114,12 @@ class Tag extends Element
         return sprintf('%s_Tag', $tagGroup->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function baseGqlType(): Type
     {
         return TagInterface::getType();
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -160,9 +128,6 @@ class Tag extends Element
         return ['taggroups.' . $context->uid];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source !== null) {
@@ -177,7 +142,7 @@ class Tag extends Element
             $groups = Craft::$app->getTags()->getAllTagGroups();
         }
 
-        return array_map(fn(TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
+        return array_map(fn (TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -192,9 +157,6 @@ class Tag extends Element
      */
     public bool $deletedWithGroup = false;
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -202,9 +164,6 @@ class Tag extends Element
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -212,7 +171,7 @@ class Tag extends Element
         $rules[] = [
             ['title'],
             'validateTitle',
-            'when' => fn(): bool => !$this->hasErrors('groupId') && !$this->hasErrors('title'),
+            'when' => fn (): bool => !$this->hasErrors('groupId') && !$this->hasErrors('title'),
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
         ];
         return $rules;
@@ -240,7 +199,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -250,41 +208,26 @@ class Tag extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicate(User $user): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -314,7 +257,6 @@ class Tag extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -326,7 +268,6 @@ class Tag extends Element
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -351,9 +292,6 @@ class Tag extends Element
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {

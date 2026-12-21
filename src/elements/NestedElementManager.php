@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -35,6 +36,7 @@ use craft\models\Site;
 use Generator;
 use Throwable;
 use yii\base\Component;
+use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
 /**
@@ -75,8 +77,6 @@ class NestedElementManager extends Component
     private static array $renderedPropagationFormats = [];
 
     /**
-     * Constructor
-     *
      * @param class-string<NestedElementInterface> $elementType The nested element type.
      * @param Closure(ElementInterface $owner): ElementQueryInterface $queryFactory A factory method which returns a
      * query for fetching nested elements
@@ -144,9 +144,6 @@ class NestedElementManager extends Component
      */
     public ?string $propagationKeyFormat = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         parent::init();
@@ -161,7 +158,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns whether the field or attribute should be shown as translatable in the UI, for the given owner element.
-     *
      */
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
@@ -200,8 +196,9 @@ class NestedElementManager extends Component
             $query = $this->nestedElementQuery($owner);
         }
 
+        // Widen a clone, so the owner’s field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $query->getCachedResult() === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
@@ -242,7 +239,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the search keywords for nested elements of the given owner element.
-     *
      */
     public function getSearchKeywords(ElementInterface $owner): string
     {
@@ -270,7 +266,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the description of this field or attribute’s translation support, for the given owner element.
-     *
      */
     public function getTranslationDescription(?ElementInterface $owner = null): ?string
     {
@@ -312,7 +307,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = ArrayHelper::index(Craft::$app->getSites()->getAllSites(), 'id');
         $ownerSiteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -322,9 +317,7 @@ class NestedElementManager extends Component
 
         if ($this->propagationMethod === PropagationMethod::Custom && $this->propagationKeyFormat !== null) {
             $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $owner->siteId);
-            if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                self::$renderedPropagationFormats[$cacheKey] = $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
-            }
+            self::$renderedPropagationFormats[$cacheKey] ??= $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
             $propagationKey = self::$renderedPropagationFormats[$cacheKey];
         }
 
@@ -368,7 +361,6 @@ class NestedElementManager extends Component
 
     /**
      * Returns the HTML for managing nested elements via cards.
-     *
      */
     public function getCardsHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -382,7 +374,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_CARDS,
-            function(string $id, array $config, $attribute, &$settings) use ($owner) {
+            function (string $id, array $config, $attribute, &$settings) use ($owner): string {
                 $settings += [
                     'deleteLabel' => StringHelper::upperCaseFirst(Craft::t('app', 'Delete {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -430,7 +422,7 @@ class NestedElementManager extends Component
 
                 if (!empty($elements)) {
                     $html .= Html::ul(array_map(
-                        fn(ElementInterface $element): string => Cp::elementCardHtml($element, [
+                        fn (ElementInterface $element): string => Cp::elementCardHtml($element, [
                             'context' => 'field',
                             'showActionMenu' => true,
                             'selectable' => $config['selectable'],
@@ -468,6 +460,7 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via an element index.
      *
+     * @param array<string, mixed> $config
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -502,7 +495,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_INDEX,
-            function(string $id, array $config, string $attribute, array &$settings) use ($owner): string {
+            function (string $id, array $config, string $attribute, array &$settings) use ($owner): string {
                 $view = Craft::$app->getView();
 
                 $criteria = [
@@ -518,7 +511,7 @@ class NestedElementManager extends Component
                 $settings['indexSettings'] = [
                     'namespace' => $view->getNamespace(),
                     'allowedViewModes' => $config['allowedViewModes']
-                        ? array_map(fn($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
+                        ? array_map(fn ($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
                         : null,
                     'showHeaderColumn' => $config['showHeaderColumn'],
                     'criteria' => array_merge($criteria, $this->criteria),
@@ -563,6 +556,9 @@ class NestedElementManager extends Component
         );
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function createView(?ElementInterface $owner, array $config, string $mode, callable $renderHtml): string
     {
         if (!$owner?->id) {
@@ -603,7 +599,7 @@ class NestedElementManager extends Component
         }
 
         $view = Craft::$app->getView();
-        return $view->namespaceInputs(function() use (
+        return $view->namespaceInputs(function () use (
             $mode,
             $attribute,
             $view,
@@ -638,7 +634,7 @@ class NestedElementManager extends Component
                     if (count($settings['createAttributes']) === 1) {
                         $settings['createAttributes'] = ArrayHelper::firstValue($settings['createAttributes'])['attributes'];
                     } else {
-                        $settings['createAttributes'] = array_map(function(array $attributes) {
+                        $settings['createAttributes'] = array_map(function (array $attributes): array {
                             if (isset($attributes['icon'])) {
                                 $attributes['icon'] = Cp::iconSvg($attributes['icon']);
                             }
@@ -654,7 +650,7 @@ class NestedElementManager extends Component
             // render the HTML, and give the render function a chance to modify the JS settings
             $html = $renderHtml($id, $config, $attribute, $settings);
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $elementType, $settings): string => <<<JS
 (() => {
   new Craft.NestedElementManager('#' + $id, $elementType, $settings);
 })();
@@ -915,7 +911,7 @@ JS, [
             ) {
                 // Find the owner's site IDs that *aren't* supported by this site's nested elements
                 $ownerSiteIds = array_map(
-                    fn(array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo) => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -929,7 +925,7 @@ JS, [
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     // Get the owner element across each of those sites
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
@@ -957,6 +953,7 @@ JS, [
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setCachedResult($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -973,7 +970,7 @@ JS, [
 
                         // Do elements in this target happen to share supported sites with a preexisting site?
                         if (
-                            !empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             !empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -995,8 +992,8 @@ JS, [
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }
@@ -1046,7 +1043,7 @@ JS, [
             }
         }
 
-        if ($deleteOwnership) {
+        if ($deleteOwnership !== []) {
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'elementId' => $deleteOwnership,
                 'ownerId' => $owner->id,
@@ -1080,7 +1077,7 @@ JS, [
         // Ignore any elements that don't have an ID yet
         /** @var ElementCollection<NestedElementInterface> $elements */
         $elements = $elements
-            ->filter(fn(ElementInterface $element): bool => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1230,13 +1227,13 @@ JS, [
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             // Find the target's site IDs that *aren't* supported by this site's nested elements
             $targetSiteIds = array_map(
-                fn(array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo) => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (!empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 // Get the original element and duplicated element for each of those sites
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
@@ -1292,7 +1289,7 @@ JS, [
     {
         // Only fetch nested elements in the sites the owner element supports
         $siteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 
@@ -1349,7 +1346,7 @@ JS, [
         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], $ownershipData);
 
         // Fire a 'afterDuplicateNestedElements' event
-        if (!empty($map) && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
+        if ($map !== [] && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
             $this->trigger(self::EVENT_AFTER_CREATE_REVISIONS, new DuplicateNestedElementsEvent([
                 'source' => $canonical,
                 'target' => $revision,
@@ -1536,6 +1533,12 @@ JS, [
     /**
      * Restores nested elements which had been deleted alongside their owner.
      */
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws Exception if they can't be restored, so the owner's restore rolls back rather than leaving
+     * the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         $elementsService = Craft::$app->getElements();
@@ -1550,7 +1553,9 @@ JS, [
             $query->{$this->primaryOwnerIdParam} = $owner->id;
             /** @var NestedElementInterface[] $elements */
             $elements = $query->all();
-            $elementsService->restoreElements($elements);
+            if (!$elementsService->restoreElements($elements)) {
+                throw new Exception("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

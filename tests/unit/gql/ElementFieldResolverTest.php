@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -69,8 +70,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on entries.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -83,11 +83,11 @@ class ElementFieldResolverTest extends TestCase
         $mockElement = $this->make(
             EntryElement::class, [
                 'postDate' => new DateTime(),
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume fields 'plainTextField' and 'typeface'
                     in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->$property,
-                'getSection' => fn() => $this->make(Section::class, ['handle' => $sectionHandle]),
-                'getType' => fn() => $this->make(EntryType::class, ['handle' => $typeHandle]),
+                'getSection' => fn () => $this->make(Section::class, ['handle' => $sectionHandle]),
+                'getType' => fn () => $this->make(EntryType::class, ['handle' => $typeHandle]),
             ]
         );
 
@@ -97,8 +97,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on assets.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -107,7 +106,7 @@ class ElementFieldResolverTest extends TestCase
     {
         $mockElement = $this->make(
             AssetElement::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
                     in_array($property, ['imageDescription', 'volumeAndMass'], false) ? 'ok' : $this->$property,
             ]
@@ -119,8 +118,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on global sets.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -129,7 +127,7 @@ class ElementFieldResolverTest extends TestCase
     {
         $mockElement = $this->make(
             GlobalSetElement::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
                     $property == 'plainTextField' ? 'ok' : $this->$property,
                 'handle' => 'aHandle',
@@ -142,8 +140,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on categories
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -154,10 +151,10 @@ class ElementFieldResolverTest extends TestCase
 
         $mockElement = $this->make(
             CategoryElement::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
                     $property == 'plainTextField' ? 'ok' : $this->$property,
-                'getGroup' => fn() => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
+                'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
 
@@ -167,8 +164,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on tags
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -179,10 +175,10 @@ class ElementFieldResolverTest extends TestCase
 
         $mockElement = $this->make(
             CategoryElement::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
                     $property == 'plainTextField' ? 'ok' : $this->$property,
-                'getGroup' => fn() => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
+                'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
 
@@ -192,8 +188,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on Matrix entries.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -204,7 +199,7 @@ class ElementFieldResolverTest extends TestCase
 
         $mockElement = $this->make(
             Entry::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'firstSubfield'
                     match ($property) {
                         'firstSubfield' => 'ok',
@@ -216,7 +211,7 @@ class ElementFieldResolverTest extends TestCase
                 'ownerId' => 80,
                 'typeId' => 99,
                 'getTypeId' => 99,
-                'getType' => fn() => $this->make(EntryType::class, ['handle' => $typeHandle]),
+                'getType' => fn () => $this->make(EntryType::class, ['handle' => $typeHandle]),
             ]
         );
 
@@ -226,8 +221,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on users.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -236,15 +230,15 @@ class ElementFieldResolverTest extends TestCase
     {
         $mockElement = $this->make(
             UserElement::class, [
-                '__get' => fn($property) =>
+                '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
                     $property == 'shortBio' ? 'ok' : $this->$property,
                 'username' => 'admin',
-                'getPreferences' => fn(): array => [
+                'getPreferences' => fn (): array => [
                     'aPreference' => 'value',
                     'timeZone' => 'Fiji',
                 ],
-                'getGroups' => fn(): array => [
+                'getGroups' => fn (): array => [
                     new UserGroup(['uid' => 'group-1-uid', 'handle' => 'Group 1']),
                     new UserGroup(['uid' => 'group-2-uid', 'handle' => 'Group 2']),
                     new UserGroup(['uid' => 'group-3-uid', 'handle' => 'Group 3']),
@@ -263,12 +257,12 @@ class ElementFieldResolverTest extends TestCase
     {
         $imageTransformService = $this->make(ImageTransforms::class, [
             'getImageTransformer' => $this->make(ImageTransformer::class, [
-                'getTransformUrl' => function($asset, ImageTransform $imageTransform) use ($expectedArguments): string {
+                'getTransformUrl' => function ($asset, ImageTransform $imageTransform) use ($expectedArguments): string {
                     self::assertEquals($expectedArguments, $imageTransform->toArray(array_keys($expectedArguments)));
                     return 'ok';
                 },
             ]),
-            'getTransformByHandle' => fn($handle): ImageTransform => new ImageTransform(['handle' => $handle]),
+            'getTransformByHandle' => fn ($handle): ImageTransform => new ImageTransform(['handle' => $handle]),
         ]);
 
         Craft::$app->set('imageTransforms', $imageTransformService);
@@ -294,15 +288,14 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Run the test on an element for a type class with the property name.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string<ObjectType> $gqlTypeClass
+     * @param class-string<ObjectType> $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
-    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result)
+    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $resolveInfo = $this->make(ResolveInfo::class, ['fieldName' => $propertyName]);
-        $resolve = function() use ($gqlTypeClass, $element, $resolveInfo) {
+        $resolve = function () use ($gqlTypeClass, $element, $resolveInfo) {
             /** @var ObjectType $type */
             $type = $this->make($gqlTypeClass);
             return $type->resolveWithDirectives($element, [], null, $resolveInfo);
@@ -323,10 +316,10 @@ class ElementFieldResolverTest extends TestCase
         return [
             // Entries
             [
-                EntryGqlType::class, 'sectionHandle', fn($source) => $source->getSection()->handle,
+                EntryGqlType::class, 'sectionHandle', fn ($source) => $source->getSection()->handle,
             ],
             [
-                EntryGqlType::class, 'typeHandle', fn($source) => $source->getType()->handle,
+                EntryGqlType::class, 'typeHandle', fn ($source) => $source->getType()->handle,
             ],
             [EntryGqlType::class, 'typeface', true],
             [EntryGqlType::class, 'missingProperty', false],
@@ -360,7 +353,7 @@ class ElementFieldResolverTest extends TestCase
             [CategoryGqlType::class, 'missingProperty', false],
             [CategoryGqlType::class, 'plainTextField', true],
             [
-                CategoryGqlType::class, 'groupHandle', fn($source) => $source->getGroup()->handle,
+                CategoryGqlType::class, 'groupHandle', fn ($source) => $source->getGroup()->handle,
             ],
         ];
     }
@@ -371,7 +364,7 @@ class ElementFieldResolverTest extends TestCase
             [TagGqlType::class, 'missingProperty', false],
             [TagGqlType::class, 'plainTextField', true],
             [
-                TagGqlType::class, 'groupHandle', fn($source) => $source->getGroup()->handle,
+                TagGqlType::class, 'groupHandle', fn ($source) => $source->getGroup()->handle,
             ],
         ];
     }
@@ -386,7 +379,7 @@ class ElementFieldResolverTest extends TestCase
             [EntryGqlType::class, 'ownerId', true],
             [EntryGqlType::class, 'typeId', true],
             [
-                EntryGqlType::class, 'typeHandle', fn($source) => $source->getType()->handle,
+                EntryGqlType::class, 'typeHandle', fn ($source) => $source->getType()->handle,
             ],
         ];
     }
@@ -398,7 +391,7 @@ class ElementFieldResolverTest extends TestCase
             [UserGqlType::class, 'shortBio', true],
             [UserGqlType::class, 'username', true],
             [
-                UserGqlType::class, 'preferences', fn($source) => Json::encode($source->getPreferences()),
+                UserGqlType::class, 'preferences', fn ($source) => Json::encode($source->getPreferences()),
             ],
         ];
     }

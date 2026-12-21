@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,6 +44,9 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         $config['term'] ??= $term;
@@ -53,15 +57,12 @@ class SearchQueryTest extends TestCase
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));
     }
 
-    /**
-     *
-     */
     public function testSearchQueryGrouping(): void
     {
         $search = new SearchQuery('i live OR die');
@@ -80,9 +81,6 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects(new SearchQueryTerm($options), $search->getTokens()[1]->terms[1]);
     }
 
-    /**
-     *
-     */
     public function testOnlyOr(): void
     {
         $search = new SearchQuery('OR');
@@ -165,9 +163,6 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public static function searchQueryDataProviders(): array
     {
         // The $searchQueryTerm->term property will not contain the "" double quotes and will have ['phrase'] set to true
@@ -214,7 +209,7 @@ class SearchQueryTest extends TestCase
 
         return [
             ['i said "Hello"', ['2' => $quotedPhraseConfig], 3],
-            ['i said \'Hello\'', ['2' => $quotedPhraseConfig], 3],
+            ["i said 'Hello'", ['2' => $quotedPhraseConfig], 3],
             ['i said -Hello', ['2' => $excludeTermConfig], 3],
             ['i said *Hello', ['2' => $subtermLeft], 3],
             ['i said Hello*', ['2' => $subTermRight], 3],

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -69,7 +70,7 @@ class NumericValueSqlTest extends TestCase
     public function testValuesCompareAndSortWithFullPrecision(FieldInterface $field, array $values, string $threshold, string $match): void
     {
         $ids = $this->_saveEntries($field, $values);
-        $query = function(?string $value = null) use ($ids): EntryQuery {
+        $query = function (?string $value = null) use ($ids): EntryQuery {
             $query = Entry::find()->id($ids)->orderBy('elements.id');
             Craft::configure($query, ['numericValue' => $value]);
             return $query;

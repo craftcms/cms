@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,25 +47,17 @@ class HelpController extends BaseHelpController
      */
     public $asJson = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
 
-        switch ($actionID) {
-            case 'index':
-                $options[] = 'asJson';
-                break;
+        if ($actionID == 'index') {
+            $options[] = 'asJson';
         }
 
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -104,12 +97,9 @@ class HelpController extends BaseHelpController
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getDefaultHelpHeader()
     {
-        return join("\n", [
+        return implode("\n", [
             '', // Blank line
             Console::ansiFormat('╭───╮', [Console::FG_RED]),
             Console::ansiFormat('│ ', [Console::FG_RED]) . Console::ansiFormat('C', [Console::ITALIC]) . Console::ansiFormat(' │ ', [Console::FG_RED]) . Console::ansiFormat('Craft CMS', [Console::ITALIC, Console::FG_RED]),
@@ -168,7 +158,7 @@ class HelpController extends BaseHelpController
                 'name' => $command,
                 'description' => $description,
                 'definition' => [
-                    'arguments' => array_map(fn($name, $info): array => [
+                    'arguments' => array_map(fn ($name, $info): array => [
                         'name' => $name,
                         'required' => $info['required'],
                         'type' => $info['type'],
@@ -177,7 +167,7 @@ class HelpController extends BaseHelpController
                     ], array_keys($args), array_values($args)),
                     'options' => array_combine(
                         $optionNames,
-                        array_map(fn($name, $info): array => [
+                        array_map(fn ($name, $info): array => [
                             'name' => '--' . $name,
                             'shortcut' => implode('|', $optionAliases[$name] ?? []),
                             'type' => $info['type'],
@@ -225,7 +215,7 @@ class HelpController extends BaseHelpController
         $commandsInfo = [];
         foreach ($commandNames as $commandName) {
             $commandInfo = $this->commandInfo($commandName);
-            if (!empty($commandInfo)) {
+            if ($commandInfo !== []) {
                 $commandsInfo[] = $commandInfo;
             }
         }
@@ -250,7 +240,6 @@ class HelpController extends BaseHelpController
 
     /**
      * Cleans up a comment.
-     *
      */
     protected function commentCleanup(string $comment): string
     {

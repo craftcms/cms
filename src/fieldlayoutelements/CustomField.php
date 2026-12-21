@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -80,24 +81,19 @@ class CustomField extends BaseField
     private ?string $_originalWarning = null;
 
     /**
-     * @var UserCondition|class-string<UserCondition>|array|null
-     * @phpstan-var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
+     * @var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
      * @see getEditCondition()
      * @see setEditCondition()
      */
     private mixed $_editCondition = null;
 
     /**
-     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array|null
-     * @phpstan-var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
      * @see getElementEditCondition()
      * @see setElementEditCondition()
      */
     private mixed $_elementEditCondition = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(?FieldInterface $field = null, $config = [])
     {
         // ensure we set the field last, so it has access to other properties that need to be set first
@@ -114,9 +110,6 @@ class CustomField extends BaseField
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isMultiInstance(): bool
     {
         try {
@@ -127,9 +120,6 @@ class CustomField extends BaseField
         return $field::isMultiInstance();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attribute(): string
     {
         if (isset($this->handle)) {
@@ -145,9 +135,6 @@ class CustomField extends BaseField
         return $field->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function key(): string
     {
         try {
@@ -161,16 +148,12 @@ class CustomField extends BaseField
         return "$prefix:$uid";
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showAttribute(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.2
      */
     protected function value(?ElementInterface $element = null): mixed
@@ -188,9 +171,6 @@ class CustomField extends BaseField
         return $element->getFieldValue($field->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function requirable(): bool
     {
         try {
@@ -202,9 +182,6 @@ class CustomField extends BaseField
         return $field::isRequirable();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function thumbable(): bool
     {
         try {
@@ -216,9 +193,6 @@ class CustomField extends BaseField
         return $field instanceof ThumbableFieldInterface;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         try {
@@ -230,9 +204,6 @@ class CustomField extends BaseField
         return $field instanceof PreviewableFieldInterface;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewOptions(): ?array
     {
         try {
@@ -266,9 +237,6 @@ class CustomField extends BaseField
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getThumbOptions(): ?array
     {
         try {
@@ -302,9 +270,6 @@ class CustomField extends BaseField
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function thumbHtml(ElementInterface $element, int $size): ?string
     {
         try {
@@ -319,9 +284,6 @@ class CustomField extends BaseField
         return $field->getThumbHtml($element->getFieldValue($field->handle), $element, $size);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewHtml(ElementInterface $element): string
     {
         try {
@@ -337,9 +299,6 @@ class CustomField extends BaseField
         return $field->getPreviewHtml($element->getFieldValue($field->handle), $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function keywords(): array
     {
         $fieldTypeKeyword = [];
@@ -442,9 +401,6 @@ class CustomField extends BaseField
         return $this->_originalHandle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasConditions(): bool
     {
         return parent::hasConditions() || $this->getEditCondition() || $this->getElementEditCondition();
@@ -467,8 +423,7 @@ class CustomField extends BaseField
     /**
      * Sets the edit condition for this layout element.
      *
-     * @param UserCondition|class-string<UserCondition>|array|null $editCondition
-     * @phpstan-param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
+     * @param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
      * @since 5.7.0
      */
     public function setEditCondition(mixed $editCondition): void
@@ -500,8 +455,7 @@ class CustomField extends BaseField
     /**
      * Sets the element edit condition for this layout element.
      *
-     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array|null $elementEditCondition
-     * @phpstan-param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
+     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
      * @since 5.9.0
      */
     public function setElementEditCondition(mixed $elementEditCondition): void
@@ -509,22 +463,16 @@ class CustomField extends BaseField
         $this->_elementEditCondition = $elementEditCondition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         return [
             ...parent::fields(),
             'fieldUid' => 'fieldUid',
-            'editCondition' => fn(): ?array => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn(): ?array => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorAttributes(): array
     {
         $attributes = parent::selectorAttributes();
@@ -542,9 +490,6 @@ class CustomField extends BaseField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         // Make sure setField() has had a chance to set the default values
@@ -561,9 +506,6 @@ class CustomField extends BaseField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         $attributes = parent::containerAttributes($element, $static);
@@ -582,20 +524,14 @@ class CustomField extends BaseField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        if ($this->_originalName !== '' && $this->_originalName !== null && $this->_originalName !== '__blank__') {
+        if (!in_array($this->_originalName, ['', null, '__blank__'], true)) {
             return Craft::t('site', $this->_originalName);
         }
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function showLabel(): bool
     {
         // Does the field have a custom label?
@@ -612,9 +548,6 @@ class CustomField extends BaseField
         return $field->name !== '__blank__';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorIcon(): ?string
     {
         try {
@@ -653,9 +586,6 @@ class CustomField extends BaseField
         return $indicators;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function showStatus(): bool
     {
         try {
@@ -667,9 +597,6 @@ class CustomField extends BaseField
         return $field->showStatus();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusClass(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element === null) {
@@ -686,9 +613,6 @@ class CustomField extends BaseField
         return $status ? StringHelper::toString($status[0]) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element === null) {
@@ -705,33 +629,21 @@ class CustomField extends BaseField
         return $status ? $status[1] : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->_originalInstructions ? Craft::t('site', $this->_originalInstructions) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->_originalTip ? Craft::t('site', $this->_originalTip) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultWarning(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->_originalWarning ? Craft::t('site', $this->_originalWarning) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function conditionalSettingsHtml(): string
     {
         $html = (string)parent::conditionalSettingsHtml();
@@ -795,17 +707,9 @@ class CustomField extends BaseField
         }
 
         $elementEditCondition = $this->getElementEditCondition();
-
-        if ($elementEditCondition && $element && !$elementEditCondition->matchElement($element)) {
-            return false;
-        }
-
-        return true;
+        return !($elementEditCondition && $element && !$elementEditCondition->matchElement($element));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $view = Craft::$app->getView();
@@ -815,15 +719,12 @@ class CustomField extends BaseField
             ($element->id ?? false) &&
             !$static
         );
-        $html = $view->namespaceInputs(fn(): string => (string)parent::formHtml($element, $static), 'fields');
+        $html = $view->namespaceInputs(fn (): string => (string)parent::formHtml($element, $static), 'fields');
         $view->setIsDeltaRegistrationActive($isDeltaRegistrationActive);
 
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function useFieldset(): bool
     {
         try {
@@ -835,9 +736,6 @@ class CustomField extends BaseField
         return $field->useFieldset();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function id(): string
     {
         try {
@@ -849,9 +747,6 @@ class CustomField extends BaseField
         return $field->getInputId();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function labelId(): string
     {
         try {
@@ -863,9 +758,6 @@ class CustomField extends BaseField
         return $field->getLabelId();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         try {
@@ -895,9 +787,6 @@ class CustomField extends BaseField
         return $html !== '' ? $html : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function orientation(?ElementInterface $element = null, bool $static = false): string
     {
         try {
@@ -909,9 +798,6 @@ class CustomField extends BaseField
         return $field->getOrientation($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
         try {
@@ -923,9 +809,6 @@ class CustomField extends BaseField
         return $field->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
         try {
@@ -937,9 +820,6 @@ class CustomField extends BaseField
         return $field->getTranslationDescription($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
         try {
@@ -951,9 +831,6 @@ class CustomField extends BaseField
         return $field instanceof CrossSiteCopyableFieldInterface && $field->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         try {

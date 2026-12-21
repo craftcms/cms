@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,7 +61,7 @@ class TestsController extends Controller
         closedir($handle);
 
         // Warn about conflicts
-        if (!empty($conflicts)) {
+        if ($conflicts !== []) {
             $this->stdout('The following files/folders will be overwritten:' . PHP_EOL . PHP_EOL, Console::FG_YELLOW);
 
             foreach ($conflicts as $file) {

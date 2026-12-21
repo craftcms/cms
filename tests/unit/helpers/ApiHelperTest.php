@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace crafttests\unit\helpers;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\console\Request as ConsoleRequest;
 use craft\helpers\Api;
 use craft\helpers\App;
 use craft\test\TestCase;
@@ -79,6 +81,91 @@ class ApiHelperTest extends TestCase
         self::assertNull($licenseInfo['plugin-invalid']['id']);
     }
 
+    public function testInstallHeaders(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldDevMode = $generalConfig->devMode;
+        $generalConfig->devMode = !$oldDevMode;
+
+        try {
+            $headers = Api::headers();
+
+            self::assertSame(Craft::$app->getSystemUid(), $headers['X-Craft-System-Uid']);
+            self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
+            self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
+            self::assertSame(
+                sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots),
+                $headers['X-Craft-Health'],
+            );
+        } finally {
+            $generalConfig->devMode = $oldDevMode;
+        }
+    }
+
+    public function testCpUrlOnlySentOverHttps(): void
+    {
+        $oldBaseApiUrl = Craft::$app->baseApiUrl;
+
+        try {
+            Craft::$app->baseApiUrl = 'https://api.craftcms.com/v1/';
+            self::assertArrayHasKey('X-Craft-Cp-Url', Api::headers());
+
+            Craft::$app->baseApiUrl = 'http://api.craftcms.test/v1/';
+            $headers = Api::headers();
+            self::assertArrayNotHasKey('X-Craft-Cp-Url', $headers);
+            self::assertArrayHasKey('X-Craft-System-Uid', $headers);
+        } finally {
+            Craft::$app->baseApiUrl = $oldBaseApiUrl;
+        }
+    }
+
+    public function testConsoleHostFromBaseCpUrl(): void
+    {
+        $this->asConsoleRequest('https://CP.Example.com/admin/', function (): void {
+            self::assertSame('https://cp.example.com', Api::headers()['X-Craft-Host']);
+
+            Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
+            Api::processResponseHeaders([
+                'x-craft-allow-trials' => '0',
+                'x-craft-license-info' => 'craft:1;pro;mismatched',
+            ]);
+            self::assertSame('cp.example.com', Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+            self::assertSame(0, Craft::$app->getCache()->get('editionTestableDomain@cp.example.com'));
+        });
+    }
+
+    public function testConsoleWithoutBaseCpUrl(): void
+    {
+        $this->asConsoleRequest(null, function (): void {
+            self::assertArrayNotHasKey('X-Craft-Host', Api::headers());
+
+            Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
+            Api::processResponseHeaders([
+                'x-craft-allow-trials' => '0',
+                'x-craft-license-info' => 'craft:1;pro;mismatched',
+            ]);
+            self::assertFalse(Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+            self::assertIsArray(Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO));
+        });
+    }
+
+    private function asConsoleRequest(?string $baseCpUrl, callable $callback): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $oldBaseCpUrl = $generalConfig->baseCpUrl;
+        $oldRequest = Craft::$app->getRequest();
+        $generalConfig->baseCpUrl = $baseCpUrl;
+        Craft::$app->set('request', new ConsoleRequest());
+
+        try {
+            self::assertTrue(Craft::$app->getRequest()->getIsConsoleRequest());
+            $callback();
+        } finally {
+            Craft::$app->set('request', $oldRequest);
+            $generalConfig->baseCpUrl = $oldBaseCpUrl;
+        }
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -98,5 +185,6 @@ class ApiHelperTest extends TestCase
         $cache->delete('licensedDomain');
         $cache->delete(App::CACHE_KEY_LICENSE_INFO);
         $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
+        $cache->delete('editionTestableDomain@cp.example.com');
     }
 }

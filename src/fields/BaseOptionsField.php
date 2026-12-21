@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -80,31 +81,22 @@ abstract class BaseOptionsField extends Field implements
      */
     protected static bool $allowCustomOptions = false;
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s', static::$multi ? MultiOptionsFieldData::class : SingleOptionFieldData::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         return static::$multi ? Schema::TYPE_JSON : Schema::TYPE_STRING;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         if (static::$multi) {
             $param = QueryParam::parse($value);
 
-            if (empty($param->values)) {
+            if ($param->values === []) {
                 return null;
             }
 
@@ -122,7 +114,7 @@ abstract class BaseOptionsField extends Field implements
             foreach ($param->values as $value) {
                 if (
                     is_string($value) &&
-                    in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'])
+                    in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'], true)
                 ) {
                     $condition[] = Db::parseParam($valueSql, $value, columnType: Schema::TYPE_JSON);
                 } else {
@@ -148,9 +140,6 @@ abstract class BaseOptionsField extends Field implements
      */
     public bool $customOptions = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Normalize the options
@@ -187,9 +176,6 @@ abstract class BaseOptionsField extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function settingsAttributes(): array
     {
         $attributes = parent::settingsAttributes();
@@ -198,9 +184,6 @@ abstract class BaseOptionsField extends Field implements
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -271,12 +254,9 @@ abstract class BaseOptionsField extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
-        if (empty($this->options)) {
+        if ($this->options === []) {
             // Give it a default row
             $this->options = [['label' => '', 'value' => '']];
         }
@@ -356,17 +336,11 @@ abstract class BaseOptionsField extends Field implements
         return $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): array|string|null
     {
         return $this->defaultValue();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MultiOptionsFieldData || $value instanceof SingleOptionFieldData) {
@@ -427,7 +401,7 @@ abstract class BaseOptionsField extends Field implements
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (!empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);
@@ -448,15 +422,13 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Check if given option should be marked as selected.
      *
+     * @param array<string, mixed> $option
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
         return in_array($option['value'], $selectedValues, true);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value instanceof MultiOptionsFieldData) {
@@ -485,9 +457,6 @@ abstract class BaseOptionsField extends Field implements
         return parent::serializeValue($value, $element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         $keywords = [];
@@ -509,38 +478,29 @@ abstract class BaseOptionsField extends Field implements
         return implode(' ', $keywords);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return OptionsFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
             [
-                function(ElementInterface $element): void {
+                function (ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
                     $options = $value instanceof MultiOptionsFieldData ? $value : [$value];
-                    if (ArrayHelper::contains($options, fn(OptionData $option): bool => !$option->valid)) {
+                    if (ArrayHelper::contains($options, fn (OptionData $option): bool => !$option->valid)) {
                         $element->addError($this->handle, Craft::t('yii', '{attribute} is invalid.', [
                             'attribute' => Craft::t('site', $this->name),
                         ]));
                     }
                 },
-                'when' => fn(): bool => !$this->customOptions,
+                'when' => fn (): bool => !$this->customOptions,
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         if ($value instanceof MultiOptionsFieldData) {
@@ -550,9 +510,6 @@ abstract class BaseOptionsField extends Field implements
         return $value->value === null || $value->value === '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if (static::$multi) {
@@ -601,14 +558,11 @@ abstract class BaseOptionsField extends Field implements
         return '';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn (array $option): bool => !empty($option['value'])));
 
-        if (empty($options)) {
+        if ($options === []) {
             return Craft::t('app', 'Option Label');
         }
 
@@ -618,7 +572,7 @@ abstract class BaseOptionsField extends Field implements
             $labels[] = array_pop($options)['label'];
         }
 
-        $labels = array_map(fn($label) => Html::encode($label), $labels);
+        $labels = array_map(fn ($label) => Html::encode($label), $labels);
 
         return implode(', ', $labels);
     }
@@ -634,7 +588,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -648,7 +601,6 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -771,7 +723,7 @@ abstract class BaseOptionsField extends Field implements
         if ($value instanceof MultiOptionsFieldData) {
             /** @var OptionData[] $options */
             $options = (array)$value;
-            return array_map(fn(OptionData $value): string|array|null => $this->encodeValue($value), $options);
+            return array_map($this->encodeValue(...), $options);
         }
 
         if ($value instanceof OptionData) {
@@ -818,14 +770,13 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array
     {
         $values = array_values(array_map(
-            static fn(array $option): string => (string) $option['value'],
-            array_filter($this->options, static fn(array $option): bool => isset($option['value'])),
+            static fn (array $option): string => (string) $option['value'],
+            array_filter($this->options, static fn (array $option): bool => isset($option['value'])),
         ));
         $itemSchema = ['type' => 'string'];
 

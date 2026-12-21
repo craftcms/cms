@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 
 /**
- * Class CacheTokenParser
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -25,9 +24,6 @@ class CacheTokenParser extends AbstractTokenParser
         return 'cache';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): CacheNode
     {
         $lineno = $token->getLine();
@@ -70,10 +66,7 @@ class CacheTokenParser extends AbstractTokenParser
         }
 
         $stream->expect(Token::BLOCK_END_TYPE);
-        $nodes['body'] = $this->parser->subparse([
-            $this,
-            'decideCacheEnd',
-        ], true);
+        $nodes['body'] = $this->parser->subparse($this->decideCacheEnd(...), true);
         $stream->expect(Token::BLOCK_END_TYPE);
 
         return new CacheNode($nodes, $attributes, $lineno);

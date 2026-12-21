@@ -92,7 +92,7 @@ class ElementSerializerTest extends TestCase
             [new McpOutputTestField(['handle' => 'related'])],
             ['related' => ElementCollection::make([$this->nestedEntry(1), $this->nestedEntry(2)])],
         );
-        $serializeNested = fn(ElementInterface $nested): ?array => $nested->id === 1 ? ['id' => $nested->id] : null;
+        $serializeNested = fn (ElementInterface $nested): ?array => $nested->id === 1 ? ['id' => $nested->id] : null;
         $serializer = $this->serializer();
 
         self::assertSame(
@@ -162,7 +162,7 @@ class ElementSerializerTest extends TestCase
     public function testNestedElementsTheUserCantViewAreOmittedFromSummaries(): void
     {
         $serializer = $this->serializer();
-        $serializeNested = function(ElementInterface $nested, array $paths = [], bool $summary = false) use ($serializer, &$serializeNested): ?array {
+        $serializeNested = function (ElementInterface $nested, array $paths = [], bool $summary = false) use ($serializer, &$serializeNested): ?array {
             if ($nested->getId() === 20) {
                 return null;
             }
@@ -208,7 +208,7 @@ class ElementSerializerTest extends TestCase
             ],
         ]);
         $serializer = $this->serializer();
-        $serializeNested = fn(ElementInterface $nested): ?array => $nested->getId() === 20 ? null : ['id' => $nested->getId()];
+        $serializeNested = fn (ElementInterface $nested): ?array => $nested->getId() === 20 ? null : ['id' => $nested->getId()];
 
         self::assertSame(
             ['custom' => ['value' => [
@@ -237,7 +237,7 @@ class ElementSerializerTest extends TestCase
     public function testNestedElementLimitIsSharedAcrossLevels(): void
     {
         $blocks = array_map(
-            fn(int $i): TestEntry => new TestEntry(100 + $i, [new McpOutputTestField(['handle' => 'inner'])], [
+            fn (int $i): TestEntry => new TestEntry(100 + $i, [new McpOutputTestField(['handle' => 'inner'])], [
                 'inner' => ElementCollection::make([new TestEntry(200 + $i, [], [])]),
             ]),
             range(1, 60),
@@ -253,8 +253,8 @@ class ElementSerializerTest extends TestCase
 
     public function testUserAddressesAreIncludedWhenRequestedAndShareTheLimit(): void
     {
-        $blocks = ElementCollection::make(array_map(fn(int $i): TestEntry => new TestEntry(100 + $i, [], []), range(1, 80)));
-        $addresses = array_map(fn(int $i): TestEntry => new TestEntry(200 + $i, [], []), range(1, 30));
+        $blocks = ElementCollection::make(array_map(fn (int $i): TestEntry => new TestEntry(100 + $i, [], []), range(1, 80)));
+        $addresses = array_map(fn (int $i): TestEntry => new TestEntry(200 + $i, [], []), range(1, 30));
         $user = new TestUser([new McpOutputTestField(['handle' => 'blocks'])], ['blocks' => $blocks], $addresses);
         $serializer = $this->serializer();
 
@@ -295,7 +295,7 @@ class ElementSerializerTest extends TestCase
      */
     private function visible(ElementSerializer $serializer): \Closure
     {
-        $serializeNested = function(ElementInterface $nested, array $paths = [], bool $summary = false) use ($serializer, &$serializeNested): array {
+        $serializeNested = function (ElementInterface $nested, array $paths = [], bool $summary = false) use ($serializer, &$serializeNested): array {
             return $summary
                 ? $serializer->summarize($nested)
                 : $serializer->serialize($nested, data: ['id' => $nested->getId()], serializeNested: $serializeNested, nestedPaths: $paths);
@@ -332,7 +332,7 @@ class ElementSerializerTest extends TestCase
     private function element(array $fields, array $values): Entry
     {
         $layout = new class($fields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -348,7 +348,7 @@ class ElementSerializerTest extends TestCase
         };
 
         return new class($layout, $values) extends Entry {
-            public function __construct(private FieldLayout $layout, private array $values)
+            public function __construct(private readonly FieldLayout $layout, private readonly array $values)
             {
             }
 
@@ -383,13 +383,13 @@ class McpOutputTestField extends PlainText implements McpOutputFieldInterface
 
 class TestEntry extends Entry
 {
-    private FieldLayout $testLayout;
+    private readonly FieldLayout $testLayout;
 
-    public function __construct(int $id, array $testFields, private array $testValues)
+    public function __construct(int $id, array $testFields, private readonly array $testValues)
     {
         $this->id = $id;
         $this->testLayout = new class($testFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -428,7 +428,7 @@ class TestEntry extends Entry
 
 class TestUser extends User
 {
-    public function __construct(private array $testFields, private array $testValues, private array $testAddresses)
+    public function __construct(private readonly array $testFields, private readonly array $testValues, private readonly array $testAddresses)
     {
         $this->id = 1;
     }
@@ -436,7 +436,7 @@ class TestUser extends User
     public function getFieldLayout(): FieldLayout
     {
         return new class($this->testFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 

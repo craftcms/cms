@@ -27,22 +27,19 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         /** @var BaseOptionsField $field */
         $field = $this->field();
         return Collection::make($field->options)
-            ->filter(fn(array $option): bool => (array_key_exists('value', $option) &&
+            ->filter(fn (array $option): bool => (array_key_exists('value', $option) &&
                 $option['value'] !== null &&
                 $option['value'] !== '' &&
                 $option['label'] !== null &&
                 $option['label'] !== ''
             ))
-            ->map(fn(array $option): array => [
+            ->map(fn (array $option): array => [
                 'value' => $option['value'],
                 'label' => $option['label'],
             ])
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof BaseOptionsField) {
@@ -52,9 +49,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return parent::inputHtml();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementQueryParam(): string|array|null
     {
         if (!$this->field() instanceof BaseOptionsField) {
@@ -64,9 +58,6 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         return $this->paramValue();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof BaseOptionsField) {
@@ -74,7 +65,7 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
         }
 
         if ($value instanceof MultiOptionsFieldData) {
-            $value = array_map(fn(OptionData $option): ?string => $option->value, (array)$value);
+            $value = array_map(fn (OptionData $option): ?string => $option->value, (array)$value);
         } elseif ($value instanceof SingleOptionFieldData) {
             $value = $value->value;
         }

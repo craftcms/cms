@@ -31,9 +31,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
      */
     public int|float|null $step = 1;
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -42,9 +39,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function operators(): array
     {
         return [
@@ -62,9 +56,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function operatorLabel(string $operator): string
     {
         if ($operator === self::OPERATOR_BETWEEN) {
@@ -74,17 +65,11 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::operatorLabel($operator);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputType(): string
     {
         return 'number';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -92,9 +77,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -126,9 +108,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::inputHtml();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function paramValue(): string|array|null
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -150,9 +129,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
         return parent::paramValue();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function matchValue(mixed $value): bool
     {
         if ($this->operator === self::OPERATOR_BETWEEN) {
@@ -164,19 +140,12 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
                 return false;
             }
 
-            if (!empty($this->maxValue) && $value > $this->maxValue) {
-                return false;
-            }
-
-            return true;
+            return empty($this->maxValue) || $value <= $this->maxValue;
         }
 
         return parent::matchValue($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputOptions(): array
     {
         return array_merge(parent::inputOptions(), [

@@ -18,37 +18,25 @@ use yii\base\InvalidArgumentException;
  */
 class LanguageConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Language');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['site', 'siteId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         return ArrayHelper::map(
             Craft::$app->getI18n()->getSiteLocales(),
-            fn(Locale $locale): ?string => $locale->id,
-            fn(Locale $locale): string => $locale->getDisplayName(Craft::$app->language),
+            fn (Locale $locale): ?string => $locale->id,
+            fn (Locale $locale): string => $locale->getDisplayName(Craft::$app->language),
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $value = $this->paramValue();
@@ -65,9 +53,6 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getLanguage());

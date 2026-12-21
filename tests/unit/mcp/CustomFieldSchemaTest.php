@@ -6,12 +6,14 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\InputSchemaFieldInterface;
+use craft\behaviors\CustomFieldBehavior;
 use craft\db\Connection;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Date;
 use craft\fields\Dropdown;
 use craft\fields\Email;
+use craft\fields\Link;
 use craft\fields\MultiSelect;
 use craft\fields\Number;
 use craft\fields\PlainText;
@@ -117,6 +119,60 @@ class CustomFieldSchemaTest extends TestCase
         $schema->prepareValues($element, ['published' => 'next Tuesday-ish']);
     }
 
+    public function testLinkValuesSetEnabledAdvancedAttributesAndKeepTheOnesLeftOut(): void
+    {
+        // Link types are components, which need the plugins service
+        Craft::$app = $this->originalApp;
+        $element = $this->element([
+            $this->layoutField(new Link(['name' => 'Link', 'handle' => 'link', 'showLabelField' => true, 'advancedFields' => ['target', 'title']])),
+        ]);
+        $schema = new CustomFieldSchema();
+        $validator = new SchemaValidator();
+        $fieldsSchema = $schema->forElement($element);
+
+        self::assertSame([], $validator->validateAgainstJsonSchema(['link' => ['type' => 'url', 'value' => 'https://example.com', 'target' => '_blank']], $fieldsSchema));
+        self::assertNotEmpty($validator->validateAgainstJsonSchema(['link' => ['type' => 'url', 'value' => 'https://example.com', 'class' => 'button']], $fieldsSchema));
+
+        CustomFieldBehavior::$fieldHandles['link'] = true;
+
+        try {
+            $element->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank', 'title' => 'Example site']);
+
+            $element->setFieldValues($schema->prepareValues($element, ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'label' => 'Edited']]));
+            $link = $element->getFieldValue('link');
+            self::assertSame('https://example.com/new', $link->getUrl());
+            self::assertSame('Edited', $link->getLabel());
+            self::assertSame('_blank', $link->target);
+            self::assertSame('Example site', $link->title);
+
+            $element->setFieldValues($schema->prepareValues($element, ['link' => ['type' => 'url', 'value' => 'https://example.com/new', 'target' => null, 'title' => 'New title']]));
+            $link = $element->getFieldValue('link');
+            self::assertNull($link->target);
+            self::assertSame('New title', $link->title);
+
+            // Fields in the “URL only” GraphQL mode take whole links too, and strings, which only change the URL
+            $urlOnly = $this->element([
+                $this->layoutField(new Link(['name' => 'Link', 'handle' => 'link', 'showLabelField' => true, 'advancedFields' => ['target'], 'fullGraphqlData' => false])),
+            ]);
+            $urlOnly->setFieldValue('link', 'https://example.com');
+            $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']]));
+            self::assertSame('Example', $urlOnly->getFieldValue('link')->getLabel());
+            self::assertSame('_blank', $urlOnly->getFieldValue('link')->target);
+
+            $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => 'https://example.com/new']));
+            $link = $urlOnly->getFieldValue('link');
+            self::assertSame('https://example.com/new', $link->getUrl());
+            self::assertSame('Example', $link->getLabel());
+            self::assertSame('_blank', $link->target);
+
+            // Element reference tags are kept as they’re given, rather than rendered as URLs
+            $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => '{entry:1@1:url}']));
+            self::assertSame(['value' => '{entry:1@1:url}', 'type' => 'entry'], array_slice($urlOnly->getFieldValue('link')->serialize(), 0, 2));
+        } finally {
+            unset(CustomFieldBehavior::$fieldHandles['link']);
+        }
+    }
+
     public function testFieldsHiddenByTheLayoutAreLeftOutOfTheSchema(): void
     {
         $conditional = new class(new PlainText(['name' => 'Conditional', 'handle' => 'conditional'])) extends CustomField {
@@ -127,7 +183,7 @@ class CustomFieldSchemaTest extends TestCase
         };
         $conditional->uid = 'conditional';
         $tab = new class([new CustomField(new PlainText(['name' => 'Always', 'handle' => 'always'])), $conditional]) extends FieldLayoutTab {
-            public function __construct(private array $layoutElements)
+            public function __construct(private readonly array $layoutElements)
             {
             }
 
@@ -137,7 +193,7 @@ class CustomFieldSchemaTest extends TestCase
             }
         };
         $layout = new class($tab) extends FieldLayout {
-            public function __construct(private FieldLayoutTab $tab)
+            public function __construct(private readonly FieldLayoutTab $tab)
             {
             }
 
@@ -162,7 +218,7 @@ class CustomFieldSchemaTest extends TestCase
     private function element(array $layoutFields): Entry
     {
         $layout = new class($layoutFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -189,7 +245,7 @@ class CustomFieldSchemaTest extends TestCase
     private function entry(FieldLayout $layout): Entry
     {
         return new class($layout) extends Entry {
-            public function __construct(private FieldLayout $layout)
+            public function __construct(private readonly FieldLayout $layout)
             {
             }
 

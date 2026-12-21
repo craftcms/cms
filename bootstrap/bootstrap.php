@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Craft bootstrap file.
  *
@@ -27,7 +28,7 @@ if (!isset($appType) || ($appType !== 'web' && $appType !== 'console')) {
 // Determine the paths
 // -----------------------------------------------------------------------------
 
-$findConfig = function(string $cliName, string $envName) use ($appType) {
+$findConfig = function (string $cliName, string $envName) use ($appType) {
     if ($appType === 'console') {
         $value = App::cliOption($cliName, true);
         if ($value !== null) {
@@ -71,11 +72,11 @@ $generalConfig = $configService->getGeneral();
 // Validation
 // -----------------------------------------------------------------------------
 
-$createFolder = function($path) use ($generalConfig) {
+$createFolder = function ($path) use ($generalConfig) {
     FileHelper::createDirectory($path, $generalConfig->defaultDirMode ?? 0775);
 };
 
-$ensureFolderIsReadable = function($path, $writableToo = false) {
+$ensureFolderIsReadable = function ($path, $writableToo = false) {
     $realPath = realpath($path);
 
     // !@file_exists('/.') is a workaround for the terrible is_executable()

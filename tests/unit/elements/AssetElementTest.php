@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ class AssetElementTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     *
-     */
     public function testTransformWithOverrideParameters(): void
     {
 
@@ -57,7 +55,7 @@ class AssetElementTest extends TestCase
                 'width' => 400,
                 'height' => 200,
                 'getImageTransformer' => $this->make(ImageTransformer::class, [
-                    'getTransformUrl' => fn(Asset $asset, ImageTransform $transform): string => 'w=' . $transform->width . '&h=' . $transform->height,
+                    'getTransformUrl' => fn (Asset $asset, ImageTransform $transform): string => 'w=' . $transform->width . '&h=' . $transform->height,
                 ]),
             ]),
         ]);
@@ -167,7 +165,7 @@ class AssetElementTest extends TestCase
             3 => $this->make(Volume::class, ['id' => 3, 'uid' => 'volume-c', 'getFs' => $this->make(Temp::class)]),
         ];
         $this->tester->mockCraftMethods('volumes', [
-            'getVolumeById' => fn(int $id) => $volumes[$id] ?? null,
+            'getVolumeById' => fn (int $id) => $volumes[$id] ?? null,
         ]);
 
         $folders = [
@@ -179,14 +177,14 @@ class AssetElementTest extends TestCase
             40 => new VolumeFolder(['id' => 40, 'volumeId' => null, 'path' => 'user_6/']),
         ];
         $this->tester->mockCraftMethods('assets', [
-            'getFolderById' => fn(int $id): ?VolumeFolder => $folders[$id] ?? null,
+            'getFolderById' => fn (int $id): ?VolumeFolder => $folders[$id] ?? null,
             'getUserTemporaryUploadFolder' => $folders[30],
         ]);
 
         $user = $this->make(User::class, [
             'id' => 5,
             'admin' => false,
-            'can' => fn(string $permission): bool => in_array($permission, $permissions, true),
+            'can' => fn (string $permission): bool => in_array($permission, $permissions, true),
         ]);
 
         $asset = new Asset([

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,17 +29,17 @@ use yii\base\BaseObject;
 class SecurityPolicy implements SecurityPolicyInterface
 {
     /** @var string[] */
-    private array $allowedTags = [];
+    private array $allowedTags;
     /** @var string[] */
-    private array $allowedFilters = [];
+    private array $allowedFilters;
     /** @var string[] */
-    private array $allowedFunctions = [];
+    private array $allowedFunctions;
     /** @var array<class-string,string[]> */
     private array $allowedMethods = [];
     /** @var array<class-string,string[]> */
-    private array $allowedProperties = [];
+    private array $allowedProperties;
     /** @var class-string[] */
-    private array $allowedClasses = [];
+    private array $allowedClasses;
 
     public function __construct(
         array $allowedTags = [],
@@ -135,7 +136,7 @@ class SecurityPolicy implements SecurityPolicyInterface
     {
         $this->allowedMethods = [];
         foreach ($methods as $class => $m) {
-            $this->allowedMethods[$class] = array_map('strtolower', $m);
+            $this->allowedMethods[$class] = array_map(strtolower(...), $m);
         }
     }
 

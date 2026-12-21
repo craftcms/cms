@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
     private EntryType $pageEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -56,9 +54,6 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -107,7 +102,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $this->section->enableVersioning = true;
         $this->section->propagationMethod = PropagationMethod::All;
         $this->section->setEntryTypes([$this->pageEntryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -117,9 +112,6 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -286,7 +278,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
      */
     private function _titles(Entry $page, int $siteId): array
     {
-        return array_map(fn(Entry $block): ?string => $block->title, $this->_blocks($page, $siteId));
+        return array_map(fn (Entry $block): ?string => $block->title, $this->_blocks($page, $siteId));
     }
 
     private function _makeFieldLayout(FieldInterface ...$fields): FieldLayout
@@ -296,7 +288,7 @@ class NestedEntryOutdatedDraftMultiSiteTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             new EntryTitleField(),
-            ...array_map(fn(FieldInterface $field): CustomField => new CustomField($field), $fields),
+            ...array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

@@ -76,9 +76,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
      */
     private ?array $_selectableConditionRules = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -92,9 +89,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createConditionRule(array|string $config): ConditionRuleInterface
     {
         if (is_string($config)) {
@@ -107,9 +101,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return Craft::$app->getConditions()->createConditionRule($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSelectableConditionRules(): array
     {
         if (!isset($this->_selectableConditionRules)) {
@@ -125,9 +116,9 @@ abstract class BaseCondition extends Component implements ConditionInterface
             }
 
             $this->_selectableConditionRules = Collection::make($rules)
-                ->keyBy(fn($type) => is_string($type) ? $type : Json::encode($type))
-                ->map(fn($type): ConditionRuleInterface => $this->createConditionRule($type))
-                ->filter(fn(ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
+                ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
+                ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+                ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
                 ->all();
         }
 
@@ -142,8 +133,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
      *
      * Rules should be defined as either the class name or an array with a `class` key set to the class name.
      *
-     * @return string[]|array[]
-     * @phpstan-return string[]|array{class:string}[]
+     * @return string[]|array{class:string}[]
      */
     abstract protected function selectableConditionRules(): array;
 
@@ -158,24 +148,14 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return false;
         }
 
-        if ($this->forProjectConfig && !$rule::supportsProjectConfig()) {
-            return false;
-        }
-
-        return true;
+        return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConditionRules(): array
     {
         return $this->_conditionRules->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setConditionRules(array $rules): void
     {
         $this->_conditionRules = Collection::make();
@@ -204,9 +184,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
         $this->_selectableConditionRules = null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addConditionRule(ConditionRuleInterface $rule): void
     {
         if (!$this->validateConditionRule($rule)) {
@@ -222,7 +199,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
     /**
      * Ensures that a rule can be added to this condition.
-     *
      */
     protected function validateConditionRule(ConditionRuleInterface $rule): bool
     {
@@ -241,13 +217,10 @@ abstract class BaseCondition extends Component implements ConditionInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id): string => <<<JS
+        $view->registerJsWithVars(fn ($id): string => <<<JS
 Craft.initUiElements('#' + $id);
 JS, [$view->namespaceInputId($this->id)]);
 
@@ -257,16 +230,13 @@ JS, [$view->namespaceInputId($this->id)]);
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderInnerHtml(bool $autofocusAddButton = false): string
     {
         $view = Craft::$app->getView();
         $view->registerAssetBundle(ConditionBuilderAsset::class);
         $namespacedId = $view->namespaceInputId($this->id);
 
-        return $view->namespaceInputs(function() use ($view, $namespacedId, $autofocusAddButton) {
+        return $view->namespaceInputs(function () use ($view, $namespacedId, $autofocusAddButton): string {
             $isHtmxRequest = Craft::$app->getRequest()->getHeaders()->has('HX-Request');
             $selectableRules = $this->getSelectableConditionRules();
             $allRulesHtml = '';
@@ -296,7 +266,7 @@ JS, [$view->namespaceInputId($this->id)]);
 
             foreach ($this->getConditionRules() as $rule) {
                 try {
-                    $allRulesHtml .= $view->namespaceInputs(function() use ($rule, $ruleNum, $selectableRules) {
+                    $allRulesHtml .= $view->namespaceInputs(function () use ($rule, $ruleNum, $selectableRules) {
                         $ruleHtml =
                             Html::tag('legend', Craft::t('app', 'Condition {num, number}', [
                                 'num' => $ruleNum,
@@ -388,7 +358,7 @@ JS, [$view->namespaceInputId($this->id)]);
                     'class' => array_filter([
                         'add',
                         'icon',
-                        empty($selectableRules) ? 'disabled' : null,
+                        $selectableRules === [] ? 'disabled' : null,
                     ]),
                     'aria' => [
                         'label' => $this->addRuleLabel,
@@ -424,7 +394,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 }
             } else {
                 $view->registerJsWithVars(
-                    fn($containerSelector): string => <<<JS
+                    fn ($containerSelector): string => <<<JS
 htmx.process(htmx.find($containerSelector));
 htmx.trigger(htmx.find($containerSelector), 'htmx:load');
 JS,
@@ -506,7 +476,7 @@ JS,
             ArrayHelper::multisort($groupRuleTypeOptions, ['label', 'hint']);
             $optionsHtml .=
                 Html::beginTag('ul', ['class' => 'padded']) .
-                implode("\n", array_map(function(array $option) use ($ruleValue) {
+                implode("\n", array_map(function (array $option) use ($ruleValue): string {
                     $html = Html::beginTag('li');
 
                     $label = Html::encode($option['label']);
@@ -537,7 +507,7 @@ JS,
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId): string => <<<JS
+            fn ($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -573,9 +543,6 @@ JS,
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return [
@@ -583,23 +550,17 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBuilderConfig(): array
     {
         return $this->config();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge($this->config(), [
             'class' => static::class,
             'conditionRules' => $this->_conditionRules
-                ->map(function(ConditionRuleInterface $rule) {
+                ->map(function (ConditionRuleInterface $rule): ?array {
                     try {
                         return $rule->getConfig();
                     } catch (InvalidConfigException) {
@@ -607,7 +568,7 @@ JS,
                         return null;
                     }
                 })
-                ->filter(fn(?array $config): bool => $config !== null)
+                ->filter(fn (?array $config): bool => $config !== null)
                 ->values()
                 ->all(),
         ]);

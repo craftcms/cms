@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Entry extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         $mutationList = [];
@@ -104,7 +100,7 @@ class Entry extends Mutation
                         'siteId' => Type::int(),
                         'hardDelete' => Type::boolean(),
                     ],
-                    'resolve' => [$resolver, 'deleteEntry'],
+                    'resolve' => $resolver->deleteEntry(...),
                     'description' => 'Delete an entry.',
                     'type' => Type::boolean(),
                 ];
@@ -140,7 +136,7 @@ class Entry extends Mutation
                             'description' => 'The id of the creator of the draft.',
                         ],
                     ],
-                    'resolve' => [$resolver, 'createDraft'],
+                    'resolve' => $resolver->createDraft(...),
                     'description' => 'Create a draft for an entry and return the draft ID.',
                     'type' => Type::id(),
                 ];
@@ -159,7 +155,7 @@ class Entry extends Mutation
                             'description' => 'Whether the draft is a provisional draft.',
                         ],
                     ],
-                    'resolve' => [$resolver, 'publishDraft'],
+                    'resolve' => $resolver->publishDraft(...),
                     'description' => 'Publish a draft for the entry and return the entry ID.',
                     'type' => Type::id(),
                 ];
@@ -219,7 +215,7 @@ class Entry extends Mutation
             'name' => "save_{$section->handle}_{$entryType->handle}_Entry",
             'description' => $description,
             'args' => $entryMutationArguments,
-            'resolve' => [$resolver, 'saveEntry'],
+            'resolve' => $resolver->saveEntry(...),
             'type' => $generatedType,
         ];
 
@@ -229,7 +225,7 @@ class Entry extends Mutation
                 'name' => "save_{$section->handle}_{$entryType->handle}_Draft",
                 'description' => $draftDescription,
                 'args' => $draftMutationArguments,
-                'resolve' => [$resolver, 'saveEntry'],
+                'resolve' => $resolver->saveEntry(...),
                 'type' => $generatedType,
             ];
         }
@@ -274,7 +270,7 @@ class Entry extends Mutation
             'name' => "save_{$field->handle}Field_{$entryType->handle}_Entry",
             'description' => $description,
             'args' => $entryMutationArguments,
-            'resolve' => [$resolver, 'saveEntry'],
+            'resolve' => $resolver->saveEntry(...),
             'type' => $generatedType,
         ];
 
@@ -284,7 +280,7 @@ class Entry extends Mutation
                 'name' => "save_{$field->handle}Field_{$entryType->handle}_Draft",
                 'description' => $draftDescription,
                 'args' => $draftMutationArguments,
-                'resolve' => [$resolver, 'saveEntry'],
+                'resolve' => $resolver->saveEntry(...),
                 'type' => $generatedType,
             ];
         }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class FieldTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -45,7 +43,7 @@ class FieldTest extends TestCase
         [$sourceId, $sharedTargetId, $localizedTargetId, $outgoingOnlyTargetId] = $entryIds;
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
 
-        $relate = function(Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId): void {
+        $relate = function (Entries $field, int $targetId, ?int $sourceSiteId) use ($sourceId): void {
             Db::insert(Table::RELATIONS, [
                 'fieldId' => $field->id,
                 'sourceId' => $sourceId,
@@ -63,7 +61,7 @@ class FieldTest extends TestCase
 
         $persistingField->afterMergeFrom($outgoingField);
 
-        $rows = array_map(fn(array $row): array => [
+        $rows = array_map(fn (array $row): array => [
             (int)$row['fieldId'],
             $row['sourceSiteId'] === null ? null : (int)$row['sourceSiteId'],
             (int)$row['targetId'],

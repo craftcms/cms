@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,8 +34,6 @@ use yii\db\Query;
 use yii\db\QueryInterface;
 
 /**
- * Class Template
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -202,7 +201,6 @@ class Template
 
     /**
      * Returns a string wrapped in a \Twig\Markup object
-     *
      */
     public static function raw(string $value): Markup
     {
@@ -274,7 +272,6 @@ class Template
 
     /**
      * Returns the token name that should be used for a template profile.
-     *
      */
     private static function _profileToken(string $type, string $name, int $count): string
     {
@@ -378,7 +375,6 @@ class Template
      * compiles the template name to the same class. That class also depends on settings that can change while
      * rendering, such as the escaping strategy, so when no mode matches it, the path is used if only one mode resolves
      * the name.
-     *
      */
     private static function resolveSourcePath(TwigTemplate $template, string $compiledCode): ?string
     {
@@ -501,7 +497,7 @@ class Template
     public static function contextWithoutTemplate(array $context): array
     {
         // Template check copied from twig_var_dump()
-        return array_filter($context, fn($value): bool => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
+        return array_filter($context, fn ($value): bool => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
     }
 
     /**
@@ -516,7 +512,7 @@ class Template
         $globals = Craft::$app->view->getTwig()->getGlobals();
         $handles = array_diff($handles, array_keys($globals));
 
-        if (!empty($handles)) {
+        if ($handles !== []) {
             $singles = Craft::$app->getEntries()->getSingleEntriesByHandle($handles);
             self::$_fallbacks += $singles;
             if ($context !== null) {

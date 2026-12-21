@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -37,9 +38,6 @@ class SlugValidator extends Validator
      */
     public ?string $language = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -51,12 +49,10 @@ class SlugValidator extends Validator
         $this->limitAutoSlugsToAscii ??= Craft::$app->getConfig()->getGeneral()->limitAutoSlugsToAscii;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
-        $slug = $originalSlug = (string)$model->$attribute;
+        $slug = (string)$model->$attribute;
+        $originalSlug = $slug;
         $isTemp = ElementHelper::isTempSlug($slug);
         $isDraft = $model instanceof ElementInterface && $model->getIsDraft();
 
@@ -90,9 +86,6 @@ class SlugValidator extends Validator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function validateValue($value): ?array
     {
         $value = (string)$value;

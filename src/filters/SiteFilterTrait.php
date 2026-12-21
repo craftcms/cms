@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,7 +47,7 @@ trait SiteFilterTrait
 
         $this->siteIds = match (true) {
             $value === null, $value === '*' => null,
-            is_array($value) => array_map(fn($site) => $this->getSiteId($site), $value),
+            is_array($value) => array_map(fn ($site) => $this->getSiteId($site), $value),
             default => [$this->getSiteId($value)],
         };
     }
@@ -55,13 +56,12 @@ trait SiteFilterTrait
     {
         if (is_string($value)) {
             $site = Craft::$app->getSites()->getSiteByHandle($value);
-
             if ($site === null) {
                 throw new InvalidArgumentException("Invalid site handle: $value");
             }
-
             return $site->id;
-        } elseif ($value instanceof Site) {
+        }
+        if ($value instanceof Site) {
             return $value->id;
         }
 

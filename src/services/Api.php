@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ class Api extends Component
 {
     public Client $client;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -71,7 +69,7 @@ class Api extends Component
     {
         // Older Craft versions can't handle securityAdvisories, so the API only includes them on request
         $query = ['includeSecurityAdvisories' => 1];
-        if ($maxVersions) {
+        if ($maxVersions !== []) {
             $maxVersionsStr = [];
             foreach ($maxVersions as $name => $version) {
                 $maxVersionsStr[] = "$name:$version";

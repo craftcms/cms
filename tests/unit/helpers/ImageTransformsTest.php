@@ -38,7 +38,7 @@ class ImageTransformsTest extends Unit
 
     public function testCreateTransformFromStringInvalid(): void
     {
-        $this->tester->expectThrowable(ImageTransformException::class, function(): void {
+        $this->tester->expectThrowable(ImageTransformException::class, function (): void {
             ImageTransforms::createTransformFromString('some_invalid_string');
         });
     }
@@ -56,7 +56,7 @@ class ImageTransformsTest extends Unit
         }
     }
 
-    public function createTransformsFromStringProvider(): array
+    public static function createTransformsFromStringProvider(): array
     {
         return [
             'happy path' => [
@@ -117,7 +117,7 @@ class ImageTransformsTest extends Unit
     /**
      * @dataProvider normalizeTransformProvider
      */
-    public function testNormalizeTransform($expected, $input): void
+    public function testNormalizeTransform(?array $expected, bool|string|stdClass|array $input): void
     {
         $transform = ImageTransforms::normalizeTransform($input);
 
@@ -166,6 +166,73 @@ class ImageTransformsTest extends Unit
                 ],
                 ArrayHelper::merge($this->fullTransform, ['fill' => 'transparent']),
             ],
+            'webp format' => [
+                [
+                    'format' => 'webp',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'webp']),
+            ],
+            'uppercase format' => [
+                [
+                    'format' => 'PNG',
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'PNG']),
+            ],
+            'executable format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'php']),
+            ],
+            'double extension format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'png.php']),
+            ],
+            'path segment format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'jpg/../x']),
+            ],
+            'imagemagick coder format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => 'msl']),
+            ],
+            'non-string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => ['php']]),
+            ],
+            'empty array format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => []]),
+            ],
+            'zero string format' => [
+                [
+                    'format' => null,
+                ],
+                ArrayHelper::merge($this->fullTransform, ['format' => '0']),
+            ],
+            'invalid format on extended transform' => [
+                [
+                    'format' => null,
+                    'width' => $this->fullTransform['width'],
+                ],
+                ArrayHelper::merge($this->fullTransform, [
+                    'format' => 'phtml',
+                    'transform' => [
+                        'width' => '300',
+                        'format' => 'png',
+                    ],
+                ]),
+            ],
             'extended transform' => [
                 [
                     'id' => null,
@@ -199,12 +266,12 @@ class ImageTransformsTest extends Unit
      */
     public function testNormalizeTransformInvalidClass(array $input): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($input): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($input): void {
             ImageTransforms::normalizeTransform($input);
         });
     }
 
-    public function normalizeTransformInvalidClassProvider(): array
+    public static function normalizeTransformInvalidClassProvider(): array
     {
         return [
             'class' => [['class' => stdClass::class, 'width' => 100]],
@@ -216,9 +283,53 @@ class ImageTransformsTest extends Unit
     }
 
     /**
+     * Transforms built without normalizeTransform(), such as ones restored from a stored transform index,
+     * must not be saved with a format outside the allowed list.
+     *
+     * @dataProvider generateTransformInvalidFormatProvider
+     */
+    public function testGenerateTransformInvalidFormat(string $format): void
+    {
+        $asset = new Asset();
+        $asset->setFilename('test-image.jpg');
+        $transform = new ImageTransform(['width' => 50, 'format' => $format]);
+
+        $this->tester->expectThrowable(ImageTransformException::class, function () use ($asset, $transform): void {
+            ImageTransforms::generateTransform($asset, $transform);
+        });
+    }
+
+    public static function generateTransformInvalidFormatProvider(): array
+    {
+        return [
+            'php' => ['php'],
+            'uppercase php' => ['PHP'],
+            'double extension' => ['png.php'],
+            'path segment' => ['jpg/../x'],
+            'imagemagick coder' => ['msl'],
+        ];
+    }
+
+    public function testImageTransformFormatValidation(): void
+    {
+        $transform = new ImageTransform(['format' => 'webp']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+
+        $transform = new ImageTransform(['format' => 'PNG']);
+        $transform->validate(['format']);
+        self::assertFalse($transform->hasErrors('format'));
+        self::assertSame('png', $transform->format);
+
+        $transform = new ImageTransform(['format' => 'php']);
+        $transform->validate(['format']);
+        self::assertTrue($transform->hasErrors('format'));
+    }
+
+    /**
      * @dataProvider getTransformStringProvider
      */
-    public function testGetTransformString($expected, $input): void
+    public function testGetTransformString(string $expected, array $input): void
     {
         $transform = new ImageTransform($input);
         self::assertSame($expected, ImageTransforms::getTransformString($transform));
@@ -488,7 +599,7 @@ class ImageTransformsTest extends Unit
             self::assertSame('old bytes', stream_get_contents($handle));
             fclose($handle);
             self::assertSame('new bytes', file_get_contents($destination));
-            $files = array_map('basename', FileHelper::findFiles($dir));
+            $files = array_map(basename(...), FileHelper::findFiles($dir));
             sort($files);
             self::assertSame(['destination.jpg', 'source.jpg'], $files);
         } finally {

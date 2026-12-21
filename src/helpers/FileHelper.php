@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,16 +24,11 @@ use yii\base\InvalidArgumentException;
 use ZipArchive;
 
 /**
- * Class FileHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class FileHelper extends \yii\helpers\FileHelper
 {
-    /**
-     * @inheritdoc
-     */
     public static $mimeMagicFile = '@app/config/mimeTypes.php';
 
     /**
@@ -46,9 +42,6 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     private static array $_filesToBeDeleted = [];
 
-    /**
-     * @inheritdoc
-     */
     public static function normalizePath($path, $ds = DIRECTORY_SEPARATOR): string
     {
         // Remove any file protocol wrappers
@@ -62,7 +55,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
         // If it is UNC, add those slashes back in front
         if ($isUnc) {
-            $path = $ds . $ds . ltrim($path, $ds);
+            return $ds . $ds . ltrim($path, $ds);
         }
 
         return $path;
@@ -146,9 +139,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return $path !== $parentPath && str_starts_with("$path/", "$parentPath/");
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function copyDirectory($src, $dst, $options = []): void
     {
         $options['fileMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultFileMode;
@@ -158,9 +148,6 @@ class FileHelper extends \yii\helpers\FileHelper
         parent::copyDirectory($src, $dst, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
         $mode ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
@@ -168,9 +155,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return parent::createDirectory($path, $mode, $recursive);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function removeDirectory($dir, $options = []): void
     {
         try {
@@ -190,7 +174,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
     /**
      * @param string $filename the filename to sanitize
-     * @param array $options options for sanitization. Valid options are:
+     * @param array<string, mixed> $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
      * - `separator`: string|null, the separator character to use in place of whitespace. defaults to '-'. If set to null, whitespace will be preserved.
      * @return string The cleansed filename
@@ -223,7 +207,7 @@ class FileHelper extends \yii\helpers\FileHelper
             ':',
             ';',
             ',',
-            '\'',
+            "'",
             '"',
             '&',
             '$',
@@ -350,9 +334,6 @@ class FileHelper extends \yii\helpers\FileHelper
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getMimeType($file, $magicFile = null, $checkExtension = true): ?string
     {
         try {
@@ -471,7 +452,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 $bytes = StringHelper::byteLength($contents);
                 if ($bytes > $freeBytes) {
                     throw new ErrorException(sprintf(
-                        "Insufficient disk space to write \"%s\". %s bytes free, %s bytes required.",
+                        'Insufficient disk space to write "%s". %s bytes free, %s bytes required.',
                         $file,
                         $freeBytes,
                         $bytes,
@@ -493,7 +474,8 @@ class FileHelper extends \yii\helpers\FileHelper
                 throw new ErrorException("Unable to acquire a lock for file \"$file\".");
             }
         } else {
-            $lockName = $mutex = null;
+            $lockName = null;
+            $mutex = null;
         }
 
         $flags = 0;
@@ -543,7 +525,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.16
      */
     public static function unlink($path): bool
@@ -560,7 +541,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Removes all of a directory’s contents recursively.
      *
      * @param string $dir the directory to be deleted recursively.
-     * @param array $options options for directory remove. Valid options are:
+     * @param array<string, mixed> $options options for directory remove. Valid options are:
      * - `traverseSymlinks`: bool, whether symlinks to the directories should be traversed too.
      *   Defaults to `false`, meaning the content of the symlinked directory would not be deleted.
      *   Only symlink would be removed in that default case.
@@ -614,7 +595,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Traverses up the filesystem looking for the closest file to the given directory.
      *
      * @param string $dir the directory at or above which the file will be looked for
-     * @param array $options options for file searching. See [[findFiles()]].
+     * @param array<string, mixed> $options options for file searching. See [[findFiles()]].
      * @return string|null the closest matching file
      * @throws InvalidArgumentException if the directory is invalid
      * @since 4.3.5
@@ -766,7 +747,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         // Go through all of them and move them forward.
         for ($i = $max; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $max) {
                     @unlink($thisFile);
@@ -908,7 +889,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        if (empty(self::$_filesToBeDeleted)) {
+        if (self::$_filesToBeDeleted === []) {
             register_shutdown_function([static::class, 'deleteQueuedFiles']);
         }
 

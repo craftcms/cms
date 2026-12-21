@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -61,25 +62,16 @@ class Addresses extends Field implements
     public const VIEW_MODE_CARDS = 'cards';
     public const VIEW_MODE_INDEX = 'index';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Addresses');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'map-location';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function supportedTranslationMethods(): array
     {
         // Don't ever automatically propagate values to other sites.
@@ -88,25 +80,16 @@ class Addresses extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', AddressQuery::class, ElementCollection::class, Address::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): array|string|null
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): array
     {
         /** @var self $field */
@@ -143,7 +126,7 @@ class Addresses extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["addresses_$ns.id" => $ids]);
         }
@@ -162,8 +145,7 @@ class Addresses extends Field implements
     public ?int $maxAddresses = null;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
 
@@ -172,9 +154,6 @@ class Addresses extends Field implements
      */
     private NestedElementManager $_addressManager;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -187,9 +166,6 @@ class Addresses extends Field implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -203,7 +179,7 @@ class Addresses extends Field implements
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
+                fn (ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -216,9 +192,6 @@ class Addresses extends Field implements
         return $this->_addressManager;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayoutProviders(): array
     {
         return [
@@ -226,25 +199,16 @@ class Addresses extends Field implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUriFormatForElement(NestedElementInterface $element): ?string
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSupportedSitesForElement(NestedElementInterface $element): array
     {
         try {
@@ -260,17 +224,11 @@ class Addresses extends Field implements
         return $this->addressManager()->getSupportedSiteIds($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canViewElement(NestedElementInterface $element, User $user): ?bool
     {
         return Craft::$app->getElements()->canView($element->getOwner(), $user);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSaveElement(NestedElementInterface $element, User $user): ?bool
     {
         $elementsService = Craft::$app->getElements();
@@ -300,16 +258,9 @@ class Addresses extends Field implements
         }
 
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
-        if (!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner)) {
-            return false;
-        }
-
-        return true;
+        return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -321,9 +272,6 @@ class Addresses extends Field implements
         return !$this->maxAddressesReached($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
@@ -335,9 +283,6 @@ class Addresses extends Field implements
         return !$this->minAddressesReached($owner);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
     {
         return false;
@@ -376,17 +321,11 @@ class Addresses extends Field implements
         return $value->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -403,17 +342,11 @@ class Addresses extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValueInternal($value, $element, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
         return $this->normalizeValueInternal($value, $element, true);
@@ -569,7 +502,7 @@ class Addresses extends Field implements
         // Existing element?
         if ($owner && $owner->id) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(
+                ElementQuery::EVENT_BEFORE_PREPARE => function (
                     CancelableEvent $event,
                     AddressQuery $query,
                 ) use ($owner): void {
@@ -602,9 +535,6 @@ class Addresses extends Field implements
         return $query;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         /** @var AddressQuery|ElementCollection $value */
@@ -636,41 +566,26 @@ class Addresses extends Field implements
         return $serialized;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function copyValue(ElementInterface $from, ElementInterface $to): void
     {
         // We'll do it later from afterElementPropagate()
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         return EmptyFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTranslatable(?ElementInterface $element): bool
     {
         return $this->addressManager()->getIsTranslatable($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTranslationDescription(?ElementInterface $element): ?string
     {
         return $this->addressManager()->getTranslationDescription($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(): array
     {
         $items = [];
@@ -681,7 +596,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -697,7 +612,7 @@ class Addresses extends Field implements
         $view = Craft::$app->getView();
         $id = sprintf('action-copy-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $fieldId): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $fieldId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -739,7 +654,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
@@ -747,9 +661,6 @@ JS, [
         return $this->inputHtmlInternal($element);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         return $this->inputHtmlInternal($element, true);
@@ -785,23 +696,17 @@ JS, [
         return $this->addressManager()->getIndexHtml($owner, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateAddresses($element),
+                $this->validateAddresses(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         /** @var AddressQuery|ElementCollection $value */
@@ -838,7 +743,7 @@ JS, [
                 }
             }
 
-            if (!empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setCachedResult($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);
@@ -877,16 +782,12 @@ JS, [
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         return $this->addressManager()->getSearchKeywords($element);
     }
 
     /**
-     * @inheritdoc
      * @return EagerLoadingMap|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -922,24 +823,18 @@ JS, [
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
+            'createElement' => fn (AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterMergeFrom(FieldInterface $outgoingField): void
     {
         Db::update(DbTable::ADDRESSES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
         parent::afterMergeFrom($outgoingField);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return [
@@ -951,9 +846,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEagerLoadingGqlConditions(): ?array
     {
         return [
@@ -961,26 +853,17 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlMutationArgumentType(): Type|array
     {
         return Type::listOf(AddressesInput::getType());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementPropagate(ElementInterface $element, bool $isNew): void
     {
         $this->addressManager()->maintainNestedElements($element, $isNew);
         parent::afterElementPropagate($element, $isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeElementDelete(ElementInterface $element): bool
     {
         if (!parent::beforeElementDelete($element)) {
@@ -993,9 +876,6 @@ JS, [
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterElementRestore(ElementInterface $element): void
     {
         // Also restore any addresses for this element

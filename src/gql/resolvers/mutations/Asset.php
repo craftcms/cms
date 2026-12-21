@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,14 +35,11 @@ use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Asset extends ElementMutationResolver
 {
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'volumeId', 'folderId'];
 
     private ?string $filename = null;
@@ -52,6 +50,7 @@ class Asset extends ElementMutationResolver
      * Save an asset using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AssetElement
     {
@@ -146,6 +145,7 @@ class Asset extends ElementMutationResolver
      * Delete an asset identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
@@ -168,9 +168,6 @@ class Asset extends ElementMutationResolver
         return $elementService->deleteElementById($assetId, hardDelete: $hardDelete);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
         if (!empty($arguments['_file'])) {
@@ -203,6 +200,7 @@ class Asset extends ElementMutationResolver
      * Handle file upload.
      *
      * @throws Exception
+     * @param array<string, mixed> $fileInformation
      */
     protected function handleUpload(AssetElement $asset, array $fileInformation): bool
     {
@@ -339,7 +337,7 @@ class Asset extends ElementMutationResolver
             'curl' => [
                 CURLOPT_RESOLVE => ["$host:$port:" . implode(',', $ips)],
             ],
-            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url): void {
+            RequestOptions::ON_STATS => function (TransferStats $stats) use ($url): void {
                 // Validate the IP again, in case the cURL handler isn’t in use (so CURLOPT_RESOLVE was ignored)
                 $ip = $stats->getHandlerStat('primary_ip');
                 if ($ip && !$this->urlValidator()->validateIp($ip)) {

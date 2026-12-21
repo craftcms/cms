@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,7 +46,7 @@ class AddressElementTest extends TestCase
                 'postalCode' => '90002',
             ],
         ];
-        $addresses = array_map(fn($data): Address => new Address($data), $addressData);
+        $addresses = array_map(fn ($data): Address => new Address($data), $addressData);
 
         $plan = new EagerLoadPlan(['handle' => 'addresses']);
 
@@ -61,7 +62,6 @@ class AddressElementTest extends TestCase
         // Check the `User::_addresses` property is set correctly
         $reflection = new \ReflectionClass($user);
         $property = $reflection->getProperty('_addresses');
-        $property->setAccessible(true);
         // Check it has been initialized with the eager-loaded addresses
         self::assertTrue($property->isInitialized($user));
 

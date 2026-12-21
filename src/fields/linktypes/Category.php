@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,7 +42,7 @@ class Category extends BaseElementLinkType
 
         $sources = array_values(array_unique($sources));
 
-        if (!empty($sources)) {
+        if ($sources !== []) {
             array_unshift($sources, '*');
         }
 

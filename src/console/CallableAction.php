@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,8 +15,6 @@ use yii\base\Action;
 use yii\console\Exception;
 
 /**
- * Class CallableAction
- *
  * @since 3.2.0
  */
 class CallableAction extends Action
@@ -36,9 +35,7 @@ class CallableAction extends Action
     {
         $args = $this->_bindActionParams($params);
         Craft::debug('Running callable action', __METHOD__);
-        if (Craft::$app->requestedParams === null) {
-            Craft::$app->requestedParams = $args;
-        }
+        Craft::$app->requestedParams ??= $args;
 
         return call_user_func_array($this->callable, $args);
     }
@@ -74,7 +71,7 @@ class CallableAction extends Action
             }
         }
 
-        if (!empty($missing)) {
+        if ($missing !== []) {
             throw new Exception(Craft::t('yii', 'Missing required arguments: {params}', ['params' => implode(', ', $missing)]));
         }
 

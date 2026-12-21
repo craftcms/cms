@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,11 @@ use craft\elements\actions\Restore;
 use craft\elements\conditions\ElementConditionInterface;
 use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\ElementQueryInterface;
+use craft\elements\Entry;
 use craft\elements\exporters\Raw;
+use craft\errors\FieldNotFoundException;
 use craft\events\ElementActionEvent;
+use craft\fields\ContentBlock;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Component;
 use craft\helpers\ElementHelper;
@@ -87,9 +91,6 @@ class ElementIndexesController extends BaseElementsController
      */
     protected ?array $exporters = null;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -163,17 +164,20 @@ class ElementIndexesController extends BaseElementsController
         $elementSources = Craft::$app->getElementSources();
 
         if ($this->sourceKey) {
+            $offers = $this->sourceOffersAttribute();
             $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
-                ->map(fn(array $option): array => [
+                ->map(fn (array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
                 ])
+                ->filter(fn (array $option): bool => !is_string($option['attr']) || $offers($option['attr'], true))
                 ->values()
                 ->all();
 
             $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
-                ->map(fn(array $attribute, string $key): array => [
+                ->filter(fn (array $attribute, string $key): bool => $offers($key))
+                ->map(fn (array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
                 ])
@@ -185,8 +189,8 @@ class ElementIndexesController extends BaseElementsController
                 sourceKey: $this->sourceKey,
                 fieldLayouts: $this->fieldLayouts
             ))
-                ->map(fn(array $attribute) => $attribute[0])
-                ->filter(fn(string $attribute): bool => $attribute !== 'title')
+                ->map(fn (array $attribute) => $attribute[0])
+                ->filter(fn (string $attribute): bool => $attribute !== 'title' && $offers($attribute))
                 ->values()
                 ->all();
         } else {
@@ -195,11 +199,11 @@ class ElementIndexesController extends BaseElementsController
             $defaultTableColumns = [];
         }
 
-        return $this->asJson(compact(
-            'sortOptions',
-            'tableColumns',
-            'defaultTableColumns',
-        ));
+        return $this->asJson([
+            'sortOptions' => $sortOptions,
+            'tableColumns' => $tableColumns,
+            'defaultTableColumns' => $defaultTableColumns,
+        ]);
     }
 
     /**
@@ -553,7 +557,7 @@ class ElementIndexesController extends BaseElementsController
 
         // get all the elements
         $elementIds = array_map(
-            fn(string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
+            fn (string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
             array_keys($data),
         );
         $elements = $this->elementType()::find()
@@ -579,7 +583,7 @@ class ElementIndexesController extends BaseElementsController
         $errors = [];
         foreach ($elements as $element) {
             $attributes = ArrayHelper::without($data["element-$element->id"], 'fields');
-            if (!empty($attributes)) {
+            if ($attributes !== []) {
                 $scenario = $element->getScenario();
                 $element->setScenario(Element::SCENARIO_LIVE);
                 $element->setAttributesFromRequest($attributes);
@@ -600,7 +604,7 @@ class ElementIndexesController extends BaseElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(fn(string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
+                array_map(fn (string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
             );
 
             if (!$element->validate($names)) {
@@ -608,7 +612,7 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             return $this->asJson([
                 'errors' => $errors,
             ]);
@@ -642,7 +646,7 @@ class ElementIndexesController extends BaseElementsController
      */
     protected function isAdministrative(): bool
     {
-        return in_array($this->context, ['index', 'embedded-index']);
+        return in_array($this->context, ['index', 'embedded-index'], true);
     }
 
     /**
@@ -675,6 +679,95 @@ class ElementIndexesController extends BaseElementsController
         return $source;
     }
 
+    /**
+     * Returns a callback that tells whether the source offers a sort option or column.
+     *
+     * All entries lists only the sections the user can edit, so it leaves out the sort options and columns of fields
+     * that only other sections’ entry types have. Everything else, including the attributes that plugins add, stays.
+     *
+     * @return callable(string $attribute, bool $sortOption=): bool
+     */
+    private function sourceOffersAttribute(): callable
+    {
+        if ($this->elementType !== Entry::class || $this->sourceKey !== '*') {
+            return fn (string $attribute, bool $sortOption = false): bool => true;
+        }
+
+        $sectionIds = array_map(intval(...), (array)($this->source['criteria']['sectionId'] ?? []));
+        $listedLayoutIds = [];
+        $unlistedLayoutIds = [];
+
+        foreach (Craft::$app->getEntries()->getAllSections() as $section) {
+            $listed = in_array($section->id, $sectionIds, true);
+            foreach ($section->getEntryTypes() as $entryType) {
+                if ($entryType->fieldLayoutId === null) {
+                    continue;
+                }
+                if ($listed) {
+                    $listedLayoutIds[$entryType->fieldLayoutId] = true;
+                } else {
+                    $unlistedLayoutIds[$entryType->fieldLayoutId] = true;
+                }
+            }
+        }
+
+        // Whether each column of the source's layouts is offered, and which column each layout element belongs to,
+        // grouped the way ElementSources::getTableAttributesForFieldLayouts() groups them
+        $offeredColumns = [];
+        $elementColumnKeys = [];
+        $offeredElements = [];
+
+        foreach (Craft::$app->getElementSources()->getFieldLayoutsForSource(Entry::class, '*') as $fieldLayout) {
+            // Layouts that plugins register belong to no section, so they're offered too
+            $offered = $fieldLayout->id === null || isset($listedLayoutIds[$fieldLayout->id]) || !isset($unlistedLayoutIds[$fieldLayout->id]);
+            $columnKeys = [];
+
+            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
+                try {
+                    $field = $layoutElement->getField();
+                } catch (FieldNotFoundException) {
+                    continue;
+                }
+
+                $columnKey = match (true) {
+                    $field instanceof ContentBlock => "contentBlock|$field->uid|" . ($layoutElement->handle ?? $field->handle),
+                    $layoutElement->handle === null => "field|$field->uid",
+                    default => "fieldInstance|$field->uid|" . $layoutElement->label() . "|$layoutElement->handle",
+                };
+                $elementColumnKeys[$layoutElement->uid] = $columnKey;
+                $offeredElements[$layoutElement->uid] = $offered;
+                $columnKeys[] = $columnKey;
+            }
+
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                $columnKeys[] = "generatedField|{$field['uid']}";
+            }
+
+            foreach ($columnKeys as $columnKey) {
+                $offeredColumns[$columnKey] = ($offeredColumns[$columnKey] ?? false) || $offered;
+            }
+        }
+
+        // Only leave out the columns that just unlisted sections' layouts have, so the ones plugins add stay
+        return function (string $attribute, bool $sortOption = false) use ($offeredColumns, $elementColumnKeys, $offeredElements): bool {
+            [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
+            $uid = explode('.', $uid, 2)[0];
+
+            // Each field instance has its own sort option, which sorts by that instance's values alone
+            if ($sortOption && $type === 'fieldInstance') {
+                return $offeredElements[$uid] ?? true;
+            }
+
+            $columnKey = match ($type) {
+                'field', 'generatedField' => "$type|$uid",
+                'fieldInstance', 'contentBlock' => $elementColumnKeys[$uid] ?? null,
+                default => null,
+            };
+
+            return $columnKey === null || ($offeredColumns[$columnKey] ?? true);
+        };
+    }
+
     private function fieldLayouts(): ?array
     {
         $fieldLayouts = $this->request->getBodyParam('fieldLayouts');
@@ -684,7 +777,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         return array_map(
-            fn(array $config): FieldLayout => FieldLayout::createFromConfig($config),
+            FieldLayout::createFromConfig(...),
             Component::cleanseConfig($fieldLayouts),
         );
     }
@@ -723,8 +816,8 @@ class ElementIndexesController extends BaseElementsController
             $sourceCondition->modifyQuery($query);
         }
 
-        $applyCriteria = function(array $criteria) use ($query): bool {
-            if (!$criteria) {
+        $applyCriteria = function (array $criteria) use ($query): bool {
+            if ($criteria === []) {
                 return false;
             }
 
@@ -815,7 +908,7 @@ class ElementIndexesController extends BaseElementsController
                     $descendantIds = array_merge($descendantIds, $elementDescendantIds);
                 }
 
-                if (!empty($descendantIds)) {
+                if ($descendantIds !== []) {
                     /** @phpstan-ignore-next-line */
                     $query->andWhere(new ExcludeDescendantIdsExpression($descendantIds));
                     $hasFilters = true;
@@ -940,7 +1033,7 @@ class ElementIndexesController extends BaseElementsController
 
         if ($this->elementQuery->trashed) {
             // Make sure Restore goes first
-            usort($actions, function($a, $b): int {
+            usort($actions, function ($a, $b): int {
                 if ($a instanceof Restore) {
                     return -1;
                 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,7 +120,6 @@ class Assets extends Component
      *
      * If no site ID is passed, the asset will be returned in the current site if it exists there,
      * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
-     *
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
     {
@@ -138,7 +138,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of assets that match a given criteria.
-     *
      */
     public function getTotalAssets(mixed $criteria = null): int
     {
@@ -346,10 +345,12 @@ class Assets extends Component
      *
      * @param bool $deleteDir Should the volume directory be deleted along the record, if applicable. Defaults to true.
      * @throws InvalidConfigException if the volume cannot be fetched from folder.
+     * @throws AssetOperationException if any of the folders’ assets couldn’t be deleted, in which case the folders are kept.
      */
     public function deleteFoldersByIds(int|array $folderIds, bool $deleteDir = true): void
     {
         $allFolderIds = [];
+        $folders = [];
 
         foreach ((array)$folderIds as $folderId) {
             $folder = $this->getFolderById((int)$folderId);
@@ -357,30 +358,44 @@ class Assets extends Component
                 continue;
             }
 
+            $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
-
-            // Delete the directory on the filesystem
-            if ($folder->path && $deleteDir) {
-                $volume = $folder->getVolume();
-                try {
-                    $volume->deleteDirectory($folder->path);
-                } catch (VolumeException $exception) {
-                    Craft::$app->getErrorHandler()->logException($exception);
-                    // Carry on.
-                }
-            }
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
         }
 
-        // Delete the elements
+        // Delete the elements before the directories, so an interrupted request
+        // can't leave elements whose files are already gone
         $assetQuery = Asset::find()->folderId($allFolderIds)->site('*')->unique();
         $elementService = Craft::$app->getElements();
+
+        $vetoed = false;
 
         foreach (Db::each($assetQuery) as $asset) {
             /** @var Asset $asset */
             $asset->keepFileOnDelete = !$deleteDir;
-            $elementService->deleteElement($asset, true);
+            if (!$elementService->deleteElement($asset, true)) {
+                $vetoed = true;
+            }
+        }
+
+        // Keep the folders and their files if any assets weren't deleted
+        if ($vetoed) {
+            throw new AssetOperationException(Craft::t('app', 'Some assets in the folder couldn’t be deleted.'));
+        }
+
+        // Delete the directories on the filesystem
+        if ($deleteDir) {
+            foreach ($folders as $folder) {
+                if ($folder->path) {
+                    try {
+                        $folder->getVolume()->deleteDirectory($folder->path);
+                    } catch (VolumeException $exception) {
+                        Craft::$app->getErrorHandler()->logException($exception);
+                        // Carry on.
+                    }
+                }
+            }
         }
 
         // Delete the folder records
@@ -441,7 +456,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its ID.
-     *
      */
     public function getFolderById(int $folderId): ?VolumeFolder
     {
@@ -458,7 +472,6 @@ class Assets extends Component
 
     /**
      * Returns a folder by its UUID.
-     *
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
     {
@@ -562,7 +575,6 @@ class Assets extends Component
 
     /**
      * Finds the first folder that matches a given criteria.
-     *
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
     {
@@ -573,7 +585,7 @@ class Assets extends Component
         $criteria->limit = 1;
         $folder = $this->findFolders($criteria);
 
-        if (!empty($folder)) {
+        if ($folder !== []) {
             return array_pop($folder);
         }
 
@@ -617,7 +629,6 @@ class Assets extends Component
 
     /**
      * Gets the total number of folders that match a given criteria.
-     *
      */
     public function getTotalFolders(mixed $criteria): int
     {
@@ -796,7 +807,7 @@ class Assets extends Component
         // Check for potentially conflicting files in index.
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function(string $name, string $suffix = '') use ($extension): string {
+        $buildFilename = function (string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -827,7 +838,7 @@ class Assets extends Component
         }
 
         // Check whether a filename we'd want to use does not exist
-        $canUse = static fn($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
+        $canUse = static fn ($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
 
         if ($canUse($originalFilename)) {
             return $originalFilename;
@@ -1078,6 +1089,7 @@ class Assets extends Component
     /**
      * Returns a DbCommand object prepped for retrieving assets.
      *
+     * @return Query<array-key, array<string, mixed>>
      * @since 4.4.0
      */
     public function createFolderQuery(): Query
@@ -1118,6 +1130,8 @@ class Assets extends Component
 
     /**
      * Applies WHERE conditions to a DbCommand query for folders.
+     *
+     * @param Query<array-key, mixed> $query
      */
     private function _applyFolderConditions(Query $query, FolderCriteria $criteria): void
     {

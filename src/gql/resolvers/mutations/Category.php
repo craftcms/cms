@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -28,13 +27,13 @@ class Category extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**
      * Save a category using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveCategory(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): CategoryElement
     {
@@ -76,6 +75,7 @@ class Category extends ElementMutationResolver
      * Delete a category identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteCategory(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {

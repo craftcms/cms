@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,9 +27,6 @@ class GenerateImageTransform extends BaseJob
      */
     public int $transformId;
 
-    /**
-     * @inheritdoc
-     */
     public function execute($queue): void
     {
         $transformer = Craft::createObject(ImageTransformer::class);
@@ -47,9 +45,6 @@ class GenerateImageTransform extends BaseJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Generating image transform');

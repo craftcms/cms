@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use Money\Parser\IntlMoneyParser;
 use NumberFormatter;
 
 /**
- * Class MoneyHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
@@ -33,7 +32,7 @@ class MoneyHelper
             return $value;
         }
 
-        if (!is_array($value) || empty($value) || (!array_key_exists('value', $value) || !array_key_exists('currency', $value))) {
+        if (!is_array($value) || $value === [] || (!array_key_exists('value', $value) || !array_key_exists('currency', $value))) {
             return false;
         }
 
@@ -41,7 +40,7 @@ class MoneyHelper
             $value['value'] = Localization::normalizeNumber($value['value'], $value['locale']);
         }
 
-        $currency = !$value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
+        $currency = $value['currency'] instanceof Currency ? $value['currency'] : new Currency($value['currency']);
 
         return (new DecimalMoneyParser(self::_getIsoCurrencies()))
             ->parse((string)$value['value'], $currency);
@@ -49,7 +48,6 @@ class MoneyHelper
 
     /**
      * Convert money object to standard decimal string.
-     *
      */
     public static function toDecimal(mixed $value): string|false
     {
@@ -62,7 +60,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized currency string.
-     *
      */
     public static function toString(mixed $value, ?string $formatLocale = null): string|false
     {
@@ -82,7 +79,6 @@ class MoneyHelper
 
     /**
      * Convert money object to localized decimal string.
-     *
      */
     public static function toNumber(mixed $value, ?string $formatLocale = null): string|false
     {

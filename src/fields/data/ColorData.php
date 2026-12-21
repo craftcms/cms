@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ use craft\base\Model;
 use craft\base\Serializable;
 use craft\validators\ColorValidator;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
  * Multi-select option field data class.
@@ -33,7 +35,7 @@ use craft\web\twig\AllowedInSandbox;
  * @author Top Shelf Craft <michael@michaelrog.com>
  * @since 3.0.0
  */
-class ColorData extends Model implements Serializable
+class ColorData extends Model implements Serializable, Stringable
 {
     /**
      * @var string|null The human-facing label for the color.
@@ -44,7 +46,7 @@ class ColorData extends Model implements Serializable
     /**
      * @var string The color’s hex value
      */
-    private string $_hex;
+    private readonly string $_hex;
 
     /**
      * @see _hsl()
@@ -52,8 +54,6 @@ class ColorData extends Model implements Serializable
     private array $_hsl;
 
     /**
-     * Constructor.
-     *
      * @param string $hex hex color value, beginning with `#`, optionally including an alpha channel (e.g. `#ff000080`).
      * (Shorthand is not supported, e.g. `#f00`.)
      * @param array $config name-value pairs that will be used to initialize the object properties
@@ -69,9 +69,6 @@ class ColorData extends Model implements Serializable
         return $this->_hex;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes()
     {
         $attributes = parent::attributes();
@@ -86,9 +83,6 @@ class ColorData extends Model implements Serializable
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize(): mixed
     {
         return $this->_hex;
@@ -320,7 +314,8 @@ class ColorData extends Model implements Serializable
             $d = $maxRgb - $minRgb;
 
             if ($d == 0) {
-                $h = $s = 0; // achromatic
+                $h = 0;
+                $s = 0; // achromatic
             } else {
                 $s = $d / (1 - abs(2 * $l - 1));
 
@@ -355,7 +350,7 @@ class ColorData extends Model implements Serializable
      */
     private function _linearRgb(): array
     {
-        return array_map(function(int $channel) {
+        return array_map(function (int $channel): float {
             $channel /= 255;
             return $channel <= 0.04045 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
         }, [$this->getRed(), $this->getGreen(), $this->getBlue()]);

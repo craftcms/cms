@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -56,7 +57,7 @@ class FieldLayoutTab extends FieldLayoutComponent
                 'class' => 'fld-tab__name',
             ]) .
             ($this->hasConditions() ? Html::tag('div', Cp::iconSvg('diamond'), [
-                'class' => array_filter(array_merge(['cp-icon', 'puny', 'orange'])),
+                'class' => ['cp-icon', 'puny', 'orange'],
                 'title' => Craft::t('app', 'This tab is conditional'),
                 'aria' => ['label' => Craft::t('app', 'This tab is conditional')],
             ]) : '');
@@ -66,6 +67,7 @@ class FieldLayoutTab extends FieldLayoutComponent
      * Updates a field layout tab’s config to the new format.
      *
      * @since 3.5.0
+     * @param array<string, mixed> $config
      */
     public static function updateConfig(array &$config): void
     {
@@ -120,9 +122,6 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     private array $_elements = [];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // Config normalization
@@ -138,9 +137,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -148,9 +144,6 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -160,17 +153,11 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Cp::textFieldHtml([
@@ -188,9 +175,7 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     public function getConfig(): array
     {
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
 
         $config = $this->toArray(['name', 'uid', 'userCondition', 'elementCondition']);
         $config['elements'] = $this->getElementConfigs();
@@ -207,9 +192,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     {
         $elementConfigs = [];
         foreach ($this->getElements() as $layoutElement) {
-            if (!isset($layoutElement->uid)) {
-                $layoutElement->uid = StringHelper::UUID();
-            }
+            $layoutElement->uid ??= StringHelper::UUID();
             $elementConfigs[] = ['type' => $layoutElement::class] + $layoutElement->toArray();
         }
         return $elementConfigs;
@@ -262,7 +245,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Sets the tab’s layout elements.
      *
-     * @phpstan-param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
+     * @param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
      * @since 4.0.0
      */
     public function setElements(array $elements): void

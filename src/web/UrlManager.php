@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,6 @@ use craft\web\UrlRule as CraftUrlRule;
 use yii\web\UrlRule as YiiUrlRule;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -88,9 +88,6 @@ class UrlManager extends \yii\web\UrlManager
 
     private mixed $_matchedElementRoute = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(array $config = [])
     {
         $config['showScriptName'] = !Craft::$app->getConfig()->getGeneral()->omitScriptNameInUrls;
@@ -98,9 +95,6 @@ class UrlManager extends \yii\web\UrlManager
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parseRequest($request)
     {
         // Now we can define the full list of rules
@@ -125,12 +119,14 @@ class UrlManager extends \yii\web\UrlManager
         // Merge in any additional route params
         $route[1] = $this->_routeParams = ArrayHelper::merge($route[1], $this->_routeParams);
 
+        // Template variables can only come from the route, never the query string
+        if ($route[0] === 'templates/render' && !isset($route[1]['variables'])) {
+            $route[1]['variables'] = [];
+        }
+
         return $route;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createUrl($params): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -147,9 +143,6 @@ class UrlManager extends \yii\web\UrlManager
         return UrlHelper::actionUrl($route, $params, null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function createAbsoluteUrl($params, $scheme = null): string
     {
         if (!Craft::$app->getIsInitialized()) {
@@ -256,9 +249,6 @@ class UrlManager extends \yii\web\UrlManager
         $this->_matchedElementRoute = $element;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function buildRules($ruleDeclarations): array
     {
         // Add support for patterns in keys even if the value is an array
@@ -339,7 +329,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns the request's route.
-     *
      */
     private function _getRequestRoute(Request $request): mixed
     {
@@ -374,7 +363,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with an element in the database.
-     *
      */
     private function _getMatchedElementRoute(Request $request): mixed
     {
@@ -415,7 +403,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with the registered URL routes.
-     *
      */
     private function _getMatchedUrlRoute(Request $request): array|false
     {
@@ -446,7 +433,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Attempts to match a path with a “well-known” URL.
-     *
      */
     private function _getMatchedDiscoverableUrlRoute(Request $request): array|false
     {
@@ -533,7 +519,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Returns whether the current path is "public" (no segments that start with the privateTemplateTrigger).
-     *
      */
     private function _isPublicTemplatePath(Request $request): bool
     {
@@ -547,7 +532,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the path could be a public template path and if so, returns a route to that template.
-     *
      */
     private function _getTemplateRoute(Request $request): array|false
     {
@@ -575,7 +559,6 @@ class UrlManager extends \yii\web\UrlManager
 
     /**
      * Checks if the request has a token in it.
-     *
      */
     private function _getTokenRoute(Request $request): array|false
     {

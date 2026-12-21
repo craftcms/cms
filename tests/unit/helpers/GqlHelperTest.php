@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -104,7 +105,7 @@ class GqlHelperTest extends TestCase
      */
     public function testUnionTypes(): void
     {
-        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn(): string => 'one');
+        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn (): string => 'one');
         self::assertInstanceOf(UnionType::class, $unionType);
     }
 
@@ -299,7 +300,7 @@ class GqlHelperTest extends TestCase
     /**
      * Set a schema with permission set.
      */
-    public function _setSchemaWithPermissions(array $scopeSet)
+    public function _setSchemaWithPermissions(array $scopeSet): void
     {
         $gqlService = Craft::$app->getGql();
         $schema = new GqlSchema(['id' => random_int(1, 1000), 'name' => 'Something', 'scope' => $scopeSet]);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -131,7 +132,6 @@ class Auth extends Component
 
     /**
      * Get user and duration data from session
-     *
      */
     public function getUser(?int &$sessionDuration = null): ?User
     {
@@ -277,7 +277,7 @@ class Auth extends Component
             !$authError ||
             // if preventUserEnumeration is true and the account is locked, still show the same message
             (Craft::$app->getConfig()->getGeneral()->preventUserEnumeration &&
-            in_array($authError, [User::AUTH_ACCOUNT_LOCKED, User::AUTH_ACCOUNT_COOLDOWN]))
+            in_array($authError, [User::AUTH_ACCOUNT_LOCKED, User::AUTH_ACCOUNT_COOLDOWN], true))
         ) {
             if ($defaultMessage) {
                 return $defaultMessage;
@@ -316,12 +316,12 @@ class Auth extends Component
                 $methods = $event->types;
             }
 
-            $this->_methods[$user->id] = array_map(fn(string $class): ComponentInterface => ComponentHelper::createComponent([
+            $this->_methods[$user->id] = array_map(fn (string $class): ComponentInterface => ComponentHelper::createComponent([
                 'type' => $class,
                 'user' => $user,
             ], AuthMethodInterface::class), $methods);
 
-            usort($this->_methods[$user->id], function(AuthMethodInterface $a, AuthMethodInterface $b) {
+            usort($this->_methods[$user->id], function (AuthMethodInterface $a, AuthMethodInterface $b): int {
                 // place Recovery Codes at the end
                 if ($a instanceof RecoveryCodes) {
                     return 1;
@@ -349,19 +349,18 @@ class Auth extends Component
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = ArrayHelper::contains(
             $methods,
-            fn(AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
+            fn (AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
             return $methods;
         }
 
-        return array_values(array_filter($methods, fn($method): bool => !$method instanceof RecoveryCodes));
+        return array_values(array_filter($methods, fn ($method): bool => !$method instanceof RecoveryCodes));
     }
 
     /**
      * Returns whether any authentication methods are active for the given user.
-     *
      */
     public function hasActiveMethod(?User $user = null): bool
     {
@@ -383,7 +382,7 @@ class Auth extends Component
     {
         return array_values(array_filter(
             $this->getAvailableMethods($user),
-            fn(AuthMethodInterface $method): bool => $method->isActive(),
+            fn (AuthMethodInterface $method): bool => $method->isActive(),
         ));
     }
 
@@ -408,7 +407,6 @@ class Auth extends Component
 
     /**
      * Returns whether 2FA is required for a user.
-     *
      */
     public function is2faRequired(User $user): bool
     {
@@ -423,7 +421,7 @@ class Auth extends Component
         }
 
         if (is_array($require2fa)) {
-            $groups = array_flip(array_map(fn(UserGroup $group): ?string => $group->uid, $user->getGroups()));
+            $groups = array_flip(array_map(fn (UserGroup $group): ?string => $group->uid, $user->getGroups()));
             foreach ($require2fa as $group) {
                 if ($group === 'admins') {
                     if ($user->admin) {
@@ -440,7 +438,6 @@ class Auth extends Component
 
     /**
      * Returns whether the given user has passkeys.
-     *
      */
     public function hasPasskeys(User $user): bool
     {
@@ -471,7 +468,7 @@ class Auth extends Component
             ->asArray()
             ->all();
 
-        return array_map(function(array $passkey) {
+        return array_map(function (array $passkey): array {
             if ($passkey['dateLastUsed']) {
                 $passkey['dateLastUsed'] = DateTimeHelper::toDateTime($passkey['dateLastUsed']);
             }
@@ -481,14 +478,13 @@ class Auth extends Component
 
     /**
      * Generates new passkey credential creation options for the given user.
-     *
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
     {
         $userEntity = $this->passkeyUserEntity($user);
 
         $excludeCredentials = array_map(
-            fn(CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
+            fn (CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
             $this->webauthnServer()->getCredentialRepository()->findAllForUserEntity($userEntity),
         );
 
@@ -511,7 +507,6 @@ class Auth extends Component
 
     /**
      * Verifies a passkey creation response and stores the passkey.
-     *
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
     {
@@ -661,7 +656,6 @@ class Auth extends Component
 
     /**
      * Returns User Entity for given User element
-     *
      */
     private function passkeyUserEntity(User $user): PublicKeyCredentialUserEntity
     {

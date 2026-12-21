@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use TypeError;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Image
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -81,8 +80,7 @@ class Image
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
-     * @return int[]
-     * @phpstan-return array{int,int}
+     * @return array{int,int}
      * @since 3.7.55
      */
     public static function targetDimensions(
@@ -131,7 +129,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -262,8 +259,7 @@ class Image
      * Returns the size of an image based on its file path.
      *
      * @param string $filePath The path to the image
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function imageSize(string $filePath): array
     {
@@ -562,7 +558,7 @@ class Image
         } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
             // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
             [$width, $height] = array_map(
-                fn(int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                fn (int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
                 array_values(unpack('V2', substr($buffer, 16, 8))),
             );
             $height = abs($height);
@@ -666,7 +662,7 @@ class Image
 
         // Bits are packed least-significant-bit first
         $position = 16;
-        $read = function(int $bits) use ($codestream, &$position): int {
+        $read = function (int $bits) use ($codestream, &$position): int {
             $value = 0;
             for ($i = 0; $i < $bits; $i++, $position++) {
                 $bit = (ord($codestream[$position >> 3]) >> ($position & 7)) & 1;
@@ -674,7 +670,7 @@ class Image
             }
             return $value;
         };
-        $readSize = fn(): int => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();
@@ -890,8 +886,7 @@ class Image
      * Parses SVG data and determines its size (normalized to pixels).
      *
      * @param string $svg The SVG data
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function parseSvgSize(string $svg): array
     {

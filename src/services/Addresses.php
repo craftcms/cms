@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -95,9 +96,6 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     private AddressFormatRepository $_addressFormatRepository;
 
-    /**
-     * @inheritdoc
-     */
     public function init()
     {
         $this->_countryRepository = new CountryRepository();
@@ -220,8 +218,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns the user-facing label for an address field, for a given country code.
      *
-     * @param string $field One of the [[AddressField]] class constants
-     * @phpstan-param AddressField::* $field
+     * @param AddressField::* $field One of the [[AddressField]] class constants
      * @since 4.3.0
      */
     public function getFieldLabel(string $field, string $countryCode): string
@@ -257,6 +254,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * Formats the address model into the correct sequence and format in HTML.
+     * @param array<string, mixed> $options
      */
     public function formatAddress(Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
@@ -318,16 +316,12 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return null;
     }
 
     /**
-     * @inheritdoc
      * @since 5.0.0
      */
     public function getFieldLayout(): FieldLayout

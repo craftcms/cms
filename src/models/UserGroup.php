@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,6 +19,7 @@ use craft\records\UserGroup as UserGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
  * UserGroup model class.
@@ -25,11 +27,8 @@ use craft\web\twig\AllowedInSandbox;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable
+class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable, Stringable
 {
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -66,41 +65,26 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
      */
     public ?string $uid = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -110,9 +94,6 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
         return "settings/users/groups/$this->id";
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionMenuItems(): array
     {
         $items = [];
@@ -130,7 +111,7 @@ class UserGroup extends Model implements Chippable, Grippable, Describable, CpEd
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('user-settings/edit-group', {
     params: $params,
@@ -145,9 +126,6 @@ JS, [
         return $items;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -156,9 +134,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -196,7 +171,6 @@ JS, [
 
     /**
      * Returns whether the group has permission to perform a given action.
-     *
      */
     public function can(string $permission): bool
     {

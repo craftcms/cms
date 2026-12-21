@@ -18,9 +18,6 @@ use yii\base\InvalidConfigException;
  */
 abstract class BaseTextConditionRule extends BaseConditionRule
 {
-    /**
-     * @inheritdoc
-     */
     public string $operator = self::OPERATOR_EQ;
 
     /**
@@ -28,14 +25,8 @@ abstract class BaseTextConditionRule extends BaseConditionRule
      */
     public string $value = '';
 
-    /**
-     * @inheritdoc
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -83,9 +74,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         return 'text';
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         // don't show the value input if the condition checks for empty/notempty
@@ -93,7 +81,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return '';
         }
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return Cp::selectizeHtml($this->inputOptions());
         }
 
@@ -115,13 +103,13 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             'class' => 'flex-grow flex-shrink',
         ];
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             $values = Json::decodeIfJson($this->value);
             $values = is_array($values) ? array_values($values) : [];
 
             return [...$defaults, ...[
                 'values' => $values,
-                'options' => array_map(fn($v): array => ['value' => $v, 'label' => $v], $values),
+                'options' => array_map(fn ($v): array => ['value' => $v, 'label' => $v], $values),
                 'multi' => true,
                 'allowEmptyOption' => true,
                 'selectizeOptions' => [
@@ -142,9 +130,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -188,7 +173,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns whether the condition rule matches the given value.
-     *
      */
     protected function matchValue(mixed $value): bool
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -114,7 +115,7 @@ class NestedFieldEmptyParamTest extends TestCase
             : new Entry(['fieldId' => $field->id, 'ownerId' => $filled->id, 'typeId' => $this->blockType->id, 'title' => 'Block']);
         $this->_saveElement($nested);
 
-        $query = fn(): EntryQuery => Entry::find()->id([$filled->id, $empty->id]);
+        $query = fn (): EntryQuery => Entry::find()->id([$filled->id, $empty->id]);
 
         self::assertSame([$filled->id], $query()->$handle(':notempty:')->ids());
         self::assertSame([$filled->id], $query()->$handle([':notempty:'])->ids());
@@ -146,7 +147,7 @@ class NestedFieldEmptyParamTest extends TestCase
             'title' => 'Home',
         ]));
 
-        $ids = function(mixed $value) use ($filled, $other): array {
+        $ids = function (mixed $value) use ($filled, $other): array {
             $query = Entry::find()->id([$filled->id, $other->id]);
             Craft::configure($query, ['testAddresses' => $value]);
             return $query->ids();

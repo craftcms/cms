@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,7 +40,7 @@ class SitesControllerTest extends TestCase
     {
         $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
 
-        Event::on(Sites::class, Sites::EVENT_BEFORE_DELETE_SITE, function(DeleteSiteEvent $event): void {
+        Event::on(Sites::class, Sites::EVENT_BEFORE_DELETE_SITE, function (DeleteSiteEvent $event): void {
             $event->isValid = false;
         });
 

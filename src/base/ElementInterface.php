@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -354,8 +355,7 @@ interface ElementInterface extends
      * :::
      *
      * @param string $source The selected source’s key.
-     * @return array The available bulk element actions.
-     * @phpstan-return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}>
+     * @return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}> The available bulk element actions.
      */
     public static function actions(string $source): array;
 
@@ -782,7 +782,6 @@ interface ElementInterface extends
 
     /**
      * Returns the search keywords for a given search attribute.
-     *
      */
     public function getSearchKeywords(string $attribute): string;
 
@@ -1076,16 +1075,12 @@ interface ElementInterface extends
 
     /**
      * Returns the next element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNext(mixed $criteria = false): ?self;
 
     /**
      * Returns the previous element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrev(mixed $criteria = false): ?self;
@@ -1102,8 +1097,6 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s parent.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getParent(): ?self;
@@ -1147,16 +1140,12 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s previous sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrevSibling(): ?self;
 
     /**
      * Returns the element’s next sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNextSibling(): ?self;
@@ -1779,7 +1768,6 @@ interface ElementInterface extends
 
     /**
      * Performs actions after an element is deleted.
-     *
      */
     public function afterDelete(): void;
 

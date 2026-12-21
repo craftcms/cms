@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,9 +29,6 @@ class HtmlPurifierTest extends TestCase
         self::assertSame($expected, HtmlPurifier::cleanUtf8($string));
     }
 
-    /**
-     *
-     */
     public function testConfigure(): void
     {
         $config = HTMLPurifier_Config::createDefault();

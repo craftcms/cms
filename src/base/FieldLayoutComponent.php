@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -74,16 +75,14 @@ abstract class FieldLayoutComponent extends Model
     private FieldLayout $_layout;
 
     /**
-     * @var UserCondition|class-string<UserCondition>|array|null
-     * @phpstan-var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
+     * @var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
      * @see getUserCondition()
      * @see setUserCondition()
      */
     private mixed $_userCondition = null;
 
     /**
-     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array|null
-     * @phpstan-var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
      * @see getElementCondition()
      * @see setElementCondition()
      */
@@ -136,8 +135,7 @@ abstract class FieldLayoutComponent extends Model
     /**
      * Sets the user condition for this layout element.
      *
-     * @param UserCondition|class-string<UserCondition>|array|null $userCondition
-     * @phpstan-param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $userCondition
+     * @param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $userCondition
      */
     public function setUserCondition(mixed $userCondition): void
     {
@@ -166,8 +164,7 @@ abstract class FieldLayoutComponent extends Model
     /**
      * Sets the element condition for this layout element.
      *
-     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array|null $elementCondition
-     * @phpstan-param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementCondition
+     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementCondition
      */
     public function setElementCondition(mixed $elementCondition): void
     {
@@ -176,8 +173,7 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * @template T of ConditionInterface
-     * @param T|class-string<T>|array|null $condition
-     * @phpstan-param T|class-string<T>|array{class:class-string<T>}|null $condition
+     * @param T|class-string<T>|array{class:class-string<T>}|null $condition
      * @return T|null
      * @since 5.7.0
      */
@@ -196,15 +192,12 @@ abstract class FieldLayoutComponent extends Model
         return $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['elementType']);
-        $fields['userCondition'] = fn(): ?array => $this->getUserCondition()?->getConfig();
-        $fields['elementCondition'] = fn(): ?array => $this->getElementCondition()?->getConfig();
+        $fields['userCondition'] = fn (): ?array => $this->getUserCondition()?->getConfig();
+        $fields['elementCondition'] = fn (): ?array => $this->getElementCondition()?->getConfig();
         return $fields;
     }
 

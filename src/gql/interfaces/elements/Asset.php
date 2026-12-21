@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,24 +23,16 @@ use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Asset extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function getTypeGenerator(): string
     {
         return AssetType::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -58,17 +51,11 @@ class Asset extends Element
         return $type;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'AssetInterface';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         // @TODO Remove the `uri` field for Assets.
@@ -123,7 +110,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::int(),
                 'description' => 'The height in pixels or null if it’s not an image.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function ($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }
@@ -141,7 +128,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::int(),
                 'description' => 'The width in pixels or null if it’s not an image.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function ($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }
@@ -176,7 +163,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::string(),
                 'description' => 'The full URL of the asset. This field accepts the same fields as the `transform` directive.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function ($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }
@@ -215,21 +202,18 @@ class Asset extends Element
                 'type' => self::getType(),
                 'args' => AssetArguments::getArguments(),
                 'description' => 'Returns the previous element relative to this one, from a given set of criteria.',
-                'complexity' => fn($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
+                'complexity' => fn ($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
             ],
             'next' => [
                 'name' => 'next',
                 'type' => self::getType(),
                 'args' => AssetArguments::getArguments(),
                 'description' => 'Returns the next element relative to this one, from a given set of criteria.',
-                'complexity' => fn($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
+                'complexity' => fn ($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
             ],
         ]), self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function getConditionalFields(): array
     {
         $fields = [];

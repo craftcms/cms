@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -78,7 +79,7 @@ class UserGroups extends Component
                 $results = $this->_createUserGroupsQuery()
                     ->orderBy(['name' => SORT_ASC])
                     ->all();
-                return array_map(fn(array $result): UserGroup => new UserGroup($result), $results);
+                return array_map(fn (array $result): UserGroup => new UserGroup($result), $results);
         }
     }
 
@@ -116,7 +117,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its ID.
-     *
      */
     public function getGroupById(int $groupId): ?UserGroup
     {
@@ -129,7 +129,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its UID.
-     *
      */
     public function getGroupByUid(string $uid): ?UserGroup
     {
@@ -142,7 +141,6 @@ class UserGroups extends Component
 
     /**
      * Gets a user group by its handle.
-     *
      */
     public function getGroupByHandle(string $groupHandle): ?UserGroup
     {
@@ -230,7 +228,7 @@ class UserGroups extends Component
      */
     public function eagerLoadGroups(array $users): void
     {
-        if (empty($users)) {
+        if ($users === []) {
             return;
         }
 
@@ -238,7 +236,7 @@ class UserGroups extends Component
             ->select(['groupId', 'userId'])
             ->from([Table::USERGROUPS_USERS])
             ->where([
-                'userId' => array_unique(array_map(fn(User $user): ?int => $user->id, $users)),
+                'userId' => array_unique(array_map(fn (User $user): ?int => $user->id, $users)),
             ])
             ->all();
 
@@ -249,7 +247,7 @@ class UserGroups extends Component
             $groups = [];
             $groupResults = $this->_createUserGroupsQuery()
                 ->where([
-                    'id' => array_unique(array_map(fn(array $assignment) => $assignment['groupId'], $assignments)),
+                    'id' => array_unique(array_map(fn (array $assignment) => $assignment['groupId'], $assignments)),
                 ])
                 ->all();
             foreach ($groupResults as $result) {
@@ -433,6 +431,9 @@ class UserGroups extends Component
         return true;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createUserGroupsQuery(): Query
     {
         return (new Query())

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use InvalidArgumentException;
 use yii\base\Exception;
 
 /**
- * Class Url
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -26,7 +25,6 @@ class UrlHelper
 {
     /**
      * Returns whether a given string appears to be an absolute URL.
-     *
      */
     public static function isAbsoluteUrl(string $url): bool
     {
@@ -38,16 +36,11 @@ class UrlHelper
         }
 
         // Make sure it's not a Windows file path
-        if (preg_match('/^[a-z]:(?:$|\\\)/i', $url)) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/^[a-z]:(?:$|\\\)/i', $url);
     }
 
     /**
      * Returns whether a given string appears to be a protocol-relative URL.
-     *
      */
     public static function isProtocolRelativeUrl(string $url): bool
     {
@@ -56,7 +49,6 @@ class UrlHelper
 
     /**
      * Returns whether a given string appears to be a root-relative URL.
-     *
      */
     public static function isRootRelativeUrl(string $url): bool
     {
@@ -65,7 +57,6 @@ class UrlHelper
 
     /**
      * Returns whether a given string appears to be a "full" URL (absolute, root-relative or protocol-relative).
-     *
      */
     public static function isFullUrl(string $url): bool
     {
@@ -104,7 +95,7 @@ class UrlHelper
      */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
         // build the query string
@@ -130,7 +121,6 @@ class UrlHelper
 
     /**
      * Returns a URL with additional query string parameters.
-     *
      */
     public static function urlWithParams(string $url, array|string $params): string
     {
@@ -206,7 +196,7 @@ class UrlHelper
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (!empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (!in_array($param, $except)) {
                     unset($params[$param]);
@@ -333,7 +323,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -360,7 +350,6 @@ class UrlHelper
 
     /**
      * Returns a control panel URL.
-     *
      */
     public static function cpUrl(string $path = '', array|string|null $params = null, ?string $scheme = null): string
     {
@@ -389,7 +378,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -468,7 +457,7 @@ class UrlHelper
 
         // Just in case the URL had an invalid query string
         if (($qIndex = mb_strpos($url, '&')) !== false) {
-            $url = mb_substr($url, 0, $qIndex);
+            return mb_substr($url, 0, $qIndex);
         }
 
         return $url;
@@ -633,7 +622,6 @@ class UrlHelper
 
     /**
      * Parses a URL for the host info.
-     *
      */
     public static function hostInfo(string $url): string
     {
@@ -651,7 +639,7 @@ class UrlHelper
         // Trim off the URI
         $uriPos = strpos($host, '/', $slashes + 2);
         if ($uriPos !== false) {
-            $host = substr($host, 0, $uriPos);
+            return substr($host, 0, $uriPos);
         }
 
         return $host;
@@ -669,7 +657,6 @@ class UrlHelper
 
     /**
      * Returns a URL.
-     *
      */
     private static function _createUrl(
         string $path,
@@ -743,7 +730,7 @@ class UrlHelper
             // There's no way to know where index.php lives, so assume it's at the root of the base URL's host,
             // and route the base URL's path through it
             $basePath = trim(parse_url($baseUrl, PHP_URL_PATH) ?? '', '/');
-            $path = implode('/', array_filter([$basePath, $path], fn(string $segment): bool => $segment !== ''));
+            $path = implode('/', array_filter([$basePath, $path], fn (string $segment): bool => $segment !== ''));
             $baseUrl = static::hostInfo($baseUrl);
         }
 
@@ -789,7 +776,6 @@ class UrlHelper
 
     /**
      * Rebuilds a URL with params and a fragment.
-     *
      */
     private static function _buildUrl(string $url, array $params, ?string $fragment): string
     {
@@ -806,7 +792,6 @@ class UrlHelper
 
     /**
      * Normalizes query string params.
-     *
      */
     private static function _normalizeParams(array|string|null $params): array
     {
@@ -836,7 +821,6 @@ class UrlHelper
 
     /**
      * Extracts the params and fragment from a given URL, and merges those with another set of params.
-     *
      */
     private static function _extractParams(string $url): array
     {

@@ -27,10 +27,10 @@ use Mcp\Schema\ToolAnnotations;
 class UserPermissions
 {
     public function __construct(
-        private McpActor $actor,
-        private UserPermissionService $permissions,
-        private Users $users,
-        private UserGroups $userGroups,
+        private readonly McpActor $actor,
+        private readonly UserPermissionService $permissions,
+        private readonly Users $users,
+        private readonly UserGroups $userGroups,
     ) {
     }
 
@@ -263,11 +263,11 @@ class UserPermissions
      */
     private function applyChanges(array $current, array $add, array $remove): array
     {
-        $remove = array_map('strtolower', $remove);
+        $remove = array_map(strtolower(...), $remove);
 
         return array_values(array_filter(
             [...$current, ...$add],
-            static fn(string $permission): bool => !in_array(strtolower($permission), $remove, true),
+            static fn (string $permission): bool => !in_array(strtolower($permission), $remove, true),
         ));
     }
 
@@ -279,11 +279,11 @@ class UserPermissions
      */
     private function rejectUnknownPermissions(array $permissions, array $assigned): void
     {
-        $assigned = array_map('strtolower', $assigned);
+        $assigned = array_map(strtolower(...), $assigned);
 
         $unknown = array_values(array_filter(
             $permissions,
-            fn(string $permission): bool => !$this->permissions->validatePermission($permission)
+            fn (string $permission): bool => !$this->permissions->validatePermission($permission)
                 && !in_array(strtolower($permission), $assigned, true),
         ));
 
@@ -301,11 +301,28 @@ class UserPermissions
     private function authorizeAssignablePermissions(array $permissions, User|UserGroup $target): void
     {
         $actor = $this->actor->user();
+        // Admins have every permission, but their clients without full access may only keep what the target has
+        $limited = $actor->admin && !$this->actor->hasFullAccess();
+        if ($limited && $target instanceof User) {
+            // Only the target's direct grants: an admin target has every permission, and group grants shouldn't
+            // become direct ones that outlast the group
+            $direct = array_map(strtolower(...), $this->userPermissions($target->id)['directPermissions']);
+            $targetHas = static fn (string $permission): bool => in_array(strtolower($permission), $direct, true);
+        } else {
+            $targetHas = static fn (string $permission): bool => $target->can($permission);
+        }
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn(string $permission): bool => !$target->can($permission) && !$actor->can($permission),
+            static fn (string $permission): bool => !$targetHas($permission) && ($limited || !$actor->can($permission)),
         ));
+
+        if ($unauthorized !== [] && $limited) {
+            throw new ToolCallException(sprintf(
+                'Assigning permissions as an admin requires full access: %s.',
+                implode(', ', $unauthorized),
+            ));
+        }
 
         if ($unauthorized !== []) {
             throw new ToolCallException(sprintf(

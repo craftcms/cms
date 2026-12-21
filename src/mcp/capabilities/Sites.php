@@ -34,7 +34,7 @@ class Sites
         'sortOrder' => ['type' => 'integer', 'description' => 'Site sort order.'],
     ];
 
-    public function __construct(private SiteService $sites)
+    public function __construct(private readonly SiteService $sites)
     {
     }
 
@@ -193,7 +193,7 @@ class Sites
     private function find(?int $id = null, ?string $uid = null, ?string $handle = null): ?Site
     {
         return collect($this->sites->getAllSites(true))
-            ->first(fn(Site $site): bool => match (true) {
+            ->first(fn (Site $site): bool => match (true) {
                 $id !== null => $site->id === $id,
                 $uid !== null => $site->uid === $uid,
                 $handle !== null => $site->handle === $handle,

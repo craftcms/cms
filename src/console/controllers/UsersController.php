@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -103,9 +104,6 @@ class UsersController extends Controller
      */
     public ?string $method = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -206,7 +204,7 @@ class UsersController extends Controller
 
         $user = new User($attributesFromArgs);
 
-        if (!empty($attributesFromArgs) && !$user->validate(array_keys($attributesFromArgs))) {
+        if ($attributesFromArgs !== [] && !$user->validate(array_keys($attributesFromArgs))) {
             $this->stderr('Invalid arguments:' . PHP_EOL . '    - ' . implode(PHP_EOL . '    - ', $user->getErrorSummary(true)) . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }
@@ -256,9 +254,9 @@ class UsersController extends Controller
 
         $this->stdout('done' . PHP_EOL, Console::FG_GREEN);
 
-        $groupIds = array_merge($this->groupIds, array_map(fn($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
+        $groupIds = array_merge($this->groupIds, array_map(fn ($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
 
-        if ($groupIds) {
+        if ($groupIds !== []) {
             $this->stdout('Assigning user to groups ... ');
 
             // Most likely an invalid group ID will throw…
@@ -501,7 +499,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -532,13 +530,13 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
         $authService = Craft::$app->getAuth();
         $activeMethods = Collection::make($authService->getActiveMethods($user))
-            ->keyBy(fn(AuthMethodInterface $method): string => $method::displayName())
+            ->keyBy(fn (AuthMethodInterface $method): string => $method::displayName())
             ->all();
 
         // if user doesn't have any, say so, and we're done
@@ -607,7 +605,6 @@ class UsersController extends Controller
 
     /**
      * Removes auth method for a specific user.
-     *
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

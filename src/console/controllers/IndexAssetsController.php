@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ use yii\helpers\Console;
  */
 class IndexAssetsController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public $defaultAction = 'one';
 
     /**
@@ -59,9 +57,6 @@ class IndexAssetsController extends Controller
      */
     public bool $deleteEmptyFolders = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -344,7 +339,7 @@ class IndexAssetsController extends Controller
         }
 
         $selection = (int)$this->prompt('>', [
-            'validator' => fn($input): bool => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
+            'validator' => fn ($input): bool => !$input || (is_numeric($input) && isset($missingRecords[$input - 1])),
         ]);
 
         return $selection ? $missingRecords[$selection - 1] : null;

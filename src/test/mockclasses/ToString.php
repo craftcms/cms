@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,8 @@
 
 namespace craft\test\mockclasses;
 
+use Stringable;
+
 /**
  * Class ToString.
  *
@@ -14,13 +17,10 @@ namespace craft\test\mockclasses;
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
-class ToString
+class ToString implements Stringable
 {
-    private string $_string;
+    private readonly string $_string;
 
-    /**
-     * ToString constructor.
-     */
     public function __construct(string $string)
     {
         $this->_string = $string;

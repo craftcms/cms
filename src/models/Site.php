@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,6 +20,7 @@ use craft\validators\UniqueValidator;
 use craft\validators\UrlValidator;
 use craft\web\twig\AllowedInSandbox;
 use DateTime;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -31,7 +33,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class Site extends Model implements Chippable
+class Site extends Model implements Chippable, Stringable
 {
     public static function get(int|string $id): ?static
     {
@@ -116,17 +118,11 @@ class Site extends Model implements Chippable
      */
     private ?string $_language = null;
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): string|int|null
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->getName());
@@ -236,9 +232,6 @@ class Site extends Model implements Chippable
         $this->_language = $language;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -249,9 +242,6 @@ class Site extends Model implements Chippable
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeValidate(): bool
     {
         if (!parent::beforeValidate()) {
@@ -265,9 +255,6 @@ class Site extends Model implements Chippable
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -286,9 +273,6 @@ class Site extends Model implements Chippable
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $attributes = parent::attributes();

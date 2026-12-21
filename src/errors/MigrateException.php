@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ use yii\base\Exception;
 class MigrateException extends Exception
 {
     /**
-     * Constructor.
-     *
      * @param string $ownerName The name of the thing being updated
      * @param string $ownerHandle The handle of the thing being updated
      * @param string|null $message The error message

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ use crafttests\fixtures\EntryFixture;
  */
 class MatrixTest extends TestCase
 {
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -69,7 +67,7 @@ class MatrixTest extends TestCase
         $owner->setFieldValue($field->handle, $value);
 
         $eventCount = 0;
-        $eventHandler = function(DefineEntryTypesForFieldEvent $event) use (
+        $eventHandler = function (DefineEntryTypesForFieldEvent $event) use (
             &$eventCount,
             $owner,
             $existingEntry,

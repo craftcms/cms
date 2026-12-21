@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -67,9 +68,6 @@ class Drafts extends Component
      */
     public string|array|Connection $db = 'db';
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -109,7 +107,7 @@ class Drafts extends Component
      * @param int|null $creatorId The user ID that the draft should be attributed to
      * @param string|null $name The draft name
      * @param string|null $notes The draft notes
-     * @param array $newAttributes any attributes to apply to the draft
+     * @param array<string, mixed> $newAttributes any attributes to apply to the draft
      * @param bool $provisional Whether to create a provisional draft
      * @return T The new draft
      * @throws Throwable
@@ -165,20 +163,24 @@ class Drafts extends Component
                 'markAsSaved' => $markAsSaved,
             ];
             $newAttributes['behaviors']['duplicateOwnershipAfterPropagate'] = new EventBehavior([
-                Element::EVENT_AFTER_PROPAGATE => function(ModelEvent $event) use ($canonical): void {
+                Element::EVENT_AFTER_PROPAGATE => function (ModelEvent $event) use ($canonical): void {
                     /** @var ElementInterface $draft */
                     $draft = $event->sender;
 
-                    // Duplicate nested element ownership
+                    // Duplicate nested element ownership. Trashed nested elements keep their placements,
+                    // so restoring them can't add them to the draft
                     Craft::$app->getDb()->createCommand(sprintf(
                         <<<SQL
 INSERT INTO %s ([[elementId]], [[ownerId]], [[sortOrder]])
 SELECT [[o.elementId]], :draftId, [[o.sortOrder]]
 FROM %s AS [[o]]
+INNER JOIN %s AS [[e]] ON [[e.id]] = [[o.elementId]]
 WHERE [[o.ownerId]] = :canonicalId
+AND [[e.dateDeleted]] IS NULL
 SQL,
                         Table::ELEMENTS_OWNERS,
                         Table::ELEMENTS_OWNERS,
+                        Table::ELEMENTS,
                     ), [
                         ':draftId' => $draft->id,
                         ':canonicalId' => $canonical->id,
@@ -358,7 +360,7 @@ SQL,
         // if we were on another site when the applyDraft was triggered,
         // ensure we return the canonical element for the site we were on
         if ($newCanonical->siteId !== $originalDraft->siteId) {
-            $newCanonical = $originalDraft->getCanonical();
+            return $originalDraft->getCanonical();
         }
 
         return $newCanonical;

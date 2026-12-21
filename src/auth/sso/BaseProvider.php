@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,18 +23,12 @@ abstract class BaseProvider extends Component implements ProviderInterface
 {
     use ProviderTrait;
 
-    /**
-     * Constructor
-     */
     public function __construct(array $config = [])
     {
         Craft::$app->requireEdition(CmsEdition::Enterprise);
         parent::__construct($config);
     }
 
-    /**
-     * @return $this
-     */
     protected function getProvider(): static
     {
         return $this;

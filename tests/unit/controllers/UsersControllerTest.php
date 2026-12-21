@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -391,7 +392,7 @@ class UsersControllerTest extends TestCase
 
     private function getGroupIds(int $userId): array
     {
-        return array_map(fn(UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
+        return array_map(fn (UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
     private function setUserSettings(array $settings): void

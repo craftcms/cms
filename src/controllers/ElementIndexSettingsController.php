@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ use yii\web\Response;
  */
 class ElementIndexSettingsController extends BaseElementsController
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -56,7 +54,7 @@ class ElementIndexSettingsController extends BaseElementsController
 
         // Global sort options
         $baseSortOptions = Collection::make($elementType::sortOptions())
-            ->map(fn($option, $key): array => [
+            ->map(fn ($option, $key): array => [
                 'label' => $option['label'] ?? $option,
                 'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -95,7 +93,7 @@ class ElementIndexSettingsController extends BaseElementsController
                 ]),
                 $baseSortOptions,
                 Collection::make($sourcesService->getSourceSortOptions($elementType, $source['key']))
-                    ->map(fn($option): array => [
+                    ->map(fn ($option): array => [
                         'label' => $option['label'],
                         'attr' => $option['attribute'] ?? $option['orderBy'],
                         'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -136,7 +134,7 @@ class ElementIndexSettingsController extends BaseElementsController
             // Selected table attributes
             $tableAttributes = $sourcesService->getTableAttributes($elementType, $source['key']);
             array_shift($tableAttributes);
-            $source['tableAttributes'] = array_map(fn(array $a): array => [$a[0], $a[1]['label']], $tableAttributes);
+            $source['tableAttributes'] = array_map(fn (array $a): array => [$a[0], $a[1]['label']], $tableAttributes);
 
             if ($source['type'] === ElementSources::TYPE_CUSTOM) {
                 if (isset($source['condition'])) {
@@ -151,13 +149,13 @@ class ElementIndexSettingsController extends BaseElementsController
                     $view->startJsBuffer();
                     $conditionBuilderHtml = $condition->getBuilderHtml();
                     $conditionBuilderJs = $view->clearJsBuffer();
-                    $source += compact('conditionBuilderHtml', 'conditionBuilderJs');
+                    $source += ['conditionBuilderHtml' => $conditionBuilderHtml, 'conditionBuilderJs' => $conditionBuilderJs];
                 }
 
                 if (isset($source['sites'])) {
                     $sitesService = Craft::$app->getSites();
                     $source['sites'] = array_values(array_filter(array_map(
-                        fn(int $siteId) => $sitesService->getSiteById($siteId)?->uid,
+                        fn (int $siteId) => $sitesService->getSiteById($siteId)?->uid,
                         $source['sites'] ?: [],
                     )));
                 }
@@ -172,13 +170,13 @@ class ElementIndexSettingsController extends BaseElementsController
         }
         unset($source);
 
-        $viewModes = array_map(fn(array $viewMode): array => array_merge($viewMode, [
+        $viewModes = array_map(fn (array $viewMode): array => array_merge($viewMode, [
             'iconSvg' => Cp::iconSvg($viewMode['icon'] ?? 'table'),
         ]), $elementType::indexViewModes());
 
         // Get the default sort options for custom sources
         $defaultSortOptions = Collection::make($sourcesService->getSourceSortOptions($elementType, 'custom:x'))
-            ->map(fn(array $option): array => [
+            ->map(fn (array $option): array => [
                 'label' => $option['label'],
                 'attr' => $option['attribute'] ?? $option['orderBy'],
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -217,7 +215,7 @@ class ElementIndexSettingsController extends BaseElementsController
         $conditionBuilderJs = $view->clearJsBuffer();
 
         $userGroups = Collection::make(Craft::$app->getUserGroups()->getAllGroups())
-            ->map(fn(UserGroup $group): array => [
+            ->map(fn (UserGroup $group): array => [
                 'label' => Craft::t('site', $group->name),
                 'value' => $group->uid,
             ])
@@ -354,7 +352,7 @@ class ElementIndexSettingsController extends BaseElementsController
         $sourcesService->saveSources($elementType, $newSourceConfigs);
         if ($multiPage) {
             $sourcesService->savePageSettings($elementType, array_map(
-                fn(array $settings): array => array_filter($settings, fn($setting): bool => $setting !== null && $setting !== ''),
+                fn (array $settings): array => array_filter($settings, fn ($setting): bool => $setting !== null && $setting !== ''),
                 $pageSettings,
             ));
         }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,9 +40,6 @@ use ZipArchive;
  */
 class DashboardController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -72,7 +70,7 @@ class DashboardController extends Controller
 
             $view->startJsBuffer();
             $widget = $dashboardService->createWidget($widgetType);
-            $settingsHtml = $view->namespaceInputs(fn(): string => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
+            $settingsHtml = $view->namespaceInputs(fn (): string => (string)$widget->getSettingsHtml(), '__NAMESPACE__');
             $settingsJs = (string)$view->clearJsBuffer(false);
 
             $class = $widget::class;
@@ -135,7 +133,7 @@ class DashboardController extends Controller
         // Include all the JS and CSS stuff
         $view->registerAssetBundle(DashboardAsset::class);
         $view->registerJsWithVars(
-            fn($widgetTypeInfo): string => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
+            fn ($widgetTypeInfo): string => "window.dashboard = new Craft.Dashboard($widgetTypeInfo)",
             [$widgetTypeInfo]
         );
         $view->registerJs($allWidgetJs);
@@ -457,7 +455,6 @@ class DashboardController extends Controller
 
     /**
      * Returns whether the current user is allowed to use an existing widget.
-     *
      */
     private function _canUseWidget(WidgetInterface $widget): bool
     {
@@ -470,7 +467,6 @@ class DashboardController extends Controller
 
     /**
      * Returns the info about a widget required to display its body and settings in the Dashboard.
-     *
      */
     private function _getWidgetInfo(WidgetInterface $widget): array|false
     {
@@ -485,7 +481,7 @@ class DashboardController extends Controller
 
         // Get the settings HTML + JS
         $view->startJsBuffer();
-        $settingsHtml = $view->namespaceInputs(fn(): string => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
+        $settingsHtml = $view->namespaceInputs(fn (): string => (string)$widget->getSettingsHtml(), "widget$widget->id-settings");
         $settingsJs = $view->clearJsBuffer(false);
 
         // Get the colspan (limited to the widget type's max allowed colspan)
@@ -511,7 +507,6 @@ class DashboardController extends Controller
 
     /**
      * Returns a widget type’s SVG icon.
-     *
      */
     private function _getWidgetIconSvg(WidgetInterface $widget): string
     {
@@ -522,7 +517,6 @@ class DashboardController extends Controller
 
     /**
      * Attempts to save a widget and responds with JSON.
-     *
      */
     private function _saveAndReturnWidget(WidgetInterface $widget): Response
     {
@@ -546,7 +540,6 @@ class DashboardController extends Controller
 
     /**
      * Returns whether we should zip the custom support attachment.
-     *
      */
     private function _shouldZipAttachment(UploadedFile $file): bool
     {

@@ -20,47 +20,32 @@ use craft\models\UserGroup;
  */
 class GroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'User Group');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['group', 'groupId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isSelectable(): bool
     {
         return !empty(Craft::$app->getUserGroups()->getAllGroups());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         $groups = Craft::$app->getUserGroups()->getAllGroups();
         return ArrayHelper::map($groups, 'uid', 'name');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var UserQuery $query */
         $userGroups = Craft::$app->getUserGroups();
-        $query->groupId($this->paramValue(fn($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
+        $query->groupId($this->paramValue(fn ($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
     }
 
     /**
@@ -69,7 +54,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */
-        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $element->getGroups());
+        $groupUids = array_map(fn (UserGroup $group): ?string => $group->uid, $element->getGroups());
         return $this->matchValue($groupUids);
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,16 +22,11 @@ use craft\helpers\Gql as GqlHelper;
 use craft\models\EntryType as EntryTypeModel;
 
 /**
- * Class EntryType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class EntryType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         if ($context instanceof ElementContainerFieldInterface) {
@@ -55,17 +51,14 @@ class EntryType extends Generator implements GeneratorInterface, SingleGenerator
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         /** @var EntryTypeModel $context */
         $typeName = EntryElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): Entry => new Entry([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): Entry => new Entry([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);
                 $entryTypeFields = array_merge(EntryInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($entryTypeFields, $typeName);

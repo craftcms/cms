@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use craft\helpers\ArrayHelper;
 use DateTime;
 
 /**
- * Class QueryParam
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */
@@ -24,7 +23,6 @@ final class QueryParam
 
     /**
      * Parses a given query param, separating it into an array of values and the logical operator (`and`, `or`, `not`).
-     *
      */
     public static function parse(mixed $value): self
     {
@@ -36,7 +34,7 @@ final class QueryParam
 
         $values = self::toArray($value);
 
-        if (empty($values)) {
+        if ($values === []) {
             return $param;
         }
 

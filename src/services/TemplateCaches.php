@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -196,30 +197,27 @@ class TemplateCaches extends Component
 
         if ($withResources) {
             // Parse the JS/CSS code and tag attributes out of the <script> and <style> tags
-            $bufferedScripts = array_map(fn(array $tags): array => $this->_parseInlineResourceTags($tags), $bufferedScripts);
+            $bufferedScripts = array_map($this->_parseInlineResourceTags(...), $bufferedScripts);
             $bufferedCss = $this->_parseInlineResourceTags($bufferedCss);
-            $bufferedJsFiles = array_map(fn(array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
+            $bufferedJsFiles = array_map(fn (array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
             $bufferedCssFiles = $this->_parseExternalResourceTags($bufferedCssFiles, 'href');
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
             $bufferedAssetBundles = Collection::make($bufferedAssetBundles)
-                ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
+                ->map(fn (AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
                 ->values()
                 ->all();
 
             if ($saveCache) {
-                array_push(
-                    $cacheValue,
-                    $bufferedJs,
-                    $bufferedScripts,
-                    $bufferedCss,
-                    $bufferedJsFiles,
-                    $bufferedCssFiles,
-                    $bufferedHtml,
-                    $bufferedMetaTags,
-                    $bufferedAssetBundles,
-                    $bufferedJsImports
-                );
+                $cacheValue[] = $bufferedJs;
+                $cacheValue[] = $bufferedScripts;
+                $cacheValue[] = $bufferedCss;
+                $cacheValue[] = $bufferedJsFiles;
+                $cacheValue[] = $bufferedCssFiles;
+                $cacheValue[] = $bufferedHtml;
+                $cacheValue[] = $bufferedMetaTags;
+                $cacheValue[] = $bufferedAssetBundles;
+                $cacheValue[] = $bufferedJsImports;
             }
 
             // Re-register the JS and CSS
@@ -258,13 +256,12 @@ class TemplateCaches extends Component
             $duration = $duration ? min($duration, $maxDuration) : $maxDuration;
         }
 
-        /** @phpstan-ignore-next-line */
         Craft::$app->getCache()->set($cacheKey, $cacheValue, $duration, $dep);
     }
 
     private function _parseInlineResourceTags(array $tags): array
     {
-        return array_map(function($tag): array {
+        return array_map(function ($tag): array {
             $tag = Html::parseTag($tag);
             return [$tag['children'][0]['value'], $tag['attributes']];
         }, $tags);
@@ -273,16 +270,15 @@ class TemplateCaches extends Component
     /**
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
-     *
      */
     private function _parseSelfClosingTags(array $tags): array
     {
-        return array_map(fn($tag): array => Html::parseTagAttributes($tag), $tags);
+        return array_map(fn ($tag): array => Html::parseTagAttributes($tag), $tags);
     }
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array
     {
-        return array_map(function($tag) use ($urlAttribute): array {
+        return array_map(function ($tag) use ($urlAttribute): array {
             [$tag, $condition] = Html::unwrapCondition($tag);
             [$tag, $noscript] = Html::unwrapNoscript($tag);
             $tag = Html::parseTag($tag);
@@ -367,12 +363,14 @@ class TemplateCaches extends Component
     {
         if (!isset($this->_enabled)) {
             if (!Craft::$app->getConfig()->getGeneral()->enableTemplateCaching) {
-                $this->_enabled = $this->_enabledGlobally = false;
+                $this->_enabled = false;
+                $this->_enabledGlobally = false;
             } else {
                 // Don't enable template caches for Live Preview/tokenized requests
                 $request = Craft::$app->getRequest();
                 if ($request->getIsPreview() || $request->getHadToken() || $request->getSiteToken() !== null) {
-                    $this->_enabled = $this->_enabledGlobally = false;
+                    $this->_enabled = false;
+                    $this->_enabledGlobally = false;
                 } else {
                     $this->_enabled = !$request->getIsConsoleRequest();
                     $this->_enabledGlobally = true;

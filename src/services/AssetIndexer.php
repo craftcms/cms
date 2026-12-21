@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -140,6 +141,7 @@ class AssetIndexer extends Component
      * Start an indexing session for an array of volumes. If first element of array is "all", all volumes wil be indexed.
      *
      * @since 4.0.0
+     * @param array<int, mixed> $volumes
      */
     public function startIndexingSession(array $volumes, bool $cacheRemoteImages = true, bool $listEmptyFolders = false): AssetIndexingSession
     {
@@ -381,8 +383,7 @@ class AssetIndexer extends Component
     /**
      * Get missing entries after an indexing session.
      *
-     * @return array with `files` and `folders` keys, containing missing entries.
-     * @phpstan-return array{folders:array<int,string>,files:array<int,string>}
+     * @return array{folders:array<int,string>,files:array<int,string>} with `files` and `folders` keys, containing missing entries.
      * @throws AssetException
      * @since 4.0.0
      */
@@ -470,7 +471,7 @@ class AssetIndexer extends Component
             if ($session->listEmptyFolders && $hasAssets > 0) {
                 // if the folder contains as many assets as are listed in the $missingFiles
                 // allow this folder to be offered for deletion (with the assets in it)
-                if ($hasAssets == count(array_filter($missingFiles, fn(array $file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
+                if ($hasAssets == count(array_filter($missingFiles, fn (array $file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
                     $missing['folders'][$folderId] = $volumeName . '/' . $path;
                 }
             }
@@ -485,7 +486,6 @@ class AssetIndexer extends Component
 
     /**
      * Returns the next item to index in an indexing session.
-     *
      */
     public function getNextIndexEntry(AssetIndexingSession $session): ?AssetIndexData
     {
@@ -544,7 +544,7 @@ class AssetIndexer extends Component
     public function indexFile(Volume $volume, string $path, int $sessionId, bool $cacheImages = false, bool $createIfMissing = true): Asset
     {
         $dirname = dirname($path);
-        if (in_array($dirname, ['.', '/', '\\'])) {
+        if (in_array($dirname, ['.', '/', '\\'], true)) {
             $dirname = '';
         }
 
@@ -852,6 +852,9 @@ class AssetIndexer extends Component
         return $session;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createAssetIndexingSessionQuery(): Query
     {
         return (new Query())

@@ -180,7 +180,7 @@ class ElementQueryCriteria
         }
 
         // Eager-loading handles can't contain SQL, but nested criteria could
-        if (is_array($with) && array_is_list($with) && array_filter($with, 'is_string') === $with) {
+        if (is_array($with) && array_is_list($with) && array_filter($with, is_string(...)) === $with) {
             $criteria['with'] = $with;
         }
 
@@ -232,7 +232,7 @@ class ElementQueryCriteria
     private function type(array $schema): string
     {
         if (isset($schema['anyOf']) && is_array($schema['anyOf'])) {
-            return implode('|', array_map(fn(array $option): string => $this->type($option), $schema['anyOf']));
+            return implode('|', array_map($this->type(...), $schema['anyOf']));
         }
 
         $type = $schema['type'] ?? 'mixed';

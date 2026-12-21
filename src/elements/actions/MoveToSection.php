@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,24 +21,18 @@ use yii\base\Exception;
  */
 class MoveToSection extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Move to…');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
         if ($this->elementType !== Entry::class) {
             throw new Exception("Move to section is only available for Entries.");
         }
 
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

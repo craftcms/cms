@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -14,7 +15,9 @@ use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\errors\AssetDisallowedExtensionException;
+use craft\errors\AssetOperationException;
 use craft\errors\FsException;
+use craft\events\ModelEvent;
 use craft\fs\Local;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
@@ -23,6 +26,7 @@ use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\VolumesFolderFixture;
 use Exception;
+use RuntimeException;
 use yii\base\Event;
 
 class AssetsTest extends TestCase
@@ -84,7 +88,7 @@ class AssetsTest extends TestCase
                 'recordOnly' => 'Renamed/record-only/',
                 'unicodeMoved' => 'Unicode/moved/',
                 'foldedMoved' => 'Folded/moved/',
-            ], array_map(fn(int $id): int|string|false => array_search($id, $paths), $folderIds));
+            ], array_map(fn (int $id): int|string|false => array_search($id, $paths), $folderIds));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
@@ -134,7 +138,7 @@ class AssetsTest extends TestCase
         $asset->newFolderId = 1000;
         $asset->setVolumeId(1000);
         $asset->setScenario(Asset::SCENARIO_CREATE);
-        $fail = fn() => throw new Exception('Nope');
+        $fail = fn (): never => throw new Exception('Nope');
 
         try {
             self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
@@ -204,6 +208,61 @@ class AssetsTest extends TestCase
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
+    }
+
+    #[DataProvider('interruptedFolderDeletionDataProvider')]
+    public function testInterruptedFolderDeletionKeepsFilesOfRemainingAssets(callable $handler, string $exceptionClass): void
+    {
+        $elements = Craft::$app->getElements();
+        $volume = Craft::$app->getVolumes()->getVolumeById(1000);
+        $fsPath = Craft::$app->getPath()->getTempPath() . '/assets-test-' . StringHelper::randomString(6);
+        $volume->setFs(new Local(['handle' => 'assetsTest', 'path' => $fsPath]));
+        $volume->createDirectory('Photos');
+        $folderId = $this->storeFolder(1000, 'Photos/');
+        $assets = [];
+
+        foreach (['a.txt', 'b.txt'] as $filename) {
+            $tempPath = Craft::$app->getPath()->getTempPath() . '/' . StringHelper::randomString(6) . '.txt';
+            file_put_contents($tempPath, $filename);
+            $asset = new Asset();
+            $asset->tempFilePath = $tempPath;
+            $asset->setFilename($filename);
+            $asset->newFolderId = $folderId;
+            $asset->setVolumeId(1000);
+            $asset->setScenario(Asset::SCENARIO_CREATE);
+            self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+            $assets[] = $asset;
+        }
+
+        Event::on(Asset::class, Asset::EVENT_BEFORE_DELETE, $handler);
+
+        try {
+            Craft::$app->getAssets()->deleteFoldersByIds($folderId);
+            self::fail('The folder deletion should have been interrupted.');
+        } catch (Exception $e) {
+            self::assertInstanceOf($exceptionClass, $e);
+        } finally {
+            Event::off(Asset::class, Asset::EVENT_BEFORE_DELETE, $handler);
+        }
+
+        try {
+            foreach ($assets as $asset) {
+                self::assertNotNull(Asset::find()->id($asset->id)->one());
+                self::assertTrue($volume->fileExists($asset->getPath()), "{$asset->getPath()} was deleted");
+            }
+        } finally {
+            FileHelper::removeDirectory($fsPath);
+        }
+    }
+
+    public static function interruptedFolderDeletionDataProvider(): array
+    {
+        return [
+            // A request that dies partway through, such as at PHP's max execution time
+            'interrupted' => [fn (): never => throw new RuntimeException('Interrupted'), RuntimeException::class],
+            // A listener that prevents an asset from being deleted
+            'vetoed' => [fn (ModelEvent $e): false => $e->isValid = false, AssetOperationException::class],
+        ];
     }
 
     #[DataProvider('replaceAssetFileDataProvider')]

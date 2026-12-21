@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,7 +50,7 @@ class SearchHelperTest extends TestCase
             ['test', 'test👍'],
             // https://github.com/craftcms/cms/issues/5214
             ['a doggs tale', 'A Dogg’s Tale'],
-            ['a doggs tale', 'A Dogg\'s Tale'],
+            ['a doggs tale', "A Dogg's Tale"],
             // https://github.com/craftcms/cms/issues/5631
             ['foo bar baz', '<p>Foo</p><p>Bar<br>Baz</p>'],
             // https://github.com/craftcms/cms/issues/12467

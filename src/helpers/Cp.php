@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -55,8 +56,6 @@ use yii\base\InvalidConfigException;
 use yii\validators\RequiredValidator;
 
 /**
- * Class Cp
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -150,7 +149,7 @@ class Cp
             }
         }
 
-        if (!empty($resolvableLicenseAlerts)) {
+        if ($resolvableLicenseAlerts !== []) {
             $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
                 'items' => $resolvableLicenseItems,
             ]);
@@ -239,7 +238,7 @@ class Cp
             while (true) {
                 try {
                     $tagInfo = Html::parseTag($alert['content'], $offset);
-                } catch (InvalidHtmlTagException $e) {
+                } catch (InvalidHtmlTagException) {
                     break;
                 }
 
@@ -256,6 +255,9 @@ class Cp
         return $alerts;
     }
 
+    /**
+     * @param array<string, mixed> $tagInfo
+     */
     private static function alertTagHtml(array $tagInfo): string
     {
         if ($tagInfo['type'] === 'text') {
@@ -265,10 +267,6 @@ class Cp
         $style = [];
         switch ($tagInfo['type']) {
             case 'h2':
-                $style = array_merge($style, [
-                    'display' => 'block',
-                ]);
-                break;
             case 'ul':
             case 'p':
                 $style = array_merge($style, [
@@ -289,7 +287,7 @@ class Cp
                 break;
         }
 
-        $childTagHtml = array_map(fn(array $childTagInfo): string => self::alertTagHtml($childTagInfo), $tagInfo['children'] ?? []);
+        $childTagHtml = array_map(self::alertTagHtml(...), $tagInfo['children'] ?? []);
 
         return trim(static::renderTemplate('_layouts/components/tag.twig', [
             'type' => $tagInfo['type'],
@@ -325,7 +323,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param Chippable $component The component that the chip represents
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function chipHtml(Chippable $component, array $config = []): string
@@ -464,7 +462,7 @@ class Cp
                 $indicators = $component->getIndicators();
                 if (!empty($indicators)) {
                     $labelHtml .= Html::beginTag('div', ['class' => 'indicators']) .
-                        implode('', array_map(function(array $indicator) {
+                        implode('', array_map(function (array $indicator) {
                             $color = $indicator['iconColor'] ?? null;
                             if ($color instanceof Color) {
                                 $color = $color->value;
@@ -546,7 +544,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function elementChipHtml(ElementInterface $element, array $config = []): string
@@ -591,7 +589,7 @@ class Cp
                 $element,
                 $config,
                 $config['attributes'],
-                fn(): string => $element->getChipLabelHtml(),
+                fn (): string => $element->getChipLabelHtml(),
             );
         }
 
@@ -640,7 +638,7 @@ class Cp
      * - `sortable` – Whether the card should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Card configuration
+     * @param array<string, mixed> $config Card configuration
      * @since 5.0.0
      */
     public static function elementCardHtml(ElementInterface $element, array $config = []): string
@@ -664,7 +662,7 @@ class Cp
         if ($showEditButton) {
             $editId = sprintf('action-edit-%s', mt_rand());
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $elementType, $settings, $cpEditUrl): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $elementType, $settings, $cpEditUrl): string => <<<JS
 $('#' + $id).on('activate', (ev) => {
   if ($cpEditUrl && Garnish.isCtrlKeyPressed(ev.originalEvent)) {
     window.open($cpEditUrl);
@@ -742,7 +740,7 @@ JS, [
             $config['attributes'],
         );
 
-        $headingContent = self::elementLabelHtml($element, $config, $attributes, fn() => Html::encode($element->getUiLabel()));
+        $headingContent = self::elementLabelHtml($element, $config, $attributes, fn () => Html::encode($element->getUiLabel()));
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
         $labels = array_filter([
@@ -750,7 +748,7 @@ JS, [
             $element->isProvisionalDraft || $element->hasProvisionalChanges ? self::changeStatusLabelHtml() : null,
         ]);
 
-        if (!empty($labels)) {
+        if ($labels !== []) {
             $bodyContent .= Html::ul($labels, [
                 'class' => ['flex', 'gap-xs'],
                 'encode' => false,
@@ -889,7 +887,7 @@ JS, [
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
      * @param string $status Status string
-     * @param array $attributes Attributes to be passed along.
+     * @param array<string, mixed> $attributes Attributes to be passed along.
      * @since 5.0.0
      */
     public static function statusIndicatorHtml(string $status, array $attributes = []): ?string
@@ -943,6 +941,10 @@ JS, [
     {
         $status = $component->getStatus();
 
+        if ($status === null) {
+            return null;
+        }
+
         if ($status === 'draft') {
             return self::statusIndicatorHtml('draft');
         }
@@ -963,7 +965,7 @@ JS, [
      * When the `status` is equal to "draft" the draft icon will be displayed. The attributes passed as the
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
-     * @param array $config Config options
+     * @param array<string, mixed> $config Config options
      * @since 5.2.0
      */
     public static function statusLabelHtml(array $config = []): ?string
@@ -1041,6 +1043,9 @@ JS, [
         return self::statusLabelHtml($config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private static function baseElementAttributes(ElementInterface $element, array $config): array
     {
         $elementsService = Craft::$app->getElements();
@@ -1128,10 +1133,14 @@ JS, [
         ]);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $attributes
+     */
     private static function elementLabelHtml(ElementInterface $element, array $config, array $attributes, callable $uiLabel): string
     {
         $content = implode('', array_map(
-                fn(string $segment) => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
+                fn (string $segment) => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
                 $element->getUiLabelPath()
             )) .
             $uiLabel();
@@ -1194,10 +1203,10 @@ JS, [
     private static function componentActionMenu(Actionable $component, bool $withEdit = true): string
     {
         return Craft::$app->getView()->namespaceInputs(
-            function() use ($component, $withEdit): string {
+            function () use ($component, $withEdit): string {
                 $actionMenuItems = array_filter(
                     $component->getActionMenuItems(),
-                    fn(array $item) => $item['showInChips'] ?? !($item['destructive'] ?? false)
+                    fn (array $item) => $item['showInChips'] ?? !($item['destructive'] ?? false)
                 );
 
                 foreach ($actionMenuItems as $i => &$item) {
@@ -1218,7 +1227,7 @@ JS, [
                         'class' => array_keys(array_filter([
                             'action-btn' => true,
                             'small' => true,
-                            'hidden' => empty($actionMenuItems),
+                            'hidden' => $actionMenuItems === [],
                         ])),
                         'removeClass' => 'menubtn',
                         'data' => ['icon' => 'ellipsis'],
@@ -1273,16 +1282,16 @@ JS, [
         if (Event::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML)) {
             $parsed = Html::parseTag($html);
             $innerHtml = substr($html, $parsed['htmlStart'], $parsed['htmlEnd'] - $parsed['htmlStart']);
-            $event = new DefineElementInnerHtmlEvent(compact(
-                'element',
-                'context',
-                'size',
-                'showStatus',
-                'showThumb',
-                'showLabel',
-                'showDraftName',
-                'innerHtml',
-            ));
+            $event = new DefineElementInnerHtmlEvent([
+                'element' => $element,
+                'context' => $context,
+                'size' => $size,
+                'showStatus' => $showStatus,
+                'showThumb' => $showThumb,
+                'showLabel' => $showLabel,
+                'showDraftName' => $showDraftName,
+                'innerHtml' => $innerHtml,
+            ]);
             Event::trigger(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML, $event);
             return substr($html, 0, $parsed['htmlStart']) .
                 $event->innerHtml .
@@ -1311,7 +1320,7 @@ JS, [
         bool $showLabel = true,
         bool $showDraftName = true,
     ): string {
-        if (empty($elements)) {
+        if ($elements === []) {
             return '';
         }
 
@@ -1325,7 +1334,7 @@ JS, [
                 'size' => $size,
             ]);
 
-        if (!empty($elements)) {
+        if ($elements !== []) {
             $otherHtml = '';
             foreach ($elements as $other) {
                 $otherHtml .= static::elementChipHtml($other, [
@@ -1337,7 +1346,7 @@ JS, [
                 ]);
             }
             $html .= Html::tag('span', '+' . Craft::$app->getFormatter()->asInteger(count($elements)), [
-                'title' => implode(', ', array_map(fn(ElementInterface $element): ?int => $element->id, $elements)),
+                'title' => implode(', ', array_map(fn (ElementInterface $element): ?int => $element->id, $elements)),
                 'class' => 'btn small',
                 'role' => 'button',
                 'tabindex' => 0,
@@ -1362,7 +1371,7 @@ JS, [
      */
     public static function componentPreviewHtml(array $components, array $chipConfig = []): string
     {
-        if (empty($components)) {
+        if ($components === []) {
             return '';
         }
 
@@ -1370,13 +1379,13 @@ JS, [
         $html = Html::beginTag('div', ['class' => 'inline-chips']) .
             static::chipHtml($first, $chipConfig);
 
-        if (!empty($components)) {
+        if ($components !== []) {
             $otherHtml = '';
             foreach ($components as $other) {
                 $otherHtml .= static::chipHtml($other, $chipConfig);
             }
             $html .= Html::tag('span', '+' . Craft::$app->getFormatter()->asInteger(count($components)), [
-                'title' => implode(', ', array_map(fn(Chippable $component): string|int|null => $component->getId(), $components)),
+                'title' => implode(', ', array_map(fn (Chippable $component): string|int|null => $component->getId(), $components)),
                 'class' => 'btn small',
                 'role' => 'button',
                 'tabindex' => '0',
@@ -1397,6 +1406,7 @@ JS, [
      *
      * @param class-string<ElementInterface> $elementType
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function elementIndexHtml(string $elementType, array $config = []): string
     {
@@ -1428,7 +1438,7 @@ JS, [
         $siteIds = $config['siteIds'] ?? Craft::$app->getSites()->getEditableSiteIds();
 
         $sortOptions = Collection::make($elementType::sortOptions())
-            ->map(fn($option, $key): array => [
+            ->map(fn ($option, $key): array => [
                 'label' => $option['label'] ?? $option,
                 'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -1458,7 +1468,7 @@ JS, [
                 $sources = ElementSources::filterExtraHeadings($sources);
 
                 // Did we miss any source keys? (This could happen if some are nested)
-                if (!empty($indexedSourceKeys)) {
+                if ($indexedSourceKeys !== []) {
                     foreach (array_keys($indexedSourceKeys) as $key) {
                         $source = ElementHelper::findSource($elementType, $key, $config['context']);
                         if ($source !== null) {
@@ -1486,7 +1496,7 @@ JS, [
             }
 
             // Show the sidebar if there are at least two (non-heading) sources
-            $showSidebar = (function() use ($sources): bool {
+            $showSidebar = (function () use ($sources): bool {
                 $foundSource = false;
                 foreach ($sources as $source) {
                     if ($source['type'] !== ElementSources::TYPE_HEADING) {
@@ -1517,7 +1527,7 @@ JS, [
                 $elementSourcesService = Craft::$app->getElementSources();
                 $sortOptions = array_merge(
                     $sortOptions,
-                    array_map(fn(array $option): array => [
+                    array_map(fn (array $option): array => [
                         'label' => $option['label'],
                         'attr' => $option['attribute'],
                         'defaultDir' => $option['defaultDir'],
@@ -1536,7 +1546,7 @@ JS, [
         // If all the sources are site-specific, filter out any unneeded site IDs
         if (
             $config['showSiteMenu'] &&
-            ArrayHelper::onlyContains($sources, fn(array $source): bool => $source['type'] === 'heading' || isset($source['sites']))
+            ArrayHelper::onlyContains($sources, fn (array $source): bool => $source['type'] === 'heading' || isset($source['sites']))
         ) {
             $representedSiteIds = [];
             foreach ($sources as $source) {
@@ -1546,13 +1556,13 @@ JS, [
                     }
                 }
             }
-            $siteIds = array_values(array_filter($siteIds, fn(int $siteId): bool => isset($representedSiteIds[$siteId])));
+            $siteIds = array_values(array_filter($siteIds, fn (int $siteId): bool => isset($representedSiteIds[$siteId])));
         }
 
         $view = Craft::$app->getView();
 
         if ($config['registerJs']) {
-            $view->registerJsWithVars(fn($elementType, $id, $settings): string => <<<JS
+            $view->registerJsWithVars(fn ($elementType, $id, $settings): string => <<<JS
 Craft.createElementIndex($elementType, $('#' + $id), $settings);
 JS, [
                 $elementType,
@@ -1623,7 +1633,7 @@ JS, [
 
     private static function contextIsAdministrative(string $context): bool
     {
-        return in_array($context, ['index', 'embedded-index', 'field']);
+        return in_array($context, ['index', 'embedded-index', 'field'], true);
     }
 
     /**
@@ -1633,6 +1643,7 @@ JS, [
      * @throws TemplateLoaderException if $input begins with `template:` and is followed by an invalid template path
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.5.8
+     * @param array<string, mixed> $config
      */
     public static function fieldHtml(string|callable $input, array $config = []): string
     {
@@ -1678,7 +1689,7 @@ JS, [
                     $tip ? $tipId : null,
                     $warning ? $warningId : null,
                 ]);
-                $config['describedBy'] = $descriptorIds ? implode(' ', $descriptorIds) : null;
+                $config['describedBy'] = $descriptorIds !== [] ? implode(' ', $descriptorIds) : null;
             }
 
             if (is_callable($input)) {
@@ -1901,6 +1912,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.8.0
+     * @param array<string, mixed> $config
      */
     public static function buttonGroupFieldHtml(array $config): string
     {
@@ -1917,6 +1929,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxFieldHtml(array $config): string
     {
@@ -1937,6 +1950,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxSelectFieldHtml(array $config): string
     {
@@ -1959,6 +1973,7 @@ JS, [
      * Renders a checkbox group field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxGroupFieldHtml(array $config): string
     {
@@ -1982,6 +1997,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function colorFieldHtml(array $config): string
     {
@@ -1994,6 +2010,7 @@ JS, [
      * Renders a color select field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function colorSelectFieldHtml(array $config): string
     {
@@ -2015,6 +2032,7 @@ JS, [
      * Renders an icon picker field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function iconPickerFieldHtml(array $config): string
     {
@@ -2038,6 +2056,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function editableTableFieldHtml(array $config): string
     {
@@ -2061,6 +2080,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function lightswitchFieldHtml(array $config): string
     {
@@ -2092,6 +2112,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.5.0
+     * @param array<string, mixed> $config
      */
     public static function rangeFieldHtml(array $config): string
     {
@@ -2115,6 +2136,7 @@ JS, [
      *
      * @throws TemplateLoaderException
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function moneyFieldHtml(array $config): string
     {
@@ -2137,6 +2159,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function selectFieldHtml(array $config): string
     {
@@ -2158,6 +2181,7 @@ JS, [
      * Renders a selectize field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function customSelectFieldHtml(array $config): string
     {
@@ -2180,6 +2204,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function selectizeFieldHtml(array $config): string
     {
@@ -2202,6 +2227,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function multiSelectFieldHtml(array $config): string
     {
@@ -2225,6 +2251,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function textFieldHtml(array $config): string
     {
@@ -2248,6 +2275,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function textareaFieldHtml(array $config): string
     {
@@ -2271,6 +2299,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function dateFieldHtml(array $config): string
     {
@@ -2294,6 +2323,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function timeFieldHtml(array $config): string
     {
@@ -2332,6 +2362,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
+     * @param array<string, mixed> $config
      */
     public static function elementSelectFieldHtml(array $config): string
     {
@@ -2353,6 +2384,7 @@ JS, [
      * Renders an entry type select field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function entryTypeSelectFieldHtml(array $config): string
     {
@@ -2365,6 +2397,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
+     * @param array<string, mixed> $config
      */
     public static function autosuggestFieldHtml(array $config): string
     {
@@ -2562,13 +2595,13 @@ JS, [
         $localityParents = [$address->countryCode];
         $administrativeAreas = $baseSubdivisionRepository->getList([$address->countryCode]);
 
-        if (array_key_exists('administrativeArea', $visibleFields) || empty($administrativeAreas)) {
+        if (array_key_exists('administrativeArea', $visibleFields) || $administrativeAreas === []) {
             $localityParents[] = $address->administrativeArea;
         }
 
         $dependentLocalityParents = $localityParents;
         $localities = $baseSubdivisionRepository->getList($localityParents);
-        if (array_key_exists('locality', $visibleFields) || empty($localities)) {
+        if (array_key_exists('locality', $visibleFields) || $localities === []) {
             $dependentLocalityParents[] = $address->locality;
         }
 
@@ -2668,6 +2701,7 @@ JS, [
      * Renders a card view designer.
      *
      * @since 5.5.0
+     * @param array<string, mixed> $config
      */
     public static function cardViewDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -2688,7 +2722,7 @@ JS, [
         }
 
         // sort the remaining attributes alphabetically, by label
-        usort($remainingOptions, fn(array $a, array $b): int => $a['label'] <=> $b['label']);
+        usort($remainingOptions, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         $checkboxSelect = self::checkboxSelectFieldHtml([
             'label' => Craft::t('app', 'Card Attributes'),
@@ -2791,9 +2825,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -2842,9 +2874,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -2854,6 +2884,7 @@ JS, [
      * Return HTML for managing thumbnail provider and position.
      *
      * @throws TemplateLoaderException
+     * @param array<string, mixed> $config
      */
     private static function _thumbManagementHtml(FieldLayout $fieldLayout, array $config): string
     {
@@ -2872,7 +2903,7 @@ JS, [
         }
 
         $thumbOptions = array_values(self::cardThumbOptions($fieldLayout));
-        usort($thumbOptions, fn(array $a, array $b): int => $a['label'] <=> $b['label']);
+        usort($thumbOptions, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
         array_push($options, ...$thumbOptions);
 
         $thumbnailAlignment = $fieldLayout->getCardThumbAlignment();
@@ -3014,6 +3045,7 @@ JS, [
      * Renders a field layout designer.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function fieldLayoutDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3034,7 +3066,7 @@ JS, [
             $tab->name = $config['pretendTabName'] ?? Craft::t('app', 'Content');
 
             // Any extra tabs?
-            if (!empty($tabs)) {
+            if ($tabs !== []) {
                 $elements = $tab->getElements();
                 foreach ($tabs as $extraTab) {
                     array_push($elements, ...$extraTab->getElements());
@@ -3049,9 +3081,7 @@ JS, [
         // (We do this here instead of from FieldLayoutComponent::init() because the we don't want field layout forms to
         // get the impression that tabs/elements have persisting UUIDs if they don't.)
         foreach ($tabs as $tab) {
-            if (!isset($tab->uid)) {
-                $tab->uid = StringHelper::UUID();
-            }
+            $tab->uid ??= StringHelper::UUID();
 
             $layoutElements = [];
 
@@ -3065,9 +3095,7 @@ JS, [
                     }
                 }
 
-                if (!isset($layoutElement->uid)) {
-                    $layoutElement->uid = StringHelper::UUID();
-                }
+                $layoutElement->uid ??= StringHelper::UUID();
 
                 $layoutElements[] = $layoutElement;
             }
@@ -3113,9 +3141,7 @@ JS;
         if (isset($fieldLayoutConfig['tabs'])) {
             foreach ($fieldLayoutConfig['tabs'] as &$tabConfig) {
                 foreach ($tabConfig['elements'] as &$elementConfig) {
-                    if (!isset($elementConfig['dateAdded'])) {
-                        $elementConfig['dateAdded'] = DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
-                    }
+                    $elementConfig['dateAdded'] ??= DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
                 }
             }
         }
@@ -3140,7 +3166,7 @@ JS;
             Html::beginTag('div', ['class' => 'fld-workspace']) .
             Html::beginTag('div', ['class' => 'fld-tabs']) .
             implode('', array_map(
-                fn(FieldLayoutTab $tab): string => self::_fldTabHtml($tab, $config['customizableTabs'], $config['disabled']),
+                fn (FieldLayoutTab $tab): string => self::_fldTabHtml($tab, $config['customizableTabs'], $config['disabled']),
                 $tabs,
             )) .
             Html::endTag('div') . // .fld-tabs
@@ -3189,11 +3215,11 @@ JS;
             ]) .
             Html::endTag('div') . // .texticon
             self::_fldFieldSelectorsHtml(Craft::t('app', 'Native Fields'), $availableNativeFields, $fieldLayout) .
-            implode('', array_map(fn(string $groupName): string => self::_fldFieldSelectorsHtml($groupName, $availableCustomFields[$groupName], $fieldLayout), array_keys($availableCustomFields))) .
+            implode('', array_map(fn (string $groupName): string => self::_fldFieldSelectorsHtml($groupName, $availableCustomFields[$groupName], $fieldLayout), array_keys($availableCustomFields))) .
             Html::endTag('div') . // .fld-field-library
             ($config['customizableUi']
                 ? Html::beginTag('div', ['class' => ['fld-ui-library', 'hidden']]) .
-                implode('', array_map(fn(FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, true, [
+                implode('', array_map(fn (FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, true, [
                     'class' => array_filter([
                         !self::_showFldUiElementSelector($fieldLayout, $element) ? 'hidden' : null,
                     ]),
@@ -3237,7 +3263,7 @@ JS;
             ]) .
             Html::endTag('div') . // .tabs
             Html::beginTag('div', ['class' => 'fld-tabcontent']) .
-            implode('', array_map(fn(FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, false), $tab->getElements())) .
+            implode('', array_map(fn (FieldLayoutElement $element): string => self::layoutElementSelectorHtml($element, false), $tab->getElements())) .
             Html::button(Craft::t('app', 'Add'), [
                 'class' => ['btn', 'add', 'icon', 'dashed', 'fullwidth', 'fld-add-btn'],
                 'disabled' => $disabled,
@@ -3250,6 +3276,7 @@ JS;
      * Renders a field layout element’s selector HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $attributes
      */
     public static function layoutElementSelectorHtml(
         FieldLayoutElement $element,
@@ -3268,7 +3295,7 @@ JS;
         if ($element instanceof BaseField) {
             $attributes = ArrayHelper::merge($attributes, [
                 'data' => [
-                    'keywords' => $forLibrary ? implode(' ', array_map('mb_strtolower', $element->keywords())) : false,
+                    'keywords' => $forLibrary ? implode(' ', array_map(mb_strtolower(...), $element->keywords())) : false,
                 ],
             ]);
         }
@@ -3305,7 +3332,7 @@ JS;
     {
         $showGroup = ArrayHelper::contains(
             $groupFields,
-            fn(BaseField $field): bool => self::_showFldFieldSelector($fieldLayout, $field),
+            fn (BaseField $field): bool => self::_showFldFieldSelector($fieldLayout, $field),
         );
 
         return
@@ -3317,7 +3344,7 @@ JS;
                 'data' => ['name' => mb_strtolower($groupName)],
             ]) .
             Html::tag('h6', Html::encode($groupName)) .
-            implode('', array_map(fn(BaseField $field): string => self::layoutElementSelectorHtml($field, true, [
+            implode('', array_map(fn (BaseField $field): string => self::layoutElementSelectorHtml($field, true, [
                 'class' => array_filter([
                     !self::_showFldFieldSelector($fieldLayout, $field) ? 'hidden' : null,
                 ]),
@@ -3332,7 +3359,7 @@ JS;
 
         return (
             $field->isMultiInstance() ||
-            !$fieldLayout->isFieldIncluded(function(BaseField $field) use ($attribute, $uid) {
+            !$fieldLayout->isFieldIncluded(function (BaseField $field) use ($attribute, $uid): bool {
                 if ($field instanceof CustomField) {
                     return $field->getFieldUid() === $uid;
                 }
@@ -3345,12 +3372,13 @@ JS;
     {
         return $uiElement->isMultiInstance() ||
             !$fieldLayout->isUiElementIncluded(
-                fn(FieldLayoutElement $element): bool => $uiElement::class === $element::class
+                fn (FieldLayoutElement $element): bool => $uiElement::class === $element::class
             );
     }
 
     /**
      * Renders a Generated Fields table for a field layout
+     * @param array<string, mixed> $config
      */
     public static function generatedFieldsTableHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3380,7 +3408,7 @@ JS;
             ],
         ];
 
-        $rows = array_map(function(array $field) {
+        $rows = array_map(function (array $field): array {
             if (isset($field['uid'])) {
                 $field['hiddenInputs'] = [
                     'uid' => $field['uid'],
@@ -3397,7 +3425,7 @@ JS;
         ];
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $name, $cols, $settings): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $name, $cols, $settings): string => <<<JS
 (() => {
   new Craft.GeneratedFieldsTable($id, $name, $cols, $settings);
 })();
@@ -3445,7 +3473,7 @@ JS, [
             }
         }
 
-        if (empty($defs)) {
+        if ($defs === []) {
             return '';
         }
 
@@ -3472,6 +3500,7 @@ JS, [
      *
      * @param array $items The menu items.
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function disclosureMenu(array $items, array $config = []): string
     {
@@ -3491,8 +3520,8 @@ JS, [
         $items = Collection::make(self::normalizeMenuItems($items));
 
         // Place all the destructive items at the end
-        $destructiveItems = $items->filter(fn(array $item) => $item['destructive'] ?? false);
-        $items = $items->filter(fn(array $item): bool => !($item['destructive'] ?? false))
+        $destructiveItems = $items->filter(fn (array $item) => $item['destructive'] ?? false);
+        $items = $items->filter(fn (array $item): bool => !($item['destructive'] ?? false))
             ->push(['type' => MenuItemType::HR->value])
             ->push(...$destructiveItems->all());
 
@@ -3504,7 +3533,7 @@ JS, [
             $items->pop();
         }
         $items = $items->values();
-        $items = $items->filter(fn(array $item, int $i): bool => (
+        $items = $items->filter(fn (array $item, int $i): bool => (
             ($item['type'] ?? null) !== MenuItemType::HR->value ||
             ($items->get($i + 1)['type'] ?? null) !== MenuItemType::HR->value
         ));
@@ -3519,9 +3548,9 @@ JS, [
         if ($config['withButton'] && $config['autoLabel']) {
             // Find the selected item, also looking within nested item groups
             $selectedItem = $items
-                ->map(fn(array $i) => $i['type'] === MenuItemType::Group->value ? ($i['items'] ?? []) : [$i])
+                ->map(fn (array $i) => $i['type'] === MenuItemType::Group->value ? ($i['items'] ?? []) : [$i])
                 ->flatten(1)
-                ->first(fn(array $i) => $i['selected'] ?? false);
+                ->first(fn (array $i) => $i['selected'] ?? false);
 
             if ($selectedItem) {
                 $config['label'] = $selectedItem['label'] ?? null;
@@ -3574,10 +3603,11 @@ JS, [
      * Normalizes and cleans up the given disclosure menu items.
      *
      * @since 5.0.0
+     * @param mixed[][] $items
      */
     public static function normalizeMenuItems(array $items): array
     {
-        return array_map(function(array $item) {
+        return array_map(function (array $item): array {
             if (!isset($item['type'])) {
                 if (isset($item['url'])) {
                     $item['type'] = MenuItemType::Link;
@@ -3609,15 +3639,14 @@ JS, [
      *
      * @param array<int,Site|array{site:Site,status?:string}> $sites
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function siteMenuItems(
         ?array $sites = null,
         ?Site $selectedSite = null,
         array $config = [],
     ): array {
-        if ($sites === null) {
-            $sites = Craft::$app->getSites()->getEditableSites();
-        }
+        $sites ??= Craft::$app->getSites()->getEditableSites();
 
         $config += [
             'showSiteGroupHeadings' => null,
@@ -3632,8 +3661,8 @@ JS, [
         // Normalize and index the sites
         /** @var array<int,array{site:Site,status?:string}> $sites */
         $sites = Collection::make($sites)
-            ->map(fn(Site|array $site): array => $site instanceof Site ? ['site' => $site] : $site)
-            ->keyBy(fn(array $site) => $site['site']->id)
+            ->map(fn (Site|array $site): array => $site instanceof Site ? ['site' => $site] : $site)
+            ->keyBy(fn (array $site) => $site['site']->id)
             ->all();
 
         $request = Craft::$app->getRequest();
@@ -3646,7 +3675,7 @@ JS, [
         foreach ($siteGroups as $siteGroup) {
             $groupSites = $siteGroup->getSites();
             if (!$config['includeOmittedSites']) {
-                $groupSites = array_filter($groupSites, fn(Site $site): bool => isset($sites[$site->id]));
+                $groupSites = array_filter($groupSites, fn (Site $site): bool => isset($sites[$site->id]));
             }
 
             if (empty($groupSites)) {
@@ -3655,7 +3684,7 @@ JS, [
 
             $totalSites += count($groupSites);
 
-            $groupSiteItems = array_map(function(Site $site) use ($sites, $path, $params, $selectedSite) {
+            $groupSiteItems = array_map(function (Site $site) use ($sites, $path, $params, $selectedSite): array {
                 if (isset($params['returnUrl'])) {
                     // swap the `site` param in the `returnUrl` URL too
                     $params['returnUrl'] = str_replace(':QS:', '?', $params['returnUrl'], $count);
@@ -3685,7 +3714,7 @@ JS, [
                 $items[] = [
                     'heading' => Craft::t('site', $siteGroup->name),
                     'items' => $groupSiteItems,
-                    'hidden' => !ArrayHelper::contains($groupSiteItems, fn(array $item): bool => !$item['hidden']),
+                    'hidden' => !ArrayHelper::contains($groupSiteItems, fn (array $item): bool => !$item['hidden']),
                 ];
             } else {
                 array_push($items, ...$groupSiteItems);

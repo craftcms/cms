@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use Twig\TwigFunction;
  */
 class CpExtension extends AbstractExtension implements GlobalsInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getGlobals(): array
     {
         return [
@@ -39,37 +37,35 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\TwigFunction[]
      */
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('cardViewDesigner', [Cp::class, 'cardViewDesignerHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('chip', [Cp::class, 'chipHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('customSelect', [Cp::class, 'customSelectHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('disclosureMenu', [Cp::class, 'disclosureMenu'], ['is_safe' => ['html']]),
-            new TwigFunction('elementCard', [Cp::class, 'elementCardHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('elementChip', [Cp::class, 'elementChipHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('elementIndex', [Cp::class, 'elementIndexHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('fieldLayoutDesigner', [Cp::class, 'fieldLayoutDesignerHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('findCrumb', fn(array $items): array => $this->findCrumb($items)),
-            new TwigFunction('generatedFieldsTable', [Cp::class, 'generatedFieldsTableHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('iconSvg', [Cp::class, 'iconSvg'], ['is_safe' => ['html']]),
-            new TwigFunction('siteMenuItems', [Cp::class, 'siteMenuItems']),
-            new TwigFunction('statusIndicator', [Cp::class, 'statusIndicatorHtml'], ['is_safe' => ['html']]),
-            new TwigFunction('readOnlyNotice', [Cp::class, 'readOnlyNoticeHtml'], ['is_safe' => ['html']]),
+            new TwigFunction('cardViewDesigner', Cp::cardViewDesignerHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('chip', Cp::chipHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('customSelect', Cp::customSelectHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('disclosureMenu', Cp::disclosureMenu(...), ['is_safe' => ['html']]),
+            new TwigFunction('elementCard', Cp::elementCardHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('elementChip', Cp::elementChipHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('elementIndex', Cp::elementIndexHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('fieldLayoutDesigner', Cp::fieldLayoutDesignerHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('findCrumb', fn (array $items): array => $this->findCrumb($items)),
+            new TwigFunction('generatedFieldsTable', Cp::generatedFieldsTableHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('iconSvg', Cp::iconSvg(...), ['is_safe' => ['html']]),
+            new TwigFunction('siteMenuItems', Cp::siteMenuItems(...)),
+            new TwigFunction('statusIndicator', Cp::statusIndicatorHtml(...), ['is_safe' => ['html']]),
+            new TwigFunction('readOnlyNotice', Cp::readOnlyNoticeHtml(...), ['is_safe' => ['html']]),
         ];
     }
 
     /**
-     * @inheritdoc
      * @return \Twig\TwigFilter[]
      */
     public function getFilters(): array
     {
         return [
-            new TwigFilter('cpmd', [Cp::class, 'parseMarkdown'], ['is_safe' => ['html']]),
+            new TwigFilter('cpmd', Cp::parseMarkdown(...), ['is_safe' => ['html']]),
         ];
     }
 
@@ -85,7 +81,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
 
             if (isset($item['items'])) {
                 $selected = $this->findCrumb($item['items']);
-                if (!empty($selected)) {
+                if ($selected !== []) {
                     return $selected;
                 }
             }

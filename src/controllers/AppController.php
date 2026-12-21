@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -62,9 +63,6 @@ use yii\web\ServerErrorHttpException;
  */
 class AppController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'migrate' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'broken-image' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -72,9 +70,6 @@ class AppController extends Controller
         'resource-js' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -82,14 +77,11 @@ class AppController extends Controller
                 'class' => UtilityAccess::class,
                 'utility' => UpdatesUtility::class,
                 'only' => ['check-for-updates', 'cache-updates'],
-                'when' => fn(): bool => !Craft::$app->getUser()->checkPermission('performUpdates'),
+                'when' => fn (): bool => !Craft::$app->getUser()->checkPermission('performUpdates'),
             ],
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if ($action->id === 'migrate') {
@@ -161,7 +153,7 @@ class AppController extends Controller
 
         // Only admins can relay headers that write license keys or affect trial licensing
         if (!Craft::$app->getUser()->getIsAdmin()) {
-            $headers = array_filter($headers, fn($name): bool => !in_array(strtolower((string)$name), [
+            $headers = array_filter($headers, fn ($name): bool => !in_array(strtolower((string)$name), [
                 'x-craft-allow-trials',
                 'x-craft-license',
                 'x-craft-plugin-licenses',
@@ -356,6 +348,10 @@ class AppController extends Controller
         }
 
         Craft::$app->disableMaintenanceMode();
+
+        // Send the new Craft and plugin versions to the Craft API after responding
+        $updatesService->markLicenseInfoRefreshPending();
+
         return $this->response;
     }
 
@@ -416,6 +412,7 @@ class AppController extends Controller
      * Displays a licensing issues takeover page.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
     {
@@ -423,7 +420,7 @@ class AppController extends Controller
 
         $consoleUrl = rtrim(Craft::$app->getPluginStore()->craftIdEndpoint, '/');
         $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
-            'items' => array_map(fn(array $issue) => $issue[2], $issues),
+            'items' => array_map(fn (array $issue) => $issue[2], $issues),
         ]);
 
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
@@ -622,7 +619,6 @@ class AppController extends Controller
 
     /**
      * Returns plugin license info.
-     *
      */
     private function _pluginLicenseInfo(?array $pluginLicenses = null): array
     {
@@ -746,7 +742,7 @@ class AppController extends Controller
             $siteId = $criterion['siteId'];
             $instances = $criterion['instances'];
 
-            if (!$id || (!is_numeric($id) && !(is_array($id) && ArrayHelper::isNumeric($id)))) {
+            if (!$id || (!is_numeric($id) && (!is_array($id) || !ArrayHelper::isNumeric($id)))) {
                 throw new BadRequestHttpException('Invalid element ID');
             }
 
@@ -857,9 +853,9 @@ class AppController extends Controller
                     // Only the name, handle, and description can be overridden (e.g. for entry types in Matrix fields)
                     $overrides = is_array($config['overrides'] ?? null) ? array_filter(
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
-                        fn($value): bool => is_string($value),
+                        is_string(...),
                     ) : [];
-                    if (!empty($overrides)) {
+                    if ($overrides !== []) {
                         $component = clone $component;
                         Craft::configure($component, $overrides);
                     }
@@ -915,7 +911,7 @@ class AppController extends Controller
             $setHandles = array_keys($setNames);
         } else {
             // Preserve the requested order
-            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn($handle): bool => isset($setNames[$handle]))));
+            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn ($handle): bool => isset($setNames[$handle]))));
         }
 
         $searchTerms = $search !== '' ? explode(' ', Search::normalizeKeywords($search)) : null;

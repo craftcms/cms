@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Html
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -161,9 +160,6 @@ class Html extends \yii\helpers\Html
         return static::tag('craft-csrf-input');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
         $options['accept-charset'] ??= 'UTF-8';
@@ -241,24 +237,17 @@ class Html extends \yii\helpers\Html
         return static::hiddenInput('successMessage', Craft::$app->getSecurity()->hashData($message), $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tag($name, $content = '', $options = [])
     {
         return parent::tag($name, $content, static::normalizeTagAttributes($options));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginTag($name, $options = [])
     {
         return parent::beginTag($name, static::normalizeTagAttributes($options));
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function a($text, $url = null, $options = []): string
@@ -324,10 +313,12 @@ class Html extends \yii\helpers\Html
 
         // If this is a void element, we're done here
         if ($isVoid) {
-            $htmlStart = $htmlEnd = null;
+            $htmlStart = null;
+            $htmlEnd = null;
         } else {
             // Otherwise look for nested tags
-            $htmlStart = $cursor = $end;
+            $htmlStart = $end;
+            $cursor = $end;
 
             if (!in_array($type, ['script', 'style'])) {
                 do {
@@ -364,14 +355,22 @@ class Html extends \yii\helpers\Html
             }
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**
      * Modifies a HTML tag’s attributes, supporting the same attribute definitions as [[renderTagAttributes()]].
      *
      * @param string $tag The HTML tag whose attributes should be modified.
-     * @param array $attributes The attributes to be added to the tag.
+     * @param array<string, mixed> $attributes The attributes to be added to the tag.
      * @return string The modified HTML tag.
      * @throws InvalidArgumentException if `$tag` doesn't contain a valid HTML tag
      * @since 3.3.0
@@ -476,7 +475,7 @@ class Html extends \yii\helpers\Html
             $offset += strlen($m[0]);
 
             // Wrapped in quotes?
-            if (isset($html[$offset]) && in_array($html[$offset], ['\'', '"'])) {
+            if (isset($html[$offset]) && in_array($html[$offset], ["'", '"'], true)) {
                 $q = preg_quote($html[$offset], '/');
                 if (!preg_match("/$q(.*?)$q/sA", $html, $m, 0, $offset)) {
                     // No matching end quote
@@ -580,7 +579,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function (array $match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;
@@ -623,7 +622,6 @@ class Html extends \yii\helpers\Html
 
     /**
      * Appends or prepends HTML to the beginning of a string.
-     *
      */
     private static function _addToTagInternal(string $tag, string $html, string $position, ?string $ifExists = null): string
     {
@@ -659,7 +657,7 @@ class Html extends \yii\helpers\Html
     {
         if (!isset(self::$_sortedDataAttributes)) {
             self::$_sortedDataAttributes = array_merge(static::$dataAttributes);
-            usort(self::$_sortedDataAttributes, fn(string $a, string $b): int => strlen($b) - strlen($a));
+            usort(self::$_sortedDataAttributes, fn (string $a, string $b): int => strlen($b) - strlen($a));
         }
         return self::$_sortedDataAttributes;
     }
@@ -667,8 +665,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and the condition (if there is one).
-     * @phpstan-return array{string,string|null}
+     * @return array{string,string|null} An array containing the HTML content, and the condition (if there is one).
      * @see wrapIntoCondition()
      * @since 4.0.0
      */
@@ -687,8 +684,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
-     * @phpstan-return array{string,bool}
+     * @return array{string,bool} An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @since 4.0.0
      */
     public static function unwrapNoscript(string $content): array
@@ -854,7 +850,7 @@ class Html extends \yii\helpers\Html
 
         // Namespace & capture the ID attributes
         $ids = [];
-        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function($match) use ($namespace, &$ids): string {
+        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function (array $match) use ($namespace, &$ids): string {
             $ids[] = $match[2];
             return $match[1] . $namespace . '-' . $match[2] . $match[1];
         }, $html) ?? '';
@@ -863,7 +859,7 @@ class Html extends \yii\helpers\Html
         // normal HTML attributes
         $html = preg_replace_callback(
             "/(?<=\\s)((for|list|xlink:href|href|aria\\-labelledby|aria\\-describedby|aria\\-controls|aria\\-activedescendant|aria\\-flowto|aria\\-owns|data\\-target|data\\-reverse\\-target|data\\-target\\-prefix)=('|\"))([^'\"]+)\\3/i",
-            function(array $match) use ($namespace, $ids): string {
+            function (array $match) use ($namespace, $ids): string {
                 $matchIds = preg_split('/([,\s+]+)/', $match[4], flags: PREG_SPLIT_DELIM_CAPTURE);
                 $namespacedIds = '';
                 foreach ($matchIds as $i => $id) {
@@ -896,7 +892,7 @@ class Html extends \yii\helpers\Html
         // ID references in url() calls
         $html = preg_replace_callback(
             "/(?<=url\\(#)[^'\"\s\)]*(?=\\))/i",
-            function(array $match) use ($namespace, $ids): string {
+            function (array $match) use ($namespace, $ids): string {
                 if (isset($ids[$match[0]])) {
                     return $namespace . '-' . $match[0];
                 }
@@ -905,7 +901,7 @@ class Html extends \yii\helpers\Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace): string {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function (array $match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -917,10 +913,10 @@ class Html extends \yii\helpers\Html
         // CSS selectors
         $html = preg_replace_callback(
             '/(<style\b[^>]*>)(.*?)(<\/style>)/is',
-            function(array $match) use ($namespace, $withClasses, $ids): string {
+            function (array $match) use ($namespace, $withClasses, $ids): string {
                 $html = preg_replace_callback(
                     "/(?<![\w'\"])#([^'\"\s]*)(?=[,\\s\\{])/",
-                    function(array $match) use ($namespace, $ids): string {
+                    function (array $match) use ($namespace, $ids): string {
                         if (isset($ids[$match[1]])) {
                             return '#' . $namespace . '-' . $match[1];
                         }
@@ -982,7 +978,7 @@ class Html extends \yii\helpers\Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 
@@ -1092,6 +1088,7 @@ class Html extends \yii\helpers\Html
      * Returns a visually-hidden input label.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $options
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
     {
@@ -1247,7 +1244,7 @@ class Html extends \yii\helpers\Html
      */
     public static function jsWithVars(callable $jsFn, array $vars): string
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
         return call_user_func($jsFn, ...array_values($jsVars));
     }
 }

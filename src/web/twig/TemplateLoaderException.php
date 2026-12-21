@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,22 +11,17 @@ namespace craft\web\twig;
 use Twig\Error\LoaderError;
 
 /**
- * Class TemplateLoaderException
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
 class TemplateLoaderException extends LoaderError
 {
-    public ?string $template = null;
-
     /**
      * @param string $template The requested template
      * @param string $message The exception message
      */
-    public function __construct(string $template, string $message)
+    public function __construct(public ?string $template, string $message)
     {
-        $this->template = $template;
         parent::__construct($message);
     }
 }

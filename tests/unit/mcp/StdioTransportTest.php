@@ -90,7 +90,7 @@ class StdioTransportTest extends TestCase
             'update' => ['configuration_update', [...$identifier, 'attributes' => ['name' => 'MCP Tagline 2']]],
         ], [
             // Change the field the way another process, such as `craft project-config/set`, would
-            'read' => function() use ($uid): void {
+            'read' => function () use ($uid): void {
                 $db = Craft::$app->getDb();
                 $db->createCommand()->update(Table::PROJECTCONFIG, ['value' => Json::encode('Changed elsewhere')], ['path' => "fields.$uid.instructions"])->execute();
                 $db->createCommand()->update(Table::FIELDS, ['instructions' => 'Changed elsewhere'], ['uid' => $uid])->execute();
@@ -103,7 +103,7 @@ class StdioTransportTest extends TestCase
         self::assertFalse($responses['update']['result']['isError']);
         self::assertEquals(
             ["fields.$uid.instructions" => 'Changed elsewhere', "fields.$uid.name" => 'MCP Tagline 2'],
-            array_map([Json::class, 'decode'], (new Query())
+            array_map(Json::decode(...), (new Query())
                 ->select(['value', 'path'])
                 ->from(Table::PROJECTCONFIG)
                 ->where(['path' => ["fields.$uid.name", "fields.$uid.instructions"]])
@@ -133,7 +133,7 @@ class StdioTransportTest extends TestCase
             'after' => ['configuration_list', ['type' => 'routes']],
         ], [
             // Make the new site primary the way another process would
-            'before' => function() use ($site): void {
+            'before' => function () use ($site): void {
                 $db = Craft::$app->getDb();
                 $db->createCommand()->update(Table::SITES, ['primary' => false])->execute();
                 $db->createCommand()->update(Table::SITES, ['primary' => true], ['id' => $site->id])->execute();
@@ -141,7 +141,7 @@ class StdioTransportTest extends TestCase
             },
         ]);
 
-        $uris = fn(string $id): array => array_column($responses[$id]['result']['structuredContent']['items'], 'uri');
+        $uris = fn (string $id): array => array_column($responses[$id]['result']['structuredContent']['items'], 'uri');
         self::assertNotContains('mcp-second', $uris('before'));
         self::assertContains('mcp-second', $uris('after'));
     }
@@ -161,7 +161,7 @@ class StdioTransportTest extends TestCase
             ], [
                 // Grant a permission the way another process would. Direct user permissions aren’t in the project config,
                 // so the config version doesn’t change.
-                'before' => function() use ($user): void {
+                'before' => function () use ($user): void {
                     $db = Craft::$app->getDb();
                     $db->createCommand()->insert(Table::USERPERMISSIONS, ['name' => 'mcpstdioprobe'])->execute();
                     $db->createCommand()->insert(Table::USERPERMISSIONS_USERS, [
@@ -211,7 +211,7 @@ class StdioTransportTest extends TestCase
                 'get' => ['elements_get', ['type' => 'entries', 'id' => $entry->id, 'fields' => ['mcpSubtitle']]],
             ], [
                 // Leave the field’s handle unknown to this process, as if another process had added it
-                'before' => function(): void {
+                'before' => function (): void {
                     unset(CustomFieldBehavior::$fieldHandles['mcpSubtitle']);
                     $this->bumpConfigVersion();
                 },

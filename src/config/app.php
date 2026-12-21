@@ -3,7 +3,7 @@
 return [
     'id' => 'CraftCMS',
     'name' => 'Craft CMS',
-    'version' => '5.12.5',
+    'version' => '5.12.6',
     'schemaVersion' => '5.12.0.2',
     'minVersionRequired' => '4.5.0',
     'basePath' => dirname(__DIR__), // Defines the @app alias
@@ -28,7 +28,7 @@ return [
         'assetIndexer' => [
             'class' => craft\services\AssetIndexer::class,
         ],
-        'assetManager' => function() {
+        'assetManager' => function () {
             $config = craft\helpers\App::assetManagerConfig();
             return Craft::createObject($config);
         },
@@ -223,38 +223,38 @@ return [
         // Dynamically configured components
         // -------------------------------------------------------------------------
 
-        'cache' => function() {
+        'cache' => function () {
             $config = craft\helpers\App::cacheConfig();
             return Craft::createObject($config);
         },
 
-        'db' => function() {
+        'db' => function () {
             $config = craft\helpers\App::dbConfig();
             return Craft::createObject($config);
         },
 
-        'db2' => function() {
+        'db2' => function () {
             $config = craft\helpers\App::dbConfig();
             return Craft::createObject($config);
         },
 
-        'formatter' => fn() => Craft::$app->getFormattingLocale()->getFormatter(),
+        'formatter' => fn () => Craft::$app->getFormattingLocale()->getFormatter(),
 
-        'formattingLocale' => fn(): \craft\i18n\Locale => craft\helpers\App::createFormattingLocale(),
+        'formattingLocale' => craft\helpers\App::createFormattingLocale(...),
 
-        'locale' => fn() => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
+        'locale' => fn () => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
 
-        'mailer' => function() {
+        'mailer' => function () {
             $config = craft\helpers\App::mailerConfig();
             return Craft::createObject($config);
         },
 
-        'projectConfig' => function() {
+        'projectConfig' => function () {
             $config = craft\helpers\App::projectConfigConfig();
             return Craft::createObject($config);
         },
 
-        'view' => function() {
+        'view' => function () {
             $config = craft\helpers\App::viewConfig();
             return Craft::createObject($config);
         },

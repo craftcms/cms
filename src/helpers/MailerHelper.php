@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,8 +22,6 @@ use yii\base\Event;
 use yii\base\Model;
 
 /**
- * Class MailerHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -51,8 +50,7 @@ class MailerHelper
     /**
      * Returns all available mailer transport adapter classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<TransportAdapterInterface>[]
+     * @return class-string<TransportAdapterInterface>[]
      */
     public static function allMailerTransportTypes(): array
     {
@@ -180,12 +178,11 @@ class MailerHelper
 
     /**
      * Normalizes a list of emails and returns them in a comma-separated list.
-     *
      */
     private static function _emailList(mixed $emails): string
     {
         $normalized = static::normalizeEmails($emails);
-        if (empty($normalized)) {
+        if ($normalized === []) {
             return '';
         }
         $list = [];

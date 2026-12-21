@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -91,16 +92,13 @@ trait SoftDeleteTrait
         return static::find()->where(['not', ['dateDeleted' => null]]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
         $behaviors['softDelete'] = [
             'class' => SoftDeleteBehavior::class,
             'softDeleteAttributeValues' => [
-                'dateDeleted' => fn(): ?string => Db::prepareDateForDb(new DateTime()),
+                'dateDeleted' => fn (): ?string => Db::prepareDateForDb(new DateTime()),
             ],
         ];
         return $behaviors;

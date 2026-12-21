@@ -22,20 +22,22 @@ use yii\i18n\PhpMessageSource;
 use yii\web\HttpException;
 
 /**
- * Class MonologTarget
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @property-read string $contextMessage
  * @since 4.0.0
  */
 class MonologTarget extends PsrTarget
 {
-    /**
-     * @inheritdoc
-     */
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
+    ];
+
+    public $maskVars = [
+        '_SERVER.HTTP_AUTHORIZATION',
+        '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        '_SERVER.PHP_AUTH_USER',
+        '_SERVER.PHP_AUTH_PW',
     ];
 
     /**
@@ -51,8 +53,7 @@ class MonologTarget extends PsrTarget
     protected string $name;
 
     /**
-     * @var string The PSR-3 log level to use.
-     * @phpstan-var LogLevel::*
+     * @var LogLevel::* The PSR-3 log level to use.
      */
     protected string $level = LogLevel::WARNING;
 
@@ -105,7 +106,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function setLogger(Logger|LoggerInterface $logger): void
@@ -127,13 +127,14 @@ class MonologTarget extends PsrTarget
 
         parent::export();
 
-        if (!$this->logContext || empty($this->messages)) {
+        if (!$this->logContext || $this->messages === []) {
             return;
         }
 
         $logger->pushProcessor(new ContextProcessor(
             vars: $this->logVars,
             dumpVars: $this->allowLineBreaks,
+            maskVars: $this->maskVars,
         ));
 
         // Log at default level, so it doesn't get filtered
@@ -143,7 +144,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * Context is logged via {@see self::export} method, so it can be added using Monolog.
-     * @inheritdoc
      */
     protected function getContextMessage(): string
     {
@@ -151,14 +151,14 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @phpstan-param LogLevel::* $level
+     * @param LogLevel::* $level
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
     {
         $levelMap = Collection::make((array) $this->getLevels());
         $monologLevel = Logger::toMonologLevel($level);
         $messages = Collection::make($messages)
-            ->filter(function($message) use ($levelMap, $monologLevel): bool {
+            ->filter(function ($message) use ($levelMap, $monologLevel): bool {
                 $level = $message[1];
                 $psrLevel = is_int($level) ? $levelMap->get($level) : $level;
 

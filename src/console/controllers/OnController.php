@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,7 +34,7 @@ class OnController extends BaseSystemStatusController
     {
         // If the isSystemLive config setting is set, then we can’t control it from here
         if (is_bool(Craft::$app->getConfig()->getGeneral()->isSystemLive)) {
-            $this->stderr('It\'s not possible to toggle the system status when the `isSystemLive` config setting is set.' . PHP_EOL, Console::FG_RED);
+            $this->stderr("It's not possible to toggle the system status when the `isSystemLive` config setting is set." . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 

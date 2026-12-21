@@ -28,22 +28,15 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     public const UNIT_GB = 'GB';
 
     /**
-     * @var string The size unit
-     * @phpstan-var self::UNIT_B|self::UNIT_KB|self::UNIT_MB|self::UNIT_GB
+     * @var self::UNIT_B|self::UNIT_KB|self::UNIT_MB|self::UNIT_GB The size unit
      */
     public string $unit = self::UNIT_B;
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'File Size');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         $unitId = 'unit';
@@ -67,17 +60,11 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['size'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AssetQuery $query */
@@ -88,7 +75,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         $ranges = $this->_byteRanges();
 
-        if (empty($ranges)) {
+        if ($ranges === []) {
             return;
         }
 
@@ -112,9 +99,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         $query->size($size);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Asset $element */
@@ -130,7 +114,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
         $ranges = $this->_byteRanges();
 
-        if (empty($ranges)) {
+        if ($ranges === []) {
             return true;
         }
 
@@ -159,7 +143,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      */
     private function _byteRanges(): array
     {
-        return array_map(fn(array $range): array => $this->_intRange(...$range), $this->_unboundedByteRanges());
+        return array_map(fn (array $range): array => $this->_intRange(...$range), $this->_unboundedByteRanges());
     }
 
     /**
@@ -188,7 +172,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
             }
 
             // Nonnumeric values get a range that no size falls within
-            return array_values(array_map(fn(mixed $value): array => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
+            return array_values(array_map(fn (mixed $value): array => is_numeric($value) ? $this->_byteRange((string)$value) : [1, 0], $values));
         }
 
         if ($this->value === '') {
@@ -212,9 +196,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         return in_array($this->operator, [self::OPERATOR_NE, self::OPERATOR_NOT_IN], true);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -234,7 +215,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      *
      * Bounds that don't fit in an integer are returned as floats.
      *
-     * @phpstan-return array{int|float,int|float}
+     * @return array{int|float,int|float}
      */
     private function _byteRange(string $value): array
     {
@@ -302,9 +283,6 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
         return [$minBytes, $maxBytes];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [

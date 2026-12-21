@@ -21,10 +21,10 @@ use Mcp\Schema\ToolAnnotations;
 class Plugins
 {
     public function __construct(
-        private Composer $composer,
-        private GeneralConfig $generalConfig,
-        private PluginService $plugins,
-        private Updates $updates,
+        private readonly Composer $composer,
+        private readonly GeneralConfig $generalConfig,
+        private readonly PluginService $plugins,
+        private readonly Updates $updates,
     ) {
     }
 
@@ -43,7 +43,7 @@ class Plugins
 
         $plugins = collect($this->plugins->getComposerPluginInfo() ?? [])
             ->keys()
-            ->map(function(mixed $handle) use ($pluginUpdates): array {
+            ->map(function (mixed $handle) use ($pluginUpdates): array {
                 assert(is_string($handle));
 
                 $plugin = $this->serialize($handle);
@@ -123,7 +123,7 @@ class Plugins
                 'arguments' => array_filter([
                     'handle' => $handle,
                     'edition' => $edition,
-                ], static fn(?string $value): bool => $value !== null),
+                ], static fn (?string $value): bool => $value !== null),
             ],
         ];
     }

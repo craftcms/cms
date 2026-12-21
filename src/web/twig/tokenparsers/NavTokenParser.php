@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class NavTokenParser extends AbstractTokenParser
 {
-    /**
-     * @inheritdoc
-     */
     public function getTag(): string
     {
         return 'nav';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function parse(Token $token): NavNode
     {
         $lineno = $token->getLine();
@@ -53,15 +48,9 @@ class NavTokenParser extends AbstractTokenParser
             $stream->expect(Token::BLOCK_END_TYPE);
 
             if ($nextValue === 'ifchildren') {
-                $indent = $this->parser->subparse([
-                    $this,
-                    'decideChildrenFork',
-                ], true);
+                $indent = $this->parser->subparse($this->decideChildrenFork(...), true);
                 $stream->expect(Token::BLOCK_END_TYPE);
-                $outdent = $this->parser->subparse([
-                    $this,
-                    'decideChildrenEnd',
-                ], true);
+                $outdent = $this->parser->subparse($this->decideChildrenEnd(...), true);
                 $stream->expect(Token::BLOCK_END_TYPE);
             }
 

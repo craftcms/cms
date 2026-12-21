@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -161,6 +162,31 @@ class AuthenticatedFieldConditionsTest extends TestCase
         ], $result['data']['entries']);
     }
 
+    public function testParseRefsRespectsFieldConditions(): void
+    {
+        $visible = Entry::find()->section('withUri1')->title('With URL 1')->status(null)->one();
+        $hidden = Entry::find()->section('withUri1')->title('With URL 2')->status(null)->one();
+        $entry = new Entry([
+            'sectionId' => 1003,
+            'typeId' => self::ENTRY_TYPE_ID,
+            'title' => "{entry:$visible->id:plainTextField2||hidden} {entry:$hidden->id:plainTextField2||hidden} {entry:$hidden->id:field:plainTextField2||hidden} {entry:$hidden->id:title}",
+        ]);
+        $entry->setAuthorIds([$this->user->id]);
+        Craft::$app->getElements()->saveElement($entry, false);
+        $query = "{ entries(id: $entry->id) { title @parseRefs } }";
+
+        // Element conditions are checked against each referenced element
+        $this->layoutElement('plainTextField2')->setElementCondition($this->titleCondition('With URL 1'));
+        $result = $this->execute($this->userSchema(), $query);
+        self::assertSame('Secret: With URL 1 hidden hidden With URL 2', $result['data']['entries'][0]['title']);
+
+        // User conditions hide the field on every element
+        $this->layoutElement('plainTextField2')->setElementCondition(null);
+        $this->layoutElement('plainTextField2')->setUserCondition($this->adminCondition());
+        $result = $this->execute($this->userSchema(), $query);
+        self::assertSame('hidden hidden hidden With URL 2', $result['data']['entries'][0]['title']);
+    }
+
     public function testHiddenNonNullFieldsResolveToNull(): void
     {
         // Matrix fields have a non-null output type
@@ -178,7 +204,7 @@ class AuthenticatedFieldConditionsTest extends TestCase
         // Instance-level handlers aren't found by class-level handler checks
         $this->layoutElement('plainTextField2')->on(
             FieldLayoutComponent::EVENT_DEFINE_SHOW_IN_FORM,
-            function(DefineShowFieldLayoutComponentInFormEvent $event): void {
+            function (DefineShowFieldLayoutComponentInFormEvent $event): void {
                 // Handlers may assume there's an element
                 $event->showInForm = $event->element?->title === 'With URL 1';
             },

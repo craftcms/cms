@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,8 +11,10 @@ namespace craft\helpers;
 use Craft;
 use craft\enums\LicenseKeyStatus;
 use craft\errors\InvalidLicenseKeyException;
+use craft\web\Request as WebRequest;
 use ErrorException;
 use Imagick;
+use Throwable;
 
 /**
  * Craftnet API helper.
@@ -45,6 +48,31 @@ abstract class Api
         }
         $headers['X-Craft-Platform'] = implode(',', $platform);
 
+        // install info
+        if (Craft::$app->getIsInstalled()) {
+            try {
+                if ($systemUid = Craft::$app->getSystemUid()) {
+                    $headers['X-Craft-System-Uid'] = $systemUid;
+                }
+                if ($primarySiteUrl = self::absoluteUrl(Craft::$app->getSites()->getPrimarySite()->getBaseUrl())) {
+                    $headers['X-Craft-Primary-Site-Url'] = $primarySiteUrl;
+                }
+                // The control panel URL contains the cpTrigger, so only send it over HTTPS.
+                // Leave out the site param that cpUrl() adds for the current control panel site.
+                if (
+                    str_starts_with(strtolower(Craft::$app->baseApiUrl), 'https://') &&
+                    ($cpUrl = self::absoluteUrl(UrlHelper::removeParam(UrlHelper::cpUrl(), 'site')))
+                ) {
+                    $headers['X-Craft-Cp-Url'] = $cpUrl;
+                }
+                $generalConfig = Craft::$app->getConfig()->getGeneral();
+                $headers['X-Craft-Health'] = sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots);
+            } catch (Throwable $e) {
+                // These shouldn't keep the API request from going out
+                Craft::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", __METHOD__);
+            }
+        }
+
         // request info
         if (!$request->getIsConsoleRequest()) {
             if (($host = $request->getHostInfo()) !== null) {
@@ -53,6 +81,9 @@ abstract class Api
             if (($ip = $request->getUserIP(FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) !== null) {
                 $headers['X-Craft-User-Ip'] = $ip;
             }
+        } elseif ($baseCpUrl = self::absoluteUrl(Craft::$app->getConfig()->getGeneral()->baseCpUrl)) {
+            // baseCpUrl is the only reliable control panel host for console requests
+            $headers['X-Craft-Host'] = strtolower(UrlHelper::hostInfo($baseCpUrl));
         }
 
         // email
@@ -84,7 +115,7 @@ abstract class Api
                 }
             }
         }
-        if (!empty($pluginLicenses)) {
+        if ($pluginLicenses !== []) {
             $headers['X-Craft-Plugin-Licenses'] = implode(',', $pluginLicenses);
         }
 
@@ -95,6 +126,17 @@ abstract class Api
         }
 
         return $headers;
+    }
+
+    /**
+     * Returns the given URL if it’s absolute and safe to send in a header.
+     */
+    private static function absoluteUrl(?string $url): ?string
+    {
+        if ($url === null || !preg_match('/^https?:\/\/[\x21-\x7E]+$/i', $url)) {
+            return null;
+        }
+        return $url;
     }
 
     /**
@@ -110,7 +152,7 @@ abstract class Api
 
         // loosely based on Composer\Repository\PlatformRepository::initialize()
         foreach (get_loaded_extensions() as $name) {
-            if (in_array($name, ['standard', 'Core'])) {
+            if (in_array($name, ['standard', 'Core'], true)) {
                 continue;
             }
 
@@ -163,9 +205,8 @@ abstract class Api
         // cache license info from the response
         $cache = Craft::$app->getCache();
         $duration = 31536000;
-        if (isset($headers['x-craft-allow-trials'])) {
-            $cacheKey = sprintf('editionTestableDomain@%s', Craft::$app->getRequest()->getHostName());
-            $cache->set($cacheKey, (int)reset($headers['x-craft-allow-trials']), $duration);
+        if (isset($headers['x-craft-allow-trials']) && ($host = self::requestHost()) !== null) {
+            $cache->set("editionTestableDomain@$host", (int)reset($headers['x-craft-allow-trials']), $duration);
         }
 
         // did we just get a new license key?
@@ -226,7 +267,9 @@ abstract class Api
                 if ($combinedValues === LicenseKeyStatus::Invalid->value) {
                     // invalid license
                     $licenseStatus = LicenseKeyStatus::Invalid->value;
-                    $licenseId = $licenseEdition = $timestamp = null;
+                    $licenseId = null;
+                    $licenseEdition = null;
+                    $timestamp = null;
                 } else {
                     $values = explode(';', $combinedValues, 3);
                     if (count($values) !== 3) {
@@ -260,13 +303,31 @@ abstract class Api
             }
 
             $cache->set(App::CACHE_KEY_LICENSE_INFO, $licenseInfo, $duration);
-            $request = Craft::$app->getRequest();
-            if ($request->getIsWebRequest()) {
-                $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, $request->getHostName(), $duration);
+            if (($host = self::requestHost()) !== null) {
+                $cache->set(App::CACHE_KEY_LICENSE_INFO_HOST, $host, $duration);
             } else {
                 $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
             }
         }
+    }
+
+    /**
+     * Returns the host that the Craft API’s response applies to.
+     *
+     * Web requests send their own host in `X-Craft-Host`. Console requests send the host of `baseCpUrl`, or none if
+     * it isn’t an absolute URL. This checks the request’s class rather than [[\craft\base\RequestTrait::getIsWebRequest()]],
+     * which is based on the PHP SAPI.
+     */
+    private static function requestHost(): ?string
+    {
+        $request = Craft::$app->getRequest();
+        if ($request instanceof WebRequest) {
+            return $request->getHostName();
+        }
+
+        $baseCpUrl = self::absoluteUrl(Craft::$app->getConfig()->getGeneral()->baseCpUrl);
+        $host = $baseCpUrl ? parse_url($baseCpUrl, PHP_URL_HOST) : null;
+        return $host ? strtolower($host) : null;
     }
 
     /**

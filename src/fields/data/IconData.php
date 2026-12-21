@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,14 +12,13 @@ use Craft;
 use craft\base\Serializable;
 use craft\helpers\Cp;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
- * Class IconData
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
-class IconData implements Serializable
+class IconData implements Serializable, Stringable
 {
     /**
      * @var array Info about the Font Awesome icons
@@ -27,8 +27,6 @@ class IconData implements Serializable
     private static array $_fontAwesomeIcons;
 
     /**
-     * Constructor
-     *
      * @param string $name The icon name
      * @param string[] $styles The Font Awesome styles the icon is available in
      * @param string|null $set The handle of the custom icon set the icon belongs to, or `null` for Font Awesome icons
@@ -48,9 +46,6 @@ class IconData implements Serializable
         return $this->name;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serialize(): string
     {
         return $this->set !== null ? "$this->set:$this->name" : $this->name;
@@ -86,6 +81,6 @@ class IconData implements Serializable
         }
 
         $terms = self::$_fontAwesomeIcons[$this->name]['terms'] ?? '';
-        return array_values(array_filter(explode(' ', $terms), fn(string $term): bool => $term !== ''));
+        return array_values(array_filter(explode(' ', $terms), fn (string $term): bool => $term !== ''));
     }
 }

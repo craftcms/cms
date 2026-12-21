@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\models;
 
 use craft\base\Model;
+use craft\helpers\Component;
 
 /**
  * Craft/plugin update model.
@@ -25,8 +27,7 @@ class Update extends Model
     public const STATUS_EXPIRED = 'expired';
 
     /**
-     * @var string The status of the update (eligible, breakpoint, or expired)
-     * @phpstan-var self::STATUS_ELIGIBLE|self::STATUS_BREAKPOINT|self::STATUS_EXPIRED
+     * @var self::STATUS_ELIGIBLE|self::STATUS_BREAKPOINT|self::STATUS_EXPIRED The status of the update (eligible, breakpoint, or expired)
      */
     public string $status = self::STATUS_ELIGIBLE;
 
@@ -85,16 +86,14 @@ class Update extends Model
      */
     public ?string $replacementUrl = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
 
         foreach ($this->releases as $key => $release) {
             if (!$release instanceof UpdateRelease) {
-                $this->releases[$key] = new UpdateRelease($release);
+                // Typecast may have JSON-decoded $releases after the config was cleansed
+                $this->releases[$key] = new UpdateRelease(Component::cleanseConfig($release));
             }
         }
     }
@@ -104,7 +103,7 @@ class Update extends Model
      */
     public function getHasReleases(): bool
     {
-        return !empty($this->releases);
+        return $this->releases !== [];
     }
 
     /**

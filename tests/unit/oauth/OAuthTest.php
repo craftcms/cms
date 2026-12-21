@@ -86,21 +86,21 @@ class OAuthTest extends TestCase
         self::assertGreaterThanOrEqual(3599, $tokens['expires_in']);
         self::assertLessThanOrEqual(3600, $tokens['expires_in']);
         self::assertSame($this->app->identity->id, $this->authenticate($tokens['access_token'])->id);
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier]), 'invalid_grant');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier]), 'invalid_grant');
 
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]);
         self::assertSame($this->app->identity->id, $this->authenticate($fresh['access_token'])->id);
-        $this->expectOAuthError(fn(): User => $this->authenticate($tokens['access_token']), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'invalid_grant');
+        $this->expectOAuthError(fn (): User => $this->authenticate($tokens['access_token']), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'invalid_grant');
 
         $this->app->identity->suspended = true;
-        $this->expectOAuthError(fn(): User => $this->authenticate($fresh['access_token']), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $fresh['refresh_token']]), 'access_denied');
+        $this->expectOAuthError(fn (): User => $this->authenticate($fresh['access_token']), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $fresh['refresh_token']]), 'access_denied');
     }
 
     public function testAuthorizationRecordsWhenTheClientWasLastAuthorized(): void
     {
-        $lastAuthorized = fn() => (new Query())->select('updated_at')->from(Table::OAUTH_CLIENTS)->where(['id' => 'test-mcp'])->scalar();
+        $lastAuthorized = fn () => (new Query())->select('updated_at')->from(Table::OAUTH_CLIENTS)->where(['id' => 'test-mcp'])->scalar();
         self::assertNull($lastAuthorized());
 
         $this->authorize(str_repeat('l', 43));
@@ -114,7 +114,7 @@ class OAuthTest extends TestCase
         $verifier = str_repeat('b', 43);
         $code = $this->authorize($verifier);
         $params = ['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback'];
-        $this->expectOAuthError(fn(): array => $this->exchange($params + ['code_verifier' => str_repeat('c', 43)]), 'invalid_grant');
+        $this->expectOAuthError(fn (): array => $this->exchange($params + ['code_verifier' => str_repeat('c', 43)]), 'invalid_grant');
         $tokens = $this->exchange($params + ['code_verifier' => $verifier]);
         self::assertSame($this->app->identity->id, $this->authenticate($tokens['access_token'])->id);
     }
@@ -124,11 +124,11 @@ class OAuthTest extends TestCase
         $verifier = str_repeat('d', 43);
         $code = $this->authorize($verifier);
         $parameters = ['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier];
-        $this->expectOAuthError(fn(): array => $this->exchange($parameters, 'api'), 'invalid_grant');
+        $this->expectOAuthError(fn (): array => $this->exchange($parameters, 'api'), 'invalid_grant');
 
         $tokens = $this->exchange($parameters);
-        $this->expectOAuthError(fn(): User => $this->authenticate($tokens['access_token'], 'api'), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']], 'api'), 'invalid_grant');
+        $this->expectOAuthError(fn (): User => $this->authenticate($tokens['access_token'], 'api'), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']], 'api'), 'invalid_grant');
 
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]);
         self::assertSame($this->app->identity->id, $this->authenticate($fresh['access_token'])->id);
@@ -138,14 +138,14 @@ class OAuthTest extends TestCase
     {
         // The MCP client can’t use the API resource’s endpoints at all.
         $request = (new ServerRequest('GET', $this->oauth->url('authorize', 'api')))->withQueryParams(['response_type' => 'code', 'client_id' => 'test-mcp', 'redirect_uri' => 'https://client.example/callback', 'scope' => 'api:read']);
-        $this->expectOAuthError(fn(): AuthorizationRequestInterface => $this->oauth->server('api')->validateAuthorizationRequest($request), 'invalid_client');
+        $this->expectOAuthError(fn (): AuthorizationRequestInterface => $this->oauth->server('api')->validateAuthorizationRequest($request), 'invalid_client');
 
         // A client limited to some of a resource’s scopes can’t be granted the others.
         $this->app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['scopes' => '["api:read"]'], ['id' => 'test-api'])->execute();
         self::assertSame(['api:read'], $this->tokenScopes($this->grant('api', 'api:read')['access_token']));
         $verifier = str_repeat('h', 43);
         $code = $this->authorize($verifier, 'api', 'api:read api:write');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier], 'api'), 'invalid_scope');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier], 'api'), 'invalid_scope');
 
         // Like Passport, a client without scopes may request any of them.
         $this->app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['scopes' => null], ['id' => 'test-api'])->execute();
@@ -192,8 +192,8 @@ class OAuthTest extends TestCase
         $mcpTokens = $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier]);
         $this->app->identity->permissions = [];
 
-        $this->expectOAuthError(fn(): User => $this->authenticate($apiTokens['access_token'], 'api'), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $apiTokens['refresh_token']], 'api'), 'access_denied');
+        $this->expectOAuthError(fn (): User => $this->authenticate($apiTokens['access_token'], 'api'), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $apiTokens['refresh_token']], 'api'), 'access_denied');
         self::assertSame($this->app->identity->id, $this->authenticate($mcpTokens['access_token'])->id);
     }
 
@@ -204,8 +204,8 @@ class OAuthTest extends TestCase
         $tokens = $this->exchange(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier]);
         $this->app->getDb()->createCommand()->update(Table::OAUTH_ACCESS_TOKENS, ['scopes' => '["api:read"]'])->execute();
 
-        $this->expectOAuthError(fn(): User => $this->authenticate($tokens['access_token']), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'invalid_grant');
+        $this->expectOAuthError(fn (): User => $this->authenticate($tokens['access_token']), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'invalid_grant');
     }
 
     public function testClientsCanOnlyUseTheirGrantTypes(): void
@@ -213,7 +213,7 @@ class OAuthTest extends TestCase
         $tokens = $this->grant('mcp');
         $this->app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['grant_types' => '["authorization_code"]'], ['id' => 'test-mcp'])->execute();
 
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'unauthorized_client');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]), 'unauthorized_client');
     }
 
     /**
@@ -241,7 +241,7 @@ class OAuthTest extends TestCase
         $tokens = $this->grant('api', 'api:read');
         self::assertSame(['api:read'], $this->tokenScopes($tokens['access_token']));
         self::assertSame($this->app->identity->id, $this->authenticate($tokens['access_token'], 'api', ['api:read'])->id);
-        $this->expectOAuthError(fn(): User => $this->authenticate($tokens['access_token'], 'api', ['api:write']), 'access_denied');
+        $this->expectOAuthError(fn (): User => $this->authenticate($tokens['access_token'], 'api', ['api:write']), 'access_denied');
     }
 
     public function testRefreshPreservesScopesAndCanOnlyNarrowThem(): void
@@ -254,10 +254,10 @@ class OAuthTest extends TestCase
         self::assertEqualsCanonicalizing(['api:read', 'api:write'], $this->tokenScopes($preserved['access_token']));
         $narrowed = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $preserved['refresh_token'], 'scope' => 'api:read'], 'api');
         self::assertSame(['api:read'], $this->tokenScopes($narrowed['access_token']));
-        $this->expectOAuthError(fn(): User => $this->authenticate($narrowed['access_token'], 'api', ['api:write']), 'access_denied');
+        $this->expectOAuthError(fn (): User => $this->authenticate($narrowed['access_token'], 'api', ['api:write']), 'access_denied');
 
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $preserved['refresh_token'], 'scope' => 'api:read api:write'], 'api'), 'invalid_grant');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $narrowed['refresh_token'], 'scope' => 'api:read api:write'], 'api'), 'invalid_scope');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $preserved['refresh_token'], 'scope' => 'api:read api:write'], 'api'), 'invalid_grant');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $narrowed['refresh_token'], 'scope' => 'api:read api:write'], 'api'), 'invalid_scope');
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $narrowed['refresh_token']], 'api');
         self::assertSame(['api:read'], $this->tokenScopes($fresh['access_token']));
     }
@@ -265,7 +265,7 @@ class OAuthTest extends TestCase
     public function testUnknownAndForeignScopesAreRejected(): void
     {
         foreach (['mcp:read', 'api:unknown', 'api:read api:unknown'] as $scope) {
-            $this->expectOAuthError(fn(): string => $this->authorize(str_repeat('g', 43), 'api', $scope), 'invalid_scope');
+            $this->expectOAuthError(fn (): string => $this->authorize(str_repeat('g', 43), 'api', $scope), 'invalid_scope');
         }
     }
 
@@ -274,7 +274,7 @@ class OAuthTest extends TestCase
         $tokens = $this->grant('api');
         self::assertSame(['api:read'], $this->tokenScopes($tokens['access_token']));
         self::assertSame($this->app->identity->id, $this->authenticate($tokens['access_token'], 'api', ['api:read'])->id);
-        $this->expectOAuthError(fn(): User => $this->authenticate($tokens['access_token'], 'api', ['api:write']), 'access_denied');
+        $this->expectOAuthError(fn (): User => $this->authenticate($tokens['access_token'], 'api', ['api:write']), 'access_denied');
     }
 
     public function testRemovingAScopeInvalidatesAffectedCredentialsOnly(): void
@@ -285,8 +285,8 @@ class OAuthTest extends TestCase
         $this->oauth = new OAuth();
         $this->app->set('oauth', $this->oauth);
 
-        $this->expectOAuthError(fn(): User => $this->authenticate($write['access_token'], 'api', ['api:write']), 'access_denied');
-        $this->expectOAuthError(fn(): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $write['refresh_token']], 'api'), 'invalid_grant');
+        $this->expectOAuthError(fn (): User => $this->authenticate($write['access_token'], 'api', ['api:write']), 'access_denied');
+        $this->expectOAuthError(fn (): array => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $write['refresh_token']], 'api'), 'invalid_grant');
         self::assertSame($this->app->identity->id, $this->authenticate($read['access_token'], 'api', ['api:read'])->id);
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $read['refresh_token']], 'api');
         self::assertSame(['api:read'], $this->tokenScopes($fresh['access_token']));
@@ -296,7 +296,7 @@ class OAuthTest extends TestCase
     public function testChosenAccessLevelIsGranted(bool $admin, ?string $level, array $expected): void
     {
         $this->app->identity->admin = $admin;
-        $tokens = $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, $level));
+        $tokens = $this->grant('mcp', null, fn (AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, $level));
 
         self::assertSame($expected, $this->tokenScopes($tokens['access_token'], 'mcp'));
     }
@@ -315,7 +315,7 @@ class OAuthTest extends TestCase
     public function testRefreshDropsAdminAccessAfterLosingAdminStatus(): void
     {
         $this->app->identity->admin = true;
-        $tokens = $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:admin'));
+        $tokens = $this->grant('mcp', null, fn (AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:admin'));
 
         $this->app->identity->admin = false;
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]);
@@ -325,12 +325,12 @@ class OAuthTest extends TestCase
     public function testReauthorizationReusesTheEarlierAccessLevel(): void
     {
         $this->app->identity->admin = true;
-        $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:write'));
+        $this->grant('mcp', null, fn (AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:write'));
 
-        $tokens = $this->grant('mcp', null, fn($authorization) => self::assertTrue($this->oauth->reuseConsent($authorization, 'mcp')));
+        $tokens = $this->grant('mcp', null, fn (AuthorizationRequestInterface $authorization) => self::assertTrue($this->oauth->reuseConsent($authorization, 'mcp')));
         self::assertSame(['mcp:read', 'mcp:write'], $this->tokenScopes($tokens['access_token'], 'mcp'));
 
-        $this->grant('mcp', 'mcp:admin', fn($authorization) => self::assertFalse($this->oauth->reuseConsent($authorization, 'mcp')));
+        $this->grant('mcp', 'mcp:admin', fn (AuthorizationRequestInterface $authorization) => self::assertFalse($this->oauth->reuseConsent($authorization, 'mcp')));
     }
 
     public function testDiscoveryUrlsRetainCpBasePathAndPort(): void
@@ -494,7 +494,7 @@ class OAuthTestApplication extends Application
     public function getConfig(): object
     {
         return new class($this->oauthConfig, $this->generalConfig) {
-            public function __construct(private object $oauthConfig, private object $generalConfig)
+            public function __construct(private readonly object $oauthConfig, private readonly object $generalConfig)
             {
             }
 
@@ -513,7 +513,7 @@ class OAuthTestApplication extends Application
     public function getSites(): object
     {
         return new class($this->siteBaseUrl) {
-            public function __construct(private string $baseUrl)
+            public function __construct(private readonly string $baseUrl)
             {
             }
 
@@ -532,7 +532,7 @@ class OAuthTestApplication extends Application
     public function getUsers(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $user)
+            public function __construct(private readonly User $user)
             {
             }
 

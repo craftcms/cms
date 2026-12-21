@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,7 +33,7 @@ class ClearCachesController extends Controller
     {
         $which = array_filter(func_get_args());
 
-        if (!empty($which)) {
+        if ($which !== []) {
             foreach ($which as $id) {
                 $this->run($id);
             }
@@ -77,9 +78,6 @@ class ClearCachesController extends Controller
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineActions(): array
     {
         $actions = parent::defineActions();

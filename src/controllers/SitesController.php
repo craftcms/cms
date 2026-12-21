@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -34,9 +35,6 @@ class SitesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -117,7 +115,7 @@ class SitesController extends Controller
 
         $view = Craft::$app->getView();
         $view->startJsBuffer();
-        $html = $view->namespaceInputs(fn(): string => Cp::autosuggestFieldHtml([
+        $html = $view->namespaceInputs(fn (): string => Cp::autosuggestFieldHtml([
             'label' => Craft::t('app', 'Group Name'),
             'instructions' => Craft::t('app', 'What this group will be called in the control panel.'),
             'id' => 'name',
@@ -128,7 +126,7 @@ class SitesController extends Controller
         ]), 'name' . StringHelper::randomString(10));
         $js = $view->clearJsBuffer();
 
-        return $this->asJson(compact('html', 'js'));
+        return $this->asJson(['html' => $html, 'js' => $js]);
     }
 
     /**

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,27 +21,15 @@ use Twig\Source;
  */
 class TemplateLoader implements LoaderInterface
 {
-    protected ?View $view = null;
-
-    /**
-     * Constructor
-     */
-    public function __construct(View $view)
+    public function __construct(protected ?View $view)
     {
-        $this->view = $view;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function exists(string $name): bool
     {
         return $this->view->doesTemplateExist($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSourceContext(string $name): Source
     {
         $template = $this->_resolveTemplate($name);

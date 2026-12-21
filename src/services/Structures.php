@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -112,7 +113,6 @@ class Structures extends Component
 
     /**
      * Returns a structure by its ID.
-     *
      */
     public function getStructureById(int $structureId, bool $withTrashed = false): ?Structure
     {
@@ -135,7 +135,6 @@ class Structures extends Component
 
     /**
      * Returns a structure by its UID.
-     *
      */
     public function getStructureByUid(string $structureUid, bool $withTrashed = false): ?Structure
     {
@@ -171,14 +170,14 @@ class Structures extends Component
 
         // https://github.com/craftcms/cms/issues/16085
         // don't assume that elements are in the top to bottom order
-        usort($elements, fn(ElementInterface $a, ElementInterface $b): int => $a->lft <=> $b->lft);
+        usort($elements, fn (ElementInterface $a, ElementInterface $b): int => $a->lft <=> $b->lft);
 
         foreach ($elements as $i => $element) {
             // Did we just skip any elements?
             if (
                 $element->level != 1 &&
                 (
-                    $i == 0 ||
+                    $i === 0 ||
                     (!$element->isSiblingOf($prevElement) && !$element->isChildOf($prevElement))
                 )
             ) {
@@ -273,7 +272,6 @@ class Structures extends Component
 
     /**
      * Deletes a structure by its ID.
-     *
      */
     public function deleteStructureById(int $structureId): bool
     {
@@ -292,7 +290,6 @@ class Structures extends Component
 
     /**
      * Returns the descendant level delta for a given element.
-     *
      */
     public function getElementLevelDelta(int $structureId, ElementInterface $element): int
     {
@@ -429,7 +426,6 @@ class Structures extends Component
 
     /**
      * Returns a structure element record from given structure and element IDs.
-     *
      */
     private function _getElementRecord(int $structureId, ElementInterface|int $element): ?StructureElement
     {
@@ -447,7 +443,6 @@ class Structures extends Component
 
     /**
      * Returns the root node for a given structure ID, or creates one if it doesn't exist.
-     *
      */
     private function _getRootElementRecord(int $structureId): StructureElement
     {

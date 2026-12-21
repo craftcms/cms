@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -38,10 +39,11 @@ abstract class BaseUpdaterController extends Controller
     public const ACTION_COMPOSER_INSTALL = 'composer-install';
     public const ACTION_COMPOSER_REMOVE = 'composer-remove';
     public const ACTION_FINISH = 'finish';
-
     /**
-     * @inheritdoc
+     * @since 5.12.6
      */
+    public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
+
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**
@@ -56,7 +58,6 @@ abstract class BaseUpdaterController extends Controller
     protected bool $legacyData = false;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if it’s not a control panel request
      * @throws BadRequestHttpException if there’s invalid data in the request
      */
@@ -199,7 +200,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['requirements'], function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -230,7 +231,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->uninstall($packages, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -244,6 +245,19 @@ abstract class BaseUpdaterController extends Controller
         }
 
         return $this->send($this->postComposerInstallState());
+    }
+
+    /**
+     * Sends the new Craft and plugin versions to the Craft API, then finishes.
+     *
+     * A failed API request is logged, and doesn’t keep the update from finishing.
+     *
+     * @since 5.12.6
+     */
+    public function actionUpdateLicenseInfo(): Response
+    {
+        Craft::$app->getUpdates()->refreshLicenseInfo();
+        return $this->sendFinished();
     }
 
     /**
@@ -351,7 +365,7 @@ abstract class BaseUpdaterController extends Controller
     {
         return [
             'error' => Craft::t('app', 'Your composer.json file could not be located. Try setting the CRAFT_COMPOSER_PATH constant in index.php to its location on the server.'),
-            'errorDetails' => 'define(\'CRAFT_COMPOSER_PATH\', \'path/to/composer.json\');',
+            'errorDetails' => "define('CRAFT_COMPOSER_PATH', 'path/to/composer.json');",
             'options' => [
                 $this->actionOption(Craft::t('app', 'Try again'), self::ACTION_RECHECK_COMPOSER, ['submit' => true]),
             ],
@@ -361,6 +375,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sends a state response.
      *
+     * @param array<string, mixed> $state
      */
     protected function send(array $state = []): Response
     {
@@ -383,7 +398,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
      */
     protected function sendFinished(array $state = []): Response
     {
@@ -392,11 +406,26 @@ abstract class BaseUpdaterController extends Controller
     }
 
     /**
+     * Sends a response that updates the license info as its own step, then finishes.
+     *
+     * Use this instead of [[sendFinished()]] once Craft or plugins have been migrated, installed, or enabled.
+     *
+     * @since 5.12.6
+     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The next step refreshes it, so this request doesn't need to
+        Craft::$app->getUpdates()->cancelPendingLicenseInfoRefresh();
+        return $this->sendNextAction(self::ACTION_UPDATE_LICENSE_INFO);
+    }
+
+    /**
      * Sends an "error" state response for a Composer error
      *
      * @param string $error The status message to show
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
+     * @param array<string, mixed> $state
      */
     protected function sendComposerError(string $error, Throwable $e, string $output, array $state = []): Response
     {
@@ -421,6 +450,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns an option definition that kicks off a new action.
      *
+     * @param array<string, mixed> $state
      */
     protected function actionOption(string $label, string $action, array $state = []): array
     {
@@ -431,6 +461,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for the given next action.
      *
+     * @param array<string, mixed> $state
      */
     protected function actionState(string $nextAction, array $state = []): array
     {
@@ -458,6 +489,7 @@ abstract class BaseUpdaterController extends Controller
                 'command' => '`composer remove`',
             ]),
             self::ACTION_FINISH => Craft::t('app', 'Finishing up…'),
+            self::ACTION_UPDATE_LICENSE_INFO => Craft::t('app', 'Updating license info…'),
             default => throw new Exception('Invalid action: ' . $action),
         };
     }
@@ -465,6 +497,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for when the job is done.
      *
+     * @param array<string, mixed> $state
      */
     protected function finishedState(array $state = []): array
     {
@@ -500,7 +533,8 @@ abstract class BaseUpdaterController extends Controller
                 $error = $migration::class . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
                 $e = $previous ?? $e;
             } else {
-                $migration = $output = null;
+                $migration = null;
+                $output = null;
                 $error = 'Migration failed: ' . $e->getMessage();
             }
 
@@ -560,7 +594,8 @@ abstract class BaseUpdaterController extends Controller
             $success = false;
             Craft::$app->set('response', $response);
             $this->response = $response;
-            $migration = $output = null;
+            $migration = null;
+            $output = null;
 
             if ($e instanceof MigrateException) {
                 /** @var Throwable $e */
@@ -635,7 +670,7 @@ abstract class BaseUpdaterController extends Controller
             $details[] = Craft::t('app', 'Composer output:') . ' ' . $output;
         }
 
-        if (empty($details)) {
+        if ($details === []) {
             $details[] = 'Exception of class ' . $e::class . ' was thrown.';
         }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,9 +61,6 @@ class MailSettings extends Model
      */
     public ?array $transportSettings = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -78,9 +76,6 @@ class MailSettings extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -93,9 +88,6 @@ class MailSettings extends Model
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -103,7 +95,7 @@ class MailSettings extends Model
         $rules[] = [['fromEmail', 'replyToEmail'], 'email'];
         $rules[] = [['template'], TemplateValidator::class];
 
-        $rules[] = [['siteOverrides'], function(): void {
+        $rules[] = [['siteOverrides'], function (): void {
             $sitesService = Craft::$app->getSites();
             foreach ($this->siteOverrides as $siteUid => $overrides) {
                 foreach (['fromEmail', 'replyToEmail'] as $key) {
@@ -134,6 +126,6 @@ class MailSettings extends Model
      */
     public function setSiteOverrides(array $siteOverrides): void
     {
-        $this->siteOverrides = array_filter(array_map(fn(array $overrides): array => array_filter($overrides), $siteOverrides));
+        $this->siteOverrides = array_filter(array_map(array_filter(...), $siteOverrides));
     }
 }

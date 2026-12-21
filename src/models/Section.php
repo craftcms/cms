@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,6 +25,7 @@ use craft\helpers\UrlHelper;
 use craft\records\Section as SectionRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -35,7 +37,7 @@ use yii\db\Schema;
  * @property EntryType[] $entryTypes Entry types
  * @property bool $hasMultiSiteEntries Whether entries in this section support multiple sites
  */
-class Section extends Model implements Chippable, CpEditable, Iconic
+class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
 {
     public const TYPE_SINGLE = 'single';
     public const TYPE_CHANNEL = 'channel';
@@ -53,9 +55,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_END = 'end';
 
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -125,8 +124,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     public PropagationMethod $propagationMethod = PropagationMethod::All;
 
     /**
-     * @var string Default placement
-     * @phpstan-var self::DEFAULT_PLACEMENT_*
+     * @var self::DEFAULT_PLACEMENT_* Default placement
      * @since 3.7.0
      */
     public string $defaultPlacement = self::DEFAULT_PLACEMENT_END;
@@ -156,9 +154,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
      */
     private string|false $page;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->previewTargets ??= [
@@ -173,25 +168,16 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -204,9 +190,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -324,7 +307,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
+            fn (Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -385,7 +368,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $entriesService = Craft::$app->getEntries();
         $this->_entryTypes = array_values(array_filter(array_map(
-            fn($entryType) => $entriesService->getEntryType($entryType),
+            fn ($entryType) => $entriesService->getEntryType($entryType),
             $entryTypes,
         )));
     }
@@ -404,9 +387,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {
@@ -446,9 +426,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         return $this->page ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIcon(): ?string
     {
         return 'newspaper';
@@ -465,7 +442,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn (EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

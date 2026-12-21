@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,10 +14,12 @@ use craft\base\Identifiable;
 use craft\base\ModelInterface;
 use craft\elements\User;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use craft\helpers\Cp;
 use craft\helpers\Json;
 use craft\helpers\UrlHelper;
 use yii\base\Action;
+use yii\base\InlineAction;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
@@ -86,9 +89,6 @@ abstract class Controller extends \yii\web\Controller
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         $behaviors = $this->defineBehaviors();
@@ -104,7 +104,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException if [[$allowAnonymous]] is set to an invalid value
      */
     public function init(): void
@@ -131,6 +130,14 @@ abstract class Controller extends \yii\web\Controller
         }
 
         parent::init();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
     }
 
     /**
@@ -199,6 +206,17 @@ abstract class Controller extends \yii\web\Controller
             $allowAnonymous = $this->allowAnonymous;
         } else {
             $allowAnonymous = $this->allowAnonymous[$action->id] ?? self::ALLOW_ANONYMOUS_NEVER;
+
+            // Also honor keys that name an inline action the way Yii 2.0.55 and earlier allowed, such as `step-2`
+            // for `step2`, unless that key is an action of its own
+            if ($action instanceof InlineAction) {
+                $actionMap = $this->actions();
+                foreach ($this->allowAnonymous as $key => $value) {
+                    if (!isset($actionMap[$key]) && $key !== $action->id && App::normalizeActionId($key) === $action->id) {
+                        $allowAnonymous |= $value;
+                    }
+                }
+            }
         }
 
         if (!($test & $allowAnonymous)) {
@@ -209,13 +227,12 @@ abstract class Controller extends \yii\web\Controller
             } elseif (Craft::$app->getUser()->getIsGuest()) {
                 if ($isLive) {
                     throw new ForbiddenHttpException();
-                } else {
-                    $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
-                    if ($retryDuration) {
-                        $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
-                    }
-                    throw new ServiceUnavailableHttpException();
                 }
+                $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
+                if ($retryDuration) {
+                    $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
+                }
+                throw new ServiceUnavailableHttpException();
             }
 
             // If the system is offline, make sure they have permission to access the control panel/site
@@ -318,7 +335,7 @@ abstract class Controller extends \yii\web\Controller
 
         $this->setFailFlash($message);
 
-        if (!empty($routeParams)) {
+        if ($routeParams !== []) {
             Craft::$app->getUrlManager()->setRouteParams($routeParams);
         }
 
@@ -402,7 +419,7 @@ abstract class Controller extends \yii\web\Controller
      *
      * @param Model|ModelInterface $model The model that was being operated on
      * @param string|null $modelName The route param name that the model should be set to
-     * @param array $data Additional data to include in the JSON response
+     * @param array<string, mixed> $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request
      * @since 4.0.0
      */
@@ -728,7 +745,6 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
-     * @inheritdoc
      * @param string|array|null $url
      * @param int $statusCode
      */

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -86,7 +87,7 @@ class Tags extends Component
      */
     public function getAllTagGroupIds(): array
     {
-        return array_map(fn(TagGroup $group): ?int => $group->id, $this->getAllTagGroups());
+        return array_map(fn (TagGroup $group): ?int => $group->id, $this->getAllTagGroups());
     }
 
     /**
@@ -103,7 +104,7 @@ class Tags extends Component
 
             $this->_tagGroups = new MemoizableArray(
                 $records,
-                fn(TagGroupRecord $record): TagGroup => $this->_createTagGroupFromRecord($record),
+                fn (TagGroupRecord $record): TagGroup => $this->_createTagGroupFromRecord($record),
             );
         }
 
@@ -142,7 +143,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its ID.
-     *
      */
     public function getTagGroupById(int $groupId): ?TagGroup
     {
@@ -151,7 +151,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its UID.
-     *
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
     {
@@ -161,7 +160,6 @@ class Tags extends Component
 
     /**
      * Gets a group by its handle.
-     *
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
     {
@@ -441,7 +439,6 @@ SQL)->execute();
 
     /**
      * Returns a tag by its ID.
-     *
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
     {

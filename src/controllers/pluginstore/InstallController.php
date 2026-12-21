@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -27,11 +28,6 @@ class InstallController extends BaseUpdaterController
     public const ACTION_ENABLE = 'enable';
     public const ACTION_MIGRATE = 'migrate';
 
-    private ?string $_pluginRedirect = null;
-
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -83,12 +79,13 @@ class InstallController extends BaseUpdaterController
         $headers = $tempResponse->getHeaders();
         foreach (['Location', 'X-Redirect', 'X-Pjax-Url'] as $name) {
             if (($value = $headers->get($name)) !== null) {
-                $this->_pluginRedirect = $value;
+                // Stored in the data, since the license info step finishes in another request
+                $this->data['pluginRedirect'] = $value;
                 break;
             }
         }
 
-        return $this->sendFinished();
+        return $this->sendUpdateLicenseInfo();
     }
 
     /**
@@ -98,6 +95,8 @@ class InstallController extends BaseUpdaterController
     public function actionEnable(): YiiResponse
     {
         Craft::$app->getPlugins()->enablePlugin($this->data['handle']);
+        // The license info step after migrating refreshes it
+        Craft::$app->getUpdates()->cancelPendingLicenseInfoRefresh();
         return $this->sendNextAction(self::ACTION_MIGRATE);
     }
 
@@ -107,20 +106,14 @@ class InstallController extends BaseUpdaterController
      */
     public function actionMigrate(): YiiResponse
     {
-        return $this->runMigrations([$this->data['handle']]) ?? $this->sendFinished();
+        return $this->runMigrations([$this->data['handle']]) ?? $this->sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Plugin Installer');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         $packageName = strip_tags($this->request->getRequiredBodyParam('packageName'));
@@ -148,9 +141,6 @@ class InstallController extends BaseUpdaterController
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionStatus(string $action): string
     {
         return match ($action) {
@@ -161,9 +151,6 @@ class InstallController extends BaseUpdaterController
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         // Make sure we can find composer.json
@@ -174,9 +161,6 @@ class InstallController extends BaseUpdaterController
         return $this->actionState(self::ACTION_COMPOSER_INSTALL);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         // Was this after a remove?
@@ -200,12 +184,9 @@ class InstallController extends BaseUpdaterController
         return $this->actionState(self::ACTION_CRAFT_INSTALL);
     }
 
-    /**
-     * @inheritdoc
-     */
-    protected function sendFinished(array $state = []): YiiResponse
+    protected function sendUpdateLicenseInfo(): YiiResponse
     {
-        // Set the license key
+        // Set the license key first, so the API request includes it
         if ($this->data['licenseKey'] !== null) {
             try {
                 Craft::$app->getPlugins()->setPluginLicenseKey($this->data['handle'], $this->data['licenseKey']);
@@ -215,14 +196,11 @@ class InstallController extends BaseUpdaterController
             }
         }
 
-        return parent::sendFinished($state);
+        return parent::sendUpdateLicenseInfo();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function returnUrl(): string
     {
-        return $this->_pluginRedirect ?? $this->data['returnUrl'] ?? 'plugin-store';
+        return $this->data['pluginRedirect'] ?? $this->data['returnUrl'] ?? 'plugin-store';
     }
 }

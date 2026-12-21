@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,16 +26,16 @@ use craft\fieldlayoutelements\CustomField;
 use craft\helpers\Gql as GqlHelper;
 use craft\i18n\Locale;
 use craft\services\ElementSources;
+use craft\web\View;
 use DateTime;
 use Throwable;
+use Twig\Extension\CoreExtension;
 use Twig\Markup;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\base\NotSupportedException;
 
 /**
- * Class ElementHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -214,8 +215,51 @@ class ElementHelper
     }
 
     /**
+     * Runs a callback with dates shown in the system time zone, rather than the logged-in user’s preferred time zone,
+     * so URIs don’t depend on who saves the element.
+     */
+    private static function _withSystemTimeZone(callable $callback): mixed
+    {
+        $systemTimeZone = App::parseEnv(
+            Craft::$app->getConfig()->getGeneral()->timezone
+            ?? Craft::$app->getProjectConfig()->get('system.timeZone')
+            ?? (ini_get('date.timezone') ?: 'UTC')
+        );
+        $timeZone = Craft::$app->getTimeZone();
+
+        if ($systemTimeZone === $timeZone) {
+            return $callback();
+        }
+
+        $formatter = Craft::$app->getFormatter();
+        $formatterTimeZone = $formatter->timeZone;
+        // Get the site Twig environment in site mode, so it gets site extensions if this creates it
+        $view = Craft::$app->getView();
+        $templateMode = $view->getTemplateMode();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        try {
+            /** @var CoreExtension $core */
+            $core = $view->getTwig()->getExtension(CoreExtension::class);
+        } finally {
+            $view->setTemplateMode($templateMode);
+        }
+        $twigTimeZone = $core->getTimezone();
+
+        Craft::$app->setTimeZone($systemTimeZone);
+        $formatter->timeZone = $systemTimeZone;
+        $core->setTimezone($systemTimeZone);
+
+        try {
+            return $callback();
+        } finally {
+            Craft::$app->setTimeZone($timeZone);
+            $formatter->timeZone = $formatterTimeZone;
+            $core->setTimezone($twigTimeZone);
+        }
+    }
+
+    /**
      * Renders and normalizes a given element URI Format.
-     *
      */
     private static function _renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
@@ -237,7 +281,9 @@ class ElementHelper
             }
         }
 
-        $uri = Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables);
+        $uri = self::_withSystemTimeZone(
+            fn () => Craft::$app->getView()->renderObjectTemplate($uriFormat, $element, $variables),
+        );
 
         // Remove any leading/trailing/double slashes
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
@@ -245,7 +291,6 @@ class ElementHelper
 
     /**
      * Tests a given element URI for uniqueness.
-     *
      */
     private static function _isUniqueUri(string $testUri, ElementInterface $element): bool
     {
@@ -298,7 +343,6 @@ class ElementHelper
 
     /**
      * Returns whether a given URL format has a proper {slug} tag.
-     *
      */
     public static function doesUriFormatHaveSlugTag(string $uriFormat): bool
     {
@@ -362,8 +406,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
-        $propagatedSiteIds = array_map(fn(array $site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site): mixed => $site['propagate']));
+        $propagatedSiteIds = array_map(fn (array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_intersect($propagatedSiteIds, Craft::$app->getSites()->getEditableSiteIds());
@@ -372,7 +416,7 @@ class ElementHelper
         if (!$element->enabled || !$element->id) {
             // If the element isn't saved yet, assume other sites will share its current status
             $defaultStatus = !$element->id && $element->enabled && $element->getEnabledForSite();
-            return array_combine($propagatedSiteIds, array_map(fn(): bool => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn (): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         $siteStatusesQuery = $element::find()
@@ -386,7 +430,7 @@ class ElementHelper
             ->asArray()
             ->select(['elements_sites.siteId', 'elements_sites.enabled']);
 
-        return array_map(fn($enabled): bool => (bool)$enabled, $siteStatusesQuery->pairs());
+        return array_map(fn ($enabled): bool => (bool)$enabled, $siteStatusesQuery->pairs());
     }
 
     /**
@@ -408,7 +452,6 @@ class ElementHelper
 
     /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
-     *
      */
     public static function isElementEditable(ElementInterface $element): bool
     {
@@ -431,7 +474,6 @@ class ElementHelper
 
     /**
      * Returns the editable site IDs for a given element, taking user permissions into account.
-     *
      */
     public static function editableSiteIdsForElement(ElementInterface $element): array
     {
@@ -701,7 +743,7 @@ class ElementHelper
             }
 
             // Is that the end of the path?
-            if (empty($path)) {
+            if ($path === []) {
                 // Is this a nested source?
                 if (isset($rootSource)) {
                     $source['type'] = $rootSource['type'];
@@ -1055,7 +1097,7 @@ class ElementHelper
     {
         $drafts = self::provisionalDrafts($elements);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -1093,10 +1135,10 @@ class ElementHelper
         // (don't just exclude derivative elements though! see https://github.com/craftcms/cms/issues/16626)
         $canonicalElements = array_filter(
             $elements,
-            fn(ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
+            fn (ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 
@@ -1128,7 +1170,7 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn(array $site): mixed => $site['propagate']);
+        $propSites = array_filter($supportedSites, fn (array $site): mixed => $site['propagate']);
         if (count($propSites) <= 1) {
             return false;
         }
@@ -1138,8 +1180,8 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn(array $site) => $site['siteId'], $propSites),
-            fn(int $siteId): bool => $siteId !== $element->siteId,
+            array_map(fn (array $site) => $site['siteId'], $propSites),
+            fn (int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return (new Query())
@@ -1210,7 +1252,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn(FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn (FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field
@@ -1225,9 +1267,9 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && !empty($values));
+        } while ($processedAnyFields && $values !== []);
 
-        return array_map('strval', array_keys($values));
+        return array_map(strval(...), array_keys($values));
     }
 
     /**

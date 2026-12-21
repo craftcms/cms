@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,26 +46,23 @@ class ConfigHelperTest extends TestCase
         ]);
     }
 
-    /**
-     *
-     */
     public function testDurationSecondsException(): void
     {
         $this->tester->expectThrowable(
-            InvalidConfigException::class, function(): void {
+            InvalidConfigException::class, function (): void {
                 ConfigHelper::durationInSeconds(true);
             });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
+        $this->tester->expectThrowable(InvalidConfigException::class, function (): void {
             ConfigHelper::durationInSeconds(['test' => 'test']);
         });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
+        $this->tester->expectThrowable(InvalidConfigException::class, function (): void {
             $dateTime = new DateTime('2018-08-08 20:0:00');
             ConfigHelper::durationInSeconds($dateTime);
         });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
+        $this->tester->expectThrowable(InvalidConfigException::class, function (): void {
             $std = new stdClass();
             $std->a = 'a';
             ConfigHelper::durationInSeconds($std);
@@ -85,7 +83,7 @@ class ConfigHelperTest extends TestCase
 
             // If variable is callable.  Ensure the handle gets passed into the callable.
             [
-                'imahandle', fn($handle) => $handle, 'imahandle',
+                'imahandle', fn ($handle) => $handle, 'imahandle',
             ],
             ['imnotavalue', ['imnotahandle' => 'imnotavalue', 'anotherkey' => 'anothervalue'], 'imahandle'],
             ['string', 'string'],

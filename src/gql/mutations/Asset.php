@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,16 +21,11 @@ use GraphQL\Type\Definition\Type;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Asset extends Mutation
 {
-    /**
-     * @inheritdoc
-     */
     public static function getMutations(): array
     {
         if (!GqlHelper::canMutateAssets()) {
@@ -93,7 +89,7 @@ class Asset extends Mutation
             'name' => "save_{$volume->handle}_Asset",
             'description' => 'Save an asset.',
             'args' => $mutationArguments,
-            'resolve' => [$resolver, 'saveAsset'],
+            'resolve' => $resolver->saveAsset(...),
             'type' => $generatedType,
         ];
     }
