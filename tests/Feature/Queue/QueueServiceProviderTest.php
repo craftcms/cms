@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\ProjectConfig\ConfigStorage;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueServiceProvider;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Json;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -225,6 +228,39 @@ class SyncProgressJob extends Job
     {
         self::$handled[$this->queue] = $this->job->uuid();
         $this->setProgress(25);
+    }
+}
+
+it('runs each worker job with the project config saved since the last one, including its own changes', function () {
+    ProjectConfig::get('system.name');
+    DB::table('projectconfig')->where('path', 'system.name')->update(['value' => Json::encode('Renamed elsewhere')]);
+    app(ConfigStorage::class)->invalidate();
+    ProjectConfigJob::$seenNames = [];
+    dispatch(new ProjectConfigJob('Renamed by a job'))->onConnection('database');
+    dispatch(new ProjectConfigJob)->onConnection('database');
+
+    // The test process can use more than the worker's default 128 MB, which would stop it after the first job.
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => Cms::config()->queue->name, '--stop-when-empty' => true, '--memory' => PHP_INT_MAX]);
+
+    expect(ProjectConfigJob::$seenNames)->toBe(['Renamed elsewhere', 'Renamed by a job']);
+});
+
+class ProjectConfigJob extends Job
+{
+    public static array $seenNames = [];
+
+    public function __construct(private readonly ?string $newName = null)
+    {
+        parent::__construct();
+    }
+
+    public function handle(): void
+    {
+        self::$seenNames[] = ProjectConfig::get('system.name');
+
+        if ($this->newName !== null) {
+            ProjectConfig::set('system.name', $this->newName);
+        }
     }
 }
 

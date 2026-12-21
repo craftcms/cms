@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Queue;
 
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Queue\Listeners\StoreCompleted;
 use CraftCms\Cms\Queue\Listeners\StoreFailed;
 use CraftCms\Cms\Queue\Listeners\StoreJob;
@@ -14,6 +15,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Queue\Events\JobRetryRequested;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -52,6 +54,14 @@ class QueueServiceProvider extends ServiceProvider
         Queue::createPayloadUsing(static fn (?string $connection, ?string $queue): array => $queue !== null && config("queue.connections.$connection.driver") === 'sync'
             ? ['craftQueue' => $queue]
             : []);
+
+        // A queue worker runs many jobs in one process, and other processes can change the project config between them.
+        // Sync jobs run inside the request or command that queued them, which still has unsaved changes.
+        Event::listen(JobProcessing::class, function (JobProcessing $event): void {
+            if (! $event->job instanceof SyncJob) {
+                app(PrepareCraftForNextOperation::class)->prepare(app());
+            }
+        });
 
         Event::listen(JobQueued::class, StoreJob::class);
         Event::listen(JobRetryRequested::class, StoreJob::class);

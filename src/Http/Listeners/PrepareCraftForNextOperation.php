@@ -18,6 +18,7 @@ use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\RouteRegistrar as McpRouteRegistrar;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Queue\QueueServiceProvider;
 use CraftCms\Cms\Route\ProjectConfigRoutes;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Support\Template;
@@ -34,7 +35,8 @@ use Laravel\Octane\Events\TickReceived;
  *
  * Octane boots the app once per worker and reuses it, while Craft keeps some state for the life of a request, and other
  * workers can change the project config in the meantime. {@see StdioEventDispatcher} also calls {@see prepare()} before
- * each request to the stdio MCP server, which is one long-running command.
+ * each request to the stdio MCP server, which is one long-running command, and {@see QueueServiceProvider} calls it
+ * before each job a queue worker runs.
  *
  * @internal
  *
@@ -71,8 +73,8 @@ class PrepareCraftForNextOperation
     }
 
     /**
-     * Resets the state that every long-lived process, such as an Octane worker or the stdio MCP server, keeps between
-     * the operations it handles.
+     * Resets the state that every long-lived process, such as an Octane worker, the stdio MCP server, or a queue worker,
+     * keeps between the operations it handles.
      */
     public function prepare(Application $app): void
     {
