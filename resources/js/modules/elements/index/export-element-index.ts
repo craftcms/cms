@@ -47,8 +47,12 @@ export async function exportElementIndex(
     responseType: 'blob',
   });
   const blob = response.data as Blob;
+  const disposition = String(response.headers['content-disposition'] ?? '');
 
+  // A JSON export file is also `application/json`, so only a response that
+  // isn't an attachment is a message.
   if (
+    !/^\s*attachment\b/i.test(disposition) &&
     String(response.headers['content-type'] ?? '').includes('application/json')
   ) {
     showMessagesFromResponse(JSON.parse(await blob.text()));
@@ -56,7 +60,6 @@ export async function exportElementIndex(
     return;
   }
 
-  const disposition = String(response.headers['content-disposition'] ?? '');
   const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');

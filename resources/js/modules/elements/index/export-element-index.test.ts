@@ -28,7 +28,7 @@ it('shows the message of an export queued to run in the background, rather than 
   expect(click).not.toHaveBeenCalled();
 });
 
-it('saves an export file under the name the server gives it', async () => {
+it('saves an export file under the name the server gives it, even a JSON file', async () => {
   let saved: string | undefined;
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
     this: HTMLAnchorElement
@@ -36,15 +36,15 @@ it('saves an export file under the name the server gives it', async () => {
     saved = this.download;
   });
   request.mockResolvedValue({
-    data: new Blob(['Title\n']),
+    data: new Blob(['[{"title":"Home"}]']),
     headers: {
-      'content-type': 'text/csv',
-      'content-disposition': 'attachment; filename=entries.csv',
+      'content-type': 'application/json; charset=UTF-8',
+      'content-disposition': 'attachment; filename=entries.json',
     },
   });
 
-  await exportElementIndex({}, 'csv', 'all');
+  await exportElementIndex({}, 'json', 'visible');
 
-  expect(saved).toBe('entries.csv');
+  expect(saved).toBe('entries.json');
   expect(showMessagesFromResponse).not.toHaveBeenCalled();
 });
