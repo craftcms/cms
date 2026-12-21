@@ -151,7 +151,8 @@ it('saves a plan and runs it, only for those who can run export plans', function
     'can’t' => [[], 403],
 ]);
 
-it('writes a queued run’s file across several jobs, and tells its user where to download it', function () {
+it('writes a queued run’s file across several jobs, names it after its plan, and tells its user where to download it', function () {
+    $this->travelTo('2026-03-04 12:00:00');
     foreach (['Echo', 'Alpha', 'Delta', 'Charlie', 'Bravo'] as $title) {
         ($this->entry)($title);
     }
@@ -170,7 +171,7 @@ it('writes a queued run’s file across several jobs, and tells its user where t
 
     expect($notification['kind'])->toBe('export-finished')
         ->and($notification['buttons'][0])->toMatchArray([
-            'label' => 'Download entries.csv',
+            'label' => 'Download news-export-2026-03-04.csv',
             'url' => route('craft.cp.export.runs.download', ['runId' => $run->uid]),
         ]);
 });

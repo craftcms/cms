@@ -149,7 +149,8 @@ class Export
      *
      * @param  int|null  $userId  The user who started the run, who's told when it finishes.
      * @param  string|null  $connection  The queue connection to run it on, such as `sync` to run it in this process.
-     * @param  string|null  $filename  The file's name, without its extension, or null for the source's.
+     * @param  string|null  $filename  The file's name, without its extension, or null for the plan's handle and today's
+     *                                 date, such as `news-export-2026-03-04`.
      */
     public function dispatchExport(
         ExportPlan $plan,

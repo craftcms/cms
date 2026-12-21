@@ -219,7 +219,7 @@ it('writes a queued run’s file in the Craft format, keeping the run’s warnin
     $file = json_decode(ExportRuns::disk()->get($run->path), true);
     $team = collect($file['items'])->firstWhere('title', 'Team');
 
-    expect($run->filename)->toBe('entries.craft.json')
+    expect($run->filename)->toBe('pages-export-'.now()->format('Y-m-d').'.craft.json')
         ->and($file['craft']['matchCriteria'])->toBe(['slug' => 'slug'])
         ->and($file['craft']['map'])->toBe($this->exported['craft']['map'])
         ->and($team['authors'])->toBe([['uid' => $this->author->uid, 'username' => 'jo']])
