@@ -74,7 +74,7 @@ return [
         'assetIndexer' => [
             'class' => AssetIndexer::class,
         ],
-        'assetManager' => function() {
+        'assetManager' => function () {
             $config = App::assetManagerConfig();
             return Craft::createObject($config);
         },
@@ -253,45 +253,45 @@ return [
         // Dynamically configured components
         // -------------------------------------------------------------------------
 
-        'cache' => function() {
+        'cache' => function () {
             $config = App::cacheConfig();
 
             return Craft::createObject($config);
         },
 
-        'db' => function() {
+        'db' => function () {
             $config = App::dbConfig();
 
             return Craft::createObject($config);
         },
 
-        'db2' => function() {
+        'db2' => function () {
             $config = App::dbConfig();
 
             return Craft::createObject($config);
         },
 
-        'formatter' => function() {
+        'formatter' => function () {
             return \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale())->getFormatter();
         },
 
-        'formattingLocale' => fn() => \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale()),
+        'formattingLocale' => fn () => \craft\i18n\Locale::fromNewLocale(I18N::getFormattingLocale()),
 
-        'locale' => fn() => \craft\i18n\Locale::fromNewLocale(I18N::getLocale()),
+        'locale' => fn () => \craft\i18n\Locale::fromNewLocale(I18N::getLocale()),
 
-        'mailer' => function() {
+        'mailer' => function () {
             $config = App::mailerConfig();
 
             return Craft::createObject($config);
         },
 
-        'projectConfig' => function() {
+        'projectConfig' => function () {
             $config = App::projectConfigConfig();
 
             return Craft::createObject($config);
         },
 
-        'view' => function() {
+        'view' => function () {
             $config = App::viewConfig();
 
             return Craft::createObject($config);

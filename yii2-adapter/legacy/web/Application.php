@@ -333,7 +333,7 @@ class Application extends \yii\web\Application
             $request->getRequestUri(),
         );
 
-        Inertia::resolveUrlUsing(static function(IlluminateRequest $request): string {
+        Inertia::resolveUrlUsing(static function (IlluminateRequest $request): string {
             $original = $request->attributes->get(CaptureOriginalActionRequestUri::BRIDGED_ORIGINAL_REQUEST_URI);
 
             if (is_string($original) && $original !== '') {

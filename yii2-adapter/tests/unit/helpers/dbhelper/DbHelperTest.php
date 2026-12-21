@@ -110,7 +110,7 @@ class DbHelperTest extends TestCase
         $group1 = new UserGroup(['id' => 1]);
         $group2 = new UserGroup(['id' => 2]);
 
-        $normalizeUserGroup = fn($item) => $item instanceof UserGroup ? $item->id : null;
+        $normalizeUserGroup = fn ($item) => $item instanceof UserGroup ? $item->id : null;
 
         $value = $group1;
         self::assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
@@ -181,7 +181,7 @@ class DbHelperTest extends TestCase
      */
     public function testDeleteIfExistsException(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             Db::deleteIfExists('iamnotatable12345678900987654321');
         });
     }

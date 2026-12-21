@@ -746,7 +746,7 @@ class Fields extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(function(CompatibleFieldTypesResolving $event) {
+        Event::listen(function (CompatibleFieldTypesResolving $event) {
             if (self::component()->hasEventHandlers(self::EVENT_DEFINE_COMPATIBLE_FIELD_TYPES)) {
                 $yiiEvent = new DefineCompatibleFieldTypesEvent(['field' => $event->field, 'compatibleTypes' => $event->compatibleTypes->all()]);
                 self::component()->trigger(self::EVENT_DEFINE_COMPATIBLE_FIELD_TYPES, $yiiEvent);
@@ -756,7 +756,7 @@ class Fields extends Component
             }
         });
 
-        Event::listen(function(FieldSaving $event) {
+        Event::listen(function (FieldSaving $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_SAVE_FIELD)) {
                 $yiiEvent = new FieldEvent(['field' => $event->field, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_BEFORE_SAVE_FIELD, $yiiEvent);
@@ -764,7 +764,7 @@ class Fields extends Component
             }
         });
 
-        Event::listen(function(FieldDeleting $event) {
+        Event::listen(function (FieldDeleting $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_DELETE_FIELD)) {
                 $yiiEvent = new FieldEvent(['field' => $event->field]);
                 self::component()->trigger(self::EVENT_BEFORE_DELETE_FIELD, $yiiEvent);
@@ -772,7 +772,7 @@ class Fields extends Component
             }
         });
 
-        Event::listen(function(FieldDeletionApplying $event) {
+        Event::listen(function (FieldDeletionApplying $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_APPLY_FIELD_DELETE)) {
                 $yiiEvent = new FieldEvent(['field' => $event->field]);
                 self::component()->trigger(self::EVENT_BEFORE_APPLY_FIELD_DELETE, $yiiEvent);
@@ -780,49 +780,49 @@ class Fields extends Component
             }
         });
 
-        Event::listen(function(FieldDeleted $event) {
+        Event::listen(function (FieldDeleted $event) {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_DELETE_FIELD)) {
                 $yiiEvent = new FieldEvent(['field' => $event->field]);
                 self::component()->trigger(self::EVENT_AFTER_DELETE_FIELD, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldSaved $event) {
+        Event::listen(function (FieldSaved $event) {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_SAVE_FIELD)) {
                 $yiiEvent = new FieldEvent(['field' => $event->field, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_AFTER_SAVE_FIELD, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldLayoutSaving $event) {
+        Event::listen(function (FieldLayoutSaving $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_SAVE_FIELD_LAYOUT)) {
                 $yiiEvent = new FieldEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_BEFORE_SAVE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldLayoutSaved $event) {
+        Event::listen(function (FieldLayoutSaved $event) {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_SAVE_FIELD_LAYOUT)) {
                 $yiiEvent = new FieldEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_AFTER_SAVE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldLayoutDeleting $event) {
+        Event::listen(function (FieldLayoutDeleting $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_DELETE_FIELD_LAYOUT)) {
                 $yiiEvent = new FieldEvent(['layout' => $event->layout]);
                 self::component()->trigger(self::EVENT_BEFORE_DELETE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldLayoutDeleted $event) {
+        Event::listen(function (FieldLayoutDeleted $event) {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_DELETE_FIELD_LAYOUT)) {
                 $yiiEvent = new FieldEvent(['layout' => $event->layout]);
                 self::component()->trigger(self::EVENT_AFTER_DELETE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
-        Event::listen(function(FieldSaveApplying $event) {
+        Event::listen(function (FieldSaveApplying $event) {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_APPLY_FIELD_SAVE)) {
                 self::component()->trigger(self::EVENT_BEFORE_APPLY_FIELD_SAVE, new ApplyFieldSaveEvent([
                     'field' => $event->field,
