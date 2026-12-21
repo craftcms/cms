@@ -101,10 +101,6 @@ class CustomField extends BaseField
 
     private ?string $_originalWarning = null;
 
-    private bool $_originalSensitive = false;
-
-    private string $_originalExportMask = FieldType::EXPORT_MASK_REMOVE;
-
     /**
      * @var UserCondition|class-string<UserCondition>|array|null
      *
@@ -510,8 +506,6 @@ class CustomField extends BaseField
         $this->_originalInstructions = $this->_field->instructions;
         $this->_originalTip = $this->_field->tip;
         $this->_originalWarning = $this->_field->warning;
-        $this->_originalSensitive = $this->_field instanceof FieldType && $this->_field->sensitive;
-        $this->_originalExportMask = $this->_field instanceof FieldType ? $this->_field->exportMask : FieldType::EXPORT_MASK_REMOVE;
 
         // Set the instance overrides
         $this->_field->name = $this->label ?? $this->_field->name;
@@ -656,14 +650,9 @@ class CustomField extends BaseField
     #[Override]
     public function sensitiveByDefault(): bool
     {
-        try {
-            $this->getField();
-        } catch (FieldNotFoundException) {
-            return false;
-        }
+        $field = $this->fieldWithoutOverride($this->sensitive);
 
-        // The field’s own setting, since the layout’s override is applied to the field this returns
-        return $this->_originalSensitive;
+        return $field instanceof FieldType && $field->sensitive;
     }
 
     /**
@@ -687,14 +676,27 @@ class CustomField extends BaseField
     #[Override]
     public function exportMaskByDefault(): string
     {
+        $field = $this->fieldWithoutOverride($this->exportMask);
+
+        return $field instanceof FieldType ? $field->exportMask : parent::exportMaskByDefault();
+    }
+
+    /**
+     * Returns a field that holds the field’s own value for a setting the layout can override.
+     *
+     * Without an override, that’s the field this layout element holds. With one, the override is applied to that
+     * field, so it’s the saved field. The setting isn’t copied when the field is set, since every property adds to
+     * the memory of every field layout.
+     */
+    private function fieldWithoutOverride(mixed $override): ?FieldInterface
+    {
         try {
-            $this->getField();
+            $field = $this->getField();
         } catch (FieldNotFoundException) {
-            return parent::exportMaskByDefault();
+            return null;
         }
 
-        // The field’s own setting, since the layout’s override is applied to the field this returns
-        return $this->_originalExportMask;
+        return $override === null ? $field : Fields::getFieldByUid($field->uid);
     }
 
     #[Override]
