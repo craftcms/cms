@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updated Twig to 3.32. ([#21912](https://github.com/craftcms/cms/pull/21912))
+- Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))
 - Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
@@ -11,6 +11,7 @@
 - Most control panel confirmations and name prompts now appear in control panel dialogs, rather than the browser’s. ([#21704](https://github.com/craftcms/cms/pull/21704), [#21705](https://github.com/craftcms/cms/pull/21705), [#21706](https://github.com/craftcms/cms/pull/21706))
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Plugin actions in Settings → Plugins now update their plugin’s row without reloading the page. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- The field layout designer’s field library now resizes to fit its contents, and its “New field” button stays in view while the fields scroll. ([#21953](https://github.com/craftcms/cms/pull/21953))
 - Completed the translations for all languages. ([#21837](https://github.com/craftcms/cms/pull/21837))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
@@ -18,6 +19,7 @@
 - Added the `elements_preview_url` MCP tool, which returns tokenized preview URLs for elements and drafts, like the Share button in element editors. ([#21786](https://github.com/craftcms/cms/pull/21786))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21944](https://github.com/craftcms/cms/pull/21944))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - GraphQL Schemas have moved to Settings → GraphQL, which also has the GraphQL API’s status and endpoint. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
@@ -297,6 +299,7 @@
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21913](https://github.com/craftcms/cms/pull/21913))
 - Fixed a bug where publishing a release recorded every field of an approved draft as changed on its entry and the entry’s revision, rather than only the fields the draft changed. ([#21925](https://github.com/craftcms/cms/pull/21925))
 - Fixed a bug where long AI assistant replies could be cut off by PHP’s time limit, with an error that blamed the AI connection. ([#21936](https://github.com/craftcms/cms/issues/21936), [#21952](https://github.com/craftcms/cms/pull/21952))
+- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
 - Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
 
 ## 6.0.0-beta.4 - 2026-12-10
