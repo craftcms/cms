@@ -218,7 +218,7 @@ class ViewTest extends TestCase
 
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(ValueError::class, function() {
+        $this->tester->expectThrowable(ValueError::class, function () {
             $this->view->setTemplateMode('i dont exist');
         });
     }
@@ -232,8 +232,8 @@ class ViewTest extends TestCase
 
     public function testHookInvocation(): void
     {
-        $this->view->hook('demoHook', fn() => '22');
-        $this->view->hook('demoHook', fn($val) => $val[0]);
+        $this->view->hook('demoHook', fn () => '22');
+        $this->view->hook('demoHook', fn ($val) => $val[0]);
 
         $var = ['333'];
         self::assertSame('22333', $this->view->invokeHook('demoHook', $var));
@@ -400,10 +400,10 @@ TWIG;
         $beginTriggered = false;
         $endTriggered = false;
 
-        $beginHandler = function() use (&$beginTriggered) {
+        $beginHandler = function () use (&$beginTriggered) {
             $beginTriggered = true;
         };
-        $endHandler = function() use (&$endTriggered) {
+        $endHandler = function () use (&$endTriggered) {
             $endTriggered = true;
         };
 
@@ -423,11 +423,11 @@ TWIG;
 
     public function testRenderPageTemplateBeforeAndAfterEvents(): void
     {
-        $beforeHandler = function($event) {
+        $beforeHandler = function ($event) {
             $event->template = 'withvar.twig';
             $event->variables = ['name' => 'Template Event'];
         };
-        $afterHandler = function($event) {
+        $afterHandler = function ($event) {
             $event->output .= ' [after]';
         };
 

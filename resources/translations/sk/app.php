@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Zmazať „{title}“? Túto akciu nemožno vrátiť späť.',
     'Stop' => 'Zastaviť',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asistent nemohol odpovedať. Skúste to znova alebo požiadajte správcu o kontrolu pripojenia AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Odpoveď asistenta sa prerušila skôr, ako skončila. Skúste to znova alebo žiadajte menej naraz.',
     'The assistant is waiting for your approval.' => 'Asistent čaká na vaše schválenie.',
     'Thinking…' => 'Premýšľanie…',
     'This can delete or overwrite content or settings.' => 'Môže to zmazať alebo prepísať obsah či nastavenia.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Mierne',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{bezpečnostná oprava} =2{bezpečnostné opravy} =3{bezpečnostné opravy} =4{bezpečnostné opravy} one{bezpečnostná oprava} few{bezpečnostné opravy} many{bezpečnostnej opravy} other{bezpečnostných opráv}} vo verzii {version}',
     'Affects {versions}' => 'Týka sa verzií {versions}',
+    'Running “{action}” for {name}' => 'Prebieha „{action}“ pre {name}',
 ];

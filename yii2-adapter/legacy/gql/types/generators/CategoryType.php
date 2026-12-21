@@ -51,9 +51,9 @@ class CategoryType extends Generator implements GeneratorInterface, SingleGenera
     {
         $typeName = CategoryElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new Category([
+        return GqlEntityRegistry::getOrCreate($typeName, fn () => new Category([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);
                 $categoryGroupFields = array_merge(CategoryInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($categoryGroupFields, $typeName);

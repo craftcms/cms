@@ -342,6 +342,15 @@ class Updates
     }
 
     /**
+     * Forgets the update info and pending update this process found, as another process may have updated them since.
+     */
+    public function reset(): void
+    {
+        $this->updates = null;
+        $this->isCraftUpdatePending = null;
+    }
+
+    /**
      * Updates the Craft version and migration info in the craft_info table.
      */
     public function updateCraftVersionInfo(bool $updateProjectConfig = true): bool

@@ -5,12 +5,16 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance;
 use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
+use CraftCms\Cms\Http\Middleware\SendBroadcasts;
+use CraftCms\Cms\Http\Middleware\StartSessionWithoutPersistence;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use CraftCms\Yii2Adapter\Http\FallbackTransformController;
 use CraftCms\Yii2Adapter\Http\LegacyMiddleware;
 use CraftCms\Yii2Adapter\Http\LooseEndsController;
 use CraftCms\Yii2Adapter\Http\SavePluginSettingsController;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 $routes = app(CraftRoutes::class);
 $sharedActionRouteGroups = $routes->actionTriggerRoutePrefix() === $routes->cpActionTriggerRoutePrefix()
@@ -21,9 +25,13 @@ $sharedActionRouteGroups = $routes->actionTriggerRoutePrefix() === $routes->cpAc
     ];
 
 foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
+    // Like `assets/generate-transform`, so the public image isn't sent with the session cookie.
     Route::middleware(['web', 'craft', ...$middleware])
         ->prefix($prefix)
-        ->get('assets/generate-fallback-transform', FallbackTransformController::class);
+        ->get('assets/generate-fallback-transform', FallbackTransformController::class)
+        ->metadata([StartSessionWithoutPersistence::NEVER_SAVE => true])
+        ->middleware(StartSessionWithoutPersistence::class)
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
 }
 
 Route::middleware(['web', 'craft', 'craft.cp', 'auth', 'can:accessCp'])

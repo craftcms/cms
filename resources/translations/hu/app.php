@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Törli ezt: „{title}”? Ez nem vonható vissza.',
     'Stop' => 'Leállítás',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Az asszisztens nem tudott válaszolni. Próbálja újra, vagy kérje meg egy adminisztrátort, hogy ellenőrizze az MI-kapcsolatot.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Az asszisztens válasza megszakadt, mielőtt befejeződött volna. Próbálja újra, vagy kérjen egyszerre kevesebbet.',
     'The assistant is waiting for your approval.' => 'Az asszisztens az Ön jóváhagyására vár.',
     'Thinking…' => 'Gondolkodás…',
     'This can delete or overwrite content or settings.' => 'Ez törölhet vagy felülírhat tartalmakat vagy beállításokat.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Mérsékelt',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{biztonsági javítás} other{biztonsági javítás}} a(z) {version} verzióban',
     'Affects {versions}' => 'Érintett verziók: {versions}',
+    'Running “{action}” for {name}' => '„{action}” folyamatban: {name}',
 ];

@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Izbrisati „{title}“? Ovo se ne može poništiti.',
     'Stop' => 'Zaustavi',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asistent nije mogao odgovoriti. Pokušajte ponovno ili zamolite administratora da provjeri AI vezu.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Odgovor asistenta prekinut je prije nego što je završio. Pokušajte ponovno ili tražite manje odjednom.',
     'The assistant is waiting for your approval.' => 'Asistent čeka vaše odobrenje.',
     'Thinking…' => 'Razmišljam…',
     'This can delete or overwrite content or settings.' => 'Ovo može izbrisati ili prebrisati sadržaj ili postavke.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Umjereno',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sigurnosna ispravka} =2{sigurnosne ispravke} =3{sigurnosne ispravke} =4{sigurnosne ispravke} one{sigurnosna ispravka} few{sigurnosne ispravke} other{sigurnosnih ispravaka}} u verziji {version}',
     'Affects {versions}' => 'Odnosi se na {versions}',
+    'Running “{action}” for {name}' => 'Izvršava se „{action}“ za {name}',
 ];

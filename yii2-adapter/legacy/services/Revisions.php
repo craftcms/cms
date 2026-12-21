@@ -99,7 +99,7 @@ class Revisions extends Component
             self::EVENT_BEFORE_REVERT_TO_REVISION => ElementRevertingToRevision::class,
             self::EVENT_AFTER_REVERT_TO_REVISION => RevertedToRevision::class,
         ] as $old => $new) {
-            Event::listen($new, function(\CraftCms\Cms\Element\Events\RevisionEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Element\Events\RevisionEvent $event) use ($old) {
                 if (Craft::$app->getRevisions()->hasEventHandlers($old)) {
                     $yiiEvent = new RevisionEvent([
                         'canonical' => $event->canonical,

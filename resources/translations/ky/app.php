@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '«{title}» өчүрүлсүнбү? Муну кайтаруу мүмкүн эмес.',
     'Stop' => 'Токтотуу',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Жардамчы жооп бере алган жок. Кайра аракет кылыңыз же админден AI туташуусун текшерүүнү сураңыз.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Жардамчынын жообу бүтө электе үзүлүп калды. Кайра аракет кылыңыз же бир жолу азыраак сураңыз.',
     'The assistant is waiting for your approval.' => 'Жардамчы сиздин макулдугуңузду күтүүдө.',
     'Thinking…' => 'Ойлонууда…',
     'This can delete or overwrite content or settings.' => 'Бул мазмунду же жөндөөлөрдү өчүрүп же кайра жазып салышы мүмкүн.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Орточо',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} версиясында {num, number} {num, plural, =1{коопсуздук оңдоосу} other{коопсуздук оңдоосу}}',
     'Affects {versions}' => 'Таасир эткен версиялар: {versions}',
+    'Running “{action}” for {name}' => '{name} үчүн «{action}» аткарылууда',
 ];

@@ -60,9 +60,9 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
     {
         $typeName = self::getName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new GlobalSet([
+        return GqlEntityRegistry::getOrCreate($typeName, fn () => new GlobalSet([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);
                 $globalSetFields = array_merge(GlobalSetInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($globalSetFields, $typeName);

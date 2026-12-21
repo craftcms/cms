@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Видалити «{title}»? Цю дію не можна скасувати.',
     'Stop' => 'Зупинити',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Асистент не зміг відповісти. Спробуйте ще раз або попросіть адміністратора перевірити підключення до ШІ.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Відповідь асистента обірвалася, не завершившись. Спробуйте ще раз або просіть менше за раз.',
     'The assistant is waiting for your approval.' => 'Асистент чекає на ваше схвалення.',
     'Thinking…' => 'Обмірковування…',
     'This can delete or overwrite content or settings.' => 'Це може видалити або перезаписати вміст чи налаштування.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Помірна',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{виправлення безпеки} =2{виправлення безпеки} =3{виправлення безпеки} =4{виправлення безпеки} one{виправлення безпеки} few{виправлення безпеки} many{виправлень безпеки} other{виправлень безпеки}} у версії {version}',
     'Affects {versions}' => 'Уражені версії: {versions}',
+    'Running “{action}” for {name}' => 'Виконується «{action}» для {name}',
 ];

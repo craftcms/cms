@@ -49,7 +49,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Cms::config()->gql->enableCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event) {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -58,7 +58,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -71,7 +71,7 @@ class ArgumentHandlerTest extends TestCase
         });
 
         $handler = $this->make(RelatedEntries::class, [
-            'handleArgumentCollection' => function(array $argumentList = []): array {
+            'handleArgumentCollection' => function (array $argumentList = []): array {
                 $argumentList['result'] = $argumentList['initial'] * $argumentList['multiplier'];
 
                 if (!empty($argumentList['wipeInitial'])) {
@@ -83,7 +83,7 @@ class ArgumentHandlerTest extends TestCase
         ]);
 
         $registry = app(GqlArguments::class);
-        $registry->register('initial', static fn() => clone $handler);
+        $registry->register('initial', static fn () => clone $handler);
 
         try {
             $result = $gql->executeQuery(new GqlSchema(['id' => 1]), "{integrationQuery ($argumentString)}");
@@ -120,7 +120,7 @@ class ArgumentHandlerTest extends TestCase
 
     public function relationArgumentHandlerProvider(): array
     {
-        $getIds = function(string $elementClass, array $criteria = []) {
+        $getIds = function (string $elementClass, array $criteria = []) {
             self::assertSame($criteria['expected'], $elementClass);
             return $criteria['return'];
         };

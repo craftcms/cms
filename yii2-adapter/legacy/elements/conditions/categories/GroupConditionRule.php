@@ -52,7 +52,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
         $categories = Craft::$app->getCategories();
-        CategoryQuery::applyGroupId($query, $this->paramValue(fn(string $uid) => $categories->getGroupByUid($uid)->id ?? null));
+        CategoryQuery::applyGroupId($query, $this->paramValue(fn (string $uid) => $categories->getGroupByUid($uid)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool

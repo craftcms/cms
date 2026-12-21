@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Vil du slette «{title}»? Dette kan ikke angres.',
     'Stop' => 'Stopp',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Assistenten kunne ikke svare. Prøv igjen, eller be en administrator om å sjekke AI-tilkoblingen.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Assistentens svar ble avbrutt før det var ferdig. Prøv igjen, eller be om mindre om gangen.',
     'The assistant is waiting for your approval.' => 'Assistenten venter på godkjenningen din.',
     'Thinking…' => 'Tenker…',
     'This can delete or overwrite content or settings.' => 'Dette kan slette eller overskrive innhold eller innstillinger.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Moderat',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sikkerhetsrettelse} other{sikkerhetsrettelser}} i {version}',
     'Affects {versions}' => 'Påvirker {versions}',
+    'Running “{action}” for {name}' => 'Kjører «{action}» for {name}',
 ];

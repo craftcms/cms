@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool wasCraftBreakpointSkipped()
  * @method static bool isCraftDatabaseCompatible()
  * @method static bool isCraftUpdatePending()
+ * @method static void reset()
  * @method static bool updateCraftVersionInfo(bool $updateProjectConfig = true)
  *
  * @see \CraftCms\Cms\Update\Updates

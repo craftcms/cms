@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Удалить «{title}»? Это действие нельзя отменить.',
     'Stop' => 'Остановить',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Ассистент не смог ответить. Повторите попытку или попросите администратора проверить подключение к ИИ.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Ответ ассистента оборвался, не завершившись. Повторите попытку или просите меньше за раз.',
     'The assistant is waiting for your approval.' => 'Ассистент ждет вашего одобрения.',
     'Thinking…' => 'Размышление…',
     'This can delete or overwrite content or settings.' => 'Это может удалить или перезаписать контент или настройки.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Умеренный',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{исправление безопасности} =2{исправления безопасности} =3{исправления безопасности} =4{исправления безопасности} one{исправление безопасности} few{исправления безопасности} many{исправлений безопасности} other{исправлений безопасности}} в версии {version}',
     'Affects {versions}' => 'Затронутые версии: {versions}',
+    'Running “{action}” for {name}' => 'Выполняется «{action}» для {name}',
 ];

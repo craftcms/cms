@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Dileu “{title}”? Ni ellir dadwneud hyn.',
     'Stop' => 'Stopio',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Methodd y cynorthwyydd ag ateb. Rhowch gynnig arall arni, neu gofynnwch i weinyddwr wirio’r cysylltiad AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Cafodd ateb y cynorthwyydd ei dorri i ffwrdd cyn iddo orffen. Rhowch gynnig arall arni, neu gofynnwch am lai ar y tro.',
     'The assistant is waiting for your approval.' => 'Mae’r cynorthwyydd yn aros am eich cymeradwyaeth.',
     'Thinking…' => 'Wrthi’n meddwl…',
     'This can delete or overwrite content or settings.' => 'Gall hyn ddileu neu drosysgrifo cynnwys neu osodiadau.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Cymedrol',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{atgyweiriad diogelwch} other{o atgyweiriadau diogelwch}} yn {version}',
     'Affects {versions}' => 'Yn effeithio ar {versions}',
+    'Running “{action}” for {name}' => 'Wrthi’n rhedeg “{action}” ar gyfer {name}',
 ];

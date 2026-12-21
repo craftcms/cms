@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'למחוק את “{title}”? לא ניתן לבטל פעולה זו.',
     'Stop' => 'עצור',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'העוזר לא הצליח להשיב. נסה שוב, או בקש ממנהל לבדוק את חיבור ה-AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'התשובה של העוזר נקטעה לפני שהסתיימה. נסה שוב, או בקש פחות בכל פעם.',
     'The assistant is waiting for your approval.' => 'העוזר ממתין לאישור שלך.',
     'Thinking…' => 'חושב…',
     'This can delete or overwrite content or settings.' => 'פעולה זו עלולה למחוק או לדרוס תוכן או הגדרות.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'בינונית',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{תיקון אבטחה אחד} =2{שני תיקוני אבטחה} other{{num, number} תיקוני אבטחה}} בגרסה {version}',
     'Affects {versions}' => 'גרסאות מושפעות: {versions}',
+    'Running “{action}” for {name}' => 'הפעולה “{action}” מתבצעת עבור {name}',
 ];

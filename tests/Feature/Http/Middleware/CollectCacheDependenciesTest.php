@@ -41,19 +41,20 @@ readonly class RecordResponseCacheability
     }
 }
 
-it('collects dependencies from route bindings until the request terminates', function () {
+it('collects dependencies from route bindings until the request terminates', function (bool $cp) {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
+    $prefix = $cp ? Cms::config()->routing->cpTrigger.'/' : '';
 
     Route::bind('entry', fn ($id) => Entry::find()->id($id)->one());
-    Route::middleware(['web', 'craft'])->get('page/{entry}', fn (Entry $entry) => response((string) $entry->id));
+    Route::middleware(['web', 'craft', ...($cp ? ['craft.cp'] : [])])->get("{$prefix}page/{entry}", fn (Entry $entry) => response((string) $entry->id));
 
-    $this->get("/page/$entry->id")->assertOk()->assertContent((string) $entry->id);
+    $this->get("/{$prefix}page/$entry->id")->assertOk()->assertContent((string) $entry->id);
 
-    expect($this->collected['tags'])->toContain('element', 'element::'.Entry::class)
+    expect($this->collected['tags'])->toContain('element', 'element::'.Entry::class, "element::$entry->id")
         ->and($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp())
         ->and(app(ResponseCacheability::class)->getTags())->toBe([]);
-});
+})->with(['site' => false, 'control panel' => true]);
 
 it('limits response freshness to the expiry of entries read with a cursor', function () {
     $this->travelTo(now()->startOfMinute());
@@ -200,7 +201,6 @@ it('keeps numeric tags added inside a cached block', function () {
 });
 
 it('only collects element tags for cacheable requests', function (string $method, string $uri) {
-    $uri = $uri === 'cp' ? '/'.Cms::config()->routing->cpTrigger.'/page' : $uri;
     $entry = EntryFactory::new()->create();
 
     Route::middleware(['web', 'craft'])->match(['GET', 'POST', 'QUERY'], $uri, function () use ($entry) {
@@ -218,5 +218,4 @@ it('only collects element tags for cacheable requests', function (string $method
 })->with([
     'POST' => ['POST', '/page'],
     'QUERY' => ['QUERY', '/page'],
-    'control panel' => ['GET', 'cp'],
 ]);

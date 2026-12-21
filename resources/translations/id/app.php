@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Hapus “{title}”? Tindakan ini tidak dapat dibatalkan.',
     'Stop' => 'Hentikan',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asisten tidak dapat membalas. Coba lagi, atau minta admin untuk memeriksa koneksi AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Balasan asisten terputus sebelum selesai. Coba lagi, atau minta lebih sedikit sekaligus.',
     'The assistant is waiting for your approval.' => 'Asisten menunggu persetujuan Anda.',
     'Thinking…' => 'Berpikir…',
     'This can delete or overwrite content or settings.' => 'Ini dapat menghapus atau menimpa konten atau pengaturan.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Sedang',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{perbaikan keamanan} other{perbaikan keamanan}} di {version}',
     'Affects {versions}' => 'Memengaruhi {versions}',
+    'Running “{action}” for {name}' => 'Menjalankan “{action}” untuk {name}',
 ];

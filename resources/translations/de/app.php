@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '„{title}“ löschen? Dies kann nicht rückgängig gemacht werden.',
     'Stop' => 'Stopp',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Der Assistent konnte nicht antworten. Versuchen Sie es erneut oder bitten Sie einen Administrator, die KI-Verbindung zu prüfen.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Die Antwort des Assistenten wurde abgebrochen, bevor sie fertig war. Versuchen Sie es erneut oder fragen Sie nach weniger auf einmal.',
     'The assistant is waiting for your approval.' => 'Der Assistent wartet auf Ihre Genehmigung.',
     'Thinking…' => 'Denkt nach…',
     'This can delete or overwrite content or settings.' => 'Dies kann Inhalte oder Einstellungen löschen oder überschreiben.',
@@ -3960,4 +3961,5 @@ return [
     'Moderate' => 'Mittel',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{Sicherheitskorrektur} other{Sicherheitskorrekturen}} in {version}',
     'Affects {versions}' => 'Betrifft {versions}',
+    'Running “{action}” for {name}' => '„{action}“ wird für {name} ausgeführt',
 ];

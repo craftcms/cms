@@ -115,7 +115,10 @@ jobs:
     needs: [pint, phpstan, rector]
     name: 'Tests / ${{ matrix.os }} / PHP ${{ matrix.php }} / ${{ matrix.db }}'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # Private repos get 2-vCPU runners, where a full suite takes up to about
+    # 36 minutes on Linux and 34 on Windows. Public repos get 4 vCPUs and
+    # finish in under 25, so they keep a tighter limit to catch hangs sooner.
+    timeout-minutes: ${{ github.event.repository.private && 45 || 30 }}
     strategy:
       fail-fast: true
       matrix:
