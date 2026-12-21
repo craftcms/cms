@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '“{title}” verwijderen? Dit kan niet ongedaan worden gemaakt.',
     'Stop' => 'Stoppen',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'De assistent kon niet antwoorden. Probeer het opnieuw of vraag een beheerder om de AI-verbinding te controleren.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Het antwoord van de assistent is afgebroken voordat het klaar was. Probeer het opnieuw of vraag om minder tegelijk.',
     'The assistant is waiting for your approval.' => 'De assistent wacht op uw goedkeuring.',
     'Thinking…' => 'Nadenken…',
     'This can delete or overwrite content or settings.' => 'Hiermee kan inhoud of instellingen worden verwijderd of overschreven.',

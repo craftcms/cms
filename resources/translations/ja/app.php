@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '「{title}」を削除しますか？この操作は元に戻せません。',
     'Stop' => '停止',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'アシスタントが返信できませんでした。もう一度お試しいただくか、管理者にAI接続の確認を依頼してください。',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'アシスタントの返信が完了する前に途切れました。もう一度お試しいただくか、一度に依頼する内容を減らしてください。',
     'The assistant is waiting for your approval.' => 'アシスタントがあなたの承認を待っています。',
     'Thinking…' => '考えています…',
     'This can delete or overwrite content or settings.' => 'コンテンツや設定が削除または上書きされる可能性があります。',
