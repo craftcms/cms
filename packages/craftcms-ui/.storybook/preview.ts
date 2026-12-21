@@ -7,6 +7,7 @@ import './preview.css';
 import {withThemeByDataAttribute} from '@storybook/addon-themes';
 import {ThemedDocsContainer} from './themed-docs-container';
 import './syntax-highlighting';
+import {renderedMarkup} from './source';
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and
@@ -75,6 +76,7 @@ const preview: Preview = {
       // markup is available from the story view and not only from the docs
       // page. Stories that pin `docs.source.code` supply that value here too.
       codePanel: true,
+      source: {transform: renderedMarkup},
       container: ThemedDocsContainer,
     },
 
