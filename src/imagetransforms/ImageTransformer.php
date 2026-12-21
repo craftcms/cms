@@ -71,8 +71,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
     protected array $eagerLoadedTransformIndexes = [];
 
     /**
-     * @var WeakMap<Asset,array<string,array|ImageTransformIndex>> Generated transform indexes by asset, then by transform fingerprint.
-     * Rows are swapped for models once they’ve been validated.
+     * @var WeakMap<Asset,array<string,array>> Generated transform index rows by asset, then by transform fingerprint
      */
     private WeakMap $_generatedTransformIndexes;
 
@@ -497,7 +496,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $transformString = TransformHelper::getTransformString($transform);
 
         // Was it eager-loaded?
-        $transformFingerprint = $transformString . ($transform->format === null ? '' : ':' . $transform->format);
+        $transformFingerprint = $this->_transformFingerprint($transformString, $transform->format);
         $fingerprint = $asset->id . ':' . $transformFingerprint;
 
         if (isset($this->eagerLoadedTransformIndexes[$fingerprint])) {
@@ -582,19 +581,13 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             $this->_loadGeneratedTransformIndexes($asset);
         }
 
-        $index = $this->_generatedTransformIndexes[$asset][$fingerprint] ?? null;
+        $result = $this->_generatedTransformIndexes[$asset][$fingerprint] ?? null;
 
-        if (is_array($index)) {
-            if (!$this->validateTransformIndexResult($index, $transform, $asset)) {
-                return null;
-            }
-
-            $index = new ImageTransformIndex($index);
-            $this->_generatedTransformIndexes[$asset][$fingerprint] = $index;
+        if (!$result || !$this->validateTransformIndexResult($result, $transform, $asset)) {
+            return null;
         }
 
-        // `fileExists` could have been changed by getTransformUrl()
-        return $index?->fileExists ? $index : null;
+        return new ImageTransformIndex($result);
     }
 
     /**
@@ -631,7 +624,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $resultsByAssetId = [];
 
         foreach ($results as $result) {
-            $fingerprint = $result['transformString'] . ($result['format'] === null ? '' : ':' . $result['format']);
+            $fingerprint = $this->_transformFingerprint($result['transformString'], $result['format']);
             $resultsByAssetId[$result['assetId']][$fingerprint] = $result;
         }
 
@@ -640,6 +633,11 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
                 $this->_generatedTransformIndexes[$a] = $resultsByAssetId[$assetId] ?? [];
             }
         }
+    }
+
+    private function _transformFingerprint(string $transformString, ?string $format): string
+    {
+        return $transformString . ($format === null ? '' : ':' . $format);
     }
 
     /**
@@ -699,6 +697,15 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         } else {
             Db::insert(Table::IMAGETRANSFORMINDEX, $values, $db);
             $index->id = (int)$db->getLastInsertID(Table::IMAGETRANSFORMINDEX);
+        }
+
+        // Look the index up again next time, since it’s changed
+        $fingerprint = $this->_transformFingerprint($index->transformString, $index->format);
+        foreach ($this->_generatedTransformIndexes ?? [] as $asset => $results) {
+            if ($asset->id === $index->assetId && isset($results[$fingerprint])) {
+                unset($results[$fingerprint]);
+                $this->_generatedTransformIndexes[$asset] = $results;
+            }
         }
 
         // todo: this should return void
