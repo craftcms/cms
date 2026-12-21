@@ -290,7 +290,8 @@ function stackSpacing(container: Element): number {
  * Garnish's helpers did, and settling into the item once it's let go. In a
  * list that draws a shadow, it's drawn toward the shadow, following the
  * pointer a quarter of the way, unless `magnetStrength` is 1. Otherwise it
- * stays where it was grabbed, relative to the pointer.
+ * stays where it was grabbed, relative to the pointer. A `helperLag` makes it
+ * trail its target by that much each frame even when nothing pulls it.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
  * behind it, each a little further down and along, and a little slower.
@@ -300,7 +301,8 @@ function startMagneticHelper(
   input: Input,
   stack: HTMLElement[] = [],
   opacity?: number,
-  magnetStrength = MAGNET_STRENGTH
+  magnetStrength = MAGNET_STRENGTH,
+  helperLag?: number
 ): void {
   const rect = element.getBoundingClientRect();
   const offsetX = input.clientX - rect.left;
@@ -368,7 +370,12 @@ function startMagneticHelper(
       targetY = slot.top + (targetY - slot.top) / magnetStrength;
     }
 
-    return {targetX, targetY, pulled: !!slot};
+    // How far the grabbed item's copy lags, if it eases at all.
+    const lag = reducedMotion
+      ? null
+      : (helperLag ?? (slot ? HELPER_LAG : null));
+
+    return {targetX, targetY, lag};
   };
 
   // Unless a magnet pulls it, the grabbed item's copy moves as soon as the
@@ -378,8 +385,8 @@ function startMagneticHelper(
     pointerX = event.clientX;
     pointerY = event.clientY;
     const lead = helpers[0]!;
-    const {targetX, targetY, pulled} = target();
-    if (pulled && !reducedMotion) {
+    const {targetX, targetY, lag} = target();
+    if (lag !== null) {
       return;
     }
     lead.x = targetX;
@@ -390,14 +397,11 @@ function startMagneticHelper(
 
   // The copies behind it ease after it each frame.
   const tick = () => {
-    const {targetX, targetY, pulled} = target();
+    const {targetX, targetY, lag: leadLag} = target();
 
     for (const helper of helpers) {
       const offset = spacing * helper.index;
-      const lag =
-        helper.index === 0 && pulled && !reducedMotion
-          ? HELPER_LAG
-          : helper.lag;
+      const lag = helper.index === 0 ? (leadLag ?? 1) : helper.lag;
       helper.x += (targetX + offset - helper.x) / lag;
       helper.y += (targetY + offset - helper.y) / lag;
     }
@@ -453,7 +457,8 @@ function startMagneticHelper(
  * magnetic drag carries, such as the rest of a selection, as `stack`, and an
  * `opacity` for its copies, in place of `--c-drag-helper-opacity`, and a
  * `magnetStrength` of 1 for a list whose copy Craft 5 didn't pull toward
- * the shadow, such as the field layout designer's.
+ * the shadow, such as the field layout designer's, with the `helperLag`
+ * its copy trailed the pointer by there.
  */
 export function setDragPreview(
   element: HTMLElement,
@@ -464,16 +469,25 @@ export function setDragPreview(
     stack,
     opacity,
     magnetStrength,
+    helperLag,
   }: {
     magnetic?: boolean;
     stack?: HTMLElement[];
     opacity?: number;
     magnetStrength?: number;
+    helperLag?: number;
   } = {}
 ): void {
   if (magnetic) {
     disableNativeDragPreview({nativeSetDragImage});
-    startMagneticHelper(element, input, stack, opacity, magnetStrength);
+    startMagneticHelper(
+      element,
+      input,
+      stack,
+      opacity,
+      magnetStrength,
+      helperLag
+    );
     return;
   }
 

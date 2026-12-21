@@ -244,9 +244,11 @@ export class TabSort {
         canDrag: () => !this.#pressed?.closest(NOT_DRAGGABLE),
         getInitialData: () => ({instance: this.#instance, tab}),
         onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-          // Craft 5 didn't pull the copy toward the shadow here.
+          // As in Craft 5, the copy isn't pulled toward the shadow, and it
+          // trails the pointer by Garnish's default `helperLagBase`.
           setDragPreview(tab, nativeSetDragImage, location.current.input, {
             magnetStrength: 1,
+            helperLag: 3,
           }),
       }),
       dropTargetForElements({
