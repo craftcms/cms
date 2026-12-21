@@ -1338,6 +1338,52 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         };
     }
 
+    /**
+     * Returns what `<craft-avatar>` needs to show the user at a size, in CSS pixels:
+     *
+     * - `name`: the avatar's label, which its initials come from.
+     * - `src` and `srcset`: the image the user's thumbnail shows, as square crops at the size and twice it, or `null` if
+     *   it doesn't show an image that can be cropped, so the avatar draws the initials.
+     * - `animated`: whether the image may be animated, so the avatar shows only its first frame.
+     * - `photoColors`: the colors of the initials' gradient, as [[photoColors()]] returns them.
+     *
+     * @return array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}
+     */
+    public function getAvatar(int $size): array
+    {
+        $asset = $this->getThumb()?->getAsset();
+        $urls = [];
+
+        foreach ($asset ? [$size, $size * 2] : [] as $width) {
+            $url = AssetsService::getThumbUrl($asset, $width, iconFallback: false, mode: ImageTransformMode::Crop);
+
+            if ($url === null) {
+                $urls = [];
+                break;
+            }
+
+            $urls[$width] = $url;
+        }
+
+        return [
+            'name' => $this->getName(),
+            'src' => $urls[$size] ?? null,
+            'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
+            'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true),
+            'photoColors' => $this->photoColors(),
+        ];
+    }
+
+    /**
+     * Returns whether one of the user field layout’s thumb sources provides the user’s thumbnail.
+     */
+    public function hasFieldLayoutThumb(): bool
+    {
+        $fieldLayout = $this->getFieldLayout();
+
+        return array_any($fieldLayout->thumbSources ?? [], fn (string $key): bool => $fieldLayout->getThumbForElement($key, $this) !== null);
+    }
+
     protected function thumb(): ?Thumb
     {
         $photo = $this->getPhoto();

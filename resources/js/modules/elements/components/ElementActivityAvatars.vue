@@ -1,6 +1,7 @@
 <script setup lang="ts">
   /** Who else is working on the element right now. */
   import {t} from '@craftcms/ui';
+  import UserAvatar from '@/common/components/UserAvatar.vue';
   import type {ElementActivityEntry} from '@/modules/elements/composables/useElementActivity';
 
   defineProps<{
@@ -20,15 +21,10 @@
       :key="entry.userId"
       :title="entry.message"
       :aria-label="entry.message"
-      class="element-activity-avatar inline-flex"
-      v-html="entry.userThumb"
-    />
+      role="img"
+      class="inline-flex"
+    >
+      <UserAvatar :avatar="entry.userAvatar" :size="24" decorative />
+    </span>
   </div>
 </template>
-
-<style scoped>
-  .element-activity-avatar {
-    --c-thumb-icon-size: var(--c-size-control-sm);
-    --c-thumbnail-size: var(--c-size-control-sm);
-  }
-</style>

@@ -1569,6 +1569,7 @@ Moved the following controllers:
 - Added `CraftCms\Cms\User\UserPermissions::actingAsGroup()`, which runs a callback with the current user’s permissions replaced by a user group’s. ([#20247](https://github.com/craftcms/cms/pull/20247))
 - Added `CraftCms\Cms\User\Enums\UserAccountTransition`, which lists the ways a user account can change and the `users` columns each one writes. ([#20794](https://github.com/craftcms/cms/pull/20794))
 - Added `CraftCms\Cms\User\Elements\User::isLocked()` and `CraftCms\Cms\User\Validation\UserRules::unique()`. ([#20794](https://github.com/craftcms/cms/pull/20794))
+- Added `CraftCms\Cms\User\Elements\User::getAvatar()` and `hasFieldLayoutThumb()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 
 #### View
 - Added `CraftCms\Cms\View\TwigEngine`.

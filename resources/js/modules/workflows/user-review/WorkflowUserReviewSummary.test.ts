@@ -2,6 +2,17 @@ import {createApp, h} from 'vue';
 import {afterEach, expect, it} from 'vite-plus/test';
 import WorkflowUserReviewSummary from './WorkflowUserReviewSummary.vue';
 
+const reviewer = (name: string) => ({
+  name,
+  avatar: {
+    name,
+    src: null,
+    srcset: null,
+    animated: false,
+    photoColors: ['red', 'blue'],
+  },
+});
+
 type WorkflowReviewData = CraftCms.Cms.Workflow.Data.WorkflowReviewData;
 type WorkflowRun = WorkflowReviewData['runs'][number];
 
@@ -33,10 +44,10 @@ it.each<['total' | 'per-group', Record<string, unknown>]>([
     'total',
     {
       approvals: 1,
-      approvedReviewers: [{name: 'Helena Vogt'}],
+      approvedReviewers: [reviewer('Helena Vogt')],
       carriedReviewers: [],
-      requiredReviewers: [{name: 'Jonas Aaltonen'}],
-      remainingReviewers: [{name: 'Amara Okafor'}],
+      requiredReviewers: [reviewer('Jonas Aaltonen')],
+      remainingReviewers: [reviewer('Amara Okafor')],
     },
   ],
   [
@@ -46,10 +57,10 @@ it.each<['total' | 'per-group', Record<string, unknown>]>([
         {
           name: 'Curators',
           approvals: 1,
-          approvedReviewers: [{name: 'Helena Vogt'}],
+          approvedReviewers: [reviewer('Helena Vogt')],
           carriedReviewers: [],
-          requiredReviewers: [{name: 'Jonas Aaltonen'}],
-          remainingReviewers: [{name: 'Amara Okafor'}],
+          requiredReviewers: [reviewer('Jonas Aaltonen')],
+          remainingReviewers: [reviewer('Amara Okafor')],
         },
       ],
     },

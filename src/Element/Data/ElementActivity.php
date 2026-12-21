@@ -25,7 +25,7 @@ class ElementActivity extends Component
 
     public DateTimeInterface $timestamp;
 
-    /** @return array{userId: int|null, userName: string, userThumb: string, type: string, message: string} */
+    /** @return array{userId: int|null, userName: string, userThumb: string, userAvatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}, type: string, message: string} */
     public function toActivityRow(ElementInterface $element): array
     {
         $recordIsCanonical = $this->element->getIsCanonical() || $this->element->isProvisionalDraft;
@@ -56,6 +56,7 @@ class ElementActivity extends Component
             'userId' => $this->user->id,
             'userName' => $this->user->getName(),
             'userThumb' => $this->user->getThumbHtml(24),
+            'userAvatar' => $this->user->getAvatar(24),
             'type' => $this->type->value,
             'message' => $message,
         ];

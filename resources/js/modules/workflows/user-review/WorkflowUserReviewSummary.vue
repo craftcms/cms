@@ -1,11 +1,13 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import {computed} from 'vue';
+  import UserAvatar from '@/common/components/UserAvatar.vue';
+  import type {UserAvatarData} from '@/common/types';
 
   type WorkflowReviewData = CraftCms.Cms.Workflow.Data.WorkflowReviewData;
   type WorkflowRun = WorkflowReviewData['runs'][number];
   type WorkflowStage = WorkflowRun['stages'][number];
-  type Reviewer = {name: string; thumbHtml: string | null};
+  type Reviewer = {name: string; avatar: UserAvatarData};
   type Group = {
     name: string;
     approvals: number;
@@ -89,11 +91,9 @@
           class="workflow-user-review-summary__reviewer-row"
         >
           <span class="workflow-user-review-summary__reviewer">
-            <span
-              class="workflow-user-review-summary__thumb"
-              aria-hidden="true"
-              v-html="reviewer.thumbHtml"
-            ></span>
+            <span class="workflow-user-review-summary__thumb">
+              <UserAvatar :avatar="reviewer.avatar" :size="24" decorative />
+            </span>
             <span class="workflow-user-review-summary__name text-box-trim">
               {{ reviewer.name }}
             </span>
@@ -140,11 +140,9 @@
             class="workflow-user-review-summary__reviewer-row"
           >
             <span class="workflow-user-review-summary__reviewer">
-              <span
-                class="workflow-user-review-summary__thumb"
-                aria-hidden="true"
-                v-html="reviewer.thumbHtml"
-              ></span>
+              <span class="workflow-user-review-summary__thumb">
+                <UserAvatar :avatar="reviewer.avatar" :size="24" decorative />
+              </span>
               <span class="workflow-user-review-summary__name text-box-trim">
                 {{ reviewer.name }}
               </span>
@@ -225,8 +223,6 @@
   }
 
   .workflow-user-review-summary__thumb {
-    --c-thumb-icon-size: var(--c-size-control-sm);
-    --c-thumbnail-size: var(--c-size-control-sm);
     display: flex;
     flex: none;
   }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, useId} from 'vue';
+  import UserAvatar from '@/common/components/UserAvatar.vue';
   import type {AvatarStackPerson} from './types';
 
   /**
@@ -26,6 +27,16 @@
   <span v-if="people.length" class="avatar-stack">
     <template v-for="(person, index) in shown" :key="person.id ?? index">
       <span
+        v-if="person.avatar"
+        :id="`${idPrefix}-${index}`"
+        class="avatar-stack__avatar"
+        role="img"
+        tabindex="0"
+      >
+        <UserAvatar :avatar="person.avatar" decorative />
+      </span>
+      <span
+        v-else
         :id="`${idPrefix}-${index}`"
         class="avatar-stack__avatar"
         role="img"
@@ -68,6 +79,10 @@
     inline-size: var(--_avatar-size);
     block-size: var(--_avatar-size);
     border-radius: var(--c-radius-full);
+  }
+
+  .avatar-stack__avatar craft-avatar {
+    --size: var(--_avatar-size);
   }
 
   .avatar-stack__avatar ~ .avatar-stack__avatar {

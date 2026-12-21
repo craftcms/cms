@@ -21,7 +21,6 @@ use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementIndexViewStates;
-use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
@@ -347,58 +346,21 @@ class HandleInertiaRequests extends Middleware
      * The user's thumbnail, for the account menu:
      *
      * - `thumbHtml`: the thumbnail's HTML.
-     * - `avatar`: the image the thumbnail shows, for `<craft-avatar>`, or `null` to draw the user's initials.
+     * - `avatar`: what `<craft-avatar>` needs to show the user, as [[User::getAvatar()]] returns it, at the menu's
+     *   40px item size.
      * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
      *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
      *
-     * @return array{thumbHtml: string|null, avatar: array{src: string, srcset: string, animated: bool}|null, customThumb: bool}
+     * @return array{thumbHtml: string|null, avatar: array{name: string, src: string|null, srcset: string|null, animated: bool, photoColors: array{string, string}}, customThumb: bool}
      */
     private function thumbProps(User $user): array
     {
-        $thumb = $user->getThumb();
-        $asset = $thumb?->getAsset();
-        $avatar = $asset ? $this->avatarImage($asset) : null;
+        $avatar = $user->getAvatar(40);
 
         return [
-            'thumbHtml' => $thumb?->getHtml(30),
+            'thumbHtml' => $user->getThumbHtml(30),
             'avatar' => $avatar,
-            'customThumb' => $avatar === null && $this->hasLayoutThumb($user),
-        ];
-    }
-
-    /**
-     * Whether one of the user field layout's thumb sources provides the user's thumbnail.
-     */
-    private function hasLayoutThumb(User $user): bool
-    {
-        $fieldLayout = $user->getFieldLayout();
-
-        return array_any($fieldLayout->thumbSources ?? [], fn (string $key): bool => $fieldLayout->getThumbForElement($key, $user) !== null);
-    }
-
-    /**
-     * An asset's image as square crops for `<craft-avatar>`, sized for the account menu's 28px button and 40px menu
-     * item at up to twice their pixel density, or `null` if the asset can't be transformed. `animated` says whether the
-     * image may be animated, so the avatar shows only its first frame.
-     *
-     * @return array{src: string, srcset: string, animated: bool}|null
-     */
-    private function avatarImage(Asset $asset): ?array
-    {
-        $urls = [];
-
-        foreach ([40, 80] as $width) {
-            $urls[$width] = Assets::getThumbUrl($asset, $width, iconFallback: false, mode: ImageTransformMode::Crop);
-
-            if ($urls[$width] === null) {
-                return null;
-            }
-        }
-
-        return [
-            'src' => $urls[40],
-            'animated' => in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true),
-            'srcset' => implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)),
+            'customThumb' => $avatar['src'] === null && $user->hasFieldLayoutThumb(),
         ];
     }
 }

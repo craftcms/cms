@@ -85,11 +85,13 @@ it('shares square crops of the user photo for the account menu avatar', function
     get(action([PreferencesController::class, 'index']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('craft.currentUser.avatar', $hasPhoto ? [
-                'src' => '/transforms/40x40.webp',
-                'srcset' => '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w',
+            ->where('craft.currentUser.avatar', [
+                'name' => $user->getName(),
+                'src' => $hasPhoto ? '/transforms/40x40.webp' : null,
+                'srcset' => $hasPhoto ? '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w' : null,
                 'animated' => false,
-            ] : null)
+                'photoColors' => $user->photoColors(),
+            ])
             ->where('craft.currentUser.customThumb', false));
 })->with([
     'with a photo' => true,
@@ -116,18 +118,16 @@ it('shares the account menu avatar from the user field layout’s thumb source',
 
     if ($type === Assets::class) {
         $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('craft.currentUser.avatar', [
-                'src' => '/transforms/40x40.webp',
-                'srcset' => '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w',
-                'animated' => true,
-            ])
+            ->where('craft.currentUser.avatar.src', '/transforms/40x40.webp')
+            ->where('craft.currentUser.avatar.srcset', '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w')
+            ->where('craft.currentUser.avatar.animated', true)
             ->where('craft.currentUser.customThumb', false));
         $avatarRequests = array_filter($this->driver->requests, fn ($request) => in_array($request->parameters['width'], [40, 80], true));
         expect(array_map(fn ($request) => [$request->asset->id, $request->parameters['mode']], array_values($avatarRequests)))
             ->toBe([[$asset->id, 'crop'], [$asset->id, 'crop']]);
     } else {
         $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('craft.currentUser.avatar', null)
+            ->where('craft.currentUser.avatar.src', null)
             ->where('craft.currentUser.customThumb', true)
             ->where('craft.currentUser.thumbHtml', '<b>Custom thumbnail</b>'));
     }

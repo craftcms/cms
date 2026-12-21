@@ -1,6 +1,6 @@
 <script setup lang="ts">
+  import UserAvatar from '@/common/components/UserAvatar.vue';
   import useCraftData from '@/common/composables/useCraftData';
-  import {usePhotoColors} from '@/common/composables/usePhotoColors';
 
   /**
    * The current user's thumbnail. It's decorative wherever it's used: the
@@ -8,7 +8,6 @@
    * user's name beside it.
    */
   const {currentUser} = useCraftData();
-  const photoColors = usePhotoColors();
 
   const sizeMap = {
     sm: 28,
@@ -29,30 +28,20 @@
   <div
     v-if="currentUser?.customThumb && currentUser.thumbHtml"
     v-html="currentUser.thumbHtml"
-    class="user-thumbnail user-thumbnail--custom"
+    class="user-thumbnail--custom"
     :style="{'--size': `${sizeMap[size] / 16}rem`}"
     aria-hidden="true"
   />
-  <craft-avatar
+  <UserAvatar
     v-else-if="currentUser"
-    class="user-thumbnail"
-    :style="photoColors"
-    :label="currentUser.name ?? currentUser.username"
-    :src="currentUser.avatar?.src"
-    :srcset="currentUser.avatar?.srcset"
-    :animated="currentUser.avatar?.animated || undefined"
+    :avatar="currentUser.avatar"
     :size="sizeMap[size]"
     loading="eager"
     decorative
-  ></craft-avatar>
+  />
 </template>
 
 <style scoped>
-  .user-thumbnail {
-    --c-avatar-color-start: var(--photo-color-start);
-    --c-avatar-color-end: var(--photo-color-end);
-  }
-
   .user-thumbnail--custom {
     --c-thumbnail-size: 100%;
     --c-thumb-icon-size: 100%;

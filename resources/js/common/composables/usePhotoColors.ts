@@ -8,7 +8,7 @@ import type {CraftData} from '@/common/composables/useCraftData';
  * gradient their default photo uses. Without colors, it's the current user's.
  */
 export function usePhotoColors(
-  colors?: MaybeRefOrGetter<string[] | null | undefined>
+  colors?: MaybeRefOrGetter<readonly string[] | null | undefined>
 ): ComputedRef<Record<string, string>> {
   const page = usePage<{craft?: CraftData}>();
 
