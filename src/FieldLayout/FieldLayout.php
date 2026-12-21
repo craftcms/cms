@@ -510,16 +510,35 @@ class FieldLayout extends Component
             $tab->sortOrder = $index + 1;
         }
 
-        // Make sure that we aren't missing any mandatory fields
+        // Drop repeated native fields, which the designer let people add more than once in early 6.0 betas,
+        // and make sure that we aren't missing any mandatory fields
         $includedFields = [];
         $missingFields = [];
 
-        foreach ($this->getElementsByType(BaseField::class) as $field) {
-            try {
-                /** @var BaseField $field */
-                $includedFields[$field->attribute()] = true;
-            } catch (FieldNotFoundException) {
-                // move on
+        foreach ($this->_tabs as $tab) {
+            $elements = $tab->getElements();
+            $keptElements = array_filter($elements, function (FieldLayoutElement $element) use (&$includedFields): bool {
+                if (! $element instanceof BaseField) {
+                    return true;
+                }
+
+                try {
+                    $attribute = $element->attribute();
+                } catch (FieldNotFoundException) {
+                    return true;
+                }
+
+                if (isset($includedFields[$attribute]) && ! $element instanceof CustomField && ! $element->isMultiInstance()) {
+                    return false;
+                }
+
+                $includedFields[$attribute] = true;
+
+                return true;
+            });
+
+            if (count($keptElements) !== count($elements)) {
+                $tab->setElements(array_values($keptElements));
             }
         }
 

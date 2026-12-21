@@ -16,6 +16,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
+use CraftCms\Cms\FieldLayout\LayoutElements\Users\PhotoField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -373,6 +374,33 @@ it('removes tabs and rehomes mandatory fields', function () {
 
     expect($layout->getTabs())->toHaveCount(1)
         ->and($mandatoryField)->toBeInstanceOf(TextField::class);
+});
+
+it('keeps only the first instance of a native field', function () {
+    $layout = FieldLayout::createFromConfig([
+        'type' => User::class,
+        'tabs' => [
+            ['name' => 'Content', 'elements' => [
+                ['type' => PhotoField::class, 'uid' => 'photo-1'],
+                ['type' => PhotoField::class, 'uid' => 'photo-2'],
+            ]],
+            ['name' => 'Details', 'elements' => [
+                ['type' => PhotoField::class, 'uid' => 'photo-3'],
+                ['type' => Heading::class, 'uid' => 'heading', 'heading' => 'Details'],
+            ]],
+        ],
+    ]);
+
+    $uids = fn (string $tab) => array_map(
+        fn (FieldLayoutElement $element) => $element->uid,
+        array_values(array_filter(
+            $layout->getTab($tab)->getElements(),
+            fn (FieldLayoutElement $element) => $element instanceof PhotoField || $element instanceof Heading,
+        )),
+    );
+
+    expect($uids('Content'))->toBe(['photo-1'])
+        ->and($uids('Details'))->toBe(['heading']);
 });
 
 it('round trips config after correcting generated handles', function (string $handle) {
