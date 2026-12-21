@@ -16,6 +16,10 @@
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Element cards without a title now have a header bar.
+- Added the `selectable`, `select-label` and `select-disabled` attributes to `<craft-card>`.
+- Added the `modified` attribute to `<craft-card>`.
+- `<craft-card>` now gets all of its styles, including those for its `data-color`, from the component rather than the control panel’s stylesheet.
 - Added the `header-content` and `footer-content` slots to `<craft-card>`, and the `header-content` and `label` slots to `<craft-pane>`.
 - Added the `collapsible` attribute to `<craft-card>`.
 - Added the `size` attribute to `<craft-card>`.
