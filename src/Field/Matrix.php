@@ -1296,7 +1296,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     #[Override]
     public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
     {
-        $mask = ExportColumn::sensitiveDataMask($settings);
+        $mask = ExportColumn::masksSensitiveData($settings);
 
         /** @var EntryQuery<Entry>|ElementCollection<int,Entry> $value */
         return array_map(fn (Entry $entry): array => ElementExportSource::maskAttributes($entry, [

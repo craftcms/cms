@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Data\Thumb;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
@@ -660,6 +661,43 @@ class CustomField extends BaseField
 
         // The field’s own setting, since the layout’s override is applied to the field this returns
         return $this->_originalSensitive;
+    }
+
+    /**
+     * Offers the field type’s {@see FieldType::exportMasks()}.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        try {
+            $field = $this->getField();
+        } catch (FieldNotFoundException) {
+            return parent::exportMasks();
+        }
+
+        return $field instanceof FieldType ? $field::exportMasks() : parent::exportMasks();
+    }
+
+    /**
+     * Returns what the field’s {@see MaskableFieldInterface::redactValue()} returns.
+     */
+    #[Override]
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        $field = $this->getField();
+
+        return $field instanceof MaskableFieldInterface ? $field->redactValue($value, $element) : parent::redactValue($value, $element);
+    }
+
+    /**
+     * Returns what the field’s {@see MaskableFieldInterface::hashValue()} returns.
+     */
+    #[Override]
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        $field = $this->getField();
+
+        return $field instanceof MaskableFieldInterface ? $field->hashValue($value, $element) : parent::hashValue($value, $element);
     }
 
     #[Override]

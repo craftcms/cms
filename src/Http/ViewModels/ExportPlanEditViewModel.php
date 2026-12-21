@@ -166,7 +166,8 @@ class ExportPlanEditViewModel extends ViewModel
      * the rest.
      *
      * Each row holds the column's name, whether it's included, its header label, its `exportAs` setting and how it's
-     * masked. Sensitive columns start on Remove.
+     * masked. Sensitive columns start on their default mask: Remove, the field’s “On export” choice, or Use each
+     * field’s setting for a column of nested elements.
      *
      * @return array<string, array{column: string, include: bool, label: string, exportAs: string|null, mask: string}>
      */
@@ -265,7 +266,7 @@ class ExportPlanEditViewModel extends ViewModel
                 'include' => ['heading' => t('Include'), 'type' => 'checkbox', 'class' => 'thin', 'toggle' => ['label', 'exportAs', 'mask']],
                 'label' => ['heading' => t('Header Label'), 'type' => 'singleline'],
                 'exportAs' => ['heading' => t('Export As'), 'type' => 'select', 'options' => []],
-                'mask' => ['heading' => t('Mask'), 'type' => 'select', 'options' => [], 'width' => '9rem'],
+                'mask' => ['heading' => t('Mask'), 'type' => 'select', 'options' => [], 'width' => '13rem'],
             ])
             ->cellOptions($cellOptions);
     }

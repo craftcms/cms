@@ -343,14 +343,14 @@ class Export
             $settings[$column->key] = $column->resolveSettings($columnSettings[$column->key] ?? []);
             $settings[$column->key][ExportColumn::CRAFT_FORMAT] = $craftFormat;
 
-            // nested elements' sensitive data is masked as their values are built
-            if ($column->masksNested) {
-                $settings[$column->key][ExportColumn::SENSITIVE_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
-            }
+            $mask = $masks[$column->key] ?? null;
 
-            // a field type's own mask, and Redact and Hash for fields that mask their values, are applied by the field as it builds the value
-            if (ExportColumn::fieldMasks($column->field, $masks[$column->key] ?? null)) {
-                $mask = $masks[$column->key];
+            // nested elements' sensitive fields are masked by their own settings as the values are built, unless the
+            // export leaves a column of them unmasked. A sensitive column of them that's left unmasked still masks them.
+            $settings[$column->key][ExportColumn::MASK_SENSITIVE_DATA] = ! ($column->masksNested && $mask === ExportMask::None);
+
+            // a field type's own mask, and Redact and Hash for columns that mask their own values, are applied as the value is built
+            if ($column->appliesMask($mask)) {
                 $settings[$column->key][ExportColumn::FIELD_MASK] = $mask instanceof ExportMask ? $mask->value : $mask;
             }
         }
@@ -361,9 +361,7 @@ class Export
             foreach ($columns as $column) {
                 $value = $column->value($item, $settings[$column->key]);
                 $mask = $masks[$column->key] ?? null;
-                $row[$column->key] = $mask instanceof ExportMask && ! $column->masksNested && ! isset($settings[$column->key][ExportColumn::FIELD_MASK])
-                    ? $mask->apply($value)
-                    : $value;
+                $row[$column->key] = $mask instanceof ExportMask && ! $column->appliesMask($mask) ? $column->mask($value, $mask, $item) : $value;
             }
 
             yield $transformer?->transform($row, $item, $source) ?? $row;

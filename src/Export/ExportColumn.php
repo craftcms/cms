@@ -6,11 +6,13 @@ namespace CraftCms\Cms\Export;
 
 use BackedEnum;
 use Closure;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Export\Data\ExportColumnSetting;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Field;
+use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
 use JsonSerializable;
@@ -51,16 +53,17 @@ class ExportColumn
 
     /**
      * @var bool Whether the column's value holds nested elements, such as a Matrix field's entries, whose own field
-     *           layouts mark their sensitive data. The column's mask then applies to those parts of each nested
-     *           element, which its value callback gets as the `sensitiveDataMask` setting, rather than to the whole
-     *           value.
+     *           layouts mark their sensitive data. Rather than masking the whole value, the column masks each nested
+     *           field as that field's own settings say, unless the export chooses Don’t mask. Its value callback
+     *           gets which as the `maskSensitiveData` setting.
      */
     public private(set) bool $masksNested = false;
 
     /**
      * @var list<array{label: string, value: string}>|null The masks the column can be given, other than Don’t mask, or
      *                                                     null for Remove, Redact and Hash. A custom field’s column
-     *                                                     offers its field type’s {@see Field::exportMasks()}.
+     *                                                     offers its field type’s {@see Field::exportMasks()}, and a
+     *                                                     native field’s column its {@see BaseField::exportMasks()}.
      */
     public private(set) ?array $masks = null;
 
@@ -69,6 +72,13 @@ class ExportColumn
      *             from `$masks`. A custom field’s column uses the field’s “On export” choice.
      */
     public private(set) string $defaultMask = 'remove';
+
+    /**
+     * @var BaseField|null The native field whose attribute the column holds, which redacts and hashes the column's
+     *                     values so they still pass its validation. Other columns' values are replaced with
+     *                     {@see ExportMask::REDACTED} or a hash.
+     */
+    public private(set) ?BaseField $nativeField = null;
 
     /**
      * @var string|null The attribute Import reads the column's value into, such as `authorIds`, which the Craft
@@ -88,9 +98,10 @@ class ExportColumn
     public private(set) ?FieldInterface $field = null;
 
     /**
-     * The column setting a value callback gets the mask for its nested sensitive data in.
+     * The column setting that's true when a value callback should mask the sensitive fields of nested elements, each
+     * as its own settings say.
      */
-    public const string SENSITIVE_DATA_MASK = 'sensitiveDataMask';
+    public const string MASK_SENSITIVE_DATA = 'maskSensitiveData';
 
     /**
      * The column setting a value callback gets a mask the field applies in, and the export doesn’t mask the value
@@ -161,14 +172,30 @@ class ExportColumn
     }
 
     /**
-     * Marks the column as holding nested elements that can hold sensitive data, which its value callback masks with
-     * the mask from `ExportColumn::sensitiveDataMask($settings)`.
+     * Marks the column as holding nested elements that can hold sensitive data, which its value callback masks when
+     * `ExportColumn::masksSensitiveData($settings)` says to. The column offers Each Field, which is its default, and
+     * Don’t mask.
      */
     public function masksNested(bool $masksNested = true): self
     {
         $this->masksNested = $masksNested;
 
+        if ($masksNested) {
+            $this->masks([['label' => ExportMask::EachField->label(), 'value' => ExportMask::EachField->value]], ExportMask::EachField->value);
+        }
+
         return $this->sensitive($masksNested || $this->sensitive);
+    }
+
+    /**
+     * Names the native field whose attribute the column holds. The column offers the field's
+     * {@see BaseField::exportMasks()}, and the field redacts and hashes its values.
+     */
+    public function nativeField(BaseField $field): self
+    {
+        $this->nativeField = $field;
+
+        return $this->masks($field->exportMasks());
     }
 
     /**
@@ -196,13 +223,27 @@ class ExportColumn
     }
 
     /**
-     * Returns whether a field applies a mask to its values itself: a field type’s own mask, or Redact or Hash for a
-     * field that implements {@see MaskableFieldInterface}.
+     * Returns whether the column's value callback applies a mask itself, as the `fieldMask` setting: a field type’s
+     * own mask, or Redact or Hash for a field that implements {@see MaskableFieldInterface}.
      */
-    public static function fieldMasks(?FieldInterface $field, ExportMask|string|null $mask): bool
+    public function appliesMask(ExportMask|string|null $mask): bool
     {
         return is_string($mask)
-            || ($field instanceof MaskableFieldInterface && in_array($mask, [ExportMask::Redact, ExportMask::Hash], true));
+            || ($this->field instanceof MaskableFieldInterface && in_array($mask, [ExportMask::Redact, ExportMask::Hash], true));
+    }
+
+    /**
+     * Returns a masked value of the column. A native field redacts and hashes its own values.
+     */
+    public function mask(mixed $value, ExportMask $mask, mixed $item = null): mixed
+    {
+        $element = $item instanceof ElementInterface ? $item : null;
+
+        return match (true) {
+            $this->nativeField !== null && $mask === ExportMask::Redact => $this->nativeField->redactValue($value, $element),
+            $this->nativeField !== null && $mask === ExportMask::Hash => $this->nativeField->hashValue($value, $element),
+            default => $mask->apply($value),
+        };
     }
 
     /**
@@ -218,16 +259,14 @@ class ExportColumn
     }
 
     /**
-     * Returns the mask a value callback should apply to nested sensitive data, or null to leave it as it is.
+     * Returns whether a value callback should mask the sensitive fields of nested elements, each as its own settings
+     * say.
      *
      * @param  array<string, mixed>  $settings
      */
-    public static function sensitiveDataMask(array $settings): ?ExportMask
+    public static function masksSensitiveData(array $settings): bool
     {
-        $mask = $settings[self::SENSITIVE_DATA_MASK] ?? null;
-        $mask = $mask instanceof ExportMask ? $mask : ExportMask::tryFrom((string) $mask);
-
-        return $mask === ExportMask::None ? null : $mask;
+        return ($settings[self::MASK_SENSITIVE_DATA] ?? false) === true;
     }
 
     /**

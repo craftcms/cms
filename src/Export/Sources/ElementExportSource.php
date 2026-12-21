@@ -646,16 +646,26 @@ class ElementExportSource extends ExportSource
         $layoutColumns = $this->fieldLayoutColumns();
         $columns = [...$columns, ...$this->typeColumns(), ...$layoutColumns];
         $sensitive = [];
+        $nativeFields = [];
 
         foreach ($layoutColumns as $column) {
             $sensitive[$column->key] = ($sensitive[$column->key] ?? false) || $column->sensitive;
+
+            if ($column->nativeField !== null) {
+                $nativeFields[$column->key] ??= $column->nativeField;
+            }
         }
 
         // field layouts decide whether the attributes they edit hold sensitive data, such as a user's email, and a
-        // field holds it if any layout says so
+        // field holds it if any layout says so. Their native fields mask the attributes' values, as they know what
+        // passes their validation.
         foreach ($columns as $column) {
             if (isset($sensitive[$column->key])) {
                 $column->sensitive($sensitive[$column->key]);
+            }
+
+            if (isset($nativeFields[$column->key]) && $column->masks === null) {
+                $column->nativeField($nativeFields[$column->key]);
             }
         }
 
@@ -737,6 +747,7 @@ class ElementExportSource extends ExportSource
         return array_map(
             fn (string $attribute, string $label): ExportColumn => ExportColumn::make($attribute, $label)
                 ->importAs($attribute)
+                ->nativeField($layoutElement)
                 ->sensitive($layoutElement->isSensitive()),
             array_keys($parts),
             $parts,
@@ -895,14 +906,15 @@ class ElementExportSource extends ExportSource
      * Returns the values of an element's custom fields, keyed by handle, as `serializeValueForExport()` gives them
      * with each field's default export settings. Container fields export their nested elements' values with this.
      *
-     * With a mask, the values of the fields the element's layout marks as sensitive data are masked (emptied, for
-     * Remove), and container fields mask the sensitive data of the elements nested in them the same way.
+     * With `$maskSensitiveData`, the values of the fields the element's layout marks as sensitive data are masked as
+     * each field's own settings say (removed, unless the field's “On export” setting says otherwise), and container
+     * fields mask the sensitive data of the elements nested in them the same way.
      *
      * With `$craftFormat`, the values are for the Craft format, as `ExportColumn::CRAFT_FORMAT` describes.
      *
      * @return array<string, mixed>
      */
-    public static function fieldValues(ElementInterface $element, ?ExportMask $sensitiveDataMask = null, bool $craftFormat = false): array
+    public static function fieldValues(ElementInterface $element, bool $maskSensitiveData = false, bool $craftFormat = false): array
     {
         $values = [];
 
@@ -914,20 +926,16 @@ class ElementExportSource extends ExportSource
             }
 
             $column = self::customFieldColumn($field, $layoutElement);
-            $masked = $sensitiveDataMask !== null && $column->sensitive && ! $column->masksNested;
-            $fieldMasks = $masked && ExportColumn::fieldMasks($field, $sensitiveDataMask);
+            // nothing is inherited from the column the element is nested in: each field gets its own default mask
+            $mask = $maskSensitiveData ? ExportMask::resolve([$column])[$column->key] : ExportMask::None;
             $value = $column->value($element, [
                 ...$column->resolveSettings([]),
-                ExportColumn::SENSITIVE_DATA_MASK => $sensitiveDataMask,
+                ExportColumn::MASK_SENSITIVE_DATA => $maskSensitiveData,
                 ExportColumn::CRAFT_FORMAT => $craftFormat,
-                ...($fieldMasks ? [ExportColumn::FIELD_MASK => $sensitiveDataMask->value] : []),
+                ...($column->appliesMask($mask) ? [ExportColumn::FIELD_MASK => $mask instanceof ExportMask ? $mask->value : $mask] : []),
             ]);
 
-            if ($masked && ! $fieldMasks) {
-                $value = $sensitiveDataMask->apply($value);
-            }
-
-            $values[$column->key] = $value;
+            $values[$column->key] = $mask instanceof ExportMask && ! $column->appliesMask($mask) ? $column->mask($value, $mask, $element) : $value;
         }
 
         return $values;
@@ -935,14 +943,15 @@ class ElementExportSource extends ExportSource
 
     /**
      * Masks the attributes of a nested element's exported values that its field layout marks as sensitive data, such
-     * as an address's lines or a Matrix entry's title. Custom field values are masked by `fieldValues()`.
+     * as an address's lines or a Matrix entry's title, as each native field's own settings say. Custom field values
+     * are masked by `fieldValues()`.
      *
      * @param  array<string, mixed>  $values  The element's exported values, keyed by attribute.
      * @return array<string, mixed>
      */
-    public static function maskAttributes(ElementInterface $element, array $values, ?ExportMask $sensitiveDataMask): array
+    public static function maskAttributes(ElementInterface $element, array $values, bool $maskSensitiveData): array
     {
-        if ($sensitiveDataMask === null) {
+        if (! $maskSensitiveData) {
             return $values;
         }
 
@@ -952,12 +961,13 @@ class ElementExportSource extends ExportSource
                     continue;
                 }
 
-                foreach (self::layoutElementColumns($layoutElement) as $column) {
-                    if (! $column->sensitive || ! array_key_exists($column->key, $values)) {
-                        continue;
-                    }
+                $columns = self::layoutElementColumns($layoutElement);
+                $masks = ExportMask::resolve($columns);
 
-                    $values[$column->key] = $sensitiveDataMask->apply($values[$column->key]);
+                foreach ($columns as $column) {
+                    if (array_key_exists($column->key, $values) && $masks[$column->key] instanceof ExportMask) {
+                        $values[$column->key] = $column->mask($values[$column->key], $masks[$column->key], $element);
+                    }
                 }
             }
         }

@@ -8,7 +8,6 @@ use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
-use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Fields;
@@ -49,14 +48,15 @@ class Expanded extends ElementExporter
         }
 
         $data = [];
-        // fields whose nested elements hold sensitive data are masked within each element, rather than removed
-        $nestedSensitiveDataMask = $this->sensitiveDataKeys !== [] ? ExportMask::Remove : null;
+        // fields whose nested elements hold sensitive data mask each nested field as its own settings say, rather than
+        // being removed
+        $maskNestedSensitiveData = $this->sensitiveDataKeys !== [];
         $nestedSensitiveDataKeys = array_flip($this->nestedSensitiveDataKeys);
         $this->sensitiveDataKeys = array_values(array_diff($this->sensitiveDataKeys, $this->nestedSensitiveDataKeys));
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data, $nestedSensitiveDataMask, $nestedSensitiveDataKeys): void {
+        $query->each(function (ElementInterface $element) use (&$data, $maskNestedSensitiveData, $nestedSensitiveDataKeys): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {
@@ -79,8 +79,8 @@ class Expanded extends ElementExporter
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {
                     $value = $element->getFieldValue($field->handle);
-                    $elementArr[$field->handle] = $nestedSensitiveDataMask !== null && isset($nestedSensitiveDataKeys[$field->handle])
-                        ? $field->serializeValueForExport($value, $element, [ExportColumn::SENSITIVE_DATA_MASK => $nestedSensitiveDataMask])
+                    $elementArr[$field->handle] = $maskNestedSensitiveData && isset($nestedSensitiveDataKeys[$field->handle])
+                        ? $field->serializeValueForExport($value, $element, [ExportColumn::MASK_SENSITIVE_DATA => true])
                         : $field->serializeValue($value, $element);
                 }
             }

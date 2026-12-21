@@ -46,6 +46,15 @@ class UsernameField extends TextField
         ]));
     }
 
+    /**
+     * Usernames can be redacted and hashed, as neither value has spaces.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        return [...parent::exportMasks(), ...$this->redactAndHashExportMasks()];
+    }
+
     #[Override]
     public function fields(): array
     {

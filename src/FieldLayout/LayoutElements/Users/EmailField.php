@@ -6,12 +6,14 @@ namespace CraftCms\Cms\FieldLayout\LayoutElements\Users;
 
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Security;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +60,37 @@ class EmailField extends TextField
     public function sensitiveByDefault(): bool
     {
         return true;
+    }
+
+    /**
+     * Email addresses are redacted and hashed as addresses on the reserved `example.invalid` domain, as Email fields
+     * mask theirs.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        return array_map(fn (array $mask): array => $mask['value'] === FieldType::EXPORT_MASK_REDACT
+            ? [...$mask, 'info' => t('Replace with <code>redacted@example.invalid</code>.')]
+            : $mask, [...parent::exportMasks(), ...$this->redactAndHashExportMasks()]);
+    }
+
+    /**
+     * Returns an address on the reserved `example.invalid` domain, which can never receive email.
+     */
+    #[Override]
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true) ? $value : 'redacted@example.invalid';
+    }
+
+    /**
+     * Returns the hash as an address on the reserved `example.invalid` domain, which can never receive email. The
+     * hash is 64 characters, the most an address allows before the `@`.
+     */
+    #[Override]
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true) ? $value : Security::exportHash($value).'@example.invalid';
     }
 
     #[Override]
