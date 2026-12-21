@@ -59,7 +59,7 @@ Projects that need [custom routes](routing.md) can add them here, in a `web.php`
 Custom [commands](laravel:artisan#writing-commands) can also be added to a `console.php` file.
 
 ::: web
-These file names should match whatever is listed in `bootstrap/app.php`.
+These filenames should match whatever is listed in `bootstrap/app.php`.
 :::
 
 We cover some of the features you can use in `routes/web.php` in [our own routing docs](routing.md), but this is technically a [native Laravel feature](laravel:routing).

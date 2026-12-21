@@ -195,8 +195,12 @@ The interface for conditions that involve specific elements (like an author) may
 As an example, element select inputs are replaced by [autosuggest inputs](project-config.md#secrets-and-the-environment), so that the rule’s value can still be dynamic, despite being stored statically.
 :::
 
+<!-- textlint-disable terminology -->
+
 Entries provide an additional level of source organization, called [pages](../reference/element-types/entries.md#pages).
 With some limitations, element sources can be relocated in the control panel navigation with [CP Navigation settings](control-panel.md#customizing-navigation).
+
+<!-- textlint-enable terminology -->
 
 ### Filters and Columns
 
