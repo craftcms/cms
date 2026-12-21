@@ -694,18 +694,18 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             Db::update(Table::IMAGETRANSFORMINDEX, $values, [
                 'id' => $index->id,
             ], [], true, $db);
+
+            // Look the index up again next time, since it’s changed. (New indexes can’t have been loaded yet.)
+            $fingerprint = $this->_transformFingerprint($index->transformString, $index->format);
+            foreach ($this->_generatedTransformIndexes ?? [] as $asset => $results) {
+                if ($asset->id === $index->assetId && isset($results[$fingerprint])) {
+                    unset($results[$fingerprint]);
+                    $this->_generatedTransformIndexes[$asset] = $results;
+                }
+            }
         } else {
             Db::insert(Table::IMAGETRANSFORMINDEX, $values, $db);
             $index->id = (int)$db->getLastInsertID(Table::IMAGETRANSFORMINDEX);
-        }
-
-        // Look the index up again next time, since it’s changed
-        $fingerprint = $this->_transformFingerprint($index->transformString, $index->format);
-        foreach ($this->_generatedTransformIndexes ?? [] as $asset => $results) {
-            if ($asset->id === $index->assetId && isset($results[$fingerprint])) {
-                unset($results[$fingerprint]);
-                $this->_generatedTransformIndexes[$asset] = $results;
-            }
         }
 
         // todo: this should return void
