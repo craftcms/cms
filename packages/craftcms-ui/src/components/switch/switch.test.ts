@@ -73,7 +73,7 @@ describe('craft-switch with on/off labels', () => {
     element.checked = false;
     element.indeterminate = true;
     await element.updateComplete;
-    expect(labelText()).toEqual(['Disabled']);
+    expect(labelText()).toEqual([]);
   });
 
   it('always shows a lone on label', async () => {

@@ -497,12 +497,16 @@ export default class CraftSwitch extends ChoiceInput(LitElement) {
 
   /**
    * The visible state label, after the control: the off label while the
-   * switch is off (or indeterminate) and the on label while it's on. With only
-   * an on label, that label always shows. It's presentational; screen readers
+   * switch is off and the on label while it's on. With only an on label, that
+   * label shows whether the switch is on or off. Nothing shows while the
+   * switch is indeterminate, since neither label describes it. It's presentational; screen readers
    * get the state description instead (same approach as the legacy
    * lightswitch). Clicking it toggles the switch, like the field label.
    */
   protected _stateLabelTemplate() {
+    if (this.indeterminate && !this.checked) {
+      return nothing;
+    }
     const state = this.offLabel && !this.checked ? 'off' : 'on';
     const label = state === 'on' ? this.onLabel : this.offLabel;
     if (!label) {
