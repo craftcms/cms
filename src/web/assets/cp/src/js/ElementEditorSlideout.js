@@ -79,6 +79,26 @@ Craft.ElementEditorSlideout = Craft.CpScreenSlideout.extend(
           });
         }
 
+        // Saving a nested element bumps its owners' `dateUpdated` timestamps.
+        // Let the full-page editor know, so it doesn't report the change as
+        // coming from someone else. Queue it so it lands after any in-flight
+        // activity check or draft save.
+        const {touchedOwnerIds, touchedOwnersTimestamp} = ev.response.data;
+        const pageEditor = Craft.cp.$primaryForm.data('elementEditor');
+        if (touchedOwnerIds && pageEditor?.queue) {
+          pageEditor.queue.push(async () => {
+            const touched = (id) =>
+              touchedOwnerIds.some((ownerId) => ownerId == id);
+            if (touched(pageEditor.settings.elementId)) {
+              pageEditor.settings.updatedTimestamp = touchedOwnersTimestamp;
+            }
+            if (touched(pageEditor.settings.canonicalId)) {
+              pageEditor.settings.canonicalUpdatedTimestamp =
+                touchedOwnersTimestamp;
+            }
+          });
+        }
+
         // Pass the response data off to onSaveElement() for backwards compatibility
         if (this.settings.onSaveElement) {
           const data = Object.assign(

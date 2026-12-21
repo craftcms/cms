@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout.
+
 ## 5.12.7 - 2026-12-21
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))

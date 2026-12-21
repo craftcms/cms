@@ -1475,7 +1475,7 @@ JS, [
 
         return $this->_asSuccess(Craft::t('app', '{type} saved.', [
             'type' => $element::displayName(),
-        ]), $element, supportsAddAnother: true);
+        ]), $element, $this->_touchedOwnersData($element), true);
     }
 
     /**
@@ -2286,7 +2286,43 @@ JS, [
             $message = Craft::t('app', 'Draft applied.');
         }
 
-        return $this->_asSuccess($message, $canonical, supportsAddAnother: true);
+        return $this->_asSuccess($message, $canonical, $this->_touchedOwnersData($canonical), true);
+    }
+
+    /**
+     * Returns the IDs of the owners whose `dateUpdated` timestamps were just bumped by saving a nested
+     * element, along with the timestamp they were given, so element editors open for those owners
+     * know the change was theirs.
+     *
+     * @see Elements::saveElement()
+     */
+    private function _touchedOwnersData(ElementInterface $element): array
+    {
+        if (
+            !$element instanceof NestedElementInterface ||
+            !$element->getIsCanonical() ||
+            !isset($element->touchOwnersOnSave) ||
+            !$element->touchOwnersOnSave ||
+            !$element->dateUpdated
+        ) {
+            return [];
+        }
+
+        $ownerIds = [];
+        $owner = $element->getOwner();
+        while ($owner !== null) {
+            $ownerIds[] = $owner->id;
+            $owner = $owner instanceof NestedElementInterface ? $owner->getOwner() : null;
+        }
+
+        if (!$ownerIds) {
+            return [];
+        }
+
+        return [
+            'touchedOwnerIds' => $ownerIds,
+            'touchedOwnersTimestamp' => $element->dateUpdated->getTimestamp(),
+        ];
     }
 
     private function _asAppyDraftFailure(ElementInterface $element): ?Response
