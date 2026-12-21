@@ -114,8 +114,8 @@
 - Private image transforms served with a transform token are now cacheable for one day instead of one year. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Deprecated `CraftCms\Cms\View\CacheCollectors\DependencyCollector` and removed it from `CraftCms\Cms\View\TemplateCacheCollectors`. `CraftCms\Cms\Cache\CacheDependencyCollector` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added the `craft-before-tab-show` event to `<craft-tabs>`. ([#21851](https://github.com/craftcms/cms/pull/21851))
-- `<craft-avatar>` can now show an image, via its new `src`, `srcset`, `sizes`, `size`, and `loading` properties and `image` CSS part. ([#21892](https://github.com/craftcms/cms/issues/21892))
-- Added the `decorative` property to `<craft-avatar>`. ([#21892](https://github.com/craftcms/cms/issues/21892))
+- `<craft-avatar>` can now show an image, via its new `src`, `srcset`, `sizes`, `size`, and `loading` properties and `image` CSS part. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
+- Added the `decorative` property to `<craft-avatar>`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))
 - Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21889](https://github.com/craftcms/cms/pull/21889))
@@ -272,7 +272,7 @@
 - Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
 - Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21886](https://github.com/craftcms/cms/pull/21886))
 - Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21884](https://github.com/craftcms/cms/pull/21884))
-- Fixed a bug where the account menu didn’t crop user thumbnails from a field layout’s thumbnail source to a circle. ([#21892](https://github.com/craftcms/cms/issues/21892))
+- Fixed a bug where the account menu didn’t crop user thumbnails from a field layout’s thumbnail source to a circle. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21885](https://github.com/craftcms/cms/pull/21885))
 
 ## 6.0.0-beta.4 - 2026-12-10
