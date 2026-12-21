@@ -93,11 +93,6 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             $value = Json::encode($value);
         }
 
-        // Numbers and booleans are stored as JSON, and queries compare them as text
-        if (is_scalar($value) && ! is_string($value)) {
-            $value = Json::encode($value);
-        }
-
         return $this->matchValue($value);
     }
 
