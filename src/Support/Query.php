@@ -253,7 +253,8 @@ readonly class Query
                         }
 
                         if ($caseInsensitive && $isMysql) {
-                            $query->where($caseColumn, $operator, self::escapeForLike($value), boolean: $boolean);
+                            // Compare a lowercase pattern to the lowercased column
+                            $query->where($caseColumn, $operator, self::escapeForLike(mb_strtolower($value)), boolean: $boolean);
 
                             continue;
                         }
