@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Radera ”{title}”? Detta kan inte ångras.',
     'Stop' => 'Stoppa',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Assistenten kunde inte svara. Försök igen eller be en administratör att kontrollera AI-anslutningen.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Assistentens svar avbröts innan det var klart. Försök igen eller be om mindre åt gången.',
     'The assistant is waiting for your approval.' => 'Assistenten väntar på ditt godkännande.',
     'Thinking…' => 'Tänker…',
     'This can delete or overwrite content or settings.' => 'Detta kan radera eller skriva över innehåll eller inställningar.',
