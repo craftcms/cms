@@ -69,6 +69,21 @@ class ImageTransformer
         bool $immediately,
         ?CraftAssetTransformDriver $driver = null,
     ): string {
+        return $this->transformUrl($asset, $imageTransform, $immediately, $driver);
+    }
+
+    /**
+     * Pass `$index` when it’s already resolved, as resolving it again could replace it. Without `$buildUrl`, it only
+     * generates the transform and returns an empty string, so a temporary URL that isn't sent can't expire the response.
+     */
+    private function transformUrl(
+        Asset $asset,
+        ImageTransform $imageTransform,
+        bool $immediately,
+        ?CraftAssetTransformDriver $driver = null,
+        ?ImageTransformIndex $index = null,
+        bool $buildUrl = true,
+    ): string {
         $driver ??= $this->currentDriver($asset->getVolume());
         $mimeType = $asset->getMimeType();
         $generalConfig = Cms::config();
@@ -81,7 +96,7 @@ class ImageTransformer
             throw new NotSupportedException('SVG files shouldn’t be transformed.');
         }
 
-        $index = $this->getTransformIndex($asset, $imageTransform);
+        $index ??= $this->getTransformIndex($asset, $imageTransform);
         $disk = $this->transformDisk($asset, $driver);
         $transformHasUrls = $this->transformHasUrls($asset->getVolume(), $driver);
         $uri = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformUri($asset, $index);
@@ -133,7 +148,7 @@ class ImageTransformer
 
                 CacheDependencyCollector::expireNow();
                 if (! app()->runningInConsole()) {
-                    ResponseHeaders::cacheControl()->setPrivate()->setNoStore();
+                    ResponseHeaders::cacheControl()->preventCaching();
                 }
 
                 return Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
@@ -172,6 +187,10 @@ class ImageTransformer
             }
         }
 
+        if (! $buildUrl) {
+            return '';
+        }
+
         // A private transform’s token already differs on every request, so only stored files’ URLs are revved
         if (! $transformHasUrls) {
             return $this->privateTransformUrl($asset, $index);
@@ -194,7 +213,10 @@ class ImageTransformer
     public function getTransformResponse(Asset $asset, ImageTransformIndex $index): StreamedResponse
     {
         $driver = $this->currentDriver($asset->getVolume());
-        $this->getTransformUrl($asset, $index->getTransform(), true, $driver);
+        // The index is replaced if its named transform changed, so the image and cache tags must come from the new one.
+        $index = $this->getTransformIndex($asset, $index->getTransform());
+        $this->transformUrl($asset, $index->getTransform(), true, $driver, $index, buildUrl: false);
+        $this->addTransformDependencies($asset, $index);
         $path = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $index);
         $stream = $this->transformDisk($asset, $driver)->readStream($path);
 
@@ -921,11 +943,16 @@ class ImageTransformer
             return $url;
         }
 
+        $this->addTransformDependencies($asset, $index);
+
+        return $url;
+    }
+
+    private function addTransformDependencies(Asset $asset, ImageTransformIndex $index): void
+    {
         CacheDependencyCollector::addElement($asset);
         // Volume and named transform changes invalidate the native asset type, even for subclasses.
         CacheDependencyCollector::addTags(['element::'.Asset::class, self::INDEX_CACHE_TAG, "transform-index::$index->id"]);
-
-        return $url;
     }
 
     private function createTransformIndexQuery(): Builder

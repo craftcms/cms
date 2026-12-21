@@ -179,7 +179,7 @@ it('negotiates tus, resumes short requests, and completes idempotently', functio
         'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0,
     ], content: 'abc')->assertConflict()->assertHeader('Upload-Offset', 6);
 
-    $this->getJson($session['urls']['status'])->assertExactJson(['uploaded' => true]);
+    $this->getJson($session['urls']['status'])->assertExactJson(['uploaded' => true])->assertHeader('Cache-Control', 'no-store, private');
     Storage::disk('upload-parts')->put("upload-sessions/{$session['id']}/file", 'partial');
     $completed = postJson($session['urls']['complete'])->assertOk()->assertJsonMissingPath('conflictingAssetId')->json();
     $asset = Asset::findOne($completed['assetId']);
