@@ -64,7 +64,8 @@ describe('matchElement', function () {
         'not contains: matches when title does not contain value' => ['!**', 'Foo', 'Hello World', true],
         'not contains: does not match when title contains value' => ['!**', 'lo Wo', 'Hello World', false],
         'not contains: is case-insensitive' => ['!**', 'lo wo', 'Hello World', false],
-        'not contains: matches when title is null' => ['!**', 'Foo', null, true],
+        'not contains: does not match when title is null' => ['!**', 'Foo', null, false],
+        'not contains: does not match when title contains value with a comma' => ['!**', 'Hello, W', 'Hello, World', false],
         'empty: matches when title is empty string' => ['empty', '', '', true],
         'empty: matches when title is null' => ['empty', '', null, true],
         'empty: does not match when title has a value' => ['empty', '', 'Hello', false],
@@ -154,19 +155,18 @@ describe('modifyQuery', function () {
     });
 
     describe('OPERATOR_NOT_CONTAINS (!**)', function () {
-        it('returns entries whose title does not contain value, including empty titles', function () {
-            createEntryWithTitle('Hello World');
-            createEntryWithTitle('hello there');
+        it('returns entries whose title does not contain value', function () {
+            createEntryWithTitle('Hello, World');
+            createEntryWithTitle('hello, there');
+            createEntryWithTitle('Hello there');
             createEntryWithTitle('Goodbye');
-            createEntryWithTitle('');
-            createEntryWithTitle(null);
 
-            $condition = createTitleConditionWithRule('!**', 'HELLO');
+            $condition = createTitleConditionWithRule('!**', 'HELLO, ');
             $query = Entry::find();
             $condition->modifyQuery($query);
 
-            expect($query->count())->toBe(3);
-            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))->not->toContain('Hello World', 'hello there');
+            expect($query->count())->toBe(2);
+            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))->not->toContain('Hello, World', 'hello, there');
         });
     });
 

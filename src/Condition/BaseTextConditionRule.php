@@ -134,8 +134,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => "$value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
-            // NOT LIKE never matches NULL, so include empty values explicitly
-            self::OPERATOR_NOT_CONTAINS => ['or', ':empty:', "!= *$value*"],
+            self::OPERATOR_NOT_CONTAINS => "!= *$value*",
             self::OPERATOR_EQ,
             self::OPERATOR_NE,
             self::OPERATOR_LT,
@@ -172,7 +171,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => is_string($value) && str_starts_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_ENDS_WITH => is_string($value) && str_ends_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_CONTAINS => is_string($value) && str_contains(mb_strtolower($value), mb_strtolower($this->value)),
-            self::OPERATOR_NOT_CONTAINS => ! is_string($value) || ! str_contains(mb_strtolower($value), mb_strtolower($this->value)),
+            self::OPERATOR_NOT_CONTAINS => is_string($value) && ! str_contains(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_IN => in_array($value, Json::decodeIfJson($this->value)),
             self::OPERATOR_NOT_IN => ! in_array($value, Json::decodeIfJson($this->value)),
             default => throw new RuntimeException("Invalid operator: $this->operator"),
