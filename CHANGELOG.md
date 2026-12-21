@@ -308,6 +308,9 @@
 - Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
 - Fixed a bug where case-insensitive “contains”, “begins with”, and “ends with” conditions on custom fields never matched search terms with uppercase letters on MySQL. ([#21964](https://github.com/craftcms/cms/pull/21964))
 - Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21959](https://github.com/craftcms/cms/pull/21959))
+- Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards. ([#21967](https://github.com/craftcms/cms/pull/21967))
+- Fixed a bug where `_` characters in query params with `*` wildcards never matched on SQLite. ([#21967](https://github.com/craftcms/cms/pull/21967))
+- Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21967](https://github.com/craftcms/cms/pull/21967))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
