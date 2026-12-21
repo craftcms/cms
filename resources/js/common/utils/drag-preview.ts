@@ -63,11 +63,15 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
 }
 
 /**
- * How strongly a helper is drawn to the slot the item would land in, and how
- * far it lags behind its target each frame, as Garnish's sorts set them
- * (`magnetStrength`, `helperLagBase`). The pull is weaker than Garnish's 4.
+ * How strongly a helper is drawn to the slot the item would land in, as
+ * Garnish's sorts set it (`magnetStrength`). The pull is weaker than its 4.
  */
 const MAGNET_STRENGTH = 3.1;
+/**
+ * How far the copies of the other items a drag carries lag behind the one
+ * before them each frame, as Garnish's `helperLagBase`. The grabbed item's
+ * copy doesn't lag: it keeps up with the pointer, as a drag image does.
+ */
 const HELPER_LAG = 1.5;
 /** How long a helper takes to settle into the item once it's let go. */
 const RETURN_DURATION = 100;
@@ -330,7 +334,7 @@ function startMagneticHelper(
       index,
       x: sourceRect.left,
       y: sourceRect.top,
-      lag: reducedMotion ? 1 : HELPER_LAG + lagIncrement * index,
+      lag: reducedMotion || index === 0 ? 1 : HELPER_LAG + lagIncrement * index,
     };
   });
 
@@ -346,7 +350,8 @@ function startMagneticHelper(
     }
   };
 
-  const tick = () => {
+  /** Where the grabbed item's copy goes for the current pointer position. */
+  const target = () => {
     let targetX = pointerX - offsetX;
     let targetY = pointerY - offsetY;
     const slot = shadowFor(element)?.getBoundingClientRect();
@@ -355,6 +360,26 @@ function startMagneticHelper(
       targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
       targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
     }
+
+    return {targetX, targetY};
+  };
+
+  // The grabbed item's copy moves as soon as the pointer does, rather than
+  // waiting for the next frame and pragmatic's `onDrag` after it.
+  const onDragOver = (event: DragEvent) => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    const lead = helpers[0]!;
+    const {targetX, targetY} = target();
+    lead.x = targetX;
+    lead.y = targetY;
+    lead.element.style.transform = `translate(${lead.x}px, ${lead.y}px)`;
+  };
+  document.addEventListener('dragover', onDragOver, true);
+
+  // The copies behind it ease after it each frame.
+  const tick = () => {
+    const {targetX, targetY} = target();
 
     for (const helper of helpers) {
       const offset = spacing * helper.index;
@@ -367,6 +392,7 @@ function startMagneticHelper(
 
   const stop = () => {
     cancelAnimationFrame(frame);
+    document.removeEventListener('dragover', onDragOver, true);
     stopMonitoring();
 
     // After the list has moved the items, or put them back.
@@ -394,16 +420,9 @@ function startMagneticHelper(
     });
   };
 
-  // Pragmatic's pointer position, and its end to the drag, which covers a
-  // drop, a cancel, and a source that went away. A monitor added during a
-  // drag gets the rest of it.
-  const stopMonitoring = monitorForElements({
-    onDrag: ({location}) => {
-      pointerX = location.current.input.clientX;
-      pointerY = location.current.input.clientY;
-    },
-    onDrop: stop,
-  });
+  // Pragmatic's end to the drag, which covers a drop, a cancel, and a source
+  // that went away. A monitor added during a drag gets the rest of it.
+  const stopMonitoring = monitorForElements({onDrop: stop});
   place();
   frame = requestAnimationFrame(tick);
 }
