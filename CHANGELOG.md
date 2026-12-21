@@ -124,6 +124,7 @@
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where long-running queue workers didn’t see project config changes made by other processes. ([#21928](https://github.com/craftcms/cms/issues/21928), [#21935](https://github.com/craftcms/cms/pull/21935))
 - Fixed a bug where Octane workers, queue workers, and the stdio MCP server didn’t see plugin settings and editions changed by other processes. ([#21928](https://github.com/craftcms/cms/issues/21928), [#21935](https://github.com/craftcms/cms/pull/21935))
+- Fixed a bug where Octane workers and the stdio MCP server discarded project config changes made while they booted, or during Octane tasks and ticks. ([#21935](https://github.com/craftcms/cms/pull/21935))
 - Fixed a bug where Octane workers and queue workers kept treating Craft’s migrations as pending after another process ran them. ([#21935](https://github.com/craftcms/cms/pull/21935))
 - Fixed a bug where queue workers and the stdio MCP server reused values memoized with `once()` from earlier jobs and requests. ([#21935](https://github.com/craftcms/cms/pull/21935))
 - Fixed a bug where the body of a GET or HEAD request could select an action. ([#21847](https://github.com/craftcms/cms/pull/21847))

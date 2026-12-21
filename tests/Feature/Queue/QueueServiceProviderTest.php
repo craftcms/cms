@@ -245,6 +245,17 @@ it('runs each worker job with the project config saved since the last one, inclu
     expect(ProjectConfigJob::$seenNames)->toBe(['Renamed elsewhere', 'Renamed by a job']);
 });
 
+it('keeps project config changes the worker made before its first job', function () {
+    ProjectConfig::set('system.name', 'Renamed while booting');
+    ProjectConfigJob::$seenNames = [];
+    dispatch(new ProjectConfigJob)->onConnection('database');
+
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => Cms::config()->queue->name, '--once' => true]);
+
+    expect(ProjectConfigJob::$seenNames)->toBe(['Renamed while booting'])
+        ->and(DB::table('projectconfig')->where('path', 'system.name')->value('value'))->toBe(Json::encode('Renamed while booting'));
+});
+
 class ProjectConfigJob extends Job
 {
     public static array $seenNames = [];

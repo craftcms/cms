@@ -94,6 +94,12 @@ class PrepareCraftForNextOperation
         Template::forgetFallbacks();
         TemplateLayoutElement::forgetTwig();
 
+        // Save changes made since the last save, such as while the process booted or during an Octane task or tick,
+        // which the reset would otherwise drop.
+        if (Cms::isInstalled()) {
+            $app->make(ProjectConfig::class)->flushChanges();
+        }
+
         // Another process may have changed the project config, and the records built from it, since this one loaded them.
         $app->make(ProjectConfig::class)->reset();
         $app->make(Fields::class)->refreshFields();
