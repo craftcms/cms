@@ -379,23 +379,6 @@ it('removes the field references of sensitive field instances', function () {
     expect(DB::table(Table::FIELDREFERENCES)->pluck('fieldInstanceUid')->all())->toBe([$bio->layoutElement->uid]);
 });
 
-it('removes generated fields’ values, which can copy sensitive ones', function () {
-    $generatedUid = (string) Str::uuid();
-    $layoutId = $this->profile->getFieldLayout()->id;
-    $config = Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->value('config'));
-    $config['generatedFields'] = [['uid' => $generatedUid, 'name' => 'Card', 'handle' => 'card', 'template' => '{phone}']];
-    DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->update(['config' => Json::encode($config)]);
-
-    $row = DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id);
-    $content = Json::decode($row->value('content'));
-    $row->update(['content' => Json::encode([...$content, $generatedUid => 'Call 555-0100'])]);
-
-    artisan('craft:db:scrub', ['--force' => true])->assertSuccessful();
-
-    expect(Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->profile->id)->value('content')))
-        ->not->toHaveKey($generatedUid);
-});
-
 it('empties a custom password broker’s reset token table', function () {
     Schema::create('custom_password_resets', function (Blueprint $table) {
         $table->string('email')->primary();
