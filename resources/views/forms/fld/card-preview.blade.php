@@ -11,6 +11,7 @@
      * @var string|null $sampleThumbHtml
      * @var string $labelText
      * @var bool $showHeader
+     * @var string $headerHtml
      */
 @endphp
 
@@ -42,7 +43,7 @@
     @endif
 >
     @if ($showHeader)
-        <div slot="header-content"></div>
+        <div slot="header-content">{!! $headerHtml !!}</div>
     @endif
 
     @unless ($coverSrc)

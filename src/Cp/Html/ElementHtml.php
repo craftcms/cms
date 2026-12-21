@@ -688,15 +688,22 @@ readonly class ElementHtml
     public function elementCardLabelHtml(ElementInterface $element, array $config = []): string
     {
         $icon = $element instanceof Iconic ? $element->getIcon() : null;
-        $title = $element->getCardTitle();
 
+        return $this->cardLabelHtml($icon, $element->getCardTitle()).
+            $this->cardModifiedStatusHtml($element);
+    }
+
+    /**
+     * Renders a card header's icon and title, as element cards show them.
+     */
+    public function cardLabelHtml(?string $icon, ?string $title): string
+    {
         return Html::beginTag('div', [
             'class' => ['flex', 'flex-nowrap', 'gap-1', 'grow-1', 'items-center'],
         ]).
             ($icon ? Html::tag('craft-icon', '', ['name' => $icon]) : '').
             ($title ? Html::tag('div', Html::encode($title), ['class' => 'card-titlebar-label', 'data-card-label' => true]) : '').
-            Html::endTag('div'). // .flex
-            $this->cardModifiedStatusHtml($element);
+            Html::endTag('div'); // .flex
     }
 
     /**

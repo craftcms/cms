@@ -31,6 +31,7 @@
 - `<craft-card>` and `<craft-pane>` no longer render a header or footer for slots that hold only empty wrappers.
 - `<craft-pane>`’s header now has the same block padding as its footer.
 - Element cards no longer have `thumb-start` or `thumb-end` classes.
+- Added `CraftCms\Cms\Cp\Html\ElementHtml::cardLabelHtml()`.
 - Fixed a bug where dashboard widgets could get stray `id`, `data` and `widget` attributes.
 - Fixed a bug where applying a draft could delete Matrix entries and addresses added to the live element in the same second the draft was created or last updated with live changes. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where saving a draft with the original Matrix entry IDs could delete entries edited in the draft. ([#21731](https://github.com/craftcms/cms/pull/21731))

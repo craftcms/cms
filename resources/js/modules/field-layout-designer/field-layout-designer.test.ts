@@ -256,7 +256,7 @@ it('opens the field editor from the library HUD trigger and closes the HUD', () 
   panel.remove();
 });
 
-it('gives the card preview the owner’s name, color, and icon', async () => {
+it('gives the card preview the owner’s color', async () => {
   document.body.innerHTML = `
     <form>
       <craft-input data-ui-control-path='["name"]'></craft-input>
@@ -288,12 +288,8 @@ it('gives the card preview the owner’s name, color, and icon', async () => {
   const card = document.querySelector('craft-card')!;
   const header = card.querySelector('[slot="header-content"]')!;
   expect(card.getAttribute('data-color')).toBe('rose');
-  expect(header.querySelector('craft-icon')?.getAttribute('name')).toBe(
-    'newspaper'
-  );
-  expect(header.querySelector('.card-titlebar-label')?.textContent).toBe(
-    'Article'
-  );
+  // The server renders the header.
+  expect(header.childElementCount).toBe(0);
   // The sample chip takes the color, but not the icon or name.
   const chip = document.querySelector('craft-chip')!;
   expect(chip.getAttribute('data-color')).toBe('rose');
@@ -306,8 +302,6 @@ it('gives the card preview the owner’s name, color, and icon', async () => {
 
   expect(card.hasAttribute('data-color')).toBe(false);
   expect(chip.hasAttribute('data-color')).toBe(false);
-  expect(header.querySelector('craft-icon')).toBeNull();
-  expect(header.textContent).toBe('Article');
 
   control('color').value = '__blank__';
   designer.syncPreviewAppearance();
@@ -315,6 +309,55 @@ it('gives the card preview the owner’s name, color, and icon', async () => {
   expect(card.hasAttribute('data-color')).toBe(false);
   expect(chip.hasAttribute('data-color')).toBe(false);
 
+  document.body.innerHTML = '';
+});
+
+it('re-renders the preview once the owner’s name or icon settle', () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = `
+    <form>
+      <craft-input data-ui-control-path='["name"]'></craft-input>
+      <craft-input data-ui-control-path='["icon"]'></craft-input>
+      <div class="cvd">
+        <div class="cvd-preview">
+          <craft-card><div slot="header-content"><div>
+            <craft-icon name="newspaper"></craft-icon>
+            <div data-card-label>Article</div>
+          </div></div></craft-card>
+        </div>
+      </div>
+    </form>`;
+  const control = (key: string) =>
+    document.querySelector<HTMLElement & {value: string}>(
+      `[data-ui-control-path='["${key}"]']`
+    )!;
+  control('name').value = 'Article';
+  control('icon').value = 'newspaper';
+
+  // SAFETY: This test deliberately creates a CardViewDesigner without running its DOM-heavy constructor.
+  const designer = Object.create(
+    CardViewDesigner.prototype
+  ) as CardViewDesigner;
+  designer.$container = document.querySelector('.cvd')!;
+  designer.$previewContainer = document.querySelector('.cvd-preview');
+  designer.headerTimeout = null;
+  const updatePreview = vi.fn(async () => {});
+  designer.updatePreview = updatePreview;
+
+  designer.scheduleHeaderUpdate();
+  vi.runAllTimers();
+  expect(updatePreview).not.toHaveBeenCalled();
+
+  control('name').value = 'Articl';
+  designer.scheduleHeaderUpdate();
+  control('name').value = 'Article!';
+  designer.scheduleHeaderUpdate();
+  vi.advanceTimersByTime(249);
+  expect(updatePreview).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(updatePreview).toHaveBeenCalledOnce();
+
+  vi.useRealTimers();
   document.body.innerHTML = '';
 });
 

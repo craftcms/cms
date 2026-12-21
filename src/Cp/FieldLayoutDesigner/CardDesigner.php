@@ -6,9 +6,11 @@ namespace CraftCms\Cms\Cp\FieldLayoutDesigner;
 
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Enums\Theme;
+use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
@@ -105,8 +107,12 @@ class CardDesigner
     /**
      * @throws Throwable
      */
-    /** @param list<string> $cardElements */
-    public function previewHtml(FieldLayout $fieldLayout, array $cardElements = [], ?bool $showThumb = null): string
+    /**
+     * @param  list<string>  $cardElements
+     * @param  array{name?: string|null, icon?: string|null}|null  $appearance  The owner's name and icon as they're
+     *                                                                          set in its form, which may not be saved yet. Defaults to the saved ones.
+     */
+    public function previewHtml(FieldLayout $fieldLayout, array $cardElements = [], ?bool $showThumb = null, ?array $appearance = null): string
     {
         $showThumb ??= $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
         $thumbAlignment = $fieldLayout->getCardThumbAlignment();
@@ -181,10 +187,31 @@ class CardDesigner
             'labelText' => $labelText,
             // Only entry cards have a label in their header (their entry type's), which the preview shows as it's set.
             'showHeader' => $fieldLayout->type === Entry::class,
+            'headerHtml' => $fieldLayout->type === Entry::class ? $this->previewHeaderHtml($fieldLayout, $appearance) : '',
             // The sample chip shows a status indicator, rather than a label.
             'statusIndicatorHtml' => $sampleElement ? app(StatusHtml::class)->componentStatusIndicatorHtml($sampleElement) : null,
         ])->render();
 
+    }
+
+    /** @param array{name?: string|null, icon?: string|null}|null $appearance */
+    private function previewHeaderHtml(FieldLayout $fieldLayout, ?array $appearance): string
+    {
+        if ($appearance === null) {
+            $owner = $fieldLayout->provider;
+            $appearance = $owner instanceof EntryType
+                ? ['name' => $owner->getUiLabel(), 'icon' => $owner->getIcon()]
+                : [];
+        }
+
+        $name = $appearance['name'] ?? null;
+        $icon = $appearance['icon'] ?? null;
+
+        if (! $name && ! $icon) {
+            return '';
+        }
+
+        return app(ElementHtml::class)->cardLabelHtml($icon ?: null, $name ?: null);
     }
 
     private function firstThumbSourceIsIconField(FieldLayout $fieldLayout): bool
