@@ -44,8 +44,10 @@ class ExportRuns
 
     /**
      * Records a new pending run of a plan, and lets go of the plan's oldest runs past the limit.
+     *
+     * @param  string|null  $filename  The run file's name, without its extension, or null for the plan source's.
      */
-    public function start(ExportPlan $plan, string $runId, ?int $userId, ?ExportRunTrigger $trigger): ExportRun
+    public function start(ExportPlan $plan, string $runId, ?int $userId, ?ExportRunTrigger $trigger, ?string $filename = null): ExportRun
     {
         $formatClass = app(ExportFormats::class)->get($plan->format);
 
@@ -60,7 +62,7 @@ class ExportRuns
             'userId' => $userId,
             'trigger' => $trigger,
             'format' => $plan->format,
-            'filename' => ($plan->step?->source->filename() ?? 'export').'.'.($formatClass !== null ? $formatClass::extension() : $plan->format),
+            'filename' => ($filename ?? $plan->step?->source->filename() ?? 'export').'.'.($formatClass !== null ? $formatClass::extension() : $plan->format),
         ]);
 
         if ($plan->handle !== null) {

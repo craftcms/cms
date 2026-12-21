@@ -25,6 +25,7 @@ use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
 use InvalidArgumentException;
 use OverflowException;
@@ -159,6 +160,8 @@ class ExportElementIndexController
             default => $this->elementSources->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
         };
 
+        $filename = $this->filename($elementType, $embedded ? null : $source, $request, $criteria);
+
         try {
             if ($exporter !== null) {
                 return $this->elementExporters->export(
@@ -167,6 +170,7 @@ class ExportElementIndexController
                     format: $request->input('format', 'csv'),
                     includeSensitiveData: $request->boolean('includeSensitiveData'),
                     fieldLayouts: $fieldLayouts,
+                    filename: $filename,
                 );
             }
 
@@ -186,7 +190,7 @@ class ExportElementIndexController
                 : [];
 
             if ($count <= Export::DIRECT_EXPORT_LIMIT) {
-                return $this->export->response(source: $source, format: $format, columns: $columns, masks: $masks);
+                return $this->export->response(source: $source, format: $format, columns: $columns, masks: $masks, filename: $filename);
             }
 
             // too many to export within the request, so it's queued, and the user is told when it's ready
@@ -204,7 +208,7 @@ class ExportElementIndexController
                         ? array_map(fn (string $key, string $mask): array => ['key' => $key, 'mask' => $mask], array_keys($masks), $masks)
                         : array_map(fn (string $key): array => ['key' => $key], $columns ?? []),
                 ));
-            $this->export->dispatchExport($plan, ExportRunTrigger::ElementIndex, $request->craftUser()?->id);
+            $this->export->dispatchExport($plan, ExportRunTrigger::ElementIndex, $request->craftUser()?->id, filename: $filename);
 
             return $this->asSuccess(t('There are too many {type} to download straight away, so they’re being exported in the background. You’ll get a notification when the file is ready to download.', [
                 'type' => $elementType::pluralLowerDisplayName(),
@@ -212,5 +216,31 @@ class ExportElementIndexController
         } catch (InvalidArgumentException|OverflowException $e) {
             abort(400, $e->getMessage());
         }
+    }
+
+    /**
+     * Returns the export file's name, without its extension: the source's name when the index lists the source as it
+     * is, or the element type's when a search, status or filter narrows it, followed by `-export-` and today's date,
+     * such as `blog-export-2026-12-21`. Selecting elements or setting a limit doesn't change the name.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  array<string, mixed>|null  $source
+     * @param  array<string, mixed>  $criteria
+     */
+    private function filename(string $elementType, ?array $source, ElementIndexRequest $request, array $criteria): string
+    {
+        $narrowed = trim((string) ($criteria['search'] ?? '')) !== ''
+            || ! empty($criteria['status'])
+            || ! empty($criteria['trashed'])
+            || ! empty($criteria['drafts'])
+            || ($request->condition()?->getConditionRules()->getRules() ?? []) !== []
+            || ! empty($request->filterConditionConfig()['conditionRules'] ?? null);
+        $name = ! $narrowed && is_string($source['label'] ?? null) ? Str::slug($source['label']) : '';
+
+        if ($name === '') {
+            $name = Str::slug($elementType::pluralLowerDisplayName());
+        }
+
+        return $name.'-export-'.now()->format('Y-m-d');
     }
 }

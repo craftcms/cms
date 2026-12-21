@@ -169,6 +169,8 @@ class ElementExporters
      *
      * @param  list<FieldLayout>|null  $fieldLayouts  The field layouts that decide which fields hold sensitive data, or
      *                                                null for all of the element type's.
+     * @param  string|null  $filename  The file's name, without its extension, for formattable exporters, or null for
+     *                                 the exporter's own.
      */
     public function export(
         ElementExporterInterface $exporter,
@@ -176,8 +178,9 @@ class ElementExporters
         string $format = 'csv',
         bool $includeSensitiveData = false,
         ?array $fieldLayouts = null,
+        ?string $filename = null,
     ): Response {
-        $filename = $exporter->getFilename();
+        $exporterFilename = $exporter->getFilename();
         // sensitive data is removed unless the user asked for it and can export it
         $source = $includeSensitiveData && currentUser()?->can('exportSensitiveData')
             ? null
@@ -228,12 +231,12 @@ class ElementExporters
 
             return $this->export->downloadResponse(
                 $format,
-                $filename,
+                $filename ?? $exporterFilename,
                 fn ($stream) => $formatClass::write($rows, $headers, $stream, ['rootTag' => $rootTag]),
             );
         }
 
-        return $this->rawResponse($export, $filename);
+        return $this->rawResponse($export, $exporterFilename);
     }
 
     /**

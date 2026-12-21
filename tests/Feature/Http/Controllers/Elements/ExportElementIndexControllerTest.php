@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Events\ElementExportersResolving;
 use CraftCms\Cms\Element\Exporters\ElementExporter;
 use CraftCms\Cms\Element\Exporters\Expanded;
@@ -16,8 +18,10 @@ use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -322,9 +326,37 @@ it('exports the visible columns in the order the index shows them, skipping ones
         'criteria' => ['status' => null],
     ])->assertOk();
 
-    expect($response->headers->get('content-disposition'))->toContain('entries.csv')
+    expect($response->headers->get('content-disposition'))->toContain('all-entries-export-')
         ->and($response->streamedContent())->toBe("Title,URL,Slug\nVisible,https://localhost/{$entry->uri},visible\n");
 });
+
+it('names the file after the source the index lists unchanged, or the element type when the index narrows it, with today’s date', function (string $type, array $payload, string $filename) {
+    $this->travelTo('2026-03-04 12:00:00');
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['name' => 'Blog Posts', 'handle' => 'blogPosts']);
+    Sections::refreshSections();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Hello']);
+
+    $response = ($this->export)(array_replace_recursive([
+        'source' => "section:$section->uid",
+        'type' => $type,
+        'format' => 'json',
+        'criteria' => ['status' => null, 'search' => ''],
+    ], $payload, isset($payload['criteria']['id']) ? ['criteria' => ['id' => [$entry->id]]] : []))->assertOk();
+
+    expect($response->headers->get('content-disposition'))->toBe("attachment; filename=$filename");
+})->with([
+    'unchanged source' => ['visible', [], 'blog-posts-export-2026-03-04.json'],
+    'selected elements' => ['all', ['criteria' => ['id' => []]], 'blog-posts-export-2026-03-04.json'],
+    'legacy exporter' => [Raw::class, [], 'blog-posts-export-2026-03-04.json'],
+    'search' => ['visible', ['criteria' => ['search' => 'Hello']], 'entries-export-2026-03-04.json'],
+    'status' => ['all', ['criteria' => ['status' => 'live']], 'entries-export-2026-03-04.json'],
+    'filter' => [Raw::class, ['condition' => [
+        'class' => ElementCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [['class' => SlugConditionRule::class, 'operator' => '!=', 'value' => 'x']],
+    ]], 'entries-export-2026-03-04.json'],
+]);
 
 it('exports all of the entry source’s columns', function () {
     $entry = EntryModel::factory()->createElement(['title' => 'Everything']);

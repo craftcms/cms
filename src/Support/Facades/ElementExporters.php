@@ -13,7 +13,7 @@ use Override;
  * @method static array serializeExporters(iterable $exporters)
  * @method static array serializeIndexExporters(iterable $exporters)
  * @method static \CraftCms\Cms\Element\Contracts\ElementExporterInterface|null resolveExporter(iterable $exporters, string $exporterClass)
- * @method static \Symfony\Component\HttpFoundation\Response export(\CraftCms\Cms\Element\Contracts\ElementExporterInterface $exporter, \CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface $query, string $format = 'csv', bool $includeSensitiveData = false, ?array $fieldLayouts = null)
+ * @method static \Symfony\Component\HttpFoundation\Response export(\CraftCms\Cms\Element\Contracts\ElementExporterInterface $exporter, \CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface $query, string $format = 'csv', bool $includeSensitiveData = false, ?array $fieldLayouts = null, ?string $filename = null)
  *
  * @see \CraftCms\Cms\Element\ElementExporters
  */

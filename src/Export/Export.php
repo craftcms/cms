@@ -140,12 +140,14 @@ class Export
      *
      * @param  int|null  $userId  The user who started the run, who's told when it finishes.
      * @param  string|null  $connection  The queue connection to run it on, such as `sync` to run it in this process.
+     * @param  string|null  $filename  The file's name, without its extension, or null for the source's.
      */
     public function dispatchExport(
         ExportPlan $plan,
         ?ExportRunTrigger $trigger = null,
         ?int $userId = null,
         ?string $connection = null,
+        ?string $filename = null,
     ): ?ExportRun {
         if ($plan->step === null) {
             throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
@@ -162,7 +164,7 @@ class Export
         $runs = app(ExportRuns::class);
 
         // before the run is queued, as a synchronous queue runs it all within the dispatch
-        $runs->start($plan, $runId, $userId, $trigger);
+        $runs->start($plan, $runId, $userId, $trigger, $filename);
 
         event($event = new ExportDispatching($plan, $runId));
 
@@ -201,6 +203,7 @@ class Export
      * @param  array<string, array<string, mixed>>  $columnSettings
      * @param  array<string, mixed>  $formatSettings
      * @param  array<string, ExportMask|string>  $masks
+     * @param  string|null  $filename  The file's name, without its extension, or null for the source's.
      *
      * @throws OverflowException if the format can't hold as many rows as the source exports.
      */
@@ -214,6 +217,7 @@ class Export
         ?BaseExportTransformer $transformer = null,
         array $masks = [],
         bool $allowUnmasked = true,
+        ?string $filename = null,
     ): StreamedResponse {
         $formatClass = $this->format($format);
 
@@ -224,7 +228,7 @@ class Export
 
         return $this->downloadResponse(
             $format,
-            $source->filename(),
+            $filename ?? $source->filename(),
             fn ($stream) => $this->write($source, $format, $stream, $columns, $labels, $columnSettings, $formatSettings, $transformer, $masks, $allowUnmasked),
         );
     }

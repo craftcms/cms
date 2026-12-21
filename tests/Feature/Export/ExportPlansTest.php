@@ -157,6 +157,7 @@ it('lets a run’s file be downloaded by its user, and by those who can run plan
 
 it('queues an element index export of more elements than it downloads straight away', function () {
     Queue::fake();
+    $this->travelTo('2026-03-04 12:00:00');
     EntryModel::factory()->count(ExportService::DIRECT_EXPORT_LIMIT + 1)->create();
 
     postJson(action(ExportElementIndexController::class), [
@@ -172,7 +173,8 @@ it('queues an element index export of more elements than it downloads straight a
 
     expect($run->trigger)->toBe(ExportRunTrigger::ElementIndex)
         ->and($run->userId)->toBe($this->admin->id)
-        ->and($run->planHandle)->toBeNull();
+        ->and($run->planHandle)->toBeNull()
+        ->and($run->filename)->toBe('all-entries-export-2026-03-04.csv');
     Queue::assertPushed(StartExport::class);
 });
 
