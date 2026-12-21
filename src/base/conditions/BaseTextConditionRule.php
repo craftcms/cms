@@ -194,22 +194,23 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         }
 
         $normalize = fn (mixed $v): mixed => $this->caseInsensitive && is_string($v) ? mb_strtolower($v) : $v;
-        $value = $normalize($value);
+        // Substring operators compare case-insensitively on their own
+        $normalizedValue = $normalize($value);
         $ruleValue = $normalize($this->value);
 
         return match ($this->operator) {
-            self::OPERATOR_EQ => $value == $ruleValue,
+            self::OPERATOR_EQ => $normalizedValue == $ruleValue,
             // SQL never matches NULL with !=
-            self::OPERATOR_NE => $value !== null && $value != $ruleValue,
-            self::OPERATOR_LT => $value < $ruleValue,
-            self::OPERATOR_LTE => $value <= $ruleValue,
-            self::OPERATOR_GT => $value > $ruleValue,
-            self::OPERATOR_GTE => $value >= $ruleValue,
+            self::OPERATOR_NE => $value !== null && $normalizedValue != $ruleValue,
+            self::OPERATOR_LT => $normalizedValue < $ruleValue,
+            self::OPERATOR_LTE => $normalizedValue <= $ruleValue,
+            self::OPERATOR_GT => $normalizedValue > $ruleValue,
+            self::OPERATOR_GTE => $normalizedValue >= $ruleValue,
             self::OPERATOR_BEGINS_WITH => is_string($value) && StringHelper::startsWith($value, $this->value, false),
             self::OPERATOR_ENDS_WITH => is_string($value) && StringHelper::endsWith($value, $this->value, false),
             self::OPERATOR_CONTAINS => is_string($value) && StringHelper::contains($value, $this->value, false),
-            self::OPERATOR_IN => in_array($value, array_map($normalize, (array)Json::decodeIfJson($this->value))),
-            self::OPERATOR_NOT_IN => !in_array($value, array_map($normalize, (array)Json::decodeIfJson($this->value))),
+            self::OPERATOR_IN => in_array($normalizedValue, array_map($normalize, (array)Json::decodeIfJson($this->value))),
+            self::OPERATOR_NOT_IN => !in_array($normalizedValue, array_map($normalize, (array)Json::decodeIfJson($this->value))),
             default => throw new InvalidConfigException("Invalid operator: $this->operator"),
         };
     }

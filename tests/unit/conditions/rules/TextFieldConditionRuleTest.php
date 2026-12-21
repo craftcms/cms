@@ -57,6 +57,7 @@ class TextFieldConditionRuleTest extends TestCase
             'does not equal: null' => [null, '!=', 'hello', false],
             'is one of: ignores case' => ['hello', 'in', '["HELLO","World"]', true],
             'is not one of: ignores case' => ['hello', 'ni', '["HELLO","World"]', false],
+            'contains: dotted capital I' => ['İstanbul', '**', 'İs', true],
         ];
     }
 
