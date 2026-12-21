@@ -29,7 +29,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * @var bool Whether [[matchValue()]] should ignore case for all operators, as the rule’s query does.
-     * @since 5.12.6
+     * @since 5.12.7
      */
     protected bool $caseInsensitive = false;
 
