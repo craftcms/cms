@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 5
 
-## Unreleased
+## 5.12.7 - 2026-12-21
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
 - Updated Twig to 3.32.1. ([#21951](https://github.com/craftcms/cms/pull/21951))
