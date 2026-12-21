@@ -1695,8 +1695,9 @@ class ProjectConfig extends Component
             $dirs = FileHelper::findDirectories($basePath, ['except' => ['.*/']]);
             rsort($dirs);
             foreach ($dirs as $dir) {
-                // Only remove folders with nothing left in them, including hidden files/folders
-                if (count(scandir($dir)) === 2) {
+                // Only remove folders with nothing left in them, including hidden files/folders.
+                // Some file systems don't list . and .., so check the entries themselves.
+                if (array_diff(scandir($dir), ['.', '..']) === []) {
                     FileHelper::removeDirectory($dir);
                 }
             }

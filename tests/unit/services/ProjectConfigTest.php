@@ -58,6 +58,11 @@ class ProjectConfigTest extends TestCase
         'f' => 'g',
     ];
 
+    /**
+     * Whether `scandir()` calls in `craft\services` should omit `.` and `..`, as some file systems do
+     */
+    public static bool $hideDotEntries = false;
+
     private YiiMutex $_originalMutex;
 
     protected function _before(): void
@@ -312,6 +317,44 @@ class ProjectConfigTest extends TestCase
         }
     }
 
+    /**
+     * @see https://github.com/craftcms/cms/issues/21934
+     */
+    public function testWritingYamlFilesKeepsFoldersWhenDirectoryListingsOmitDotEntries(): void
+    {
+        $globalProjectConfig = Craft::$app->getProjectConfig();
+        $originalFolderName = $globalProjectConfig->folderName;
+        $globalProjectConfig->folderName = 'project-' . StringHelper::randomString(8);
+        $basePath = Craft::$app->getPath()->getProjectConfigPath();
+
+        $siteUid1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $siteUid2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $pc = $this->make(ProjectConfig::class, [
+            'getCurrentWorkingConfig' => new ProjectConfigData([
+                'dateModified' => 1,
+                'sites' => [
+                    $siteUid1 => ['handle' => 'en'],
+                    $siteUid2 => ['handle' => 'de'],
+                ],
+            ]),
+        ]);
+
+        try {
+            FileHelper::writeToFile("$basePath/sections/old--cccccccc-cccc-4ccc-8ccc-cccccccccccc.yaml", "handle: old\n");
+            self::$hideDotEntries = true;
+            $pc->writeYamlFiles(true);
+            self::$hideDotEntries = false;
+
+            self::assertFileExists("$basePath/sites/en--$siteUid1.yaml");
+            self::assertFileExists("$basePath/sites/de--$siteUid2.yaml");
+            self::assertDirectoryDoesNotExist("$basePath/sections");
+        } finally {
+            self::$hideDotEntries = false;
+            FileHelper::removeDirectory($basePath);
+            $globalProjectConfig->folderName = $originalFolderName;
+        }
+    }
+
     public function testApplyingConfigChangesDoesNotExposePartialElementSourcesToSectionHandlers(): void
     {
         $projectConfig = new ProjectConfig();
@@ -526,4 +569,20 @@ class ProjectConfigTest extends TestCase
             ['f', null],
         ];
     }
+}
+
+namespace craft\services;
+
+use crafttests\unit\services\ProjectConfigTest;
+
+/**
+ * Overrides `scandir()` for `craft\services` so tests can simulate file systems that don't list `.` and `..`.
+ */
+function scandir(string $directory): array|false
+{
+    $entries = \scandir($directory);
+    if ($entries !== false && ProjectConfigTest::$hideDotEntries) {
+        return array_values(array_diff($entries, ['.', '..']));
+    }
+    return $entries;
 }
