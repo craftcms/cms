@@ -348,9 +348,10 @@ class Export
                 $settings[$column->key][ExportColumn::SENSITIVE_DATA_MASK] = $masks[$column->key] ?? ExportMask::Remove;
             }
 
-            // a field type's own mask is applied by the field as it builds the value
-            if (is_string($masks[$column->key] ?? null)) {
-                $settings[$column->key][ExportColumn::FIELD_MASK] = $masks[$column->key];
+            // a field type's own mask, and Redact and Hash for fields that mask their values, are applied by the field as it builds the value
+            if (ExportColumn::fieldMasks($column->field, $masks[$column->key] ?? null)) {
+                $mask = $masks[$column->key];
+                $settings[$column->key][ExportColumn::FIELD_MASK] = $mask instanceof ExportMask ? $mask->value : $mask;
             }
         }
 
@@ -360,7 +361,9 @@ class Export
             foreach ($columns as $column) {
                 $value = $column->value($item, $settings[$column->key]);
                 $mask = $masks[$column->key] ?? null;
-                $row[$column->key] = $mask instanceof ExportMask && ! $column->masksNested ? $mask->apply($value) : $value;
+                $row[$column->key] = $mask instanceof ExportMask && ! $column->masksNested && ! isset($settings[$column->key][ExportColumn::FIELD_MASK])
+                    ? $mask->apply($value)
+                    : $value;
             }
 
             yield $transformer?->transform($row, $item, $source) ?? $row;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export\Enums;
 
 use CraftCms\Cms\Export\ExportColumn;
-use CraftCms\Cms\Support\Json;
-use Illuminate\Contracts\Encryption\Encrypter;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
+use CraftCms\Cms\Support\Facades\Security;
 
 use function CraftCms\Cms\t;
 
@@ -23,17 +23,21 @@ enum ExportMask: string
     /** The values are left out, so the column stays, empty. */
     case Remove = 'remove';
 
-    /** Each value is replaced with {@see ExportMask::REDACTED}. */
+    /**
+     * Each value is replaced with {@see ExportMask::REDACTED}, or a custom field's value with what its
+     * {@see MaskableFieldInterface::redactValue()} returns.
+     */
     case Redact = 'redact';
 
     /**
-     * Each value is replaced with an HMAC-SHA256 of it, whose key is derived from the app key. The same value hashes
-     * the same in every export, so masked rows can still be joined, until the app key changes.
+     * Each value is replaced with its {@see Security::exportHash()}, or a custom field's value with what its
+     * {@see MaskableFieldInterface::hashValue()} returns. The same value hashes the same in every export, so masked
+     * rows can still be joined, until the app key changes.
      */
     case Hash = 'hash';
 
-    /** What redacted values are replaced with. */
-    public const string REDACTED = '[redacted]';
+    /** What redacted values are replaced with, as text fields redact theirs. */
+    public const string REDACTED = '[REDACTED]';
 
     public function label(): string
     {
@@ -93,18 +97,7 @@ enum ExportMask: string
             self::None => $value,
             self::Remove => null,
             self::Redact => self::REDACTED,
-            self::Hash => hash_hmac('sha256', is_scalar($value) ? (string) $value : (string) Json::encode($value), self::hashKey()),
+            self::Hash => Security::exportHash($value),
         };
-    }
-
-    /**
-     * The hash key, derived from the app key for masking only, so a masked value never matches a signature Craft
-     * makes with the app key elsewhere.
-     */
-    private static function hashKey(): string
-    {
-        $appKey = app(Encrypter::class)->getKey();
-
-        return hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask');
     }
 }

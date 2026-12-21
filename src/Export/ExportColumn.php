@@ -9,6 +9,7 @@ use Closure;
 use CraftCms\Cms\Export\Data\ExportColumnSetting;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
@@ -92,8 +93,10 @@ class ExportColumn
     public const string SENSITIVE_DATA_MASK = 'sensitiveDataMask';
 
     /**
-     * The column setting a value callback gets a field type’s own mask in, such as Addresses’ `keepRegion`. The field
-     * applies it in {@see FieldInterface::serializeValueForExport()}, and the export doesn’t mask the value again.
+     * The column setting a value callback gets a mask the field applies in, and the export doesn’t mask the value
+     * again: a field type’s own mask, such as Addresses’ `keepRegion`, which it applies in
+     * {@see FieldInterface::serializeValueForExport()}, or Redact or Hash for a field that implements
+     * {@see MaskableFieldInterface}.
      */
     public const string FIELD_MASK = 'fieldMask';
 
@@ -193,7 +196,17 @@ class ExportColumn
     }
 
     /**
-     * Returns the field type’s own mask a value callback should apply, or null if the export masks the value itself.
+     * Returns whether a field applies a mask to its values itself: a field type’s own mask, or Redact or Hash for a
+     * field that implements {@see MaskableFieldInterface}.
+     */
+    public static function fieldMasks(?FieldInterface $field, ExportMask|string|null $mask): bool
+    {
+        return is_string($mask)
+            || ($field instanceof MaskableFieldInterface && in_array($mask, [ExportMask::Redact, ExportMask::Hash], true));
+    }
+
+    /**
+     * Returns the mask a value callback should have the field apply, or null if the export masks the value itself.
      *
      * @param  array<string, mixed>  $settings
      */

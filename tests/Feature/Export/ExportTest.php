@@ -16,6 +16,7 @@ use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Sources\QueryExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
 use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
@@ -164,21 +165,34 @@ it('empties a custom field that its field layout marks as sensitive data', funct
 
 it('masks a sensitive field with its “On export” choice unless the export picks another mask its field type offers', function () {
     $notes = FieldModel::factory()->create(['handle' => 'notes', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
+    $code = FieldModel::factory()->create(['handle' => 'code', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact', 'settings' => ['charLimit' => 4]]);
+    $contact = FieldModel::factory()->create(['handle' => 'contact', 'type' => Email::class, 'sensitive' => true, 'exportMask' => 'redact']);
     $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true]);
     $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $notes->uid]),
+        new CustomField(config: ['fieldUid' => $code->uid]),
+        new CustomField(config: ['fieldUid' => $contact->uid]),
         new CustomField(config: ['fieldUid' => $count->uid]),
     ]))->create();
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
     Fields::refreshFields();
     Sections::refreshSections();
     $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Order']);
-    $entry->setFieldValues(['notes' => 'Ring the bell twice', 'count' => 3]);
+    $entry->setFieldValues(['notes' => 'Ring the bell twice', 'code' => 'AB12', 'contact' => 'jo@example.com', 'count' => 3]);
     expect(Elements::saveElement($entry))->toBeTrue();
-    $export = fn (array $masks = []) => exportJson(new EntryExportSource(['section' => 'orders']), ['notes', 'count'], masks: $masks)[0];
+    $export = fn (array $masks = []) => exportJson(new EntryExportSource(['section' => 'orders']), ['notes', 'code', 'contact', 'count'], masks: $masks)[0];
+    $appKey = app(Encrypter::class)->getKey();
+    $hash = fn (string $value): string => hash_hmac('sha256', $value, hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask'));
 
-    expect($export())->toBe(['notes' => ExportMask::REDACTED, 'count' => null])
-        ->and($export(['notes' => 'none', 'count' => 'none']))->toBe(['notes' => 'Ring the bell twice', 'count' => 3])
+    // each field masks its values as its “On export” setting describes, so they still fit the field
+    expect($export())->toBe(['notes' => '[REDACTED]', 'code' => 'XXXX', 'contact' => 'redacted@example.invalid', 'count' => null])
+        ->and($export(['notes' => 'hash', 'code' => 'hash', 'contact' => 'hash']))->toBe([
+            'notes' => $hash('Ring the bell twice'),
+            'code' => substr($hash('AB12'), 0, 4),
+            'contact' => $hash('jo@example.com').'@example.invalid',
+            'count' => null,
+        ])
+        ->and($export(['notes' => 'none', 'code' => 'none', 'contact' => 'none', 'count' => 'none']))->toBe(['notes' => 'Ring the bell twice', 'code' => 'AB12', 'contact' => 'jo@example.com', 'count' => 3])
         // Number fields don't offer Hash, so the column gets its default
         ->and($export(['count' => 'hash'])['count'])->toBeNull();
 });
@@ -233,8 +247,8 @@ it('masks columns before a transformer sees them, and hashes a value the same wa
 
     $first = $export();
 
-    expect($seen[0])->toBe(['username' => $hash('jo'), 'email' => $hash('jo@example.com'), 'fullName' => '[redacted]', 'lastName' => null])
-        ->and($first)->toBe([['contact' => $hash('jo@example.com'), 'name' => '[redacted]', 'login' => $hash('jo')]])
+    expect($seen[0])->toBe(['username' => $hash('jo'), 'email' => $hash('jo@example.com'), 'fullName' => ExportMask::REDACTED, 'lastName' => null])
+        ->and($first)->toBe([['contact' => $hash('jo@example.com'), 'name' => ExportMask::REDACTED, 'login' => $hash('jo')]])
         ->and($export())->toBe($first);
 });
 
@@ -296,7 +310,7 @@ it('exports the entries of a section to a file from the command line', function 
 });
 
 it('masks the sensitive fields of each nested entry, keeping the Matrix column and the rest of each entry', function () {
-    $phone = FieldModel::factory()->create(['handle' => 'phone', 'type' => PlainText::class]);
+    $phone = FieldModel::factory()->create(['handle' => 'phone', 'type' => Email::class]);
     $note = FieldModel::factory()->create(['handle' => 'note', 'type' => PlainText::class]);
     $nestedType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $phone->uid, 'sensitive' => true]),
@@ -308,7 +322,7 @@ it('masks the sensitive fields of each nested entry, keeping the Matrix column a
         ->element;
     $uid = 'uid:'.Str::uuid();
     $owner->setFieldValueFromRequest('blocks', [
-        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => ['phone' => '555 0100', 'note' => 'Call after 5']]],
+        'entries' => [$uid => ['type' => 'contact', 'title' => 'Office', 'fields' => ['phone' => 'office@example.com', 'note' => 'Call after 5']]],
         'sortOrder' => [$uid],
     ]);
     expect(Elements::saveElement($owner))->toBeTrue();
@@ -317,9 +331,10 @@ it('masks the sensitive fields of each nested entry, keeping the Matrix column a
     $appKey = app(Encrypter::class)->getKey();
 
     expect($fields())->toBe(['phone' => null, 'note' => 'Call after 5'])
-        ->and($fields(['blocks' => 'hash'])['phone'])->toBe(hash_hmac('sha256', '555 0100', hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')))
+        ->and($fields(['blocks' => 'hash'])['phone'])->toBe(hash_hmac('sha256', 'office@example.com', hash_hkdf('sha256', $appKey, strlen($appKey), 'craft-export-mask')).'@example.invalid')
+        ->and($fields(['blocks' => 'redact'])['phone'])->toBe('redacted@example.invalid')
         ->and($fields(['blocks' => 'hash'])['note'])->toBe('Call after 5')
-        ->and($fields(['blocks' => 'none']))->toBe(['phone' => '555 0100', 'note' => 'Call after 5']);
+        ->and($fields(['blocks' => 'none']))->toBe(['phone' => 'office@example.com', 'note' => 'Call after 5']);
 
     $response = app(ElementExporters::class)->export(app(ElementExporters::class)->createExporter(Expanded::class, Entry::class), Entry::find()->id($owner->id), 'json');
     ob_start();

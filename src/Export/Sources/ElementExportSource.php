@@ -16,6 +16,7 @@ use CraftCms\Cms\Export\Formats\Craft;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -748,9 +749,28 @@ class ElementExportSource extends ExportSource
         $column = ExportColumn::make(
             $handle,
             (string) $layoutElement->label(),
-            fn (ElementInterface $element, array $settings): mixed => $element->getFieldLayout()?->getFieldByHandle($handle) !== null
-                ? $field->serializeValueForExport($element->getFieldValue($handle), $element, $settings)
-                : null,
+            function (ElementInterface $element, array $settings) use ($field, $handle): mixed {
+                if ($element->getFieldLayout()?->getFieldByHandle($handle) === null) {
+                    return null;
+                }
+
+                $value = $element->getFieldValue($handle);
+
+                // fields that can redact and hash their values do it themselves, so the values still fit the field
+                if ($field instanceof MaskableFieldInterface) {
+                    $mask = ExportColumn::fieldMask($settings);
+
+                    if ($mask === ExportMask::Redact->value) {
+                        return $field->redactValue($value, $element);
+                    }
+
+                    if ($mask === ExportMask::Hash->value) {
+                        return $field->hashValue($value, $element);
+                    }
+                }
+
+                return $field->serializeValueForExport($value, $element, $settings);
+            },
         )
             ->aliases("field:$field->uid", "fieldInstance:$layoutElement->uid")
             ->field($field)
@@ -894,13 +914,16 @@ class ElementExportSource extends ExportSource
             }
 
             $column = self::customFieldColumn($field, $layoutElement);
+            $masked = $sensitiveDataMask !== null && $column->sensitive && ! $column->masksNested;
+            $fieldMasks = $masked && ExportColumn::fieldMasks($field, $sensitiveDataMask);
             $value = $column->value($element, [
                 ...$column->resolveSettings([]),
                 ExportColumn::SENSITIVE_DATA_MASK => $sensitiveDataMask,
                 ExportColumn::CRAFT_FORMAT => $craftFormat,
+                ...($fieldMasks ? [ExportColumn::FIELD_MASK => $sensitiveDataMask->value] : []),
             ]);
 
-            if ($sensitiveDataMask !== null && $column->sensitive && ! $column->masksNested) {
+            if ($masked && ! $fieldMasks) {
                 $value = $sensitiveDataMask->apply($value);
             }
 
