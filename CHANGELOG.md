@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout.
+- Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 
 ## 5.12.7 - 2026-12-21
 
