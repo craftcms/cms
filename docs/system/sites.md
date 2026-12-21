@@ -17,7 +17,7 @@ Craft’s multi-site feature is _not_ meant for managing multiple projects that 
 The author experience is based on the assumption that some content is shared between them, and that users have some overlap in their capabilities or responsibilities.
 :::
 
-The first site is created when you install Craft, using the **Site Name** provided via the [setup GUI](kb:first-time-setup) or [CLI](../reference/cli.md#setup).
+The first site is created when you install Craft, using the **Site Name** provided via the [setup GUI](kb:first-time-setup) or [CLI](../reference/cli-api.md#setup).
 Additional sites are created via <Journey path="Settings, Sites" />.
 
 <BrowserShot
@@ -228,7 +228,7 @@ These are called “static messages” in Craft, because they aren’t being wri
 
 If you’re building a multilingual site or app, then these messages are apt to need to be translated, just like your CMS-driven content.
 
-To do that, Craft employs uses a combination of Laravel and Yii‘s [translator](https://github.com/yiisoft/translator) features, defining special translation categories:
+To do that, Craft employs uses a combination of Laravel and Yii’s [translator](https://github.com/yiisoft/translator) features, defining special translation categories:
 
 - `site` is used for messages that belong to the project.
 - `app` is used for Craft control panel messages.

@@ -84,7 +84,7 @@ Queries against country fields currently only support two-letter codes, not comp
 
 ### Front-end Forms
 
-Update the value of a country field on an element by submitting a two-letter country code to the [`entries/save-entry` action](../controller-actions.md#post-entries-save-entry). Supposing we are in a template used by the “Letters” section from the previous example, our form might look something like this:
+Update the value of a country field on an element by submitting a two-letter country code to the [`entries/save-entry` action](../http-api.md#post-entries-save-entry). Supposing we are in a template used by the “Letters” section from the previous example, our form might look something like this:
 
 ```twig
 {% set countries = craft.app.addresses.getCountryRepository().getAll() %}
@@ -110,4 +110,4 @@ Update the value of a country field on an element by submitting a two-letter cou
 </form>
 ```
 
-<See path="../controller-actions.md" description="Read more about using forms to submit data to Craft controllers." />
+<See path="../http-api.md" description="Read more about using forms to submit data to Craft controllers." />
