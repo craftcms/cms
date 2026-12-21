@@ -138,7 +138,7 @@ class FieldEditViewModel extends ViewModel
         $nodes[] = Separator::make('field-privacy-separator');
         $privacyNodes = [
             UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
-                ->instructions(t('Personal or confidential data, such as email addresses or API keys.')),
+                ->instructions(t('Personal or confidential data (e.g. phone numbers, birthdates, or API keys).')),
         ];
 
         if ($this->field->sensitive) {
