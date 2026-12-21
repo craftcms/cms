@@ -3,8 +3,12 @@
   import DragList from '@/common/components/DragList.vue';
   import {SortableList} from '@/common/utils/sortable-list';
 
-  /** A long DragList and a long SortableList, to feel how drags scale. */
-  const count = ref(1000);
+  /**
+   * A long DragList and a long SortableList, to feel how drags scale. They
+   * stay empty until a length is picked, so they don't slow every load of the
+   * page.
+   */
+  const count = ref(0);
   const items = ref<Array<{id: number; label: string}>>([]);
   const serverList = useTemplateRef<HTMLUListElement>('server-list');
   let sortable: SortableList | null = null;
@@ -60,12 +64,13 @@
     <label class="flex items-center gap-sm mb-md">
       Items
       <select v-model.number="count">
+        <option :value="0">None</option>
         <option :value="100">100</option>
         <option :value="1000">1,000</option>
         <option :value="5000">5,000</option>
       </select>
     </label>
-    <div class="grid grid-cols-2 gap-md">
+    <div v-if="count" class="grid grid-cols-2 gap-md">
       <div>
         <h4 class="mb-sm">DragList</h4>
         <DragList
