@@ -3616,6 +3616,7 @@ return [
     'days ago' => 'days ago',
     'days from now' => 'days from now',
     'days' => 'days',
+    'does not contain' => 'does not contain',
     'does not equal' => 'does not equal',
     'draft' => 'draft',
     'drafts' => 'drafts',
