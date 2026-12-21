@@ -49,6 +49,7 @@ class ExportPlanEditViewModel extends ViewModel
         private readonly UiResolver $uiResolver,
         private readonly bool $readOnly = false,
         private readonly bool $canExportSensitiveData = false,
+        private readonly bool $canRun = false,
     ) {}
 
     public function ui(): UiPayload
@@ -118,6 +119,21 @@ class ExportPlanEditViewModel extends ViewModel
         return $this->plan->isEditable() || $this->plan->uid === null && $this->plan->handle === null
             ? null
             : t('This export plan is registered in code, so it can’t be edited here.');
+    }
+
+    /**
+     * What running the plan from its page posts: a saved plan's UID, or a code-registered plan's handle. Missing when
+     * the plan isn't saved yet, or the user can't run export plans.
+     *
+     * @return array{uid: string}|array{handle: string}|null
+     */
+    public function runTarget(): ?array
+    {
+        return match (true) {
+            ! $this->canRun => null,
+            $this->plan->isEditable() => $this->plan->uid !== null ? ['uid' => $this->plan->uid] : null,
+            default => $this->plan->handle !== null ? ['handle' => $this->plan->handle] : null,
+        };
     }
 
     /** @return array{method: 'post', url: string}|null */

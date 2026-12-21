@@ -107,6 +107,50 @@ it('lists registered plans after the stored ones, and doesn’t let them be edit
         ->and(DB::table(Table::EXPORT_PLANS)->pluck('handle')->all())->toBe(['news']);
 });
 
+it('offers to run a saved or registered plan from its page, only to those who can run export plans', function () {
+    expect(app(ExportPlans::class)->savePlan($plan = ($this->newsPlan)()))->toBeTrue();
+    app(ExportPlans::class)->register('codeNews', fn () => ($this->newsPlan)()->name('Code News')->handle('codeNews'));
+    $runTarget = fn (string $url) => get($url)->assertOk()->inertiaProps('runTarget');
+
+    expect($runTarget(route('craft.cp.export.edit', ['handle' => 'news'])))->toBe(['uid' => $plan->uid])
+        ->and($runTarget(route('craft.cp.export.edit', ['handle' => 'codeNews'])))->toBe(['handle' => 'codeNews'])
+        ->and($runTarget(route('craft.cp.export.create')))->toBeNull();
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans'])->createElement());
+
+    expect($runTarget(route('craft.cp.export.edit', ['handle' => 'news'])))->toBeNull();
+});
+
+it('saves a plan and runs it, only for those who can run export plans', function (array $permissions, int $status) {
+    actingAs($user = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'saveExportPlans', ...$permissions])->createElement());
+
+    postJson(action([ExportPlansController::class, 'store']), [
+        'name' => 'News',
+        'handle' => 'news',
+        'type' => EntryExportSource::class,
+        'settings' => ['section' => 'news'],
+        'allColumns' => true,
+        'format' => 'csv',
+        'run' => true,
+    ])->assertStatus($status);
+
+    $runs = ExportRun::query()->get();
+
+    if ($status === 200) {
+        expect(app(ExportPlans::class)->getPlanByHandle('news'))->not->toBeNull()
+            ->and($runs)->toHaveCount(1)
+            ->and($runs[0]->planHandle)->toBe('news')
+            ->and($runs[0]->userId)->toBe($user->id)
+            ->and($runs[0]->trigger)->toBe(ExportRunTrigger::ControlPanel);
+    } else {
+        expect(app(ExportPlans::class)->getPlanByHandle('news'))->toBeNull()
+            ->and($runs)->toBeEmpty();
+    }
+})->with([
+    'can run export plans' => [['triggerExportPlans'], 200],
+    'can’t' => [[], 403],
+]);
+
 it('writes a queued run’s file across several jobs, and tells its user where to download it', function () {
     foreach (['Echo', 'Alpha', 'Delta', 'Charlie', 'Bravo'] as $title) {
         ($this->entry)($title);

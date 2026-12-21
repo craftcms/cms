@@ -125,14 +125,22 @@ class ExportPlansController
         abort_if($uid && $existing === null, 400, "Invalid export plan UID: $uid");
 
         $plan = $this->planFromValues($this->request->all(), $existing);
+        $run = $this->request->boolean('run');
+        abort_if($run && ! $this->request->craftUser()?->can('triggerExportPlans'), 403);
 
         if (! $this->exportPlans->savePlan($plan)) {
             throw ValidationException::withMessages(array_filter($plan->errors()->getMessages()));
         }
 
+        $started = $run && $this->startRun($plan);
+
         return $this->asModelSuccess(
             $plan,
-            t('Export plan saved.'),
+            match (true) {
+                ! $run => t('Export plan saved.'),
+                $started => t('Export plan saved. Export started. You’ll get a notification when it’s ready to download.'),
+                default => t('Export plan saved, but the export couldn’t be started.'),
+            },
             'exportPlan',
             redirect: $this->getPostedRedirectUrl($plan) ?? route('craft.cp.export.index'),
         );
@@ -195,6 +203,22 @@ class ExportPlansController
             return $this->asFailure(t('“{name}” can’t be run: {error}', ['name' => $plan->name, 'error' => (string) $plan->stepError]));
         }
 
+        if (! $this->startRun($plan)) {
+            return $this->asFailure(t('The export couldn’t be started.'));
+        }
+
+        return $this->asSuccess(t('Export started. You’ll get a notification when it’s ready to download.'));
+    }
+
+    /**
+     * Queues a run of a plan for the current user, and returns whether it started.
+     */
+    private function startRun(ExportPlan $plan): bool
+    {
+        if ($plan->step === null) {
+            return false;
+        }
+
         try {
             $run = $this->export->dispatchExport($plan, ExportRunTrigger::ControlPanel, $this->request->craftUser()?->id);
         } catch (Throwable $e) {
@@ -202,11 +226,7 @@ class ExportPlansController
             $run = null;
         }
 
-        if ($run === null) {
-            return $this->asFailure(t('The export couldn’t be started.'));
-        }
-
-        return $this->asSuccess(t('Export started. You’ll get a notification when it’s ready to download.'));
+        return $run !== null;
     }
 
     /**
@@ -296,7 +316,13 @@ class ExportPlansController
         return new CpScreenResponse()
             ->title($title)
             ->addCrumb(t('Export'), route('craft.cp.export.index'))
-            ->inertiaPage('Ui', new ExportPlanEditViewModel($plan, $this->uiResolver, readOnly: ! $canSave, canExportSensitiveData: $this->canExportSensitiveData()))
+            ->inertiaPage('export/Edit', new ExportPlanEditViewModel(
+                $plan,
+                $this->uiResolver,
+                readOnly: ! $canSave,
+                canExportSensitiveData: $this->canExportSensitiveData(),
+                canRun: (bool) $this->request->craftUser()?->can('triggerExportPlans'),
+            ))
             ->when($canSave, function (CpScreenResponse $response): void {
                 $response
                     ->redirectUrl('export')
@@ -306,6 +332,13 @@ class ExportPlansController
                         'shortcut' => true,
                         'retainScroll' => true,
                     ]);
+
+                // saves, then starts a run, which the Export index lists
+                if ($this->request->craftUser()?->can('triggerExportPlans')) {
+                    $response->addAltAction(t('Save and run'), [
+                        'params' => ['run' => true],
+                    ]);
+                }
             });
     }
 
