@@ -7,8 +7,8 @@
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21959](https://github.com/craftcms/cms/pull/21959))
-- Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards.
-- Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries.
+- Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards. ([#21966](https://github.com/craftcms/cms/pull/21966))
+- Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21966](https://github.com/craftcms/cms/pull/21966))
 - Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21946](https://github.com/craftcms/cms/pull/21946))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
