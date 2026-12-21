@@ -6,7 +6,9 @@ namespace CraftCms\Cms\Database\BackupCommands;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\TrigramExtension;
+use Generator;
 use Illuminate\Database\Connection;
+use RuntimeException;
 
 /**
  * @since 6.0.0
@@ -66,7 +68,7 @@ class PostgresBackupCommand extends BackupCommand
     public function restore(): string
     {
         $config = $this->getConnectionConfig();
-        $usePgRestore = $this->restoreFormat !== null && $this->restoreFormat !== 'plain';
+        $usePgRestore = $this->usesPgRestore();
 
         $parts = [
             $this->resolveExecutable($usePgRestore ? 'pg_restore' : 'psql'),
@@ -88,9 +90,132 @@ class PostgresBackupCommand extends BackupCommand
                 escapeshellarg($this->filePath),
             ]);
         } else {
-            $parts[] = '< '.escapeshellarg($this->filePath);
+            // Stop at the first error, and roll back so a failed restore leaves the database as it was.
+            // psql reads the backup from restoreInput().
+            $parts = array_merge($parts, [
+                '--set=ON_ERROR_STOP=1',
+                '--single-transaction',
+                '--file=-',
+            ]);
         }
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * Returns the plain-format backup for psql to read, or `null` when pg_restore reads the backup itself.
+     *
+     * The backup is passed on without the statements that drop, create, or comment on its schema and extensions,
+     * since the restore goes into the connection’s existing schema. They fail when the schema holds objects that
+     * aren’t in the backup, such as tables added by a migration that’s being rolled back, or when the user doesn’t
+     * own the schema or extension. Backups::restore() installs pg_trgm first.
+     *
+     * @return Generator<int, string>|null
+     */
+    public function restoreInput(): ?Generator
+    {
+        if ($this->usesPgRestore()) {
+            return null;
+        }
+
+        $handle = fopen($this->filePath, 'rb');
+
+        if ($handle === false) {
+            throw new RuntimeException("Unable to open the backup file: $this->filePath");
+        }
+
+        return $this->readPlainBackup($handle);
+    }
+
+    /**
+     * @param  resource  $handle
+     * @return Generator<int, string>
+     */
+    private function readPlainBackup($handle): Generator
+    {
+        // The backup’s CREATE SCHEMA is skipped, so create the schema first when it doesn’t exist, such as in a
+        // fresh database. (CREATE SCHEMA IF NOT EXISTS needs the CREATE privilege on the database even when it does.)
+        // psql’s \gexec runs the CREATE SCHEMA statement that the query returns, if any.
+        $schema = "'".str_replace("'", "''", $this->getConnectionConfig()['schema'])."'";
+        $chunk = "SELECT format('CREATE SCHEMA %I', $schema) WHERE NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = $schema) \\gexec\n";
+        // pg_dump writes these statements before it creates any other object, so no function body or table data
+        // is checked against them.
+        $inSchemaStatements = true;
+        $skippedStatement = null;
+        // pg_dump 17+ sets transaction_timeout, which older servers don’t recognize.
+        $skipTransactionTimeout = (int) $this->connection->getServerVersion() < 17;
+
+        try {
+            while (($line = fgets($handle)) !== false) {
+                if ($inSchemaStatements) {
+                    if ($skippedStatement !== null) {
+                        $skippedStatement .= $line;
+                    } elseif (preg_match('/^(?:(?:DROP|CREATE) SCHEMA |COMMENT ON SCHEMA |DROP EXTENSION |COMMENT ON EXTENSION )/', $line)) {
+                        $skippedStatement = $line;
+                    } elseif ($skipTransactionTimeout && str_starts_with($line, 'SET transaction_timeout ')) {
+                        continue;
+                    } elseif (preg_match('/^(?:CREATE (?!EXTENSION )|COPY )/', $line)) {
+                        $inSchemaStatements = false;
+                    }
+
+                    if ($skippedStatement !== null) {
+                        if ($this->statementEnds($skippedStatement)) {
+                            $skippedStatement = null;
+                        }
+
+                        continue;
+                    }
+                }
+
+                $chunk .= $line;
+
+                if (strlen($chunk) >= 1024 * 1024) {
+                    yield $chunk;
+                    $chunk = '';
+                }
+            }
+
+            // A truncated backup can end inside a skipped statement. psql rejects it, so the restore fails.
+            $chunk .= $skippedStatement ?? '';
+
+            if ($chunk !== '') {
+                yield $chunk;
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Returns whether a statement ends with a semicolon outside its string literals and quoted identifiers,
+     * either of which can span lines or contain a semicolon.
+     */
+    private function statementEnds(string $statement): bool
+    {
+        $quote = null;
+        $length = strlen($statement);
+        $lastEnd = null;
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $statement[$i];
+
+            if ($quote !== null) {
+                // A doubled quote is an escaped quote, which reads as closing and reopening the literal.
+                if ($char === $quote) {
+                    $quote = null;
+                }
+            } elseif ($char === "'" || $char === '"') {
+                $quote = $char;
+            } elseif ($char === ';') {
+                $lastEnd = $i;
+            }
+        }
+
+        return $quote === null && $lastEnd !== null && trim(substr($statement, $lastEnd + 1)) === '';
+    }
+
+    private function usesPgRestore(): bool
+    {
+        return $this->restoreFormat !== null && $this->restoreFormat !== 'plain';
     }
 }
