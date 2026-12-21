@@ -311,6 +311,7 @@
 - Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards. ([#21967](https://github.com/craftcms/cms/pull/21967))
 - Fixed a bug where `_` characters in query params with `*` wildcards never matched on SQLite. ([#21967](https://github.com/craftcms/cms/pull/21967))
 - Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21967](https://github.com/craftcms/cms/pull/21967))
+- Fixed a bug where clicking “Finish up” on the “Complete the Update” screen could lead to a 404 page. ([#21968](https://github.com/craftcms/cms/issues/21968), [#21970](https://github.com/craftcms/cms/pull/21970))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
