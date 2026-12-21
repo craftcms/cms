@@ -17,6 +17,10 @@
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
 - OAuth authorization requests now require an S256 PKCE challenge from every client. ([#21789](https://github.com/craftcms/cms/pull/21789))
 - Added the `elements_preview_url` MCP tool, which returns tokenized preview URLs for elements and drafts, like the Share button in element editors. ([#21786](https://github.com/craftcms/cms/pull/21786))
+- The MCP server now serves AI skills through MCP’s skills extension (`io.modelcontextprotocol/skills`), so clients that support it can load them like local skills. ([#21939](https://github.com/craftcms/cms/discussions/21939), [#21956](https://github.com/craftcms/cms/pull/21956))
+- Added `CraftCms\Cms\Ai\Models\AgentSkill::frontmatter()`, `markdown()`, and `uri()`. ([#21939](https://github.com/craftcms/cms/discussions/21939), [#21956](https://github.com/craftcms/cms/pull/21956))
+- Added `CraftCms\Cms\Ai\Skills\AgentSkills::findByUri()`. ([#21939](https://github.com/craftcms/cms/discussions/21939), [#21956](https://github.com/craftcms/cms/pull/21956))
+- Added `CraftCms\Cms\Mcp\Skills\SkillsExtension`. ([#21939](https://github.com/craftcms/cms/discussions/21939), [#21956](https://github.com/craftcms/cms/pull/21956))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21944](https://github.com/craftcms/cms/pull/21944))
@@ -303,6 +307,7 @@
 - Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed a bug where text condition rules for Markdown fields didn’t match the fields’ Markdown. ([#21960](https://github.com/craftcms/cms/pull/21960))
 - Fixed a bug where text field condition rules treated `0` as empty. ([#21960](https://github.com/craftcms/cms/pull/21960))
+- Fixed an error that occurred if a set password or email verification link’s `code` param was an array. ([#21640](https://github.com/craftcms/cms/issues/21640))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

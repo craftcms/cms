@@ -130,8 +130,8 @@ abstract readonly class AuthenticationController
     protected function processTokenRequest(Request $request): Response|array
     {
         $request->validate([
-            'uid' => ['required'],
-            'code' => ['required'],
+            'uid' => ['required', 'string'],
+            'code' => ['required', 'string'],
         ]);
 
         /** @var User|null $user */
