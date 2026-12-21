@@ -319,7 +319,9 @@ test('it ignores stale flashed field layouts when editing an entry type', functi
 });
 
 it('404s when an entry type does not exist', function () {
-    get(action([EntryTypesController::class, 'edit'], [999]))
+    $missingId = EntryType::withTrashed()->max('id') + 1;
+
+    get(action([EntryTypesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 
@@ -474,4 +476,17 @@ it('can apply override settings', function () {
         'settingsNamespace' => 'namespace',
     ])->assertOk()
         ->assertSee('Overridden name');
+});
+
+it('validates the applied override settings', function () {
+    postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
+        'id' => EntryType::first()->id,
+        'settings' => http_build_query([
+            'namespace' => [
+                'handle' => 'bad handle!',
+            ],
+        ]),
+        'settingsNamespace' => 'namespace',
+    ])->assertBadRequest()
+        ->assertJsonValidationErrors('handle', 'errors');
 });

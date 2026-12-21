@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -103,7 +104,7 @@ class GqlHelperTest extends TestCase
      */
     public function testUnionTypes(): void
     {
-        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn() => 'one');
+        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn () => 'one');
         self::assertInstanceOf(UnionType::class, $unionType);
     }
 

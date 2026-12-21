@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -69,7 +70,7 @@ class ComponentHelperTest extends TestCase
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent): void {
+            function () use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -126,15 +127,15 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn() => Component::createComponent(ComponentExample::class),
+                fn () => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn() => Component::createComponent([
+                fn () => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],
             'dependency-heavy' => [
-                function() {
+                function () {
                     /** @var DependencyHeavyComponentExample $component */
                     $component = Component::createComponent([
                         'type' => DependencyHeavyComponentExample::class,

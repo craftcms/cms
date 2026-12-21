@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,9 +55,6 @@ class TimeValidator extends Validator
      */
     public ?string $outOfRange = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -79,7 +77,6 @@ class TimeValidator extends Validator
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function validateAttribute($model, $attribute): void
@@ -96,7 +93,8 @@ class TimeValidator extends Validator
 
         // If min > max (e.g. 10pm - 2am),
 
-        $min = $max = null;
+        $min = null;
+        $max = null;
 
         if (isset($this->min)) {
             $min = DateTimeHelper::toDateTime(['time' => $this->min], true);

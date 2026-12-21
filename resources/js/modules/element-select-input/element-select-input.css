@@ -1,0 +1,10 @@
+/*
+ * Indents each level of a field that maintains hierarchy. Each row in
+ * `_elements/structurelist.twig` stretches back to the list's start edge with
+ * a negative margin of 35px per level, so the indent matches it.
+ */
+.elementselect .elements.structure ul {
+  margin: 0;
+  padding-inline-start: 35px;
+  list-style: none;
+}

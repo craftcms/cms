@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Twig;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Twig\Contracts\TwigRendererInterface;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Support\Arrayable;
+use Twig\Extension\CoreExtension;
 use Twig\Extension\SandboxExtension;
 use Yiisoft\Arrays\ArrayableInterface;
 
@@ -143,6 +145,12 @@ class TwigRenderer implements TwigRendererInterface
         }
 
         $twig->setDefaultEscaperStrategy($escaperStrategy);
+
+        // The environment keeps the time zone it was created with, which may not be the current one
+        $core = $twig->getExtension(CoreExtension::class);
+        $timezone = $core->getTimezone();
+        $core->setTimezone(Cms::timezone());
+
         try {
             $cacheKey = md5($templateMode->value.':'.$template);
             $normalizedTemplate = $this->normalizedObjectTemplates[$cacheKey] ??= $this->normalizeObjectTemplate($template);
@@ -173,6 +181,7 @@ class TwigRenderer implements TwigRendererInterface
 
             return trim($templateObj->render($variables));
         } finally {
+            $core->setTimezone($timezone);
             $twig->setDefaultEscaperStrategy();
 
             // Re-enable strict variables
@@ -264,20 +273,15 @@ class TwigRenderer implements TwigRendererInterface
      */
     private function sandbox(callable $callback, ?TemplateMode $templateMode): string
     {
-        $extension = $this->twig->get($templateMode)->getExtension(SandboxExtension::class);
-
-        if ($extension->isSandboxed()) {
-            return $callback();
-        }
-
-        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
-        $checker = $extension->getChecker();
-        $checker->setSandboxed(true);
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29. Sandboxed sections are counted, so leaving
+        // one doesn't disable the sandbox for other sandboxed renders that are still running.
+        $checker = $this->twig->get($templateMode)->getExtension(SandboxExtension::class)->getChecker();
+        $checker->enterSandbox();
 
         try {
             return $callback();
         } finally {
-            $checker->setSandboxed(false);
+            $checker->leaveSandbox();
         }
     }
 

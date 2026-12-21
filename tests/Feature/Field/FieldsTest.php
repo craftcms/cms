@@ -45,6 +45,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -654,7 +655,7 @@ it('can merge fields', function () {
             ->and(DB::table(Table::MIGRATIONS)->where('migration', basename((string) $migrationPath, '.php'))->exists())->toBeTrue();
     } finally {
         if ($migrationPath) {
-            @unlink($migrationPath);
+            File::delete($migrationPath);
         }
     }
 });
@@ -782,7 +783,7 @@ it('points merged fields’ condition rules and Content Block layouts at the per
         }
     } finally {
         if ($migrationPath) {
-            @unlink($migrationPath);
+            File::delete($migrationPath);
         }
     }
 });

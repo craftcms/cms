@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
@@ -37,7 +38,7 @@ it('runs the queue anonymously through the site action route', function () {
     Cms::config()->queue->runAutomatically(false);
     Auth::logout();
 
-    get(action_url('queue/run'))->assertOk();
+    get(action_url('queue/run'))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 });
 
 it('does not run the queue when automatic queue running is disabled', function () {
@@ -140,6 +141,7 @@ it('returns total jobs and job info without a limit', function () {
 
     getJson(action([QueueController::class, 'jobInfo']))
         ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('total', 2)
         ->assertJsonCount(2, 'jobs')
         ->assertJsonPath('jobs.0.uid', 'job-1')
@@ -207,10 +209,19 @@ it('requires Queue Manager utility access to page through jobs', function () {
 it('cancels a job', function () {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
 
-    post(action([QueueController::class, 'cancel'], ['job-1']))
-        ->assertRedirectBack();
+    postJson(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertJsonPath('message', 'Job released.');
 
     expect(app(JobProgress::class)->getProgress('job-1'))->toBeNull();
+});
+
+it('leaves a released job’s page for the Queue Manager', function () {
+    app(JobProgress::class)->queued('job-1', 'Pending Job');
+    $queueManager = route('craft.cp.utilities.show', ['id' => 'queue-manager']);
+
+    from("$queueManager/job-1")
+        ->post(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertRedirect($queueManager);
 });
 
 it('cancels all jobs', function () {

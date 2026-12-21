@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use Closure;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
@@ -23,6 +22,7 @@ use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
 use CraftCms\Cms\Gql\GqlInputSchema;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
 use CraftCms\Cms\Gql\Types\Input\LinkData as LinkDataInput;
 use CraftCms\Cms\Support\Arr;
@@ -194,7 +194,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
                 ->instructions(t('The maximum length (in bytes) the field can hold.'))
                 ->control(Number::make('maxLength')->min(10)->value($this->maxLength)),
         )->when(
-            Cms::config()->gql->enabled,
+            app(GqlSettings::class)->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -490,15 +490,17 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         return LinkDataType::generateType($this);
     }
 
-    /** @return Type|array{name: string, type: Type, description: string|null} */
+    /** @return array{name: string, type: Type, description: string|null, inputSchema: array<string, mixed>} */
     #[Override]
     public function getContentGqlMutationArgumentType(): Type|array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlMutationArgumentType();
-        }
-
-        return LinkDataInput::getType();
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataInput::getType() : Type::string(),
+            'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
+        ];
     }
 
     public function getReferenceTargetIds(ElementInterface $element): array
@@ -527,6 +529,20 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     /** @return array<string, mixed> */
     public function getInputSchema(): array
     {
-        return GqlInputSchema::fromType($this->getContentGqlMutationArgumentType());
+        // MCP accepts whole links whatever the GraphQL mode is, and still accepts the URL strings that fields in the
+        // “URL only” mode took before
+        $schema = GqlInputSchema::fromType(LinkDataInput::getType());
+        $schema['type'] = ['object', 'string', 'null'];
+
+        // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
+        $accepted = ['type', 'value', 'label', ...$this->advancedFields];
+        if (in_array('download', $this->advancedFields)) {
+            $accepted[] = 'filename';
+        }
+        $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
+        // MCP merges link values with the current ones
+        $schema['description'] = 'A string, such as a URL or an element reference tag, changes only the link’s URL and keeps its label and advanced attributes. Advanced attributes left out of an object keep their current values. Set one to null to clear it.';
+
+        return $schema;
     }
 }

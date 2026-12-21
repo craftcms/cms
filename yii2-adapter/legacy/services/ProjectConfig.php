@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -117,7 +118,6 @@ class ProjectConfig extends Component
     public const PATH_META_NAMES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_META_NAMES;
     public const PATH_PLUGINS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_PLUGINS;
     public const PATH_ROUTES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_ROUTES;
-    public const PATH_SCHEMA_VERSION = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SCHEMA_VERSION;
     public const PATH_SECTIONS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SECTIONS;
     public const PATH_SITES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITES;
     public const PATH_SITE_GROUPS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITE_GROUPS;
@@ -552,18 +552,17 @@ class ProjectConfig extends Component
     }
 
     /**
-     * Returns whether all schema versions stored in the config are compatible with the actual codebase.
-     * The schemas must match exactly to avoid unpredictable behavior that can occur when running migrations
-     * and applying project config changes at the same time.
+     * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the
+     * same plugin schema versions.
      *
-     * @param array $issues Passed by reference and populated with issues on error in
-     *                      the following format: `[$pluginName, $existingSchema, $incomingSchema]`
+     * @param array $issues Passed by reference and populated with issues on error
      *
      * @return bool
+     * @deprecated in 6.0.0. Use {@see \CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()} instead.
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
     {
-        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getAreConfigSchemaVersionsCompatible($issues);
+        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getIsConfigCompatible($issues);
     }
 
     // Config Change Event Registration
@@ -609,7 +608,7 @@ class ProjectConfig extends Component
      */
     public function onAdd(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onAdd($path, function(ItemAdded $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onAdd($path, function (ItemAdded $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -652,7 +651,7 @@ class ProjectConfig extends Component
      */
     public function onUpdate(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onUpdate($path, function(ItemUpdated $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onUpdate($path, function (ItemUpdated $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -694,7 +693,7 @@ class ProjectConfig extends Component
      */
     public function onRemove(string $path, callable $handler, mixed $data = null): self
     {
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onRemove($path, function(ItemRemoved $event) use ($handler) {
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->onRemove($path, function (ItemRemoved $event) use ($handler) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -729,7 +728,7 @@ class ProjectConfig extends Component
             return;
         }
 
-        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->defer($newEvent, fn() => $handler($event));
+        app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->defer($newEvent, fn () => $handler($event));
     }
 
     /**
@@ -863,15 +862,15 @@ class ProjectConfig extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(ChangesApplied::class, function() {
+        Event::listen(ChangesApplied::class, function () {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_APPLY_CHANGES);
         });
 
-        Event::listen(YamlFilesWritten::class, function() {
+        Event::listen(YamlFilesWritten::class, function () {
             Craft::$app->getProjectConfig()->trigger(self::EVENT_AFTER_WRITE_YAML_FILES);
         });
 
-        Event::listen(ProjectConfigRebuilt::class, function(ProjectConfigRebuilt $event) {
+        Event::listen(ProjectConfigRebuilt::class, function (ProjectConfigRebuilt $event) {
             $yiiEvent = new RebuildConfigEvent(['config' => $event->config]);
 
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REBUILD, $yiiEvent);
@@ -879,7 +878,7 @@ class ProjectConfig extends Component
             $event->config = $yiiEvent->config;
         });
 
-        Event::listen(ItemAdded::class, function(ItemAdded $event) {
+        Event::listen(ItemAdded::class, function (ItemAdded $event) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -890,7 +889,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_ADD_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemRemoved::class, function(ItemRemoved $event) {
+        Event::listen(ItemRemoved::class, function (ItemRemoved $event) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,
@@ -901,7 +900,7 @@ class ProjectConfig extends Component
             Craft::$app->getProjectConfig()->trigger(self::EVENT_REMOVE_ITEM, $yiiEvent);
         });
 
-        Event::listen(ItemUpdated::class, function(ItemUpdated $event) {
+        Event::listen(ItemUpdated::class, function (ItemUpdated $event) {
             $yiiEvent = new ConfigEvent([
                 'path' => $event->path,
                 'oldValue' => $event->oldValue,

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,9 +18,6 @@ use yii\base\Exception;
 
 class GqlCest
 {
-    /**
-     *
-     */
     public function _fixtures(): array
     {
         return [

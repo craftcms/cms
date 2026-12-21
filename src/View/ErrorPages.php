@@ -57,12 +57,12 @@ readonly class ErrorPages
             return null;
         }
 
-        // Laravel sends the exception’s own response, which keeps the headers queued before it, such as for `{% redirect %}`.
+        // Laravel sends the exception’s own response, which keeps the headers set before it, such as for `{% redirect %}`.
         if ($e instanceof HttpResponseException) {
             return null;
         }
 
-        // The error page doesn’t get the headers that the failed page queued.
+        // The error page doesn’t get the headers that the failed page set.
         ResponseHeaders::reset();
 
         // Laravel renders these itself after the renderable callbacks.
@@ -121,8 +121,8 @@ readonly class ErrorPages
                 ...get_object_vars($e),
             ], TemplateMode::Site), $statusCode, $httpException->getHeaders());
 
-            // SetHeaders discards the queue for responses rendered from exceptions, so apply the error template’s own here.
-            ResponseHeaders::applyTo($response);
+            // SetHeaders discards the pending headers for responses rendered from exceptions, so apply the error template’s own here.
+            ResponseHeaders::applyTo($response, $request);
 
             return $response;
         } catch (Throwable $renderException) {

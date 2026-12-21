@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp\Events;
 
 use CraftCms\Cms\User\Contracts\CraftUser;
-use Mcp\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ElementReference;
 
 /**
  * Set $allowed to false to hide a tool, resource, or prompt from the user the authenticated or stdio MCP server acts as.

@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\HtmlSanitizer\HtmlSanitizerManager;
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -17,7 +17,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 /**
  * @since 6.0.0
  */
-class TemplateContent implements Node
+class TemplateContent implements FieldGridItem
 {
     use Conditionable;
 

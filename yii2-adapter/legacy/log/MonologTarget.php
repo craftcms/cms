@@ -32,12 +32,16 @@ use yii\web\HttpException;
  */
 class MonologTarget extends PsrTarget
 {
-    /**
-     * @inheritdoc
-     */
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
+    ];
+
+    public $maskVars = [
+        '_SERVER.HTTP_AUTHORIZATION',
+        '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        '_SERVER.PHP_AUTH_USER',
+        '_SERVER.PHP_AUTH_PW',
     ];
 
     /**
@@ -107,7 +111,6 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function setLogger(Logger|LoggerInterface $logger): void
@@ -117,7 +120,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * Log additional request context.
-     * @inheritdoc
      */
     public function export(): void
     {
@@ -136,6 +138,7 @@ class MonologTarget extends PsrTarget
         $logger->pushProcessor(new ContextProcessor(
             vars: $this->logVars,
             dumpVars: $this->allowLineBreaks,
+            maskVars: $this->maskVars,
         ));
 
         // Log at default level, so it doesn't get filtered
@@ -145,7 +148,6 @@ class MonologTarget extends PsrTarget
 
     /**
      * Context is logged via {@see self::export} method, so it can be added using Monolog.
-     * @inheritdoc
      */
     protected function getContextMessage(): string
     {
@@ -160,7 +162,7 @@ class MonologTarget extends PsrTarget
         $levelMap = Collection::make((array) $this->getLevels());
         $monologLevel = Logger::toMonologLevel($level);
         $messages = Collection::make($messages)
-            ->filter(function($message) use ($levelMap, $monologLevel) {
+            ->filter(function ($message) use ($levelMap, $monologLevel) {
                 $level = $message[1];
                 $psrLevel = is_int($level) ? $levelMap->get($level) : $level;
 

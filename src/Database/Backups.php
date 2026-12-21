@@ -21,6 +21,8 @@ use CraftCms\Cms\Support\File;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
+use Iterator;
+use Pdo\Mysql;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -53,12 +55,21 @@ final readonly class Backups
         $backupPath = Path::dbBackup();
         $path = $backupPath.DIRECTORY_SEPARATOR.$filename.$this->dumpExtension($connection, $backupFormat);
 
+        // A dump is often zipped and then deleted, so its zip holds the name too.
         $i = 0;
-        while (file_exists($path)) {
+        while (file_exists($path) || file_exists($this->zipPath($path))) {
             $path = $backupPath.DIRECTORY_SEPARATOR.$filename.'--'.++$i.$this->dumpExtension($connection, $backupFormat);
         }
 
         return $path;
+    }
+
+    /**
+     * Returns the path a backup is zipped to, which {@see getBackupFilePath()} also keeps from being reused.
+     */
+    public function zipPath(string $backupPath): string
+    {
+        return "$backupPath.zip";
     }
 
     /** @param string[]|null $ignoreTables */
@@ -132,7 +143,12 @@ final readonly class Backups
             TrigramExtension::ensure($connection);
         }
 
-        $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql');
+        // A custom restore command string reads the backup itself
+        $input = $connection->isPgsql() && ! is_string($this->generalConfig->backups->restoreCommand)
+            ? new PostgresBackupCommand($connection, $filePath, restoreFormat: $restoreFormat)->restoreInput()
+            : null;
+
+        $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql', $input);
 
         event(new BackupRestored(
             connection: $connection,
@@ -263,10 +279,13 @@ final readonly class Backups
         ];
     }
 
-    /** @param array<string, string> $env */
-    private function runShellCommand(string $command, array $env = []): void
+    /**
+     * @param  array<string, string>  $env
+     * @param  Iterator<string>|null  $input
+     */
+    private function runShellCommand(string $command, array $env = [], ?Iterator $input = null): void
     {
-        $process = Process::fromShellCommandline($command, env: $env ?: null);
+        $process = Process::fromShellCommandline($command, env: $env ?: null, input: $input);
         $process->setTimeout(null);
         $process->run();
 
@@ -381,11 +400,11 @@ final readonly class Backups
         $directives = [];
 
         foreach ([
-            'ssl_ca' => 'Pdo\\Mysql::ATTR_SSL_CA',
-            'ssl_capath' => 'Pdo\\Mysql::ATTR_SSL_CAPATH',
-            'ssl_cert' => 'Pdo\\Mysql::ATTR_SSL_CERT',
-            'ssl_key' => 'Pdo\\Mysql::ATTR_SSL_KEY',
-            'ssl_cipher' => 'Pdo\\Mysql::ATTR_SSL_CIPHER',
+            'ssl_ca' => Mysql::class.'::ATTR_SSL_CA',
+            'ssl_capath' => Mysql::class.'::ATTR_SSL_CAPATH',
+            'ssl_cert' => Mysql::class.'::ATTR_SSL_CERT',
+            'ssl_key' => Mysql::class.'::ATTR_SSL_KEY',
+            'ssl_cipher' => Mysql::class.'::ATTR_SSL_CIPHER',
         ] as $name => $constant) {
             if (defined($constant) && isset($options[constant($constant)])) {
                 $directives[] = "$name=".$options[constant($constant)];
@@ -470,8 +489,9 @@ final readonly class Backups
 
     /**
      * @param  string  $program  The program the command runs (`mysqldump` or `mysql`)
+     * @param  Iterator<string>|null  $input  What the command reads from standard input
      */
-    private function executeCommandWithMysqlDefaults(Connection $connection, string $command, string $program): void
+    private function executeCommandWithMysqlDefaults(Connection $connection, string $command, string $program, ?Iterator $input = null): void
     {
         $tempFile = null;
 
@@ -481,10 +501,10 @@ final readonly class Backups
         }
 
         try {
-            $this->runShellCommand($command, $this->processEnv($connection));
+            $this->runShellCommand($command, $this->processEnv($connection), $input);
         } finally {
             if ($tempFile && is_file($tempFile)) {
-                @unlink($tempFile);
+                \Illuminate\Support\Facades\File::delete($tempFile);
             }
         }
     }

@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\RouteRegistrar;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Gate;
 use Override;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -81,7 +80,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public function allowsAccess(Request $request): bool
     {
         return $request->getHadToken()
-            || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true
+            || $request->getHadSiteToken()
             || Gate::check($request->isCpRequest()
                 ? 'accessCpWhenSystemIsOff'
                 : 'accessSiteWhenSystemIsOff');

@@ -444,6 +444,16 @@ class Yii2ServiceProvider extends ServiceProvider
         Event::listen(FieldCachesInvalidated::class, fn() => Craft::populateCustomFieldBehavior());
 
         $this->app->booted(function() {
+            // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
+            if ($this->app->runningConsoleCommand(
+                'craft:migrate:migration-table',
+                'craft:migrate:sessions-table',
+                'migrate:migration-table',
+                'migrate:sessions-table',
+            )) {
+                return;
+            }
+
             $this->ensureNewMigrationTable();
             $this->ensureNewSessionsTable();
         });
@@ -590,7 +600,7 @@ class Yii2ServiceProvider extends ServiceProvider
             }
 
             if (!Cms::config()->allowAdminChanges) {
-                throw new RuntimeException('The migration table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:migration-table') . '` to migrate the table to the new format.');
+                throw new RuntimeException('The migration table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:migration-table --force') . '` to migrate the table to the new format.');
             }
 
             Artisan::call('craft:migrate:migration-table', [
@@ -623,7 +633,7 @@ class Yii2ServiceProvider extends ServiceProvider
             }
 
             if (!Cms::config()->allowAdminChanges) {
-                throw new RuntimeException('The sessions table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:sessions-table') . '` to migrate the table to the new format.');
+                throw new RuntimeException('The sessions table has the wrong schema structure and allowAdminChanges is disabled. Run `' . app(TerminalCommands::class)->craft('migrate:sessions-table --force') . '` to migrate the table to the new format.');
             }
 
             Artisan::call('craft:migrate:sessions-table', [

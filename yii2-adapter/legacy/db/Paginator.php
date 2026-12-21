@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -107,7 +108,6 @@ class Paginator extends BaseObject
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void

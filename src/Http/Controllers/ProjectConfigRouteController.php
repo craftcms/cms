@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers;
 
 use CraftCms\Cms\Route\ProjectConfigRoutes;
 use CraftCms\Cms\Route\RouteDestination;
+use CraftCms\Cms\Route\TemplateRoute;
 use CraftCms\Cms\Site\Sites;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
@@ -33,7 +34,7 @@ readonly class ProjectConfigRouteController
         $route = $request->route();
 
         if ($configRoute->route === null) {
-            return response()->view($configRoute->template, $route->parameters());
+            return new TemplateRoute($configRoute->template, $route->parameters(), publicOnly: false)->handle($request);
         }
 
         [$class, $method] = RouteDestination::controllerAction($configRoute->route);

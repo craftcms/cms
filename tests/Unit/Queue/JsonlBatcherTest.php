@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Queue\JsonlBatcher;
 use CraftCms\Cms\Support\Json;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     $this->path = tempnam(sys_get_temp_dir(), 'jsonl');
@@ -11,7 +12,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    unlink($this->path);
+    File::delete($this->path);
 });
 
 it('counts lines, skipping blank ones', function () {

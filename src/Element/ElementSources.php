@@ -35,6 +35,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
@@ -835,8 +836,8 @@ class ElementSources
         $sortOptions = $event->sortOptions;
 
         // Combine duplicate attributes. If any attributes map to multiple sort
-        // options and each option has a string orderBy value, cmobine them
-        // with a CoalesceColumnsExpression.
+        // options and each option's orderBy value is a column name or an SQL
+        // expression, combine them with a Coalesce expression.
         return $sortOptions
             ->groupBy('attribute')
             ->map($this->combineSortOptionGroup(...));
@@ -851,7 +852,7 @@ class ElementSources
         $orderBys = $group->pluck('orderBy');
         $option = $group->firstOrFail();
 
-        if ($orderBys->count() === 1 || $orderBys->doesntContain(fn ($orderBy): bool => is_string($orderBy))) {
+        if ($orderBys->count() === 1 || $orderBys->contains(fn ($orderBy): bool => ! is_string($orderBy) && ! $orderBy instanceof Expression)) {
             return $option;
         }
 
@@ -1007,7 +1008,8 @@ class ElementSources
             $field = $fieldElements[0]->getField();
             $labels = array_unique(array_map(fn (CustomField $layoutElement): CustomField|string|null => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
-                'label' => count($labels) === 1 ? $labels[0] : t($field->name, category: 'site'),
+                // The field's own name, as the layout's copy carries its layout's label (or `__blank__`)
+                'label' => count($labels) === 1 ? $labels[0] : t(Fields::getFieldById($field->id)->name ?? $field->name, category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
             ];
         }

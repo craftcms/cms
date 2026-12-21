@@ -77,6 +77,14 @@ it('can query custom fields', function () {
         'value' => 'fo*',
         'caseInsensitive' => true,
     ])->count())->toBe(1);
+    expect(entryQuery()->textField([
+        'value' => 'FO*',
+        'caseInsensitive' => true,
+    ])->count())->toBe(1);
+    expect(entryQuery()->textField([
+        'value' => 'not *OO',
+        'caseInsensitive' => true,
+    ])->count())->toBe(0);
 
     // SQLite's LIKE operator is case-insensitive for ASCII by default and does not
     // support case-sensitive wildcard matching without custom functions or GLOB.

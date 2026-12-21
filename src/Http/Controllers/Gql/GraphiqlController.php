@@ -67,7 +67,7 @@ readonly class GraphiqlController extends GqlController
                 new ActionItem()->label('GraphiQL'),
             ])
             ->inertiaPage('graphql/Explore', [
-                'endpoint' => Url::actionUrl('graphql/api'),
+                'endpoint' => route('craft.cp.graphql.api'),
                 'exploreUrl' => Url::cpUrl('graphql/explore'),
                 'schemaOptions' => $schemas,
                 'selectedSchema' => [

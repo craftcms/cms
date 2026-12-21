@@ -13,6 +13,7 @@ use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\ElementRelationParamFilter;
 use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
+use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
@@ -193,16 +194,115 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         if (! empty($value)) {
             $siteId = $elementQuery instanceof ElementQuery ? $elementQuery->siteId : null;
 
-            $filter = new ElementRelationParamFilter(fields: [
-                $field->handle => $field,
-            ]);
+            // The relations table only knows the field, not which instance holds each target,
+            // so layouts with multiple instances check the JSON values as well, as RelationalFieldConditionRule does
+            $multiInstances = array_filter($instances, fn (self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
+            $singleInstances = array_diff_key($instances, $multiInstances);
 
-            $relationCriteria = [
-                'targetElement' => $value,
-                'field' => $field->handle,
-            ];
+            // Relations from layouts outside the queried ones may come from other instances of the field
+            $singleLayoutIds = array_map(fn (self $instance): ?int => $instance->layoutElement?->getLayout()->id, $singleInstances);
+            $otherLayoutIds = [];
+            if ($singleInstances !== [] && ! in_array(null, $singleLayoutIds, true)) {
+                foreach (app(Fields::class)->findFieldUsages($field) as $layout) {
+                    if (! in_array($layout->id, $singleLayoutIds, true)) {
+                        $otherLayoutIds[] = $layout->id;
+                    }
+                }
+            }
 
-            $query->orWhere(fn (Builder $query): bool => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
+            if ($multiInstances === [] && $otherLayoutIds === []) {
+                $filter = new ElementRelationParamFilter(fields: [
+                    $field->handle => $field,
+                ]);
+
+                $relationCriteria = [
+                    'targetElement' => $value,
+                    'field' => $field->handle,
+                ];
+
+                $query->orWhere(fn (Builder $query): bool => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
+
+                return;
+            }
+
+            $criteria = ElementRelationParamFilter::normalizeRelatedToCriteria(['targetElement' => $value], $siteId !== '*' ? $siteId : null);
+            $glue = array_shift($criteria['targetElement']);
+            $targetIds = [];
+
+            foreach ($criteria['targetElement'] as $target) {
+                if (is_numeric($target)) {
+                    $targetIds[] = (int) $target;
+                } elseif ($target instanceof ElementInterface) {
+                    // Unsaved elements have no ID, and match nothing
+                    $targetIds[] = $target->getCanonicalId();
+                } elseif ($target instanceof ElementQueryInterface) {
+                    array_push($targetIds, ...$target->ids());
+                }
+            }
+
+            if ($targetIds === []) {
+                $targetIds = [null];
+            }
+
+            // Looks up the relations of the given layouts through the relations table indexes
+            $relationsCondition = function (Builder $query, ?array $layoutIds) use ($field, $criteria, $glue, $targetIds): void {
+                foreach ($glue === 'and' ? array_map(fn (?int $id): array => [$id], $targetIds) : [$targetIds] as $ids) {
+                    $ids = array_values(array_filter($ids, fn (?int $id): bool => $id !== null));
+                    if ($ids === []) {
+                        $query->whereRaw('0 = 1');
+
+                        continue;
+                    }
+
+                    $subQuery = DB::table(Table::RELATIONS, 'relations')
+                        ->select('relations.sourceId')
+                        ->where('relations.fieldId', $field->id)
+                        ->whereIn('relations.targetId', $ids);
+
+                    if ($criteria['sourceSite']) {
+                        $subQuery->where(function (Builder $query) use ($criteria): void {
+                            $query->whereNull('relations.sourceSiteId')
+                                ->orWhereIn('relations.sourceSiteId', Arr::wrap($criteria['sourceSite']));
+                        });
+                    }
+
+                    if ($layoutIds !== null) {
+                        $subQuery
+                            ->join(Table::ELEMENTS.' as sources', 'sources.id', '=', 'relations.sourceId')
+                            ->whereIn('sources.fieldLayoutId', $layoutIds);
+                    }
+
+                    $query->whereIn('elements.id', $subQuery);
+                }
+            };
+
+            $query->orWhere(function (Builder $query) use ($multiInstances, $singleInstances, $singleLayoutIds, $otherLayoutIds, $glue, $targetIds, $relationsCondition): void {
+                if ($multiInstances !== []) {
+                    // The relations table narrows the elements down through its indexes,
+                    // and the JSON values tell which instance holds each target
+                    $query->orWhere(function (Builder $query) use ($multiInstances, $glue, $targetIds, $relationsCondition): void {
+                        $relationsCondition($query, null);
+                        $query->where(function (Builder $query) use ($multiInstances, $glue, $targetIds): void {
+                            foreach ($multiInstances as $instance) {
+                                $valueSql = $instance->getValueSql();
+                                $query->orWhere(function (Builder $query) use ($valueSql, $glue, $targetIds): void {
+                                    foreach ($targetIds as $targetId) {
+                                        match (true) {
+                                            $targetId === null => $query->whereRaw('0 = 1', [], $glue),
+                                            is_string($valueSql) => $query->whereJsonContains($valueSql, $targetId, $glue),
+                                            default => $query->where(new JsonContains($valueSql, $targetId), boolean: $glue),
+                                        };
+                                    }
+                                });
+                            }
+                        });
+                    });
+                }
+
+                if ($singleInstances !== []) {
+                    $query->orWhere(fn (Builder $query) => $relationsCondition($query, $otherLayoutIds !== [] ? array_values($singleLayoutIds) : null));
+                }
+            });
         }
     }
 

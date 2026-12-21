@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Deprecator\Deprecator;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\View\TemplateManager;
 use Illuminate\Http\Request;
@@ -34,10 +35,12 @@ it('sets no-cache headers with no duration', function () {
     expect($response->headers->get('Cache-Control'))->toContain('no-cache');
 });
 
-it('supports hours', function () {
-    $response = renderAndApplyExpiresHeaders('{% expires in 2 hours %}');
+it('reports each deprecated expires tag at its template line and honors the last one', function () {
+    $response = renderAndApplyExpiresHeaders("{% expires %}\n{% expires in 2 hours %}");
 
-    expect($response->headers->get('Cache-Control'))->toContain('max-age=7200');
+    $warnings = collect(app(Deprecator::class)->getRequestLogs())->where('key', 'twig:expires');
+    expect($warnings->pluck('line')->values()->all())->toBe([1, 2])
+        ->and($response->headers->get('Cache-Control'))->toBe('max-age=7200, public');
 });
 
 it('renders body content alongside setting headers', function () {
@@ -46,7 +49,7 @@ it('renders body content alongside setting headers', function () {
     expect(trim((string) $result))->toBe('BeforeAfter');
 });
 
-it('queues cache directives through the ResponseHeaders global', function () {
+it('sets cache directives through the ResponseHeaders global', function () {
     $response = renderAndApplyExpiresHeaders('{% do ResponseHeaders.cacheControl.setPublic().setSharedMaxAge(500).setStaleWhileRevalidate(60) %}');
 
     expect($response->headers->get('Cache-Control'))->toBe('public, s-maxage=500, stale-while-revalidate=60');

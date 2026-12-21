@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -760,9 +761,6 @@ class ExtensionTest extends TestCase
         renderString('{% do "foo"|group("bar") %}');
     }
 
-    /**
-     *
-     */
     public function testHashFilter(): void
     {
         $result = renderString('{{ "test"|hash }}');
@@ -1160,9 +1158,6 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testHeadingFunctions(): void
     {
         for ($i = 1; $i <= 6; $i++) {

@@ -19,7 +19,6 @@ use Codeception\Lib\Friend;
  * @method Friend haveFriend($name, $actorClass = null)
  *
  * @SuppressWarnings(PHPMD)
- *
  */
 class UnitTester extends Actor
 {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class HelpController extends BaseHelpController
      */
     public $asJson = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -63,9 +61,6 @@ class HelpController extends BaseHelpController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -105,9 +100,6 @@ class HelpController extends BaseHelpController
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getDefaultHelpHeader()
     {
         return join("\n", [
@@ -169,7 +161,7 @@ class HelpController extends BaseHelpController
                 'name' => $command,
                 'description' => $description,
                 'definition' => [
-                    'arguments' => array_map(fn($name, $info) => [
+                    'arguments' => array_map(fn ($name, $info) => [
                         'name' => $name,
                         'required' => $info['required'],
                         'type' => $info['type'],
@@ -178,7 +170,7 @@ class HelpController extends BaseHelpController
                     ], array_keys($args), array_values($args)),
                     'options' => array_combine(
                         $optionNames,
-                        array_map(fn($name, $info) => [
+                        array_map(fn ($name, $info) => [
                             'name' => '--' . $name,
                             'shortcut' => implode('|', $optionAliases[$name] ?? []),
                             'type' => $info['type'],
@@ -251,7 +243,6 @@ class HelpController extends BaseHelpController
 
     /**
      * Cleans up a comment.
-     *
      */
     protected function commentCleanup(string $comment): string
     {

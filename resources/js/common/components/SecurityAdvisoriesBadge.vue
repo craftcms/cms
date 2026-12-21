@@ -159,11 +159,10 @@
             {{ advisory.summary || advisory.ghsaId }}
           </div>
           <div class="security-advisories__meta">
+            <!-- Draft advisories have no URL, since their GitHub page is private -->
             <a
-              :href="
-                advisory.url ||
-                `https://github.com/advisories/${advisory.ghsaId}`
-              "
+              v-if="advisory.url"
+              :href="advisory.url"
               class="security-advisories__link"
               target="_blank"
               rel="noopener"
@@ -171,6 +170,9 @@
               {{ advisory.ghsaId }}
               <span class="sr-only">{{ t('Opens in a new window') }}</span>
             </a>
+            <span v-else class="security-advisories__id">{{
+              advisory.ghsaId
+            }}</span>
             <span>
               {{
                 t('Affects {versions}', {versions: affectedRanges(advisory)})
@@ -316,7 +318,8 @@
     font-size: var(--c-text-sm);
   }
 
-  .security-advisories__link {
+  .security-advisories__link,
+  .security-advisories__id {
     font-family: var(--c-font-mono);
   }
 </style>

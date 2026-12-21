@@ -298,7 +298,7 @@ class Assets extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(AssetReplacing::class, function(AssetReplacing $event) {
+        EventFacade::listen(AssetReplacing::class, function (AssetReplacing $event) {
             if (!Craft::$app->getAssets()->hasEventHandlers(self::EVENT_BEFORE_REPLACE_ASSET)) {
                 return;
             }
@@ -312,7 +312,7 @@ class Assets extends Component
             $event->filename = $yiiEvent->filename;
         });
 
-        EventFacade::listen(AssetReplaced::class, function(AssetReplaced $event) {
+        EventFacade::listen(AssetReplaced::class, function (AssetReplaced $event) {
             if (!Craft::$app->getAssets()->hasEventHandlers(self::EVENT_AFTER_REPLACE_ASSET)) {
                 return;
             }
@@ -323,7 +323,7 @@ class Assets extends Component
             ]));
         });
 
-        EventFacade::listen(ThumbUrlResolving::class, function(ThumbUrlResolving $event) {
+        EventFacade::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) {
             if (!Craft::$app->getAssets()->hasEventHandlers(self::EVENT_DEFINE_THUMB_URL)) {
                 return;
             }
@@ -340,7 +340,7 @@ class Assets extends Component
             }
         });
 
-        EventFacade::listen(PreviewHandlerResolving::class, function(PreviewHandlerResolving $event) {
+        EventFacade::listen(PreviewHandlerResolving::class, function (PreviewHandlerResolving $event) {
             if (!Craft::$app->getAssets()->hasEventHandlers(self::EVENT_REGISTER_PREVIEW_HANDLER)) {
                 return;
             }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,9 +19,6 @@ class ToString
 {
     private string $_string;
 
-    /**
-     * ToString constructor.
-     */
     public function __construct(string $string)
     {
         $this->_string = $string;

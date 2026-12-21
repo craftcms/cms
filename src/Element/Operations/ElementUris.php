@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
@@ -30,6 +31,7 @@ readonly class ElementUris
     public function __construct(
         private Elements $elements,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Sites $sites,
     ) {}
 
@@ -68,7 +70,7 @@ readonly class ElementUris
             return;
         }
 
-        $this->elementCaches->deferInvalidations(function () use ($element, $updateOtherSites, $updateDescendants): void {
+        $this->cacheInvalidator->deferInvalidations(function () use ($element, $updateOtherSites, $updateDescendants): void {
             if ($element::hasUris()) {
                 $this->setElementUri($element);
             }

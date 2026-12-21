@@ -212,6 +212,26 @@ describe('indexElementAttributes', function () {
         expect($keywords)->toContain('custom keywords');
     });
 
+    test('truncates multibyte keywords at a word boundary', function () {
+        $word = str_repeat('語', 7);
+        Event::listen(function (KeywordsIndexing $event) use ($word) {
+            if ($event->attribute === 'title') {
+                $event->keywords = trim(str_repeat("$word ", 3000));
+            }
+        });
+
+        $entry = createIndexedEntry('Test Entry');
+
+        $keywords = DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $entry->id)
+            ->where('attribute', 'title')
+            ->value('keywords');
+
+        expect(strlen($keywords))->toBeLessThan(3000 * strlen("$word "))
+            ->and($keywords)->toEndWith(' ')
+            ->and(array_unique(array_filter(explode(' ', $keywords))))->toBe([1 => $word]);
+    });
+
     test('indexes the element again after a failed index', function () {
         $entry = createIndexedEntry('Original Title');
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
@@ -265,6 +285,12 @@ describe('searchElements', function () {
         expect(entryQuery()->search('teaser:apple')->ids())->toBe([$entry2->id]);
     });
 
+    test('scores a phrase of zeros matching keywords made only of zeros as 0', function () {
+        $entry = createIndexedEntry('0 0');
+
+        expect(Search::searchElements(entryQuery()->search('"0 0"')))->toBe(["$entry->id-".Sites::getPrimarySite()->id => 0]);
+    });
+
     test('returns empty results for non-matching query', function () {
         createIndexedEntry('Hello World');
 
@@ -285,6 +311,24 @@ describe('searchElements', function () {
         'empty phrase' => ['""', []],
         'punctuation in an OR group' => ['hello OR &', ['hello']],
         'explicit attribute wildcard' => ['title:*', ['hello', 'other']],
+    ]);
+
+    test('matches quoted wildcards in exact attribute terms', function (string $query, array $expected) {
+        $entries = [
+            'helloWorld' => createIndexedEntry('Hello World'),
+            'helloThere' => createIndexedEntry('Hello There'),
+            'otherWorld' => createIndexedEntry('Other World'),
+        ];
+
+        $ids = entryQuery()->search($query)->ids();
+
+        expect($ids)->toEqualCanonicalizing(array_map(fn (string $key) => $entries[$key]->id, $expected));
+    })->with([
+        'exact phrase' => ['title::"hello world"', ['helloWorld']],
+        'partial exact phrase' => ['title::"hello"', []],
+        'quoted wildcard' => ['title::"*"', ['helloWorld', 'helloThere', 'otherWorld']],
+        'quoted prefix wildcard' => ['title::"hello*"', ['helloWorld', 'helloThere']],
+        'quoted suffix wildcard' => ['title::"*world"', ['helloWorld', 'otherWorld']],
     ]);
 
     test('finds elements by slug', function () {

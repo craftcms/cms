@@ -252,7 +252,7 @@ it('renders without the navigation while a Craft update is pending', function ()
     // The nav tree is built from sections, volumes and the rest, so a
     // migration that hasn't run yet can leave it querying columns the database
     // doesn't have — on the very screen the update is run from.
-    Info::query()->update(['schemaVersion' => '0.0.0.1']);
+    Info::query()->update(['migrationsHash' => null]);
     // Both caches have to go for the new row to be read: `Info` is memoized in
     // the request Context, and `Updates` memoizes its own answer — either one
     // still warm (as it is once a service provider has asked) leaves the
@@ -264,6 +264,19 @@ it('renders without the navigation while a Craft update is pending', function ()
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.nav', []));
 });
+
+test('reloading the updater page goes to the Updates utility', function (bool $updatePending) {
+    if ($updatePending) {
+        Info::query()->update(['migrationsHash' => null]);
+        Context::forgetHidden('craft.info');
+        app()->forgetInstance(Updates::class);
+    }
+
+    get(cp_url('updates'))->assertRedirect(cp_url('utilities/updates'));
+})->with([
+    'update pending' => [true],
+    'no update pending' => [false],
+]);
 
 test('data encrypted with the app key can’t reach Composer anonymously', function (string $action) {
     // The `|hash` filter encrypts any string with the app key

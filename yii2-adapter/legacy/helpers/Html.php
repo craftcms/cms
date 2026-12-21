@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -74,9 +75,6 @@ class Html extends \yii\helpers\Html
         return \CraftCms\Cms\Support\Html::csrfInput();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
         return \CraftCms\Cms\Support\Html::beginForm($action, $method, $options);
@@ -152,24 +150,17 @@ class Html extends \yii\helpers\Html
         return \CraftCms\Cms\Support\Html::successMessageInput($message, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tag($name, $content = '', $options = [])
     {
         return \CraftCms\Cms\Support\Html::tag($name, $content, $options);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function beginTag($name, $options = [])
     {
         return \CraftCms\Cms\Support\Html::beginTag($name, $options);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function a($text, $url = null, $options = []): string

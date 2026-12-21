@@ -9,17 +9,24 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Markdown\Flavors\GfmFlavor;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\Elements\User;
@@ -508,6 +515,28 @@ it('respects an explicit asset selection condition', function () {
         ->and($rules[0]->value)->toBeFalse();
 });
 
+it('binds a stored asset selection condition without an element type to assets', function () {
+    // As the `add_selection_conditions_to_link_and_markdown_fields` migration saves it
+    $field = new MarkdownField([
+        'id' => 1,
+        'name' => 'Body',
+        'handle' => 'body',
+        'assetSelectionCondition' => [
+            'class' => AssetCondition::class,
+            'conditionRules' => [
+                'operator' => 'and',
+                'rules' => [new ViewableConditionRule(['value' => true])->getConfig()],
+            ],
+        ],
+    ]);
+
+    $condition = $field->getAssetSelectionCondition();
+
+    expect($condition->elementType)->toBe(AssetElement::class)
+        ->and($condition->getSelectableConditionRules())->toHaveKey(TitleConditionRule::class)
+        ->and($field->getSettings()['assetSelectionCondition']['elementType'])->toBe(AssetElement::class);
+});
+
 it('accepts the asset toolbar button when no volumes exist', function () {
     Volumes::shouldReceive('getAllVolumes')
         ->andReturn(collect());
@@ -554,6 +583,23 @@ it('enforces char and byte limits against raw markdown', function (array $settin
 })->with([
     'char limit' => [['charLimit' => 5], 'abcdef'],
     'byte limit' => [['byteLimit' => 4], 'ééé'],
+]);
+
+it('rejects values whose html the sanitizer would cut short, unless the field raises its limit', function (array $settings, bool $valid) {
+    $markdown = str_repeat("Café\n\n", 2000).'The end';
+    $result = EntryModel::factory()
+        ->withField('body', MarkdownField::class, $settings, value: $markdown)
+        ->createElementWithFields(save: false);
+
+    $result->element->validate();
+    $html = $result->element->getFieldValue('body')->getHtml();
+
+    expect($result->element->errors()->has('body'))->toBe(! $valid)
+        ->and(str_ends_with($html, "<p>The end</p>\n"))->toBe($valid);
+})->with([
+    'default limit' => [[], false],
+    'raised limit' => [['htmlSanitizerInputLimit' => 30_000], true],
+    'sanitizing disabled' => [['sanitizeHtml' => false], true],
 ]);
 
 it('saves and retrieves markdown field values as markdown data', function () {
@@ -630,3 +676,32 @@ it('uses a raw markdown string as its graphql mutation input', function () {
         'type' => Type::string(),
     ]);
 });
+
+it('matches text condition rules against raw markdown', function (string $markdown, string $operator, string $value, bool $expected) {
+    $field = Field::factory()->create(['handle' => 'body', 'type' => MarkdownField::class]);
+    $entryModel = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $field->uid])]))
+        ->create();
+    app(Fields::class)->refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+    $entry->setFieldValue('body', $markdown);
+    Elements::saveElement($entry);
+    $entry = Entry::find()->id($entryModel->id)->status(null)->one();
+
+    $rule = Entry::createCondition()->createConditionRule(TextFieldConditionRule::class);
+    $rule->setFieldUid($field->uid);
+    $rule->operator = $operator;
+    $rule->value = $value;
+
+    expect($rule->matchElement($entry))->toBe($expected);
+})->with([
+    'contains markdown syntax' => ['Hello **World**', '**', '**World**', true],
+    'contains plain text' => ['Hello **World**', '**', 'hello', true],
+    'does not contain html' => ['Hello **World**', '**', '<strong>', false],
+    'begins with' => ['Hello **World**', 'bw', 'Hello', true],
+    'equals raw markdown' => ['Hello **World**', '=', 'Hello **World**', true],
+    '0 has a value' => ['0', 'notempty', '', true],
+    '0 is not empty' => ['0', 'empty', '', false],
+]);

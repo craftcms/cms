@@ -19,6 +19,7 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
+use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Folders as FoldersFacade;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -626,10 +627,10 @@ it('clears caches that depend on a renamed folder’s assets, including ones reb
 
     // Caches the asset’s folder path the way a `{% cache %}` tag would
     $elementCaches = app(ElementCaches::class);
-    $cache = function (int $assetId) use ($elementCaches): void {
-        $elementCaches->startCollectingCacheInfo();
+    $cache = function (int $assetId): void {
+        startCacheCollection();
         $folderPath = Asset::find()->id($assetId)->status(null)->one()->folderPath;
-        [$dependency] = $elementCaches->stopCollectingCacheInfo();
+        [$dependency] = stopCacheCollection();
         DependencyCache::forever("asset-$assetId", $folderPath, $dependency);
     };
     array_map($cache, [...$assetIds, $otherAssetId]);
@@ -775,6 +776,46 @@ it('dispatches folder events when creating, renaming, and deleting folders', fun
         $disk->deleteDirectory('');
     }
 });
+
+it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function (string $exceptionClass) {
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $root = $this->folders->getRootFolderByVolumeId($volume->id);
+    $folder = VolumeFolderModel::factory()->create([
+        'volumeId' => $volume->id,
+        'parentId' => $root->id,
+        'name' => 'Photos',
+        'path' => 'Photos/',
+    ]);
+    $disk = Storage::disk('test-disk');
+    $disk->deleteDirectory('');
+    $assetIds = [];
+
+    foreach (['a.txt', 'b.txt'] as $filename) {
+        $assetIds[] = AssetModel::factory()->create([
+            'volumeId' => $volume->id,
+            'folderId' => $folder->id,
+            'filename' => $filename,
+            'kind' => 'text',
+        ])->id;
+        $disk->put("Photos/$filename", $filename);
+    }
+
+    Event::listen(ElementDeleting::class, match ($exceptionClass) {
+        // A request that dies partway through, such as at PHP's max execution time
+        RuntimeException::class => fn () => throw new RuntimeException('Interrupted'),
+        // A listener that prevents an asset from being deleted
+        AssetOperationException::class => fn (ElementDeleting $event) => $event->isValid = false,
+    });
+
+    try {
+        expect(fn () => $this->folders->deleteFoldersByIds($folder->id))->toThrow($exceptionClass)
+            ->and(AssetModel::whereIn('id', $assetIds)->count())->toBe(2)
+            ->and($disk->exists('Photos/a.txt'))->toBeTrue()
+            ->and($disk->exists('Photos/b.txt'))->toBeTrue();
+    } finally {
+        $disk->deleteDirectory('');
+    }
+})->with([RuntimeException::class, AssetOperationException::class]);
 
 it('lets listeners prevent folders from being created or renamed', function () {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);

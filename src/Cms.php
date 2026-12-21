@@ -30,9 +30,7 @@ readonly class Cms
 {
     public const string NAME = 'Craft CMS';
 
-    public const string VERSION = '6.0.0-beta.4';
-
-    public const string SCHEMA_VERSION = '6.0.0.51';
+    public const string VERSION = '6.0.0-beta.5';
 
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 
@@ -51,11 +49,6 @@ readonly class Cms
     public static function version(): string
     {
         return self::VERSION;
-    }
-
-    public static function schemaVersion(): string
-    {
-        return self::SCHEMA_VERSION;
     }
 
     public static function minVersionRequired(): string
@@ -81,6 +74,31 @@ readonly class Cms
         }
 
         return $resolved['timezone'];
+    }
+
+    /**
+     * Runs the callback with {@see timezone()} returning the given time zone.
+     *
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function withTimezone(string $timezone, callable $callback): mixed
+    {
+        $attributes = request()->attributes;
+        $previous = $attributes->get(self::TIMEZONE_ATTRIBUTE);
+        $attributes->set(self::TIMEZONE_ATTRIBUTE, ['config' => self::config()->timezone, 'timezone' => $timezone]);
+
+        try {
+            return $callback();
+        } finally {
+            if ($previous === null) {
+                $attributes->remove(self::TIMEZONE_ATTRIBUTE);
+            } else {
+                $attributes->set(self::TIMEZONE_ATTRIBUTE, $previous);
+            }
+        }
     }
 
     /**

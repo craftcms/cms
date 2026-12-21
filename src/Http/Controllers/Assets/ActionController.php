@@ -97,12 +97,16 @@ readonly class ActionController
 
         Gate::authorize('moveFile', [$asset, $folder]);
 
-        if ($request->boolean('force')) {
+        $result = $this->assets->moveAsset($asset, $folder, $filename);
+
+        // The conflicting filename is the new one as validation cleaned it, so it can differ from the posted one
+        if (! $result && $request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             /** @var Asset|null $conflictingAsset */
             $conflictingAsset = Asset::find()
                 ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
+                ->id(['not', $asset->id])
                 ->folderId($folder->id)
-                ->filename(Query::escapeParam($asset->getFilename()))
+                ->filename(Query::escapeParam($asset->conflictingFilename))
                 ->site('*')
                 ->unique()
                 ->one();
@@ -111,13 +115,13 @@ readonly class ActionController
                 Gate::authorize('mergeFile', $conflictingAsset);
 
                 $elements->mergeElementsByIds($conflictingAsset->id, $asset->id);
-            } else {
+            } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
-                $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->getFilename());
+                $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->conflictingFilename);
             }
-        }
 
-        $result = $this->assets->moveAsset($asset, $folder, $filename);
+            $result = $this->assets->moveAsset($asset, $folder, $filename);
+        }
 
         if (! $result) {
             [, $filename] = AssetsHelper::parseFileLocation($asset->newLocation);

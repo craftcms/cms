@@ -48,6 +48,8 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     protected const string OPERATOR_CONTAINS = '**';
 
+    protected const string OPERATOR_NOT_CONTAINS = '!**';
+
     protected const string OPERATOR_IN = 'in';
 
     protected const string OPERATOR_NOT_IN = 'ni';
@@ -189,6 +191,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             self::OPERATOR_BEGINS_WITH => t('begins with'),
             self::OPERATOR_ENDS_WITH => t('ends with'),
             self::OPERATOR_CONTAINS => t('contains'),
+            self::OPERATOR_NOT_CONTAINS => t('does not contain'),
             self::OPERATOR_IN => t('is one of'),
             self::OPERATOR_NOT_IN => t('is not one of'),
             self::OPERATOR_EMPTY => t('is empty'),

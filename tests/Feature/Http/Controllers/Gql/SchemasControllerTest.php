@@ -6,6 +6,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Http\Controllers\Gql\SchemasController;
+use CraftCms\Cms\Http\Controllers\Gql\SettingsController as GqlSettingsController;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\Support\Url;
@@ -35,9 +37,9 @@ it('requires authentication for schema pages', function () {
 
     Auth::logout();
 
-    get(cp_url('graphql/schemas'))->assertRedirect();
-    get(cp_url('graphql/schemas/new'))->assertRedirect();
-    get(cp_url('graphql/schemas/public'))->assertRedirect();
+    get(cp_url('settings/graphql'))->assertRedirect();
+    get(cp_url('settings/graphql/schemas/new'))->assertRedirect();
+    get(cp_url('settings/graphql/schemas/public'))->assertRedirect();
     get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))->assertRedirect();
 });
 
@@ -48,9 +50,9 @@ it('requires admin access for schema pages and actions', function () {
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::findOne());
 
-    get(cp_url('graphql/schemas'))->assertForbidden();
-    get(cp_url('graphql/schemas/new'))->assertForbidden();
-    get(cp_url('graphql/schemas/public'))->assertForbidden();
+    get(cp_url('settings/graphql'))->assertForbidden();
+    get(cp_url('settings/graphql/schemas/new'))->assertForbidden();
+    get(cp_url('settings/graphql/schemas/public'))->assertForbidden();
     get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))->assertForbidden();
 
     postJson(action([SchemasController::class, 'store']), [
@@ -58,35 +60,54 @@ it('requires admin access for schema pages and actions', function () {
         'permissions' => schemaControllerScope(),
     ])->assertForbidden();
 
-    patchJson(action([SchemasController::class, 'update'], ['schemaId' => 'public']), [
-        'permissions' => schemaControllerScope(),
-        'enabled' => true,
-    ])->assertForbidden();
-
     deleteJson(action([SchemasController::class, 'destroy'], ['schemaId' => $schema->id]))->assertForbidden();
 });
 
-it('forbids schema pages when admin changes are disabled', function () {
+it('shows schemas read-only when admin changes are disabled', function () {
     $schema = createSchemaForSchemasControllerTest();
     Cms::config()->allowAdminChanges = false;
 
-    get(action([SchemasController::class, 'index']))->assertForbidden();
     get(action([SchemasController::class, 'create']))->assertForbidden();
-    get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))->assertForbidden();
-    get(action([SchemasController::class, 'edit'], ['schemaId' => 'public']))->assertForbidden();
+    get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', true));
+    patchJson(action([SchemasController::class, 'update'], ['schemaId' => $schema->id]), [
+        'name' => 'Changed',
+        'permissions' => schemaControllerScope(),
+    ])->assertForbidden();
+    deleteJson(action([SchemasController::class, 'destroy'], ['schemaId' => $schema->id]))->assertForbidden();
+
+    $table = collect(flattenUiNodes(get(action([GqlSettingsController::class, 'index']))->inertiaProps('ui.nodes')))
+        ->firstWhere('component', 'craft:admin-table');
+
+    expect(collect($table['props']['rows'])->pluck('name.label'))->toContain($schema->name)
+        ->and($table['props']['createUrl'] ?? null)->toBeNull()
+        ->and(collect($table['props']['rows'])->firstWhere('id', $schema->id))->not->toHaveKey('_deleteUrl');
 });
 
-it('renders the schema index, create, edit, and public edit screens', function () {
+it('redirects the old schema URLs to the settings screen', function () {
+    $schema = createSchemaForSchemasControllerTest();
+
+    get(cp_url('graphql/schemas'))->assertRedirect(cp_url('settings/graphql'));
+    get(cp_url("graphql/schemas/$schema->id"))->assertRedirect(cp_url("settings/graphql/schemas/$schema->id"));
+    get(cp_url('settings/graphql/schemas/public'))->assertRedirect(cp_url('settings/graphql'));
+    get(action([SchemasController::class, 'edit'], ['schemaId' => Gql::getPublicSchema()->id]))->assertNotFound();
+});
+
+it('renders the schemas table, and the create and edit screens', function () {
     $schema = createSchemaForSchemasControllerTest([
         'name' => 'Short scope',
         'scope' => ['directive:parseRefs'],
     ]);
     $expandedSchema = createSchemaForSchemasControllerTest([
         'name' => 'Expanded scope',
-        'scope' => ['entries:read', 'assets:read', 'users:read', 'directive:parseRefs'],
+        'scope' => ['entries:read', 'assets:read', 'users:read', 'entries:save', 'directive:parseRefs'],
+    ]);
+    $emptySchema = createSchemaForSchemasControllerTest([
+        'name' => 'Empty scope',
+        'scope' => [],
     ]);
 
-    $response = get(action([SchemasController::class, 'index']))
+    $response = get(action([GqlSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
@@ -95,19 +116,20 @@ it('renders the schema index, create, edit, and public edit screens', function (
     expect($table['props']['createUrl'])->toBe(action([SchemasController::class, 'create']))
         ->and($rows[$schema->id])->toMatchArray([
             'name' => ['label' => 'Short scope', 'url' => action([SchemasController::class, 'edit'], ['schemaId' => $schema->id])],
-            'scope' => 'directive:parseRefs',
-            'public' => 'No',
+            'scope' => '1 directive',
             '_deleteUrl' => action([SchemasController::class, 'destroy'], ['schemaId' => $schema->id]),
             '_deleteConfirmMessage' => 'Are you sure you want to delete the “Short scope” schema?',
         ])
-        ->and($rows[$expandedSchema->id]['scope'])->toBe('entries:read, assets:read and 2 more');
+        ->and($rows[$expandedSchema->id]['scope'])->toBe('3 queries, 1 mutation, 1 directive')
+        ->and($rows[$emptySchema->id]['scope'])->toBe('Empty');
 
-    $publicSchema = Gql::getPublicSchema();
-    expect($rows[$publicSchema->id])->toMatchArray([
-        'name' => ['label' => $publicSchema->name, 'url' => action([SchemasController::class, 'edit'], ['schemaId' => 'public'])],
-        'public' => 'Yes',
-        '_deletable' => false,
-    ])->not->toHaveKey('_deleteUrl');
+    // The public schema has its own tab rather than a row
+    expect($rows)->not->toHaveKey(Gql::getPublicSchema()->id);
+
+    // The Schemas tab has nothing of its own to save
+    $tabs = collect($response->inertiaProps('ui.nodes'))->keyBy('uid');
+    expect($tabs['graphql-schemas-tab']['props']['hideFooter'] ?? null)->toBeTrue()
+        ->and($tabs['graphql-settings']['props'])->not->toHaveKey('hideFooter');
 
     get(action([SchemasController::class, 'create']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -124,13 +146,6 @@ it('renders the schema index, create, edit, and public edit screens', function (
             ->where('schema.id', $schema->id)
             ->where('schema.scope', ['directive:parseRefs'])
             ->where('title', $schema->name));
-
-    get(action([SchemasController::class, 'edit'], ['schemaId' => 'public']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('graphql/schemas/Edit')
-            ->where('schema.isPublic', true)
-            ->has('token')
-            ->where('title', 'Edit the public GraphQL schema'));
 });
 
 it('creates and updates schemas', function () {
@@ -169,7 +184,7 @@ it('redirects to the saved schema edit page when saving and continuing', functio
 
     expect($schema)->not->toBeNull();
 
-    $response->assertRedirect(Url::cpUrl("graphql/schemas/$schema->id"));
+    $response->assertRedirect(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]));
 });
 
 it('redirects to the schema index when saving normally', function () {
@@ -178,8 +193,8 @@ it('redirects to the schema index when saving normally', function () {
     patch(action([SchemasController::class, 'update'], ['schemaId' => $schema->id]), [
         'name' => 'Normally Saved Schema',
         'permissions' => schemaControllerScope(),
-        'redirect' => Crypt::encrypt('graphql/schemas'),
-    ])->assertRedirect(Url::cpUrl('graphql/schemas'));
+        'redirect' => Crypt::encrypt('settings/graphql'),
+    ])->assertRedirect(Url::cpUrl('settings/graphql'));
 });
 
 it('returns inertia validation errors for schema save failures', function () {
@@ -195,24 +210,6 @@ it('returns not found when updating an unknown schema id', function () {
     ])->assertNotFound();
 });
 
-it('updates the public schema token settings and scope', function () {
-    $expiryDate = '2026-12-31 15:30';
-    $expectedExpiryDate = new DateTimeImmutable($expiryDate, new DateTimeZone(Cms::timezone()));
-
-    patchJson(action([SchemasController::class, 'update'], ['schemaId' => 'public']), [
-        'permissions' => schemaControllerScope(),
-        'enabled' => true,
-        'expiryDate' => $expiryDate,
-    ])->assertOk();
-
-    $publicSchema = Gql::getPublicSchema();
-    $publicToken = Gql::getPublicToken();
-
-    expect($publicSchema?->scope)->toBe(schemaControllerScope())
-        ->and($publicToken?->enabled)->toBeTrue()
-        ->and($publicToken?->expiryDate?->getTimestamp())->toBe($expectedExpiryDate?->getTimestamp());
-});
-
 it('requires password confirmation for schema mutations', function () {
     $schema = createSchemaForSchemasControllerTest();
 
@@ -226,11 +223,6 @@ it('requires password confirmation for schema mutations', function () {
     patchJson(action([SchemasController::class, 'update'], ['schemaId' => $schema->id]), [
         'name' => 'Protected Schema',
         'permissions' => schemaControllerScope(),
-    ])->assertStatus(423);
-
-    patchJson(action([SchemasController::class, 'update'], ['schemaId' => 'public']), [
-        'permissions' => schemaControllerScope(),
-        'enabled' => true,
     ])->assertStatus(423);
 });
 
@@ -269,3 +261,116 @@ function createSchemaForSchemasControllerTest(array $overrides = []): GqlSchema
 
     return $schema;
 }
+
+it('enables and disables the public schema from the settings screen', function () {
+    Gql::getPublicToken();
+    $stored = fn (): bool => (bool) app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.enabled');
+    $save = fn (bool $enabled) => postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => true,
+        'route' => '/graphql',
+        'publicSchemaEnabled' => $enabled,
+    ])->assertOk();
+
+    expect($stored())->toBeFalse();
+
+    $save(true);
+    expect($stored())->toBeTrue()
+        ->and(get(action([GqlSettingsController::class, 'index']))->inertiaProps('ui.values.publicSchemaEnabled'))->toBeTrue();
+
+    $save(false);
+    expect($stored())->toBeFalse();
+});
+
+it('shows the public schema’s settings on the settings screen', function () {
+    Gql::getPublicToken();
+
+    $response = get(action([GqlSettingsController::class, 'index']));
+    $nodes = collect(flattenUiNodes($response->inertiaProps('ui.nodes')));
+
+    expect($nodes->pluck('control.path.0')->filter()->values()->all())
+        ->toContain('publicSchemaEnabled', 'publicSchemaExpiryDate', 'publicSchemaScope')
+        ->and($response->inertiaProps('elevatedFields'))->toBe(['publicSchemaScope'])
+        ->and($response->inertiaProps('ui.values.publicSchemaScope'))->toBe(Gql::getPublicSchema()->scope);
+});
+
+it('shows every tab and setting while the API is disabled', function () {
+    Gql::getPublicToken();
+    enableGql(['enabled' => false, 'route' => '/saved-endpoint']);
+
+    $response = get(action([GqlSettingsController::class, 'index']))->assertOk();
+    $nodes = $response->inertiaProps('ui.nodes');
+
+    expect(collect($nodes)->pluck('uid')->all())
+        ->toBe(['graphql-settings', 'graphql-public-schema-tab', 'graphql-schemas-tab'])
+        ->and(collect(flattenUiNodes($nodes))->pluck('control.path.0')->filter()->values()->all())
+        ->toContain('enabled', 'authenticatedEnabled', 'route', 'publicSchemaEnabled', 'publicSchemaScope')
+        ->and($response->inertiaProps('ui.values.route'))->toBe('/saved-endpoint');
+});
+
+it('saves the public schema’s scope and expiry date from the settings screen', function () {
+    Gql::getPublicToken();
+    $expiryDate = ['date' => '2026-12-31', 'time' => '15:30', 'timezone' => Cms::timezone()];
+    $expectedExpiryDate = new DateTimeImmutable('2026-12-31 15:30', new DateTimeZone(Cms::timezone()));
+    $scope = ['directive:parseRefs', 'directive:transform'];
+
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => true,
+        'route' => '/graphql',
+        'publicSchemaEnabled' => true,
+        'publicSchemaExpiryDate' => $expiryDate,
+        'publicSchemaScope' => $scope,
+    ])->assertOk();
+
+    expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN))->toMatchArray([
+        'enabled' => true,
+        'expiryDate' => $expectedExpiryDate->getTimestamp(),
+    ])
+        ->and(Gql::getSchemaById(Gql::getPublicSchema()->id)->scope)->toBe($scope);
+
+    // A blank date clears the expiry
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'publicSchemaExpiryDate' => ['date' => '', 'time' => '', 'timezone' => Cms::timezone()],
+    ])->assertOk();
+
+    expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate'))->toBeNull();
+});
+
+it('rejects a public schema expiry date it can’t read, without saving anything', function () {
+    Gql::getPublicToken();
+    $expiryDate = ['date' => '2026-12-31', 'time' => '15:30', 'timezone' => Cms::timezone()];
+    postJson(action([GqlSettingsController::class, 'store']), ['publicSchemaExpiryDate' => $expiryDate])->assertOk();
+    $saved = app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate');
+    $enabled = (bool) app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.enabled');
+
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => ! $enabled,
+        'publicSchemaExpiryDate' => ['date' => 'not a date', 'time' => '', 'timezone' => Cms::timezone()],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['publicSchemaExpiryDate']);
+
+    expect($saved)->not->toBeNull()
+        ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate'))->toBe($saved)
+        ->and((bool) app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.enabled'))->toBe($enabled);
+});
+
+it('requires password confirmation to change the public schema’s scope', function () {
+    $current = Gql::getPublicSchema()->scope;
+    Session::forget('auth.password_confirmed_at');
+
+    // Saving the same scope, or no scope at all, doesn't need it
+    postJson(action([GqlSettingsController::class, 'store']), ['publicSchemaScope' => $current, 'publicSchemaEnabled' => true])->assertOk();
+
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'publicSchemaScope' => [...$current, 'directive:transform'],
+    ])->assertStatus(423);
+
+    expect(Gql::getSchemaById(Gql::getPublicSchema()->id)->scope)->toBe($current);
+});
+
+it('returns validation errors for an invalid endpoint without saving anything', function () {
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => true,
+        'route' => 'graphql',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['route']);
+
+    expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.route'))->toBe('/graphql');
+});

@@ -83,7 +83,7 @@ export async function openNavItemSettings(
 
   // SAFETY: The slideout host renders this imported Vue SFC exactly like its
   // Inertia page components; it does not require an Inertia page module.
-  const panel = openSlideoutWith(
+  const panel = await openSlideoutWith(
     NavItemSettings as InertiaPageComponent,
     {contextId},
     // A no-op, so applying doesn't reload the page behind the panel.

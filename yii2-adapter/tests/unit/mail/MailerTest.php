@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -59,9 +60,6 @@ class MailerTest extends TestCase
         self::assertSame($variables, $res->variables);
     }
 
-    /**
-     *
-     */
     public function testSendMail(): void
     {
         $this->_sendMail();
@@ -79,9 +77,6 @@ class MailerTest extends TestCase
         $this->_testSendMailLanguage(false, 'en-US');
     }
 
-    /**
-     *
-     */
     public function testDefaultFrom(): void
     {
         $this->mailer->from = 'info@craftcms.com';
@@ -94,9 +89,6 @@ class MailerTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEmailVariables(): void
     {
         $this->_sendMail();
@@ -107,9 +99,6 @@ class MailerTest extends TestCase
         self::assertSame('https://craftcms.com', $variables['link']);
     }
 
-    /**
-     *
-     */
     public function testSendMessageCustomTemplate(): void
     {
         $this->_sendMail('test@craft.test');
@@ -206,9 +195,6 @@ class MailerTest extends TestCase
         }
     }
 
-    /**
-     *
-     */
     public function testToEmailAddress(): void
     {
         Cms::config()->testToEmailAddress = ['giel@yellowflash.net', 'info@craftcms.com'];
@@ -222,9 +208,6 @@ class MailerTest extends TestCase
         ], $lastMessage->to);
     }
 
-    /**
-     *
-     */
     public function testToEmailAddressWithCustomName(): void
     {
         Cms::config()->testToEmailAddress = ['giel@yellowflash.net' => 'Giel', 'info@craftcms.com' => 'Craft CMS'];
@@ -289,9 +272,6 @@ class MailerTest extends TestCase
         Sites::getPrimarySite()->setLanguage('en-US');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

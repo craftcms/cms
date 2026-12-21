@@ -42,7 +42,7 @@ import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/t
 import Cp from '@/bootstrap/cp';
 import UiRenderer from './UiRenderer.vue';
 import {registerUiComponents} from './register';
-import {valueAt} from './runtime';
+import {UiActiveTab, valueAt} from './runtime';
 import {
   nestedBlockHeading,
   nestedBlocksPayload,
@@ -53,6 +53,7 @@ import type {
   UiChange,
   UiControlPayload,
   UiControlOverrideProps,
+  UiNodePayload,
   UiPayload,
   UiProperties,
   UiValue,
@@ -1955,7 +1956,7 @@ describe('UiRenderer', () => {
     expect(disclosure?.label).toBe('Field Limit');
     expect(disclosure?.classList).toContain('width-25');
     expect(
-      disclosure?.querySelector('craft-field-group[slot="content"]')
+      disclosure?.querySelector(':scope > [slot="content"] > craft-field-group')
     ).not.toBeNull();
   });
 
@@ -2159,6 +2160,36 @@ describe('UiRenderer', () => {
     expect(panel('tab-meta')?.querySelector('craft-input')).toBe(metaInput);
   });
 
+  it('reports its selected tab, starting from the one the hash names', async () => {
+    vi.stubGlobal('requestIdleCallback', vi.fn());
+    history.replaceState(null, '', `${location.pathname}#ui-tab-tab-meta-tab`);
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    await mount(sidebarTabsPayload(), {activeTab});
+
+    expect(activeTab.value).toBe('tab-meta');
+    expect(
+      container
+        .querySelector('section[data-ui-tab="tab-meta"]')
+        ?.querySelector('craft-field')
+    ).not.toBeNull();
+
+    container.querySelectorAll<HTMLElement>('craft-tab')[0]!.click();
+    await selectionSettled();
+
+    expect(activeTab.value).toBe('tab-content');
+    history.replaceState(null, '', location.pathname);
+  });
+
+  it('reports its tab when it has only one', async () => {
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    const payload = sidebarTabsPayload();
+    await mount({...payload, nodes: payload.nodes.slice(0, 1)}, {activeTab});
+
+    expect(activeTab.value).toBe('tab-content');
+  });
+
   it('renders the other tabs’ fields when the browser is idle', async () => {
     const idle: Array<() => void> = [];
     vi.stubGlobal(
@@ -2239,6 +2270,56 @@ describe('UiRenderer', () => {
         )
       ).not.toBeNull();
     }
+  });
+
+  it('renders a labelled group under a heading, or as a fieldset when asked', async () => {
+    app.unmount();
+    const group = (
+      uid: string,
+      props: Record<string, unknown>,
+      children: UiNodePayload[] = []
+    ): UiNodePayload => ({
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+      component: 'craft:group',
+      props: {label: uid, ...props},
+      uid,
+      children,
+    });
+    app = createApp({
+      render: () =>
+        h(UiRenderer, {
+          payload: {
+            scope: [],
+            refreshable: false,
+            nodes: [
+              group('section', {}, [group('nested', {})]),
+              group('inputs', {fieldset: true}),
+            ],
+            values: {},
+            errors: [],
+            globalErrors: [],
+          },
+        }),
+    });
+    const components = createCpComponentRegistry();
+    registerUiComponents(components);
+    components.install(app);
+    app.mount(container);
+    await nextTick();
+
+    const heading = (uid: string, tag: string) =>
+      container
+        .querySelector(`[data-ui-node="${uid}"] > ${tag}`)
+        ?.textContent?.trim();
+    expect(container.querySelector('[data-ui-node="section"]')!.tagName).toBe(
+      'DIV'
+    );
+    expect(heading('section', 'h2')).toBe('section');
+    expect(heading('nested', 'h3')).toBe('nested');
+    expect(container.querySelector('[data-ui-node="inputs"]')!.tagName).toBe(
+      'FIELDSET'
+    );
+    expect(heading('inputs', 'legend')).toBe('inputs');
   });
 
   const resolvedCardError = {
@@ -5774,6 +5855,7 @@ describe('UiRenderer', () => {
       sidebarTabOutlets?: Map<string, HTMLElement>;
       tabsOutlet?: HTMLElement;
       fieldOutlets?: (layoutUid: string) => HTMLElement | undefined;
+      activeTab?: Ref<string | null>;
     } = {}
   ): Promise<void> {
     currentPayload = shallowRef(uiPayload);
@@ -5797,6 +5879,9 @@ describe('UiRenderer', () => {
           options.slots
         ),
     });
+    if (options.activeTab) {
+      app.provide(UiActiveTab, options.activeTab);
+    }
     const components = createCpComponentRegistry();
     registerUiComponents(components);
     options.registerComponents?.(components);

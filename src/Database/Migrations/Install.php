@@ -41,7 +41,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Support\Logger;
-use ReflectionClass;
 use RuntimeException;
 use Throwable;
 
@@ -716,7 +715,8 @@ class Install extends Migration
         Schema::create(Table::INFO, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('version', 50);
-            $table->string('schemaVersion', 15);
+            $table->string('migrationsHash', 40)->nullable();
+            $table->string('newestMigration')->nullable();
             $table->char('configVersion', 12)->default('000000000000');
             $table->dateTime('schedulerLastRanAt')->nullable();
             $table->dateTime('dateCreated');
@@ -740,6 +740,7 @@ class Install extends Migration
             $table->string('handle');
             $table->string('version');
             $table->string('schemaVersion');
+            $table->string('migrationsHash', 40)->nullable();
             $table->dateTime('installDate');
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
@@ -1083,15 +1084,31 @@ class Install extends Migration
             $table->char('uid', 36)->default('0');
         });
 
+        $logger?->subLabel('dashboardtabs');
+        Schema::create(Table::DASHBOARD_TABS, function (Blueprint $table): void {
+            $table->integer('id', true);
+            $table->integer('userId');
+            $table->string('key');
+            $table->string('name')->nullable();
+            $table->unsignedSmallInteger('sortOrder')->nullable();
+            $table->boolean('hidden')->default(false);
+            $table->dateTime('dateCreated');
+            $table->dateTime('dateUpdated');
+            $table->char('uid', 36)->default('0');
+        });
+
         $logger?->subLabel('widgets');
         Schema::create(Table::WIDGETS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
+            $table->string('inheritedKey')->nullable();
+            $table->string('tab')->nullable();
             $table->string('type');
             $table->unsignedSmallInteger('sortOrder')->nullable();
             $table->tinyInteger('colspan')->nullable();
             $table->string('color')->nullable()->default('gray');
             $table->jsonb('settings')->nullable();
+            $table->boolean('hidden')->default(false);
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');
@@ -1239,6 +1256,8 @@ class Install extends Migration
         Schema::createIndex(Table::VOLUMES, ['fieldLayoutId']);
         Schema::createIndex(Table::VOLUMES, ['dateDeleted']);
         Schema::createIndex(Table::WIDGETS, ['userId']);
+        Schema::createIndex(Table::WIDGETS, ['userId', 'inheritedKey'], unique: true);
+        Schema::createIndex(Table::DASHBOARD_TABS, ['userId', 'key'], unique: true);
 
         Schema::create(Table::SEARCHINDEX, function (Blueprint $table): void {
             $table->integer('elementId');
@@ -1382,6 +1401,7 @@ class Install extends Migration
         Schema::table(Table::VOLUMEFOLDERS, fn (Blueprint $table) => $table->foreign('volumeId')->references('id')->on(Table::VOLUMES)->cascadeOnDelete());
         Schema::table(Table::VOLUMES, fn (Blueprint $table) => $table->foreign('fieldLayoutId')->references('id')->on(Table::FIELDLAYOUTS)->nullOnDelete());
         Schema::table(Table::WEBAUTHN, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
+        Schema::table(Table::DASHBOARD_TABS, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
         Schema::table(Table::WIDGETS, fn (Blueprint $table) => $table->foreign('userId')->references('id')->on(Table::USERS)->cascadeOnDelete());
     }
 
@@ -1391,7 +1411,8 @@ class Install extends Migration
             Info::create([
                 'id' => 1,
                 'version' => Cms::VERSION,
-                'schemaVersion' => Cms::SCHEMA_VERSION,
+                'migrationsHash' => $this->craftMigrator()->getMigrationsHash(),
+                'newestMigration' => $this->craftMigrator()->getNewestMigration(),
                 'configVersion' => Str::random(12),
             ]);
             $logger?->success('Info table populated.');
@@ -1477,45 +1498,28 @@ class Install extends Migration
             return true;
         }
 
-        $expectedSchemaVersion = (string) app(ProjectConfig::class)->get(ProjectConfig::PATH_SCHEMA_VERSION, true);
-        $craftSchemaVersion = Cms::SCHEMA_VERSION;
-
-        if (! version_compare($craftSchemaVersion, $expectedSchemaVersion, '=')) {
-            $error = "Craft CMS is Composer-installed with schema version $craftSchemaVersion, but project.yaml expects $expectedSchemaVersion.";
-
-            return false;
-        }
-
         $pluginsService = app(Plugins::class);
         $pluginConfigs = app(ProjectConfig::class)->get(ProjectConfig::PATH_PLUGINS, true) ?? [];
 
-        /**
-         * Make sure that all to-be-installed plugins actually exist
-         * and that they have the same schema as project.yaml
-         */
-        foreach ($pluginConfigs as $handle => $pluginConfig) {
+        // Make sure that all to-be-installed plugins actually exist
+        foreach (array_keys($pluginConfigs) as $handle) {
             try {
-                $pluginInfo = $pluginsService->getPluginInfo($handle);
+                $pluginsService->getPluginInfo($handle);
             } catch (InvalidPluginException) {
                 $error = "The “{$handle}” plugin is not Composer-installed, but project.yaml expects it to be.";
 
                 return false;
             }
+        }
 
-            if (isset($pluginInfo['schemaVersion'])) {
-                $schemaVersion = $pluginInfo['schemaVersion'];
-            } else {
-                $pluginRef = new ReflectionClass($pluginInfo['class']);
-                $schemaVersion = $pluginRef->getProperty('schemaVersion')->getDefaultValue();
-            }
+        // Make sure Craft and the plugins have the same migrations and schema versions as project.yaml
+        $issues = [];
 
-            $expectedSchemaVersion = $pluginConfig['schemaVersion'] ?? null;
+        if (! app(ProjectConfig::class)->getIsConfigCompatible($issues)) {
+            $issue = $issues[0];
+            $error = "{$issue['cause']} is Composer-installed with {$issue['existing']}, but project.yaml expects {$issue['incoming']}.";
 
-            if ($schemaVersion && $expectedSchemaVersion && $schemaVersion != $expectedSchemaVersion) {
-                $error = "{$pluginInfo['name']} is installed with schema version $schemaVersion, but project.yaml expects $expectedSchemaVersion.";
-
-                return false;
-            }
+            return false;
         }
 
         return true;
@@ -1560,7 +1564,7 @@ class Install extends Migration
             'system' => [
                 'edition' => Edition::Solo->handle(),
                 'name' => $this->site->getName(),
-                'schemaVersion' => Cms::SCHEMA_VERSION,
+                'migrationsHash' => $this->craftMigrator()->getMigrationsHash(),
                 'timeZone' => $this->timezone ?? 'America/Los_Angeles',
             ],
             'users' => [
@@ -1577,5 +1581,10 @@ class Install extends Migration
     public function down(): void
     {
         warning('Install migration cannot be reverted.');
+    }
+
+    private function craftMigrator(): Migrator
+    {
+        return app(Migrator::class)->track('craft');
     }
 }

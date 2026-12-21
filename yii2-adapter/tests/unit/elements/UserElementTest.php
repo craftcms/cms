@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -144,9 +145,6 @@ class UserElementTest extends TestCase
         self::assertNull($this->activeUser->getRemainingCooldownTime());
     }
 
-    /**
-     *
-     */
     public function testChangePasswordNukesSessions(): void
     {
         Craft::$app->getDb()->createCommand()
@@ -170,45 +168,36 @@ class UserElementTest extends TestCase
         self::assertFalse($exists);
     }
 
-    /**
-     *
-     */
     public function testNotAllowedToSwitchStatusValues(): void
     {
         // Change locked
         $this->activeUser->locked = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function () {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->locked = false;
 
         // Change suspended
         $this->activeUser->suspended = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function () {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->suspended = false;
 
         // Change pending
         $this->activeUser->pending = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function () {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->pending = false;
     }
 
-    /**
-     *
-     */
     public function testIsCredentialed(): void
     {
         self::assertTrue($this->activeUser->getIsCredentialed());
         self::assertFalse($this->inactiveUser->getIsCredentialed());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -240,9 +229,6 @@ class UserElementTest extends TestCase
         $this->tester->saveElement($this->inactiveUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

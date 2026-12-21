@@ -1,4 +1,5 @@
 <?php
+
 /** @var craft\debug\DumpPanel $panel */
 $count = count($panel->data);
 ?>

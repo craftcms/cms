@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries;
 
 use Closure;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -71,6 +72,7 @@ use Tpetry\QueryExpressions\Language\Alias;
  * @method static orderByDesc($column)
  * @method static reorder($column = null, $direction = 'asc')
  * @method static rightJoin($table, $first, $operator = null, $second = null)
+ * @method static whereBool($column, bool $value)
  * @method static whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static whereNotIn($column, $values, $boolean = 'and')
  * @method static whereNotNull($columns, $boolean = 'and')
@@ -89,7 +91,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     }
 
     use Concerns\CachesQueries;
-    use Concerns\CollectsCacheInfo;
+    use Concerns\CollectsCacheDependencies;
     use Concerns\FormatsResults;
 
     /** @use Concerns\HydratesElements<TElement> */
@@ -246,7 +248,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     private bool $isNestedCondition = false;
 
     /**
-     * Whether preparing the query skips its events and cache info collection, for a copy made only to look up when
+     * Whether preparing the query skips its events and its cache tag collection, for a copy made only to look up when
      * its statuses change.
      */
     private bool $preparesSilently = false;
@@ -1244,6 +1246,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         return $this->query->cursor()->map(function ($record) {
             $model = $this->createElement((array) $record);
+            app(CacheDependencyCollector::class)->addElementExpiry($model);
 
             if ($this->with) {
                 Elements::eagerLoadElements($this->elementType, [$model], $this->with);
@@ -1967,7 +1970,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ($dispatchesEvents) {
-            $this->collectCacheInfo();
+            $this->collectCacheDependencies();
         }
 
         $wheres = $this->query->wheres;

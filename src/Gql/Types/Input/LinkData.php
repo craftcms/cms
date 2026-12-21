@@ -25,6 +25,17 @@ class LinkData extends InputObjectType
                 'value' => Type::string(),
                 'label' => Type::string(),
                 'urlSuffix' => Type::string(),
+                'target' => [
+                    'type' => Type::string(),
+                    'description' => 'Set to `_blank` to open the link in a new tab.',
+                ],
+                'title' => Type::string(),
+                'class' => Type::string(),
+                'id' => Type::string(),
+                'rel' => Type::string(),
+                'ariaLabel' => Type::string(),
+                'download' => Type::boolean(),
+                'filename' => Type::string(),
             ],
         ]));
 
