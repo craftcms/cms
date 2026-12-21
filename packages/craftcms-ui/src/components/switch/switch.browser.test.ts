@@ -67,16 +67,17 @@ it('centers its switch on the first line of a wrapping state label, at both size
       element.shadowRoot!.querySelector('.state-label')!
     );
     const lines = Array.from(range.getClientRects());
+    const firstLine = lines[0]!;
 
     expect(lines.length, size).toBeGreaterThan(1);
     expect(
       Math.abs(
-        lines[0].top + lines[0].height / 2 - (button.top + button.height / 2)
+        firstLine.top + firstLine.height / 2 - (button.top + button.height / 2)
       ),
       size
     ).toBeLessThanOrEqual(1);
     for (const line of lines) {
-      expect(line.left, size).toBe(lines[0].left);
+      expect(line.left, size).toBe(firstLine.left);
       expect(line.right, size).toBeLessThanOrEqual(
         container.getBoundingClientRect().right
       );
