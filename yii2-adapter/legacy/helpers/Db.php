@@ -412,7 +412,7 @@ class Db
      *
      * @param mixed $orderBy
      * @return bool
-     * @since 5.11.6
+     * @since 5.12.0
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
     {
