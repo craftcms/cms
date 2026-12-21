@@ -64,13 +64,15 @@ function cloneForDragPreview(element: HTMLElement): HTMLElement {
 
 /**
  * How strongly a helper is drawn to the slot the item would land in, as
- * Garnish's sorts set it (`magnetStrength`). The pull is weaker than its 4.
+ * Craft 5's sorts set Garnish's `magnetStrength`: it follows the pointer a
+ * quarter of the way from the slot. 1 is no pull.
  */
-const MAGNET_STRENGTH = 3.1;
+const MAGNET_STRENGTH = 4;
 /**
- * How far the copies of the other items a drag carries lag behind the one
- * before them each frame, as Garnish's `helperLagBase`. The grabbed item's
- * copy doesn't lag: it keeps up with the pointer, as a drag image does.
+ * How far a helper lags behind its target each frame, as Craft 5's sorts
+ * set Garnish's `helperLagBase`. The grabbed item's copy lags only while a
+ * magnet pulls it, so it glides into a slot that moves rather than jumping.
+ * Otherwise it keeps up with the pointer, as a drag image does.
  */
 const HELPER_LAG = 1.5;
 /** How long a helper takes to settle into the item once it's let go. */
@@ -287,8 +289,8 @@ function stackSpacing(container: Element): number {
  * can't be moved once it's set, easing toward its target each frame as
  * Garnish's helpers did, and settling into the item once it's let go. In a
  * list that draws a shadow, it's drawn toward the shadow, following the
- * pointer part of the way ({@link MAGNET_STRENGTH}). Otherwise it stays
- * where it was grabbed, relative to the pointer.
+ * pointer a quarter of the way, unless `magnetStrength` is 1. Otherwise it
+ * stays where it was grabbed, relative to the pointer.
  *
  * The items in `stack`, dragged along with it, follow as a stack of copies
  * behind it, each a little further down and along, and a little slower.
@@ -297,7 +299,8 @@ function startMagneticHelper(
   element: HTMLElement,
   input: Input,
   stack: HTMLElement[] = [],
-  opacity?: number
+  opacity?: number,
+  magnetStrength = MAGNET_STRENGTH
 ): void {
   const rect = element.getBoundingClientRect();
   const offsetX = input.clientX - rect.left;
@@ -350,27 +353,35 @@ function startMagneticHelper(
     }
   };
 
-  /** Where the grabbed item's copy goes for the current pointer position. */
+  /**
+   * Where the grabbed item's copy goes for the current pointer position, and
+   * whether a magnet pulls it there.
+   */
   const target = () => {
     let targetX = pointerX - offsetX;
     let targetY = pointerY - offsetY;
-    const slot = shadowFor(element)?.getBoundingClientRect();
+    const slot =
+      magnetStrength === 1 ? null : shadowFor(element)?.getBoundingClientRect();
 
     if (slot) {
-      targetX = slot.left + (targetX - slot.left) / MAGNET_STRENGTH;
-      targetY = slot.top + (targetY - slot.top) / MAGNET_STRENGTH;
+      targetX = slot.left + (targetX - slot.left) / magnetStrength;
+      targetY = slot.top + (targetY - slot.top) / magnetStrength;
     }
 
-    return {targetX, targetY};
+    return {targetX, targetY, pulled: !!slot};
   };
 
-  // The grabbed item's copy moves as soon as the pointer does, rather than
-  // waiting for the next frame and pragmatic's `onDrag` after it.
+  // Unless a magnet pulls it, the grabbed item's copy moves as soon as the
+  // pointer does, rather than waiting for the next frame and pragmatic's
+  // `onDrag` after it.
   const onDragOver = (event: DragEvent) => {
     pointerX = event.clientX;
     pointerY = event.clientY;
     const lead = helpers[0]!;
-    const {targetX, targetY} = target();
+    const {targetX, targetY, pulled} = target();
+    if (pulled && !reducedMotion) {
+      return;
+    }
     lead.x = targetX;
     lead.y = targetY;
     lead.element.style.transform = `translate(${lead.x}px, ${lead.y}px)`;
@@ -379,12 +390,16 @@ function startMagneticHelper(
 
   // The copies behind it ease after it each frame.
   const tick = () => {
-    const {targetX, targetY} = target();
+    const {targetX, targetY, pulled} = target();
 
     for (const helper of helpers) {
       const offset = spacing * helper.index;
-      helper.x += (targetX + offset - helper.x) / helper.lag;
-      helper.y += (targetY + offset - helper.y) / helper.lag;
+      const lag =
+        helper.index === 0 && pulled && !reducedMotion
+          ? HELPER_LAG
+          : helper.lag;
+      helper.x += (targetX + offset - helper.x) / lag;
+      helper.y += (targetY + offset - helper.y) / lag;
     }
     place();
     frame = requestAnimationFrame(tick);
@@ -436,7 +451,9 @@ function startMagneticHelper(
  * drops onto targets rather than into a slot, such as moving assets into a
  * folder, to use the browser's drag image instead. Pass the other items a
  * magnetic drag carries, such as the rest of a selection, as `stack`, and an
- * `opacity` for its copies, in place of `--c-drag-helper-opacity`.
+ * `opacity` for its copies, in place of `--c-drag-helper-opacity`, and a
+ * `magnetStrength` of 1 for a list whose copy Craft 5 didn't pull toward
+ * the shadow, such as the field layout designer's.
  */
 export function setDragPreview(
   element: HTMLElement,
@@ -446,11 +463,17 @@ export function setDragPreview(
     magnetic = true,
     stack,
     opacity,
-  }: {magnetic?: boolean; stack?: HTMLElement[]; opacity?: number} = {}
+    magnetStrength,
+  }: {
+    magnetic?: boolean;
+    stack?: HTMLElement[];
+    opacity?: number;
+    magnetStrength?: number;
+  } = {}
 ): void {
   if (magnetic) {
     disableNativeDragPreview({nativeSetDragImage});
-    startMagneticHelper(element, input, stack, opacity);
+    startMagneticHelper(element, input, stack, opacity, magnetStrength);
     return;
   }
 

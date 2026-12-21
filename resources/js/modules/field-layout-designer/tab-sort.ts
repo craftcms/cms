@@ -244,7 +244,10 @@ export class TabSort {
         canDrag: () => !this.#pressed?.closest(NOT_DRAGGABLE),
         getInitialData: () => ({instance: this.#instance, tab}),
         onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-          setDragPreview(tab, nativeSetDragImage, location.current.input),
+          // Craft 5 didn't pull the copy toward the shadow here.
+          setDragPreview(tab, nativeSetDragImage, location.current.input, {
+            magnetStrength: 1,
+          }),
       }),
       dropTargetForElements({
         element: tab,

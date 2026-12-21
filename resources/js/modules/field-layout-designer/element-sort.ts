@@ -248,7 +248,10 @@ export class ElementSort {
       canDrag: () => !this.#pressed?.closest(NOT_DRAGGABLE),
       getInitialData: () => ({instance: this.#instance}),
       onGenerateDragPreview: ({nativeSetDragImage, location}) =>
-        setDragPreview(element, nativeSetDragImage, location.current.input),
+        // Craft 5 didn't pull the copy toward the shadow here.
+        setDragPreview(element, nativeSetDragImage, location.current.input, {
+          magnetStrength: 1,
+        }),
     });
   }
 
