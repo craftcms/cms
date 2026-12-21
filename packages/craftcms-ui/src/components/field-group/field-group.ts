@@ -165,10 +165,13 @@ export default class CraftFieldGroup extends LitElement {
           --c-field-headless-input-row: 2;
         }
 
-        /* A field with no visible heading spans its input over both tracks
-           when it has the row to itself, so the row gap leaves no space above
-           it (see craft-field). Beside other fields, its input stays in line
-           with theirs. Set on every field, so nested fields don't inherit it. */
+        /* A field that has the row to itself has nothing to line up with, so
+           it stays a block: a subgrid lays out its content more than once
+           while the rows are sized, which adds up in a large Matrix field.
+           A field with no visible heading spans its input over both tracks
+           there, so the row gap leaves no space above it (see craft-field).
+           Beside other fields, its input stays in line with theirs. The
+           property is set on every field, so nested fields don't inherit it. */
         craft-field-group:not(.auto-widths)
           > craft-field:not(
             [hidden],
@@ -179,6 +182,7 @@ export default class CraftFieldGroup extends LitElement {
             .width-66,
             .width-75
           ) {
+          display: block;
           --c-field-headless-input-row: 1 / span 2;
         }
 
