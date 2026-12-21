@@ -34,7 +34,7 @@ const longYaml = Array.from(
 type PaneArgs = Partial<CraftPane> & Record<`${string}-slot`, string>;
 
 const meta: Meta<PaneArgs> = {
-  title: 'Components/Pane',
+  title: 'Components/Cards and Panes/Pane',
   component: 'craft-pane',
   args: {
     label: '',

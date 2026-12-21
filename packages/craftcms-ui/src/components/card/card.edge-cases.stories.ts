@@ -17,7 +17,7 @@ import {HARD_IMAGES, MANY_ATTRIBUTES} from '../../../test/cover-fixtures';
  * are in `card.stories.ts`.
  */
 const meta: Meta<CraftCard> = {
-  title: 'Components/Card/Edge Cases',
+  title: 'Components/Cards and Panes/Card/Edge Cases',
   component: 'craft-card',
   tags: ['!autodocs'],
   parameters: {

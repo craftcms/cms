@@ -13,7 +13,7 @@ import './card.js';
  * inset, and where each puts its actions.
  */
 const meta: Meta = {
-  title: 'Components/Card/Card and Pane',
+  title: 'Components/Cards and Panes/Card or Pane?',
   parameters: {layout: 'padded'},
 };
 
@@ -70,6 +70,8 @@ const cases: Case[] = [
 ];
 
 export const SideBySide: Story = {
+  // Shown on the docs page only, not as its own sidebar entry.
+  tags: ['!dev'],
   render: () => html`
     <div
       style="display: grid; grid-template-columns: max-content repeat(2, minmax(0, 320px)); gap: 1rem 1.5rem; align-items: start;"

@@ -1,0 +1,22 @@
+import {Canvas, Meta} from '@storybook/addon-docs/blocks';
+import * as CardAndPaneStories from '../../components/card/card-and-pane.stories';
+
+<Meta of={CardAndPaneStories} name="Docs" />
+
+# Card or Pane?
+
+Both draw the same frame and share slot names (`label`, `header-content`, `footer-content`), and both only render a header or footer when it has something to show.
+Pick by what the block is:
+
+|             | Card                                                                | Pane                                                                  |
+| ----------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Is**      | A thing: an entry, a widget, a release, a reviewer summary          | A section of a page, a form, or a dialog body                         |
+| **Header**  | Inset tighter than its body, so it reads as a title bar             | Padded like its footer                                                |
+| **Actions** | One set, in the header (`actions`)                                  | `header-actions` for secondary actions; primary actions in the footer |
+| **Extras**  | `collapsible`, `selectable`, `subtitle`, `size`, thumbnails, colors | `variant` (such as `code`), `appearance`, scrolling                   |
+
+## Side by Side
+
+The same content in each. The rows only differ where the two are meant to: a card's tighter header inset, and where each puts its actions.
+
+<Canvas of={CardAndPaneStories.SideBySide} />

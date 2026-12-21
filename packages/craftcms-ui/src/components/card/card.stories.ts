@@ -253,7 +253,7 @@ const coverGrid = (...cards: unknown[]) => html`
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 const meta = {
-  title: 'Components/Card',
+  title: 'Components/Cards and Panes/Card',
   component: 'craft-card',
   // The default render binds every arg — attributes and slots — so every
   // control drives the story. Stories below vary the args, not the render.
