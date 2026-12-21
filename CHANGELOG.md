@@ -22,6 +22,7 @@
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801))
 - Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21888](https://github.com/craftcms/cms/pull/21888))
+- Fixed a bug where MCP couldn’t set Link fields’ labels or advanced attributes when the fields’ GraphQL mode was “URL only”. ([#21937](https://github.com/craftcms/cms/issues/21937), [#21945](https://github.com/craftcms/cms/pull/21945))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
 - Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))

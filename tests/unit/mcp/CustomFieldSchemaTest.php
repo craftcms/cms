@@ -150,11 +150,15 @@ class CustomFieldSchemaTest extends TestCase
             self::assertNull($link->target);
             self::assertSame('New title', $link->title);
 
-            // Fields in the “URL only” GraphQL mode take strings, which only change the URL
+            // Fields in the “URL only” GraphQL mode take whole links too, and strings, which only change the URL
             $urlOnly = $this->element([
                 $this->layoutField(new Link(['name' => 'Link', 'handle' => 'link', 'showLabelField' => true, 'advancedFields' => ['target'], 'fullGraphqlData' => false])),
             ]);
-            $urlOnly->setFieldValue('link', ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']);
+            $urlOnly->setFieldValue('link', 'https://example.com');
+            $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => ['type' => 'url', 'value' => 'https://example.com', 'label' => 'Example', 'target' => '_blank']]));
+            self::assertSame('Example', $urlOnly->getFieldValue('link')->getLabel());
+            self::assertSame('_blank', $urlOnly->getFieldValue('link')->target);
+
             $urlOnly->setFieldValues($schema->prepareValues($urlOnly, ['link' => 'https://example.com/new']));
             $link = $urlOnly->getFieldValue('link');
             self::assertSame('https://example.com/new', $link->getUrl());
