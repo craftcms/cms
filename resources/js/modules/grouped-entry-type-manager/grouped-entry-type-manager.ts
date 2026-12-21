@@ -301,8 +301,8 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   };
 
   /**
-   * Group sorting, with the same shadow placeholder as other lists. Groups
-   * flow in a wrapping row.
+   * Group sorting, with a shadow placeholder rather than a line, as in the
+   * field layout designer. Groups flow in a wrapping row.
    */
   initGroupSort(): void {
     if (this.groupSort || !this.groupsList) {
@@ -316,6 +316,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       handle:
         ':scope > .entry-type-group--titlebar > .entry-type-group--actions > craft-reorder-button',
       orientation: 'horizontal',
+      indicator: 'shadow',
       getLabel: (el) => el.dataset.name ?? el.innerText.trim(),
       onSort: () => this.refresh(),
     });

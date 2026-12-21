@@ -25,6 +25,12 @@ export interface SortableListOptions {
    */
   orientation?: 'vertical' | 'horizontal';
   /**
+   * `line` leaves the dragged items in place, faded, and draws a line where
+   * they would land. `shadow` takes them out of the list and puts a
+   * placeholder the size of the grabbed one in that slot instead.
+   */
+  indicator?: 'line' | 'shadow';
+  /**
    * The items a drag of `item` carries, in list order, such as a selection
    * it's part of. Defaults to the item alone.
    */
@@ -90,9 +96,11 @@ interface Placement {
 
 /**
  * Drag reordering for a list rendered outside Vue, such as a server-rendered
- * one, with pragmatic drag-and-drop and the same look as `DragList`: the
- * dragged items stay in place, faded, and a line (`DropLine`) shows where
- * they would land.
+ * one, with pragmatic drag-and-drop and the same look as `DragList`: by
+ * default the dragged items stay in place, faded, and a line (`DropLine`)
+ * shows where they would land. In shadow mode they leave their slots, and a
+ * placeholder the size of the grabbed one (`cp-drag-shadow`) takes the slot
+ * they would land in.
  *
  * Call {@link refresh} whenever items are added or removed. An item's
  * `craft-reorder-button` can start a keyboard move with
@@ -104,6 +112,7 @@ export class SortableList {
   #itemCleanups: Array<() => void> = [];
   readonly #monitorCleanup: () => void;
   readonly #line = new DropLine();
+  #shadow: HTMLElement | null = null;
   #draggees: HTMLElement[] = [];
   #session: ReorderSession | null = null;
 
@@ -114,8 +123,8 @@ export class SortableList {
       onDragStart: ({source}) => this.#lift(source.data.item as HTMLElement),
       // `onDrag` too, since the slot follows the pointer within a target.
       onDropTargetChange: ({location}) =>
-        this.#showLine(this.#placementFor(location)),
-      onDrag: ({location}) => this.#showLine(this.#placementFor(location)),
+        this.#showPlacement(this.#placementFor(location)),
+      onDrag: ({location}) => this.#showPlacement(this.#placementFor(location)),
       onDrop: ({location}) => {
         // Read from where it was let go. A cancelled drag (Escape, say) ends
         // over no target.
@@ -150,7 +159,7 @@ export class SortableList {
   /**
    * Moves `item` from the keyboard, from its reorder button's Move action
    * (`craft-reorder-start`). The item stays in place, faded, so its button
-   * keeps focus, and the line shows where it would land.
+   * keeps focus, and the line or shadow shows where it would land.
    */
   startKeyboardMove(item: HTMLElement, button: CraftReorderButton): void {
     this.#session?.cancel();
@@ -179,11 +188,15 @@ export class SortableList {
         : undefined,
       announce: (message) => announce(message),
       onPreview: (gap) =>
-        this.#showLine(gap === null ? null : this.#gapPlacement(gap)),
+        this.#showPlacement(
+          gap === null ? null : this.#gapPlacement(gap),
+          item
+        ),
       onCommit: (gap) => this.#move([item], this.#gapPlacement(gap)),
       onEnd: () => {
         item.classList.remove('cp-drag-source');
         this.#line.hide();
+        this.#removeShadow();
         this.#session = null;
       },
     });
@@ -234,11 +247,25 @@ export class SortableList {
     );
   }
 
-  /** Fades the dragged items, which stay where they are while they're dragged. */
+  /**
+   * Fades the dragged items, which stay where they are while they're
+   * dragged. In shadow mode, takes them out of the list instead, once the
+   * browser has its picture of the grabbed one, and puts the shadow in its
+   * slot.
+   */
   #lift(item: HTMLElement): void {
     this.#draggees = this.#options.getDraggees?.(item) ?? [item];
+
+    if (this.#options.indicator === 'shadow') {
+      this.#placeShadow({target: item, before: true}, item);
+    }
+
     this.#draggees.forEach((draggee) =>
-      draggee.classList.add('cp-drag-source')
+      draggee.classList.add(
+        this.#options.indicator === 'shadow'
+          ? 'cp-drag-lifted'
+          : 'cp-drag-source'
+      )
     );
   }
 
@@ -282,6 +309,60 @@ export class SortableList {
     return gap < items.length
       ? {target: items[gap]!, before: true}
       : {target: items[items.length - 1]!, before: false};
+  }
+
+  /** Shows where the dragged items would land, as a shadow or a line. */
+  #showPlacement(placement: Placement | null, item?: HTMLElement): void {
+    if (this.#options.indicator === 'shadow') {
+      this.#placeShadow(placement, item);
+    } else {
+      this.#showLine(placement);
+    }
+  }
+
+  /**
+   * Puts the shadow at `placement`, sized like `item` (the grabbed one).
+   * Without a placement, a drag's shadow stays where it is, and a keyboard
+   * move's goes away.
+   */
+  #placeShadow(placement: Placement | null, item?: HTMLElement): void {
+    if (!placement) {
+      if (this.#session) {
+        this.#removeShadow();
+      }
+      return;
+    }
+
+    if (!this.#shadow && item) {
+      const rect = item.getBoundingClientRect();
+      this.#shadow = document.createElement(item.localName);
+      this.#shadow.className = 'cp-drag-shadow';
+      this.#shadow.setAttribute('aria-hidden', 'true');
+      this.#shadow.style.inlineSize = `${rect.width}px`;
+      this.#shadow.style.blockSize = `${rect.height}px`;
+    }
+
+    if (!this.#shadow) {
+      return;
+    }
+
+    const sibling = placement.before
+      ? placement.target.previousElementSibling
+      : placement.target.nextElementSibling;
+    if (sibling === this.#shadow) {
+      return;
+    }
+
+    if (placement.before) {
+      placement.target.before(this.#shadow);
+    } else {
+      placement.target.after(this.#shadow);
+    }
+  }
+
+  #removeShadow(): void {
+    this.#shadow?.remove();
+    this.#shadow = null;
   }
 
   /**
@@ -356,9 +437,10 @@ export class SortableList {
 
   #reset(): void {
     this.#draggees.forEach((draggee) =>
-      draggee.classList.remove('cp-drag-source')
+      draggee.classList.remove('cp-drag-source', 'cp-drag-lifted')
     );
     this.#draggees = [];
     this.#line.hide();
+    this.#removeShadow();
   }
 }
