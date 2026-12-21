@@ -27,7 +27,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<AvatarArgs>;
 
-/** Initials are derived from the label — one letter per word. */
+/** Initials are derived from the label: its first and last words. */
 export const Default: Story = {};
 
 /** A single-word label gives a single initial. */

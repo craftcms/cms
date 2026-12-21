@@ -113,3 +113,17 @@ it('shows only the first frame of an animated image, still cropped to the circle
   expect(at(3, 48)).toBe(BANDED_IMAGE_CENTER);
   expect(at(2, 2)).toBe('rgb(255, 255, 255)');
 });
+
+it('draws at most two initials, which stay inside the disc', async () => {
+  const avatar = await renderAvatar(
+    `<craft-avatar label="William Walter Wesley Wilson Wright" size="30"></craft-avatar>`
+  );
+  const root = avatar.shadowRoot!;
+  const text = root.querySelector<SVGTextElement>('.avatar__text')!;
+  const disc = root.querySelector('.avatar')!.getBoundingClientRect();
+  const initials = text.getBoundingClientRect();
+
+  expect(text.textContent!.trim()).toBe('WW');
+  expect(initials.left).toBeGreaterThanOrEqual(disc.left);
+  expect(initials.right).toBeLessThanOrEqual(disc.right);
+});

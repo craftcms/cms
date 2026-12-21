@@ -21,7 +21,7 @@
 
 - [x] The initials reach 4.5:1 against the disc in the light and dark themes. Per WCAG 1.4.3 (Contrast (Minimum)). Verified by `draws its initials at 4.5:1 against both ends of the disc in the %s theme` in `avatar.browser.test.ts`.
 - [ ] In forced colors mode, the disc keeps a visible edge and the initials stay visible. Not yet verified.
-- [ ] Initials for a label of many words stay inside the disc. Not yet verified: one letter is drawn per word, at a fixed size, so a long name can overflow the circle and be clipped.
+- [x] Initials for a label of many words stay inside the disc: only the first and last words give an initial. Verified by `draws at most two initials, which stay inside the disc` in `avatar.browser.test.ts`.
 
 ## Depends on usage
 

@@ -88,6 +88,7 @@ it('shares square crops of the user photo for the account menu avatar', function
             ->where('craft.currentUser.avatar', $hasPhoto ? [
                 'src' => '/transforms/40x40.webp',
                 'srcset' => '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w',
+                'animated' => false,
             ] : null)
             ->where('craft.currentUser.customThumb', false));
 })->with([
@@ -104,7 +105,7 @@ it('shares the account menu avatar from the user field layout’s thumb source',
     $layout->thumbSources = ["layoutElement:{$customField->uid}"];
     expect(Fields::saveLayout($layout))->toBeTrue();
 
-    $asset = Asset::factory()->createElement(['volumeId' => $this->user->getPhoto()->volumeId, 'width' => 300, 'height' => 900]);
+    $asset = Asset::factory()->createElement(['volumeId' => $this->user->getPhoto()->volumeId, 'filename' => 'portrait.gif', 'width' => 300, 'height' => 900]);
     $user = User::factory()->admin()->createElement();
     $user->setFieldValue('thumbnail', $type === Assets::class ? [$asset->id] : '<b>Custom thumbnail</b>');
     expect(Elements::saveElement($user))->toBeTrue();
@@ -118,6 +119,7 @@ it('shares the account menu avatar from the user field layout’s thumb source',
             ->where('craft.currentUser.avatar', [
                 'src' => '/transforms/40x40.webp',
                 'srcset' => '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w',
+                'animated' => true,
             ])
             ->where('craft.currentUser.customThumb', false));
         $avatarRequests = array_filter($this->driver->requests, fn ($request) => in_array($request->parameters['width'], [40, 80], true));

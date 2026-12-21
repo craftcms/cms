@@ -98,9 +98,10 @@ export default class CraftAvatar extends LitElement {
       return '?';
     }
 
-    const segments = this.label.split(' ');
-    return segments
-      .map((segment) => (Array.from(segment)[0] ?? '').toUpperCase())
+    const words = this.label.split(/\s+/).filter(Boolean);
+    const initialWords = words.length > 1 ? [words[0]!, words.at(-1)!] : words;
+    return initialWords
+      .map((word) => (Array.from(word)[0] ?? '').toUpperCase())
       .join('');
   }
 

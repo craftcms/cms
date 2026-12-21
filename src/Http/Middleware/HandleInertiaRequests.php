@@ -351,7 +351,7 @@ class HandleInertiaRequests extends Middleware
      * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
      *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
      *
-     * @return array{thumbHtml: string|null, avatar: array{src: string, srcset: string}|null, customThumb: bool}
+     * @return array{thumbHtml: string|null, avatar: array{src: string, srcset: string, animated: bool}|null, customThumb: bool}
      */
     private function thumbProps(User $user): array
     {
@@ -378,9 +378,10 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * An asset's image as square crops for `<craft-avatar>`, sized for the account menu's 28px button and 40px menu
-     * item at up to twice their pixel density, or `null` if the asset can't be transformed.
+     * item at up to twice their pixel density, or `null` if the asset can't be transformed. `animated` says whether the
+     * image may be animated, so the avatar shows only its first frame.
      *
-     * @return array{src: string, srcset: string}|null
+     * @return array{src: string, srcset: string, animated: bool}|null
      */
     private function avatarImage(Asset $asset): ?array
     {
@@ -396,6 +397,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'src' => $urls[40],
+            'animated' => in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true),
             'srcset' => implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)),
         ];
     }
