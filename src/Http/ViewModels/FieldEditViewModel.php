@@ -25,6 +25,7 @@ use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
+use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Nodes\TemplateContent;
@@ -140,11 +141,15 @@ class FieldEditViewModel extends ViewModel
                 ->instructions(t('Personal or confidential data, such as email addresses or API keys.')),
         ];
 
-        // With only Remove to choose, there's nothing to ask.
-        if ($this->field->sensitive && count($this->field::exportMasks()) > 1) {
+        if ($this->field->sensitive) {
+            // With only Remove to choose, there's nothing to ask, so say why.
             $privacyNodes[] = Group::make('field-export-mask', [
-                UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
-                    ->instructions(t('How should this field’s values be exported?')),
+                count($this->field::exportMasks()) > 1
+                    ? UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
+                        ->instructions(t('How should this field’s values be exported?'))
+                    : MarkdownContent::make('field-export-mask-info', t('Exports remove this field’s values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
+                        'type' => $this->field::displayName(),
+                    ]))->displayInPane(false),
             ])->dependsOn('sensitive');
         }
 

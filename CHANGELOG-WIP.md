@@ -172,7 +172,7 @@
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:scrub` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added the “Export Method” field setting, which chooses what exports write in place of a sensitive field’s values. Plain Text, Markdown, and Email fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and administrative area. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Field layouts can now mark each field as sensitive data, overriding the field’s setting. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Field layouts can now mark each field as sensitive data and choose its export method, overriding the field’s settings. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
 - Table field columns are now configured with cell settings forms rather than JSON option inputs.
 - Table fields now have a “Link” column type, with the same settings as Link fields. Link cells return `CraftCms\Cms\Field\Data\LinkData` objects, and Table fields now track the elements they link to. ([#16009](https://github.com/craftcms/cms/discussions/16009), [#19998](https://github.com/craftcms/cms/pull/19998))
@@ -693,7 +693,7 @@
 #### Console commands
 - Added `CraftCms\Cms\Database\Scrub\Scrubbers`, `CraftCms\Cms\Database\Scrub\ScrubContext`, and `CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
-- Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `isSensitive()`, and `sensitiveByDefault()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `$exportMask`, `isSensitive()`, `sensitiveByDefault()`, `exportMask()`, `exportMaskByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Field\Contracts\MaskableFieldInterface`, which field types implement to let exports redact and hash their values. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Support\Security::exportHash()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Added `CraftCms\Cms\Console\TerminalCommands`, which returns Craft, Artisan, and Composer commands as they should be run for the current environment, such as `ddev artisan craft:update:info` in DDEV. ([#20492](https://github.com/craftcms/cms/pull/20492), [#20677](https://github.com/craftcms/cms/pull/20677))

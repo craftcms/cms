@@ -112,7 +112,7 @@ class FullNameField extends TextField
     {
         if (Cms::config()->users->showFirstAndLastNameFields) {
             // can't know for sure if the element will support firstName and lastName, but probably?
-            return [];
+            return $this->privacySettingsNodes($context);
         }
 
         return parent::settingsNodes($context);

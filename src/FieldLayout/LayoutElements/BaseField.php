@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Data\Thumb;
 use CraftCms\Cms\Element\ElementAttributeRenderer;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Element\FieldChangeComparisons;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutComponentActionMenuItemsResolving;
@@ -35,11 +36,15 @@ use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Nodes\MarkdownContent;
+use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use InvalidArgumentException;
@@ -91,6 +96,12 @@ abstract class BaseField extends FieldLayoutElement
      */
     public ?bool $sensitive = null;
 
+    /**
+     * @var string|null What exports write in place of the field’s values in this layout, when it’s sensitive. One of
+     *                  the values from {@see exportMasks()}, or `null` to follow {@see exportMaskByDefault()}.
+     */
+    public ?string $exportMask = null;
+
     public function __construct($config = [])
     {
         if (Arr::pull($config, 'labelHidden')) {
@@ -107,6 +118,10 @@ abstract class BaseField extends FieldLayoutElement
 
         if ($this->sensitive === null || $this->sensitive === $this->sensitiveByDefault()) {
             unset($fields['sensitive']);
+        }
+
+        if ($this->exportMask === null || $this->exportMask === $this->exportMaskByDefault()) {
+            unset($fields['exportMask']);
         }
 
         return $fields;
@@ -126,6 +141,40 @@ abstract class BaseField extends FieldLayoutElement
     public function sensitiveByDefault(): bool
     {
         return false;
+    }
+
+    /**
+     * Returns what exports can write in place of the field’s values in this layout, when it’s sensitive.
+     *
+     * Subclasses can add masks for values that stay valid once masked.
+     *
+     * @return list<array{label: string, info: string, value: string}>
+     */
+    public function exportMasks(): array
+    {
+        return FieldType::exportMasks();
+    }
+
+    /**
+     * Returns what exports write in place of the field’s values unless the layout says otherwise.
+     */
+    public function exportMaskByDefault(): string
+    {
+        return FieldType::EXPORT_MASK_REMOVE;
+    }
+
+    /**
+     * Returns what exports write in place of the field’s values in this layout, when it’s sensitive.
+     *
+     * The layout’s choice is ignored once the field no longer offers it, such as after its field type changes.
+     */
+    public function exportMask(): string
+    {
+        if ($this->exportMask !== null && in_array($this->exportMask, array_column($this->exportMasks(), 'value'), true)) {
+            return $this->exportMask;
+        }
+
+        return $this->exportMaskByDefault();
     }
 
     /**
@@ -438,7 +487,64 @@ abstract class BaseField extends FieldLayoutElement
             $this->labelSettingsNode($context),
             ...$this->instructionsSettingsNodes($context),
             ...$this->noticeSettingsNodes($context),
+            ...$this->privacySettingsNodes($context),
         ];
+    }
+
+    /**
+     * The Privacy settings, shown when the field is sensitive in this layout: the Export Method, or a line saying
+     * exports remove the values when there’s nothing else to choose.
+     *
+     * @return list<Node>
+     */
+    protected function privacySettingsNodes(UiContext $context): array
+    {
+        if (! $this->isSensitive()) {
+            return [];
+        }
+
+        $masks = $this->exportMasks();
+
+        if (count($masks) === 1) {
+            $node = MarkdownContent::make('export-mask-info', $this->removeOnlyExportText())->displayInPane(false);
+        } else {
+            $values = array_column($masks, 'value');
+            $default = $masks[array_search($this->exportMaskByDefault(), $values, true) ?: 0];
+
+            $node = Field::make(t('Export Method'), Choice::make('exportMask')
+                ->options([
+                    [
+                        'label' => t('Default ({mask})', ['mask' => $default['label']]),
+                        'info' => $this->defaultExportMaskInfo() ?? $default['info'],
+                        'value' => '',
+                    ],
+                    ...$masks,
+                ])
+                ->presentation(ChoicePresentation::Radios)
+                ->value(in_array($this->exportMask, $values, true) ? $this->exportMask : ''))
+                ->instructions(t('How should this field’s values be exported?'));
+        }
+
+        return [
+            Separator::make('privacy-settings-separator'),
+            Group::make('privacy-settings', [$node])->label(t('Privacy')),
+        ];
+    }
+
+    /**
+     * Describes the Export Method’s “Default” option, or `null` to describe the default mask.
+     */
+    protected function defaultExportMaskInfo(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Explains why exports can only remove the field’s values.
+     */
+    protected function removeOnlyExportText(): string
+    {
+        return t('Exports remove this field’s values.');
     }
 
     /**

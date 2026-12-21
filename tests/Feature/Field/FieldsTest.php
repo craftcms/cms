@@ -444,6 +444,40 @@ it('only offers Redact and Hash for maskable fields', function () {
         ->and($saved(Lightswitch::class, 'optedIn', Field::EXPORT_MASK_HASH))->toBeFalse();
 });
 
+it('lets field layouts override a custom field’s export method', function () {
+    $this->fields->saveField($this->fields->createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+        'sensitive' => true,
+        'exportMask' => Field::EXPORT_MASK_HASH,
+    ]));
+    $this->fields->saveField($this->fields->createField([
+        'type' => Number::class,
+        'name' => 'Age',
+        'handle' => 'age',
+        'sensitive' => true,
+    ]));
+    $element = fn (string $handle, array $config = []) => new CustomFieldElement($this->fields->getFieldByHandle($handle), $config);
+
+    $inherited = $element('notes', ['exportMask' => '']);
+    $overridden = $element('notes', ['exportMask' => Field::EXPORT_MASK_REDACT]);
+    // Kept, so the layout doesn’t follow the field if its Export Method changes later
+    $pinned = $element('notes', ['exportMask' => Field::EXPORT_MASK_HASH]);
+    $unoffered = $element('age', ['exportMask' => Field::EXPORT_MASK_HASH]);
+
+    expect(array_column($inherited->exportMasks(), 'value'))->toBe(['remove', 'redact', 'hash'])
+        ->and($inherited->exportMask())->toBe('hash')
+        ->and($inherited->toArray())->not->toHaveKey('exportMask')
+        ->and($overridden->exportMask())->toBe('redact')
+        ->and($overridden->getField()->exportMask)->toBe('redact')
+        ->and($overridden->toArray()['exportMask'])->toBe('redact')
+        ->and($pinned->toArray()['exportMask'])->toBe('hash')
+        ->and(array_column($unoffered->exportMasks(), 'value'))->toBe(['remove'])
+        ->and($unoffered->exportMask())->toBe('remove')
+        ->and($unoffered->getField()->exportMask)->toBe('remove');
+});
+
 it('redacts and hashes values that pass the field’s own validation', function (string $type, array $config, string $value, string $redacted, string $hashed, ?int $hashLength, string $hashSuffix) {
     $field = $this->fields->createField(['type' => $type, 'name' => 'Masked', 'handle' => 'masked', ...$config]);
     $passes = fn (mixed $masked) => Validator::make(['masked' => $masked], ['masked' => $field->getElementRules(new EntryElement)])->passes();
@@ -743,6 +777,7 @@ it('can merge fields', function () {
         'name' => 'Outgoing Text',
         'handle' => 'outgoingText',
         'sensitive' => true,
+        'exportMask' => Field::EXPORT_MASK_HASH,
     ]));
 
     $persistingField = $this->fields->getFieldByHandle('persistingText');
@@ -775,6 +810,7 @@ it('can merge fields', function () {
             ->and($this->fields->getFieldByHandle('outgoingText'))->toBeNull()
             ->and($layoutElement->getFieldUid())->toBe($persistingField->uid)
             ->and($layoutElement->sensitive)->toBeTrue('The layout lost the outgoing field’s sensitive-data mark.')
+            ->and($layoutElement->exportMask())->toBe('hash', 'The layout lost the outgoing field’s export method.')
             ->and($migrationPath)->toBeFile()
             ->and(DB::table(Table::MIGRATIONS)->where('migration', basename((string) $migrationPath, '.php'))->exists())->toBeTrue();
     } finally {
