@@ -763,6 +763,45 @@ describe('WorkflowReviewPanel', () => {
     expect(text).toContain('Unsupported claims were found.');
   });
 
+  it('collapses earlier reviews to their heading and status', async () => {
+    mount(
+      review({
+        runs: [
+          workflowRun({id: 42}),
+          workflowRun({
+            id: 41,
+            current: false,
+            statusLabel: 'Changes requested',
+            statusIndicator: 'expired',
+          }),
+        ],
+      })
+    );
+    await nextTick();
+
+    const [latest, earlier] = [
+      ...container!.querySelectorAll<HTMLElement & {collapsed: boolean}>(
+        'craft-card.workflow-review-run'
+      ),
+    ];
+    expect(latest!.textContent).toContain('Review 2');
+    expect(latest!.collapsed).toBe(false);
+    expect(earlier!.textContent).toContain('Review 1');
+    expect(
+      earlier!.querySelector(':scope > [slot="badge"]')?.textContent
+    ).toContain('Changes requested');
+    expect(earlier!.collapsed).toBe(true);
+  });
+
+  it('leaves a lone review without a heading', async () => {
+    mount(review({runs: [workflowRun()]}));
+    await nextTick();
+
+    const run = container!.querySelector('craft-card.workflow-review-run')!;
+    expect(run.hasAttribute('collapsible')).toBe(false);
+    expect(run.querySelector(':scope > [slot="label"]')).toBeNull();
+  });
+
   it('shows each stage summary and expands the current stage', async () => {
     mount(
       review({
