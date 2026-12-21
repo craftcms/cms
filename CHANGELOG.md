@@ -3,8 +3,10 @@
 ## Unreleased
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
+- Updated Twig to 3.32.1. ([#21951](https://github.com/craftcms/cms/pull/21951))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
+- Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21946](https://github.com/craftcms/cms/pull/21946))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
@@ -22,6 +24,7 @@
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801))
 - Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21888](https://github.com/craftcms/cms/pull/21888))
+- Fixed a bug where MCP couldn’t set Link fields’ labels or advanced attributes when the fields’ GraphQL mode was “URL only”. ([#21937](https://github.com/craftcms/cms/issues/21937), [#21945](https://github.com/craftcms/cms/pull/21945))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
 - Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))
@@ -57,6 +60,7 @@
 - Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
+- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21951](https://github.com/craftcms/cms/pull/21951))
 
 ## 5.12.6 - 2026-12-10
 

@@ -70,6 +70,7 @@ return [
                         'type' => Link::class,
                         'showLabelField' => true,
                         'advancedFields' => ['target', 'title'],
+                        'fullGraphqlData' => false,
                         'required' => false,
                     ],
                     // A Matrix field nested inside a Matrix block, so 2-level-nested regression
