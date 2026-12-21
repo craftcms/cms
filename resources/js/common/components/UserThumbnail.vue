@@ -61,4 +61,9 @@
     border-radius: var(--c-radius-full);
     overflow: clip;
   }
+
+  .user-thumbnail--custom :deep(.thumb:not(.icon-thumb) svg) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
 </style>

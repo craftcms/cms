@@ -127,3 +127,26 @@ it('draws at most two initials, which stay inside the disc', async () => {
   expect(initials.left).toBeGreaterThanOrEqual(disc.left);
   expect(initials.right).toBeLessThanOrEqual(disc.right);
 });
+
+it('repaints the first frame of an animated image when its size changes', async () => {
+  const avatar = await renderAvatar(`
+    <craft-avatar label="Banded" src="${BANDED_IMAGE}" loading="eager" size="48" animated></craft-avatar>`);
+  const image = await avatarImage(avatar);
+  await image.decode();
+  await vi.waitFor(() =>
+    expect(image.classList.contains('cp-visually-hidden')).toBe(true)
+  );
+
+  avatar.size = 96;
+  await avatar.updateComplete;
+
+  const thumbnail = avatar.shadowRoot!.querySelector('craft-thumbnail')!;
+  await vi.waitFor(() => {
+    const cover = thumbnail.shadowRoot!.querySelector('canvas')!;
+    expect(cover.getBoundingClientRect().width).toBe(96);
+    expect(image.classList.contains('cp-visually-hidden')).toBe(true);
+  });
+
+  const shot = await pixels(avatar.shadowRoot!.querySelector('.avatar')!);
+  expect(shot.at(92 * shot.scale, 48 * shot.scale)).toBe(BANDED_IMAGE_CENTER);
+});
