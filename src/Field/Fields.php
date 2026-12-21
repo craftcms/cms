@@ -954,9 +954,15 @@ class Fields
                     $layoutElement->tip = $this->layoutElementOverride($persistingField->tip, $outgoingField->tip, $layoutElement->tip);
                     $layoutElement->warning = $this->layoutElementOverride($persistingField->warning, $outgoingField->warning, $layoutElement->warning);
 
-                    // Keeps the layout's sensitive-data mark when the persisting field's setting differs
-                    if ($outgoingField instanceof Field && $persistingField instanceof Field && $outgoingField->sensitive !== $persistingField->sensitive) {
-                        $layoutElement->sensitive ??= $outgoingField->sensitive;
+                    // Keeps the layout's sensitive-data mark and export method when the persisting field's settings differ
+                    if ($outgoingField instanceof Field && $persistingField instanceof Field) {
+                        if ($outgoingField->sensitive !== $persistingField->sensitive) {
+                            $layoutElement->sensitive ??= $outgoingField->sensitive;
+                        }
+
+                        if ($outgoingField->exportMask !== $persistingField->exportMask) {
+                            $layoutElement->exportMask ??= $outgoingField->exportMask;
+                        }
                     }
 
                     // Lets saveLayout() update any condition rules that reference the outgoing field

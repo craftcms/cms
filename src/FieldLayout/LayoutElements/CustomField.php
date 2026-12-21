@@ -104,6 +104,8 @@ class CustomField extends BaseField
 
     private bool $_originalSensitive = false;
 
+    private string $_originalExportMask = FieldType::EXPORT_MASK_REMOVE;
+
     /**
      * @var UserCondition|class-string<UserCondition>|array|null
      *
@@ -510,6 +512,7 @@ class CustomField extends BaseField
         $this->_originalTip = $this->_field->tip;
         $this->_originalWarning = $this->_field->warning;
         $this->_originalSensitive = $this->_field instanceof FieldType && $this->_field->sensitive;
+        $this->_originalExportMask = $this->_field instanceof FieldType ? $this->_field->exportMask : FieldType::EXPORT_MASK_REMOVE;
 
         // Set the instance overrides
         $this->_field->name = $this->label ?? $this->_field->name;
@@ -520,6 +523,7 @@ class CustomField extends BaseField
 
         if ($this->_field instanceof FieldType) {
             $this->_field->sensitive = $this->sensitive ?? $this->_field->sensitive;
+            $this->_field->exportMask = $this->exportMask();
         }
 
         $this->getLayout()?->reset();
@@ -700,13 +704,50 @@ class CustomField extends BaseField
         return $field instanceof MaskableFieldInterface ? $field->hashValue($value, $element) : parent::hashValue($value, $element);
     }
 
+    /**
+     * Follows the field’s Export Method setting.
+     */
+    #[Override]
+    public function exportMaskByDefault(): string
+    {
+        try {
+            $this->getField();
+        } catch (FieldNotFoundException) {
+            return parent::exportMaskByDefault();
+        }
+
+        // The field’s own setting, since the layout’s override is applied to the field this returns
+        return $this->_originalExportMask;
+    }
+
+    #[Override]
+    protected function defaultExportMaskInfo(): ?string
+    {
+        return t('Follow the field’s Export Method.');
+    }
+
+    #[Override]
+    protected function removeOnlyExportText(): string
+    {
+        $field = $this->getField();
+
+        if (! $field instanceof FieldType) {
+            return parent::removeOnlyExportText();
+        }
+
+        return t('Exports remove this field’s values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
+            'type' => $field::displayName(),
+        ]);
+    }
+
     #[Override]
     public function fields(): array
     {
         return [
             ...Arr::except(parent::fields(), 'oldFieldUid'),
-            // Kept even when it matches the field's setting, which can change later
+            // Kept even when they match the field's settings, which can change later
             ...($this->sensitive !== null ? ['sensitive' => 'sensitive'] : []),
+            ...($this->exportMask !== null ? ['exportMask' => 'exportMask'] : []),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
@@ -758,6 +799,7 @@ class CustomField extends BaseField
                         ->required(),
                     ...$this->instructionsSettingsNodes($context),
                     ...$this->noticeSettingsNodes($context),
+                    ...$this->privacySettingsNodes($context),
                 ])->dependsOn('fieldId'),
             ]))),
             // Group::make('custom-field-settings', array_values(array_filter([

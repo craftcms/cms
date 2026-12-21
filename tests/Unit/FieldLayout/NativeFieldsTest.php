@@ -59,3 +59,20 @@ it('stores whether a field holds sensitive data only when a layout changes its d
     'user email' => [EmailField::class, true],
     'full name' => [FullNameField::class, true],
 ]);
+
+it('lets native fields offer more export methods, stored only when a layout chooses one', function () {
+    $field = fn (array $config = []) => new class($config) extends TitleField
+    {
+        public function exportMasks(): array
+        {
+            return [...parent::exportMasks(), ['label' => 'Redact', 'info' => '', 'value' => 'redact']];
+        }
+    };
+
+    expect(new TitleField(['exportMask' => 'redact'])->exportMask())->toBe('remove')
+        ->and($field(['exportMask' => ''])->exportMask())->toBe('remove')
+        ->and($field(['exportMask' => ''])->toArray())->not->toHaveKey('exportMask')
+        ->and($field(['exportMask' => 'remove'])->toArray())->not->toHaveKey('exportMask')
+        ->and($field(['exportMask' => 'redact'])->exportMask())->toBe('redact')
+        ->and($field(['exportMask' => 'redact'])->toArray()['exportMask'])->toBe('redact');
+});
