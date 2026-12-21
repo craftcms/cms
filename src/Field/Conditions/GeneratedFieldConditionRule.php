@@ -78,7 +78,7 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             return;
         }
 
-        $query->whereParam(new JsonExtract('elements_sites.content', [$field['uid']]), $value, caseInsensitive: true, columnType: Query::TYPE_JSON);
+        $query->whereParam(new JsonExtract('elements_sites.content', [$field['uid']], asText: true), $value, caseInsensitive: true, columnType: Query::TYPE_JSON);
     }
 
     public function matchElement(ElementInterface $element): bool
