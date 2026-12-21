@@ -317,9 +317,32 @@ it('puts the input of a field with a visually hidden label at the top of its row
   `;
   const field = document.querySelector('craft-field')!;
   await field.updateComplete;
+  const fieldRect = field.getBoundingClientRect();
+  const inputRect = field.querySelector('input')!.getBoundingClientRect();
 
-  expect(field.querySelector('input')!.getBoundingClientRect().top).toBe(
-    field.getBoundingClientRect().top
+  expect(inputRect.top).toBe(fieldRect.top);
+  expect(inputRect.left).toBe(fieldRect.left);
+  expect(inputRect.width).toBe(fieldRect.width);
+});
+
+it('lines up a visually hidden label field’s input with a taller input beside it', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <craft-field-group style="width: 900px">
+      <craft-field class="width-50" label-sr-only><span slot="label">Search</span><input slot="input"></craft-field>
+      <craft-field class="width-50">
+        <span slot="label">Notes</span>
+        <span slot="help-text">Instructions</span>
+        <textarea slot="input" rows="6"></textarea>
+      </craft-field>
+    </craft-field-group>
+  `;
+  const fields = [...document.querySelectorAll('craft-field')];
+  await Promise.all(fields.map((field) => field.updateComplete));
+
+  expect(document.querySelector('input')!.getBoundingClientRect().top).toBe(
+    document.querySelector('textarea')!.getBoundingClientRect().top
   );
 });
 

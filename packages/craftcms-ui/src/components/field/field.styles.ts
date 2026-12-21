@@ -36,22 +36,28 @@ export default css`
     display: contents;
   }
 
+  /* Both groups name their column, so an input that spans both rows overlaps
+     the empty heading instead of being placed in a new column beside it. */
   .form-field__group-one {
-    grid-row: 1;
+    grid-area: 1 / 1;
   }
 
   .form-field__group-two {
-    grid-row: 2;
+    grid-area: 2 / 1;
   }
 
-  /* With no visible heading or instructions, the input spans both tracks, so
-     the row gap between them doesn't leave space above it. Visually hidden
-     instructions are wrapped, so they aren't a direct child. */
-  .form-field__group-one:not(
+  /* A full-row field with no visible heading or instructions spans its input
+     over both tracks, so the row gap between them doesn't leave space above
+     it. A narrower field keeps its input in the input track, in line with
+     the inputs beside it. Visually hidden instructions are wrapped, so they
+     aren't a direct child. */
+  :host(:not(.width-25, .width-33, .width-50, .width-66, .width-75))
+    .form-field__group-one:not(
       :has(> .form-field__label, > .form-field__help-text)
     )
     + .form-field__group-two,
-  .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
+  :host(:not(.width-25, .width-33, .width-50, .width-66, .width-75))
+    .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
       :has(> .form-field__help-text)
     )
     + .form-field__group-two {
