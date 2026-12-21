@@ -141,10 +141,13 @@
    the theme. ::before is a triangle in the ring's color, and ::after, in the
    HUD's color, sits a pixel in from it toward the HUD, leaving the ring along
    the tip's outer edges. The tip itself doesn't clip, so ::after reaches a
-   pixel over the HUD's edge and covers the ring there. */
+   pixel over the HUD's edge and covers the ring there. Only the clipped
+   triangles take pointer events, so a click in the tip box's empty corners
+   still reaches the shade and closes the HUD. */
 .hud .tip {
   position: absolute;
   z-index: 101;
+  pointer-events: none;
 }
 
 .hud .tip::before,
@@ -153,6 +156,7 @@
   position: absolute;
   inset: 0;
   clip-path: var(--hud-tip-clip);
+  pointer-events: auto;
 }
 
 .hud .tip::before {
