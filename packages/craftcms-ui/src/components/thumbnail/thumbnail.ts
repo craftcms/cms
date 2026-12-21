@@ -333,6 +333,10 @@ export default class CraftThumbnail extends LitElement {
 
   /** Paints the cover once the `<img>` has a box to measure. */
   private watchImageSize(image: HTMLImageElement) {
+    if (!this.isConnected) {
+      return;
+    }
+
     this.resizeObserver?.disconnect();
     this.resizeObserver = new ResizeObserver(() => {
       if (this.capturedFrame) {
@@ -349,7 +353,7 @@ export default class CraftThumbnail extends LitElement {
   private watchFrozenSize() {
     const box = this.shadowRoot?.querySelector<HTMLElement>('.thumbnail');
     const image = this.shadowRoot?.querySelector('img');
-    if (!box || !image) {
+    if (!this.isConnected || !box || !image) {
       return;
     }
 
