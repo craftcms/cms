@@ -17,15 +17,18 @@ use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\RouteRegistrar as McpRouteRegistrar;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
+use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Queue\QueueServiceProvider;
 use CraftCms\Cms\Route\ProjectConfigRoutes;
 use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Support\Template;
+use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Once;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
@@ -83,6 +86,8 @@ class PrepareCraftForNextOperation
         $app->make(CacheInvalidator::class)->invalidatePendingTags();
 
         // Memoized for a request, and they depend on its user, site, or language, or on content that can change.
+        // Octane flushes once() values itself, but queue workers and the stdio MCP server don’t.
+        Once::flush();
         Element::forgetSources();
         BaseElementLinkType::forgetFetchedElements();
         NestedElementManager::forgetRenderedPropagationKeys();
@@ -96,7 +101,12 @@ class PrepareCraftForNextOperation
         $app->make(Volumes::class)->reset();
         $app->make(SiteGroups::class)->refreshGroups();
         $app->make(ImageTransforms::class)->reset();
+        $app->make(Plugins::class)->refreshPlugins();
         Cms::setDefaultTimezone();
+
+        // Another process, such as `craft:up` after a deploy, may have run the pending migrations.
+        $app->make(Updates::class)->reset();
+
         // Before the Settings → Routes routes, which yield to the endpoints these register
         $app->make(GqlRouteRegistrar::class)->refresh();
         $app->make(McpRouteRegistrar::class)->refresh();

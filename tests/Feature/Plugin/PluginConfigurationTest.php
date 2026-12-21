@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Config\ConfigServiceProvider;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Plugin\PluginSettings;
+use CraftCms\Cms\ProjectConfig\ConfigStorage;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\FluentTestPlugin;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPluginSettings;
 use Illuminate\Support\Facades\Config;
@@ -168,4 +171,19 @@ it('does not write invalid settings to the database when project config is flush
             'plugins.fluent-test-plugin.settings.foo' => '"Stored foo"',
         ]);
     expect(Config::get('craft.fluent-test-plugin'))->toBe(['foo' => 'File foo', 'bar' => 'File bar']);
+});
+
+it('gives loaded plugins the settings another process saved when a long-lived process prepares its next operation', function () {
+    Config::set('craft.fluent-test-plugin', ['bar' => 'File bar']);
+    $settings = $this->plugins->getPlugin('fluent-test-plugin')->getSettings();
+    DB::table(Table::PROJECTCONFIG)
+        ->where('path', 'plugins.fluent-test-plugin.settings.foo')
+        ->update(['value' => Json::encode('Changed elsewhere')]);
+    app(ConfigStorage::class)->invalidate();
+
+    app(PrepareCraftForNextOperation::class)->prepare(app());
+
+    expect(FluentTestPlugin::getInstance()->getSettings())->toBe($settings)
+        ->and($settings->validationData())->toBe(['foo' => 'Changed elsewhere', 'bar' => 'File bar'])
+        ->and($this->plugins->getStoredPluginInfo('fluent-test-plugin')['settings'])->toBe(['bar' => 'Stored bar', 'foo' => 'Changed elsewhere']);
 });
