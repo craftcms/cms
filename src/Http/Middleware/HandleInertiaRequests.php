@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\AboutCraft;
@@ -20,10 +21,12 @@ use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementIndexViewStates;
+use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Assets;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Flash;
@@ -32,6 +35,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\EditUserScreens;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AiGuidance;
 use CraftCms\Cms\View\HtmlStack;
@@ -264,7 +268,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $currentUser->email,
                     // Not `->name`, which would load the user's field layout to check that `name` isn't a field
                     'name' => $currentUser->getName(),
-                    'thumbHtml' => $currentUser->getThumbHtml(30),
+                    ...$this->thumbProps($currentUser),
                     // The colors of the user’s default photo, which their own messages and comments are tinted with.
                     'photoColors' => $currentUser->photoColors(),
                     'admin' => $currentUser->admin,
@@ -337,5 +341,62 @@ class HandleInertiaRequests extends Middleware
         $tree = $updatePending ? [] : array_map(fn (NavItem $item): array => $item->toArray(), $nav->getTree());
 
         return Inertia::once(fn (): array => $tree)->as('craft.nav.'.md5(Json::encode($tree)));
+    }
+
+    /**
+     * The user's thumbnail, for the account menu:
+     *
+     * - `thumbHtml`: the thumbnail's HTML.
+     * - `avatar`: the image the thumbnail shows, for `<craft-avatar>`, or `null` to draw the user's initials.
+     * - `customThumb`: whether the thumbnail comes from the user field layout's thumb sources but isn't an image the
+     *   avatar can show, such as an Icon field's icon, so `thumbHtml` should be shown instead.
+     *
+     * @return array{thumbHtml: string|null, avatar: array{src: string, srcset: string}|null, customThumb: bool}
+     */
+    private function thumbProps(User $user): array
+    {
+        $thumb = $user->getThumb();
+        $asset = $thumb?->getAsset();
+        $avatar = $asset ? $this->avatarImage($asset) : null;
+
+        return [
+            'thumbHtml' => $thumb?->getHtml(30),
+            'avatar' => $avatar,
+            'customThumb' => $avatar === null && $this->hasLayoutThumb($user),
+        ];
+    }
+
+    /**
+     * Whether one of the user field layout's thumb sources provides the user's thumbnail.
+     */
+    private function hasLayoutThumb(User $user): bool
+    {
+        $fieldLayout = $user->getFieldLayout();
+
+        return array_any($fieldLayout->thumbSources ?? [], fn (string $key): bool => $fieldLayout->getThumbForElement($key, $user) !== null);
+    }
+
+    /**
+     * An asset's image as square crops for `<craft-avatar>`, sized for the account menu's 28px button and 40px menu
+     * item at up to twice their pixel density, or `null` if the asset can't be transformed.
+     *
+     * @return array{src: string, srcset: string}|null
+     */
+    private function avatarImage(Asset $asset): ?array
+    {
+        $urls = [];
+
+        foreach ([40, 80] as $width) {
+            $urls[$width] = Assets::getThumbUrl($asset, $width, iconFallback: false, mode: ImageTransformMode::Crop);
+
+            if ($urls[$width] === null) {
+                return null;
+            }
+        }
+
+        return [
+            'src' => $urls[40],
+            'srcset' => implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)),
+        ];
     }
 }

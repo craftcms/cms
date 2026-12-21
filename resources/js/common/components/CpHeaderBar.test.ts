@@ -66,6 +66,8 @@ async function mountTopBar(
           email: 'admin@example.com',
           id: 1,
           thumbHtml: null,
+          avatar: null,
+          customThumb: false,
           name: 'Admin',
           aiAssistant,
         },

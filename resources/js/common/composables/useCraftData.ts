@@ -9,6 +9,10 @@ export interface CpUser {
   email: string | null;
   id: number | null;
   thumbHtml: string | null;
+  /** The image the user’s thumbnail shows, as square crops for `<craft-avatar>`, or `null` to show their initials. */
+  avatar: {src: string; srcset: string} | null;
+  /** Whether `thumbHtml` comes from the user field layout’s thumb sources but isn’t an image, so it should be shown instead of the avatar. */
+  customThumb: boolean;
   /** The two `--color-{name}-500` palette colors of the user’s default photo’s gradient. */
   photoColors: [string, string];
   name: string | null;

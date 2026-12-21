@@ -48,6 +48,64 @@ describe('craft-avatar', () => {
     );
   });
 
+  it('shows its image named by its label instead of the initials', async () => {
+    const element = await createAvatar({
+      label: 'Brian Hanson',
+      src: '/photo.jpg',
+    });
+    const image = element.shadowRoot!.querySelector('img')!;
+
+    expect(image.getAttribute('src')).toBe('/photo.jpg');
+    expect(image.getAttribute('alt')).toBe('Brian Hanson');
+    expect(element.shadowRoot!.querySelector('svg')).toBeNull();
+  });
+
+  it('gives an unlabeled image empty alt text', async () => {
+    const element = await createAvatar({src: '/photo.jpg'});
+
+    expect(element.shadowRoot!.querySelector('img')!.getAttribute('alt')).toBe(
+      ''
+    );
+  });
+
+  it('falls back to the initials when its image fails to load', async () => {
+    const element = await createAvatar({
+      label: 'Brian Hanson',
+      src: '/missing.jpg',
+    });
+
+    element.shadowRoot!.querySelector('img')!.dispatchEvent(new Event('error'));
+    await element.updateComplete;
+
+    expect(element.shadowRoot!.querySelector('img')).toBeNull();
+    expect(element.shadowRoot!.querySelector('title')?.textContent).toBe(
+      'Brian Hanson'
+    );
+
+    element.src = '/photo.jpg';
+    await element.updateComplete;
+
+    expect(element.shadowRoot!.querySelector('img')).not.toBeNull();
+  });
+
+  it('hides a decorative avatar from assistive technology but keeps its initials', async () => {
+    const element = await createAvatar({label: 'Brian Hanson', decorative: ''});
+
+    expect(svg(element).getAttribute('aria-hidden')).toBe('true');
+    expect(svg(element).getAttribute('role')).toBeNull();
+    expect(element.shadowRoot!.querySelector('title')).toBeNull();
+    expect(element.shadowRoot!.querySelector('text')!.textContent!.trim()).toBe(
+      'BH'
+    );
+
+    element.src = '/photo.jpg';
+    await element.updateComplete;
+
+    expect(element.shadowRoot!.querySelector('img')!.getAttribute('alt')).toBe(
+      ''
+    );
+  });
+
   it('gives each instance its own gradient id, so they do not collide', async () => {
     const first = await createAvatar();
     const second = await createAvatar();

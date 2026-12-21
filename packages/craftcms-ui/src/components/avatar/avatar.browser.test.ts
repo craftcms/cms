@@ -1,18 +1,30 @@
 import {expect, it} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
+import {pixels} from '../../../test/pixels';
+import {
+  BANDED_IMAGE,
+  BANDED_IMAGE_CENTER,
+  srcset,
+  srcsetCandidates,
+} from '../../../test/avatar-fixtures';
 import type CraftAvatar from './avatar.js';
 import './avatar.js';
+
+async function renderAvatar(markup: string): Promise<CraftAvatar> {
+  document.body.innerHTML = markup;
+  const avatar = document.querySelector<CraftAvatar>('craft-avatar')!;
+  await avatar.updateComplete;
+  return avatar;
+}
 
 it.each(['light', 'dark'])(
   'draws its initials at 4.5:1 against both ends of the disc in the %s theme',
   async (theme) => {
     await import('../../styles/cp.css');
-    document.body.innerHTML = `
+    const avatar = await renderAvatar(`
       <div data-theme="${theme}" style="background-color: var(--c-surface-raised)">
         <craft-avatar label="Ada Lovelace"></craft-avatar>
-      </div>`;
-    const avatar = document.querySelector<CraftAvatar>('craft-avatar')!;
-    await avatar.updateComplete;
+      </div>`);
 
     const root = avatar.shadowRoot!;
     const disc = getComputedStyle(
@@ -34,3 +46,44 @@ it.each(['light', 'dark'])(
     }
   }
 );
+
+it("crops its image to a circle of its size around the image's center", async () => {
+  const avatar = await renderAvatar(`
+    <div style="display: inline-block; background: #fff">
+      <craft-avatar label="Banded" src="${BANDED_IMAGE}" loading="eager" size="96"></craft-avatar>
+    </div>`);
+  await avatar.shadowRoot!.querySelector('img')!.decode();
+  const disc = avatar.shadowRoot!.querySelector('.avatar')!;
+
+  expect(disc.getBoundingClientRect().width).toBe(96);
+  expect(disc.getBoundingClientRect().height).toBe(96);
+
+  const shot = await pixels(disc);
+  const at = (x: number, y: number) => shot.at(x * shot.scale, y * shot.scale);
+
+  expect(at(48, 48)).toBe(BANDED_IMAGE_CENTER);
+  expect(at(3, 48)).toBe(BANDED_IMAGE_CENTER);
+  expect(at(92, 48)).toBe(BANDED_IMAGE_CENTER);
+  expect(at(2, 2)).toBe('rgb(255, 255, 255)');
+  expect(at(93, 93)).toBe('rgb(255, 255, 255)');
+});
+
+it('loads the width-descriptor candidate that fits its size', async () => {
+  const candidates = await srcsetCandidates([60, 120, 240, 480]);
+  const avatar = await renderAvatar(`
+    <craft-avatar
+      label="Brad Bell"
+      src="${candidates[0]!.url}"
+      srcset="${srcset(candidates)}"
+      loading="eager"
+      size="120"
+    ></craft-avatar>`);
+  const image = avatar.shadowRoot!.querySelector('img')!;
+  await image.decode();
+
+  const expected = candidates.find(
+    ({width}) => width >= 120 * window.devicePixelRatio
+  )!;
+
+  expect(image.currentSrc).toBe(expected.url);
+});
