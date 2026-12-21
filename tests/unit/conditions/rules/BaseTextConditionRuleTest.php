@@ -42,7 +42,7 @@ class BaseTextConditionRuleTest extends TestCase
                 return $this->paramValue();
             }
         };
-        $rule->setAttributes(['operator' => '!**', 'value' => 'foo']);
+        $rule->setAttributes(['operator' => '!**', 'value' => 'o, b']);
 
         self::assertSame($expected, $rule->match($value));
 
@@ -58,10 +58,11 @@ class BaseTextConditionRuleTest extends TestCase
     {
         return [
             ['bar', true],
-            ['bar foobaz', false],
-            ['FOO', false],
+            ['foo bar', true],
+            ['FOO, BAR', false],
+            ['foo, bar', false],
             ['', true],
-            [null, true],
+            [null, false],
         ];
     }
 }

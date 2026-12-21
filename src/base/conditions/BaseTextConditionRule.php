@@ -168,8 +168,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => "$value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
-            // NOT LIKE never matches NULL, so include empty values explicitly
-            self::OPERATOR_NOT_CONTAINS => ['or', ':empty:', "!= *$value*"],
+            self::OPERATOR_NOT_CONTAINS => "!= *$value*",
             default => "$this->operator $value",
         };
     }
@@ -200,7 +199,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => is_string($value) && StringHelper::startsWith($value, $this->value, false),
             self::OPERATOR_ENDS_WITH => is_string($value) && StringHelper::endsWith($value, $this->value, false),
             self::OPERATOR_CONTAINS => is_string($value) && StringHelper::contains($value, $this->value, false),
-            self::OPERATOR_NOT_CONTAINS => !is_string($value) || !StringHelper::contains($value, $this->value, false),
+            self::OPERATOR_NOT_CONTAINS => is_string($value) && !StringHelper::contains($value, $this->value, false),
             self::OPERATOR_IN => in_array($value, Json::decodeIfJson($this->value)),
             self::OPERATOR_NOT_IN => !in_array($value, Json::decodeIfJson($this->value)),
             default => throw new InvalidConfigException("Invalid operator: $this->operator"),
