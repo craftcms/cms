@@ -346,6 +346,32 @@ it('lines up a visually hidden label field’s input with a taller input beside 
   );
 });
 
+it('lines up a visually hidden label field’s input with its neighbor’s in an auto-widths row', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <craft-field-group class="auto-widths" style="width: 1000px">
+      <craft-field label-sr-only><span slot="label">Minimum</span><input slot="input"></craft-field>
+      <craft-field>
+        <span slot="label">Maximum</span>
+        <span slot="help-text">Instructions</span>
+        <input slot="input">
+        <span slot="feedback">Must be at least the minimum.</span>
+      </craft-field>
+    </craft-field-group>
+  `;
+  const fields = [...document.querySelectorAll('craft-field')];
+  await Promise.all(fields.map((field) => field.updateComplete));
+  const [hidden, labelled] = fields.map((field) =>
+    field.querySelector('input')!.getBoundingClientRect()
+  );
+
+  expect(fields[0]!.getBoundingClientRect().top).toBe(
+    fields[1]!.getBoundingClientRect().top
+  );
+  expect(hidden!.top).toBe(labelled!.top);
+});
+
 it('leaves fields hidden with the layered hidden utility out of the layout', async () => {
   await import('../field/field.js');
   document.body.innerHTML = `

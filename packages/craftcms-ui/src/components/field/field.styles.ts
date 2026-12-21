@@ -46,23 +46,19 @@ export default css`
     grid-area: 2 / 1;
   }
 
-  /* A full-row field with no visible heading or instructions spans its input
-     over both tracks, so the row gap between them doesn't leave space above
-     it. A narrower field keeps its input in the input track, in line with
-     the inputs beside it. Visually hidden instructions are wrapped, so they
+  /* With no visible heading or instructions, a field group can span the
+     input over both tracks, when the field has its row to itself (see
+     craft-field-group). Visually hidden instructions are wrapped, so they
      aren't a direct child. */
-  :host(:not(.width-25, .width-33, .width-50, .width-66, .width-75))
-    .form-field__group-one:not(
+  .form-field__group-one:not(
       :has(> .form-field__label, > .form-field__help-text)
     )
     + .form-field__group-two,
-  :host(:not(.width-25, .width-33, .width-50, .width-66, .width-75))
-    .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
+  .form-field__group-one:has(> .form-field__label.cp-visually-hidden):not(
       :has(> .form-field__help-text)
     )
     + .form-field__group-two {
-    grid-row: 1 / span 2;
-    align-self: end;
+    grid-row: var(--c-field-headless-input-row, 2);
   }
 
   .form-field__status-indicator {

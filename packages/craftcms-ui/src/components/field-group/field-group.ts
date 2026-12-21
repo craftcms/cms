@@ -158,6 +158,24 @@ export default class CraftFieldGroup extends LitElement {
           grid-template-columns: minmax(0, 1fr);
           grid-template-rows: subgrid;
           row-gap: 0;
+          --c-field-headless-input-row: 2;
+        }
+
+        /* A field with no visible heading spans its input over both tracks
+           when it has the row to itself, so the row gap leaves no space above
+           it (see craft-field). Beside other fields, its input stays in line
+           with theirs. Set on every field, so nested fields don't inherit it. */
+        craft-field-group:not(.auto-widths)
+          > craft-field:not(
+            [hidden],
+            .hidden,
+            .width-25,
+            .width-33,
+            .width-50,
+            .width-66,
+            .width-75
+          ) {
+          --c-field-headless-input-row: 1 / span 2;
         }
 
         /* A line break gets no row of its own, since an empty row would still
