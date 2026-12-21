@@ -599,7 +599,7 @@ return [
     'People in more than one user group get the first of their groups’ navigations below. Everyone else gets the default navigation.' => 'People in more than one user group get the first of their groups’ navigations below. Everyone else gets the default navigation.',
     'Per group' => 'Per group',
     'Period' => 'Period',
-    'Personal or confidential data, such as email addresses or API keys.' => 'Personal or confidential data, such as email addresses or API keys.',
+    'Personal or confidential data (e.g. phone numbers, birthdates, or API keys).' => 'Personal or confidential data (e.g. phone numbers, birthdates, or API keys).',
     'Plan' => 'Plan',
     'Plugins disabled.' => 'Plugins disabled.',
     'Plugins enabled.' => 'Plugins enabled.',
