@@ -97,10 +97,51 @@ it.each([
     app.mount(container);
     await nextTick();
 
-    const release = container.querySelector('.release');
-    expect(release?.classList.contains('release--critical')).toBe(marked);
-    expect(release?.textContent?.includes('Fixed a vulnerability.')).toBe(
-      marked
-    );
+    const release = container.querySelector<HTMLElement & {collapsed: boolean}>(
+      'craft-card.release'
+    )!;
+    expect(release.dataset.color === 'red').toBe(marked);
+    // Critical releases start open.
+    expect(release.collapsed).toBe(!marked);
   }
 );
+
+it('leaves a release without notes as a plain card', async () => {
+  container = document.createElement('div');
+  document.body.append(container);
+  app = createApp(Update, {
+    name: 'Craft CMS',
+    releases: [{version: '6.0.1', date: '2026-01-05', notes: null}],
+  });
+  app.mount(container);
+  await nextTick();
+
+  const release = container.querySelector<
+    HTMLElement & {collapsible: boolean; label: string}
+  >('craft-card.release')!;
+  expect(release.collapsible).toBe(false);
+  expect(release.label).toBe('6.0.1');
+  expect(release.querySelector(':scope > [slot="subtitle"]')).not.toBeNull();
+});
+
+it('stays collapsed when its advisories popover opens', async () => {
+  container = document.createElement('div');
+  document.body.append(container);
+  app = createApp(Update, {
+    name: 'Craft CMS',
+    releases: [{version: '6.0.1', date: null, notes: '<p>Fixed a bug.</p>'}],
+  });
+  app.mount(container);
+  await nextTick();
+
+  const release = container.querySelector<HTMLElement & {collapsed: boolean}>(
+    'craft-card.release'
+  )!;
+  const badge = document.createElement('span');
+  badge.slot = 'badge';
+  release.append(badge);
+  badge.dispatchEvent(new CustomEvent('craft-show', {bubbles: true}));
+  await nextTick();
+
+  expect(release.collapsed).toBe(true);
+});

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import {formatDate} from '@craftcms/ui/utilities/format';
-  import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue';
-  import {computed} from 'vue';
+  import '@craftcms/ui/components/card/card';
+  import {computed, ref} from 'vue';
   import SecurityAdvisoriesBadge from '@/common/components/SecurityAdvisoriesBadge.vue';
   import type {SecurityAdvisory} from '@/common/types';
 
@@ -46,126 +46,50 @@
 
   // Whether this release has notes to display
   const hasNotes = computed(() => !!props.notes);
+
+  const expanded = ref(shouldAutoExpand.value);
 </script>
 
 <template>
-  <Disclosure :default-open="shouldAutoExpand" v-slot="{open}">
-    <div class="release" :class="{'release--critical': isCritical}">
-      <div class="release-header">
-        <!-- Clickable header when notes exist -->
-        <DisclosureButton v-if="hasNotes" class="release-trigger">
-          <craft-icon
-            :name="open ? 'chevron-down' : 'chevron-right'"
-          ></craft-icon>
-          <div class="release-info">
-            <strong class="release-version">{{ version }}</strong>
-            <span v-if="date" class="release-date">{{
-              formatDate(date, {dateStyle: 'medium'})
-            }}</span>
-          </div>
-        </DisclosureButton>
-
-        <!-- Static header when no notes -->
-        <div v-else class="release-header-static">
-          <div class="release-info">
-            <strong class="release-version">{{ version }}</strong>
-            <span v-if="date" class="release-date">{{
-              formatDate(date, {dateStyle: 'medium'})
-            }}</span>
-          </div>
-        </div>
-
-        <div
-          v-if="critical || securityAdvisories?.length"
-          class="release-security"
-        >
-          <SecurityAdvisoriesBadge
-            :version="version"
-            :critical="isCritical"
-            :advisories="securityAdvisories"
-          />
-        </div>
-      </div>
-
-      <!-- Release notes panel -->
-      <DisclosurePanel
-        v-if="hasNotes"
-        class="release-notes prose"
-        v-html="transformedNotes"
-      ></DisclosurePanel>
-    </div>
-  </Disclosure>
+  <craft-card
+    class="release"
+    :data-color="isCritical ? 'red' : undefined"
+    :label="version"
+    :heading-level="3"
+    :collapsible="hasNotes"
+    :collapsed="!hasNotes || !expanded"
+    @craft-show.self="expanded = true"
+    @craft-hide.self="expanded = false"
+  >
+    <span v-if="date" slot="subtitle">{{
+      formatDate(date, {dateStyle: 'medium'})
+    }}</span>
+    <SecurityAdvisoriesBadge
+      v-if="critical || securityAdvisories?.length"
+      slot="badge"
+      :version="version"
+      :critical="isCritical"
+      :advisories="securityAdvisories"
+    />
+    <div
+      v-if="hasNotes"
+      class="release-notes prose"
+      v-html="transformedNotes"
+    ></div>
+  </craft-card>
 </template>
 
-<style scoped lang="scss">
-  .release {
-    --_border-color: var(--c-color-neutral-border-quiet);
-    --_bg-color: var(--c-color-neutral-fill-quiet);
-
-    background-color: var(--_bg-color);
-    border: 1px solid var(--_border-color);
-    color: var(--c-color-neutral-on-quiet);
-    border-radius: var(--c-radius-md);
-    overflow: hidden;
-  }
-
-  .release--critical {
-    --_border-color: var(--c-color-danger-border-quiet);
-    --_bg-color: var(--c-color-danger-fill-quiet);
-  }
-
-  .release-header {
-    display: flex;
-    align-items: center;
-
-    &:has(.release-trigger:hover) {
-      background-color: var(--c-color-neutral-fill-normal);
-    }
-  }
-
-  .release-trigger,
-  .release-header-static {
-    display: grid;
-    grid-template-columns: 1.5rem 1fr;
-    align-items: center;
-    flex: 1;
-    min-width: 0;
-    text-align: start;
-    background-color: transparent;
-    padding-inline: var(--c-spacing-md) var(--c-spacing-lg);
-    padding-block: var(--c-spacing-md);
-    border: none;
-    cursor: pointer;
-  }
-
-  .release-header-static {
-    grid-template-columns: 1fr;
-    cursor: default;
-  }
-
-  .release-security {
-    padding-inline-end: var(--c-spacing-md);
-  }
-
-  .release-info {
-    display: flex;
-    gap: var(--c-spacing-sm);
-    align-items: baseline;
-  }
-
-  .release-version {
-    font-size: 1.1em;
-  }
-
-  .release-date {
-    color: var(--c-text-quiet);
-    font-size: 0.875em;
-  }
-
-  .release-notes {
-    padding: var(--c-spacing-md);
-    border-block-start: 1px solid var(--_border-color);
+<style scoped>
+  /* Only the header carries a critical release's tint. A tinted card maps
+     its neutral colors to its own, so the notes map them back. */
+  .release[data-color]::part(body) {
     background-color: var(--c-surface-overlay);
+  }
+
+  .release[data-color] .release-notes {
+    --c-color-neutral-border-quiet: var(--c-color-slate-border-quiet);
+    --c-color-neutral-on-quiet: var(--c-color-slate-on-quiet);
+    color: var(--c-color-neutral-on-quiet);
   }
 
   .release-notes:deep(blockquote) {
