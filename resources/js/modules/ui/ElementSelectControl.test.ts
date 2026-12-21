@@ -2502,20 +2502,17 @@ describe('ElementSelectControl', () => {
       ],
     };
 
-    /**
-     * Scoped to the header slot on purpose. `craft-card`'s `actions` slot is
-     * fallback content inside its `header` slot, so anything supplied as
-     * `slot="actions"` alongside a supplied header is never slotted and never
-     * renders — while still matching a plain light-DOM query.
-     */
+    /** Scoped to the card's own actions, not a nested card's. */
     function cardMenu(root: HTMLElement): any {
-      return root.querySelector('craft-card [slot="header"] craft-action-menu');
+      return root.querySelector(
+        'craft-card > [slot="actions"] craft-action-menu'
+      );
     }
 
     /** Selected by its label: `icon` is a property on craft-button, not an attribute. */
     function pencil(root: HTMLElement): HTMLElement | null {
       return root.querySelector(
-        'craft-card [slot="header"] craft-button[aria-label="Edit asset"]'
+        'craft-card > [slot="actions"] craft-button[aria-label="Edit asset"]'
       );
     }
 

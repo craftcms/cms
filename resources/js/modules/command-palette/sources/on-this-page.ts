@@ -447,7 +447,7 @@ function blocks(): Target[] {
     iconColor: block.dataset.color || null,
     icon:
       block.querySelector<HTMLElementTagNameMap['craft-icon']>(
-        ':scope > craft-card > [slot="header"] craft-icon'
+        ':scope > craft-card > [slot="label"] craft-icon'
       )?.name ?? 'file',
     element: block,
     activate: focusElement,

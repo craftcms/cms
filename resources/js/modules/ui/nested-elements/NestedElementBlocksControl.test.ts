@@ -525,7 +525,7 @@ describe('NestedElementBlocksControl', () => {
     await nextTick();
 
     const header = (): Element =>
-      container!.querySelector('[data-matrix-block] [slot="header"]')!;
+      container!.querySelector('[data-matrix-block] [slot="label"]')!;
     const dblclick = (target: Element): void => {
       target.dispatchEvent(
         new MouseEvent('dblclick', {bubbles: true, composed: true})
@@ -568,7 +568,7 @@ describe('NestedElementBlocksControl', () => {
     await nextTick();
 
     const header = container!.querySelector(
-      '[data-matrix-block] [slot="header"]'
+      '[data-matrix-block] [slot="label"]'
     )!;
     const press = (target: Element, detail: number): boolean =>
       target.dispatchEvent(

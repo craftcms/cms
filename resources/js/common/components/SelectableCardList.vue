@@ -113,6 +113,42 @@
     emit('reorder', index, target);
   }
 
+  /**
+   * Passes on a press in a card's header: on what the list put in it, or on
+   * the header's own space around that.
+   */
+  function onHeaderEvent(
+    name: 'header-mousedown' | 'header-dblclick',
+    id: Id,
+    event: MouseEvent
+  ): void {
+    const card = event.currentTarget as Element;
+    const target = event.target;
+    const parts = card.querySelectorAll(
+      ':scope > [slot="label"], :scope > [slot="actions"]'
+    );
+    const inHeader =
+      target instanceof Node && target !== card
+        ? [...parts].some((part) => part.contains(target))
+        : event
+            .composedPath()
+            .some(
+              (node) =>
+                node instanceof Element &&
+                node.getAttribute('part')?.split(' ').includes('header')
+            );
+
+    if (!inHeader) {
+      return;
+    }
+
+    if (name === 'header-mousedown') {
+      emit('header-mousedown', id, event);
+    } else {
+      emit('header-dblclick', id, event);
+    }
+  }
+
   function onSelectionChange(
     id: Id,
     event: CustomEvent<{selected: boolean; shiftKey: boolean}>
@@ -226,42 +262,38 @@
           readOnly || interactionsDisabled || !selection.canSelect(id)
         "
         @craft-selection-change="onSelectionChange(id, $event)"
+        @mousedown="onHeaderEvent('header-mousedown', id, $event)"
+        @dblclick="onHeaderEvent('header-dblclick', id, $event)"
       >
         <!-- Slot content carries its own `slot="thumbnail"`, so a consumer can
              render nothing per item rather than an empty region. -->
         <slot name="thumbnail" :id="id" :index="index" />
 
-        <div
-          slot="header"
-          class="flex gap-2 items-start justify-between w-full"
-          @mousedown="emit('header-mousedown', id, $event)"
-          @dblclick="emit('header-dblclick', id, $event)"
-        >
+        <div slot="label" class="flex gap-2 items-start min-w-0">
           <slot name="label" :id="id" :index="index" />
+        </div>
 
-          <!-- A line tall, so the buttons center on the label's first line. -->
-          <div class="flex h-lh items-center" data-card-actions>
-            <slot name="actions" :id="id" :index="index" />
-            <span
-              v-if="sortable"
-              :ref="(el: unknown) => setHandleRef(el as HTMLElement, id)"
-              class="drag-handle"
-              data-drag-handle
-            >
-              <craft-reorder-button
-                class="move-btn"
-                .disabled="interactionsDisabled || ids.length < 2"
-                :position="getRowPosition(index)"
-                :orientation="reorderOrientation"
-                @craft-reorder="
-                  (event: CustomEvent<{direction: 'up' | 'down'}>) => {
-                    event.stopPropagation();
-                    move(index, event.detail.direction === 'up' ? -1 : 1);
-                  }
-                "
-              />
-            </span>
-          </div>
+        <div slot="actions" class="flex items-center" data-card-actions>
+          <slot name="actions" :id="id" :index="index" />
+          <span
+            v-if="sortable"
+            :ref="(el: unknown) => setHandleRef(el as HTMLElement, id)"
+            class="drag-handle"
+            data-drag-handle
+          >
+            <craft-reorder-button
+              class="move-btn"
+              .disabled="interactionsDisabled || ids.length < 2"
+              :position="getRowPosition(index)"
+              :orientation="reorderOrientation"
+              @craft-reorder="
+                (event: CustomEvent<{direction: 'up' | 'down'}>) => {
+                  event.stopPropagation();
+                  move(index, event.detail.direction === 'up' ? -1 : 1);
+                }
+              "
+            />
+          </span>
         </div>
 
         <slot :id="id" :index="index" />
