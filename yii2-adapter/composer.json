@@ -28,7 +28,6 @@
     "ext-curl": "*",
     "ext-dom": "*",
     "ext-intl": "*",
-    "ext-json": "*",
     "ext-mbstring": "*",
     "ext-openssl": "*",
     "ext-pcre": "*",
