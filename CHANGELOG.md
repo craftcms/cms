@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912))
+- Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))
 - Added Settings → System → Dashboard, where administrators can set up the default dashboard and user groups’ dashboards. ([#8119](https://github.com/craftcms/cms/discussions/8119), [#8536](https://github.com/craftcms/cms/discussions/8536), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboards can now have tabs. ([#9475](https://github.com/craftcms/cms/discussions/9475), [#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
@@ -295,7 +295,7 @@
 - Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21913](https://github.com/craftcms/cms/pull/21913))
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21913](https://github.com/craftcms/cms/pull/21913))
 - Fixed a bug where publishing a release recorded every field of an approved draft as changed on its entry and the entry’s revision, rather than only the fields the draft changed. ([#21925](https://github.com/craftcms/cms/pull/21925))
-- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running.
+- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21954](https://github.com/craftcms/cms/pull/21954))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
