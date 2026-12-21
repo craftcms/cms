@@ -61,6 +61,7 @@
 - Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
 - Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
 - Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21951](https://github.com/craftcms/cms/pull/21951))
+- Fixed errors that occurred if login, password reset, email verification, or two-step verification params were arrays. ([#21640](https://github.com/craftcms/cms/issues/21640))
 
 ## 5.12.6 - 2026-12-10
 
