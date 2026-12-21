@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21975](https://github.com/craftcms/cms/pull/21975))
+
 ## 5.12.7 - 2026-12-21
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
