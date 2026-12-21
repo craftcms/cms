@@ -158,6 +158,10 @@ export default class CraftFieldGroup extends LitElement {
           grid-template-columns: minmax(0, 1fr);
           grid-template-rows: subgrid;
           row-gap: 0;
+          /* In a flex group, such as a fieldset's auto-widths row, the field
+             isn't a subgrid. Stretched to a taller neighbor, it keeps its rows
+             at the top instead of growing them. */
+          align-content: start;
           --c-field-headless-input-row: 2;
         }
 

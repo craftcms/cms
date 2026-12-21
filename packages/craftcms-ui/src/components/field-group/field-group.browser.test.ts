@@ -372,6 +372,33 @@ it('lines up a visually hidden label field’s input with its neighbor’s in an
   expect(hidden!.top).toBe(labelled!.top);
 });
 
+it('keeps grouped inputs in line beside a sub-field with feedback in a fieldset', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <craft-field fieldset label="Link" style="width: 900px">
+      <craft-field-group slot="input" class="auto-widths">
+        <craft-field><span slot="label">Type</span><input slot="input"></craft-field>
+        <craft-field>
+          <span slot="label">URL</span>
+          <input slot="input">
+          <span slot="feedback">Enter a valid URL.</span>
+        </craft-field>
+      </craft-field-group>
+    </craft-field>
+  `;
+  const fields = [...document.querySelectorAll('craft-field')];
+  await Promise.all(fields.map((field) => field.updateComplete));
+  const [type, url] = [...document.querySelectorAll('input')].map((input) =>
+    input.getBoundingClientRect()
+  );
+
+  expect(
+    getComputedStyle(document.querySelector('craft-field-group')!).display
+  ).toBe('flex');
+  expect(type!.top).toBe(url!.top);
+});
+
 it('leaves fields hidden with the layered hidden utility out of the layout', async () => {
   await import('../field/field.js');
   document.body.innerHTML = `
