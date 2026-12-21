@@ -126,6 +126,19 @@ Name the checkbox for what the card stands for with `select-label`, so a list do
 
 <Canvas of={CardStories.Selectable} sourceState="shown" />
 
+## Collapsible
+
+`collapsible` turns the label into a button, with a chevron before it, that collapses the card to its header and expands it again.
+Each toggle sets `collapsed` and fires `craft-show` or `craft-hide`, as `craft-disclosure` does, so the card can be bound to state that lives elsewhere.
+Set `collapsed` as well to start it closed.
+With `heading-level`, the heading holds the toggle, so it stays in the document outline.
+`focus()` on a collapsible card focuses its toggle.
+
+The badge and actions stay outside the toggle, so they work whether the card is open or not.
+`header-content` replaces the toggle along with the rest of the header.
+
+<Canvas of={CardStories.Collapsible} sourceState="shown" />
+
 ## Styling
 
 `padding` sets the spacing of every padded region from the shared spacing scale, the same as [Pane](?path=/docs/components-pane--docs) and [Callout](?path=/docs/components-callout--docs):

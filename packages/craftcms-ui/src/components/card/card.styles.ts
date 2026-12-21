@@ -284,6 +284,70 @@ export default css`
     font: inherit;
   }
 
+  /* A collapsible card's toggle holds its chevron and label, and is no more
+     than a plain label to look at. */
+  .card__toggle-heading {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    font: inherit;
+  }
+
+  .card__toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--c-spacing-sm);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .card__toggle:focus-visible {
+    outline: var(--c-focus-outline-width, 2px)
+      var(--c-focus-outline-style, solid) var(--c-color-focus-outline);
+    outline-offset: var(--c-focus-outline-offset, 2px);
+    border-radius: var(--c-radius-sm);
+  }
+
+  /* The chevron's own box insets it from the card's edge, as the checkbox's
+     padding does. */
+  .card__header--collapsible {
+    padding-inline-start: 0;
+  }
+
+  /* A header control's height, like the checkbox, with the icon in the middle.
+     It points down while the card is open, and toward the end of the line
+     while it's collapsed. */
+  .card__chevron {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--c-size-control-sm);
+    inline-size: var(--c-size-control-sm);
+    rotate: 90deg;
+    transition: rotate 150ms ease;
+  }
+
+  :host([collapsed]) .card__chevron {
+    rotate: 0deg;
+  }
+
+  :host([collapsed]) .card__chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card__chevron {
+      transition: none;
+    }
+  }
+
   .card__header-row .card__header__suffix {
     min-block-size: var(--c-size-control-sm);
     margin-inline-start: auto;

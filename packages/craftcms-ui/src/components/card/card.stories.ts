@@ -8,6 +8,7 @@ import type CraftCard from './card.js';
 import './card.js';
 import '../button/button.js';
 import '../icon/icon.js';
+import '../badge/badge.js';
 import type {Luminance} from './cover.js';
 
 /**
@@ -392,6 +393,34 @@ export const Selectable: Story = {
       <craft-card selectable select-label="Select Archive" select-disabled>
         <a slot="label" href="#">Archive</a>
         <code>select-disabled</code> disables the checkbox.
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
+ * `collapsible` turns the label into a toggle, with a chevron before it, that
+ * collapses the card to its header and expands it again.
+ */
+export const Collapsible: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
+    >
+      <craft-card label="2 changes" collapsible>
+        Title: Activity log → Activity timeline
+      </craft-card>
+      <craft-card
+        label="Pricing › Summary"
+        collapsible
+        collapsed
+        heading-level="3"
+      >
+        <craft-badge slot="badge" fill="success" size="small"
+          >Applied</craft-badge
+        >
+        Our plans → Simple plans for every team
       </craft-card>
     </div>
   `,

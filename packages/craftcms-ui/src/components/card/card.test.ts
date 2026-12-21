@@ -150,3 +150,75 @@ describe('craft-card thumbnail', () => {
     expect(shadow(element, '.card-body__thumb')!.hidden).toBe(true);
   });
 });
+
+describe('craft-card collapsible', () => {
+  const toggle = (element: CraftCard) =>
+    shadow(element, '.card__toggle') as HTMLButtonElement | null;
+
+  it('wraps the label in a toggle only when collapsible', async () => {
+    const plain = await createCard({label: 'Changes'});
+    expect(toggle(plain)).toBeNull();
+
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    expect(toggle(element)?.textContent).toContain('Changes');
+    expect(toggle(element)?.getAttribute('aria-controls')).toBe('body');
+    expect(shadow(element, '#body')).not.toBeNull();
+  });
+
+  it('collapses and expands from the toggle, firing craft-hide and craft-show', async () => {
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    const events: string[] = [];
+    element.addEventListener('craft-hide', () => events.push('hide'));
+    element.addEventListener('craft-show', () => events.push('show'));
+
+    toggle(element)!.click();
+    await element.updateComplete;
+    expect(element.collapsed).toBe(true);
+    expect(element.hasAttribute('collapsed')).toBe(true);
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('false');
+
+    toggle(element)!.click();
+    await element.updateComplete;
+    expect(element.collapsed).toBe(false);
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('true');
+    expect(events).toEqual(['hide', 'show']);
+  });
+
+  it('starts collapsed when told to', async () => {
+    const element = await createCard({
+      label: 'Changes',
+      collapsible: '',
+      collapsed: '',
+    });
+
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts the toggle inside the heading with heading-level', async () => {
+    const element = await createCard({
+      label: 'Changes',
+      collapsible: '',
+      'heading-level': '3',
+    });
+
+    expect(toggle(element)?.parentElement?.tagName).toBe('H3');
+  });
+
+  it('toggles a slotted label too', async () => {
+    const element = await createCard(
+      {collapsible: ''},
+      '<span slot="label">3 changes</span>Body'
+    );
+    const slot =
+      toggle(element)?.querySelector<HTMLSlotElement>('slot[name="label"]');
+
+    expect(slot?.assignedElements()[0]?.textContent).toBe('3 changes');
+  });
+
+  it('focuses its toggle', async () => {
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    element.focus();
+
+    expect(element.shadowRoot!.activeElement).toBe(toggle(element));
+  });
+});

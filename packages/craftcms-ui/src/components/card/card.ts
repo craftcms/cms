@@ -9,6 +9,7 @@ import {t} from '@src/utilities/translate';
 import {Paddable} from '@src/mixins/Paddable.js';
 import frameStyles from '@src/styles/frame.styles.js';
 import styles from './card.styles.js';
+import '../icon/icon.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {
   hasSlotted,
@@ -103,11 +104,17 @@ const rule = (theme: CoverTheme) =>
  * @csspart footer - The default footer region.
  * @csspart cover - A cover card's image.
  * @csspart select - The `selectable` checkbox.
+ * @csspart toggle - A `collapsible` card's toggle, around its label.
  *
  * @event craft-selection-change - The `selectable` checkbox was toggled. Its
  *   `detail` holds `selected` and the click's `shiftKey`, for range selection.
+ * @event craft-show - A `collapsible` card was expanded from its toggle.
+ * @event craft-hide - A `collapsible` card was collapsed from its toggle.
  *
  * @attr collapsed - Collapses the card to its header.
+ * @attr collapsible - Makes the label a toggle that collapses and expands the
+ *   card. `header-content` replaces the toggle along with the rest of the
+ *   header.
  * @attr cover-src - Makes this a cover card: the image fills the card, and the
  *   header and body are laid over it. See `luminance`.
  * @attr modified - Marks the card as modified, with a bar down its
@@ -180,6 +187,13 @@ export default class CraftCard extends Paddable(LitElement, {
    */
   @property({type: Boolean, reflect: true})
   collapsed = false;
+
+  /**
+   * Turns the label into a button that collapses and expands the card, with a
+   * chevron before it. Each toggle sets `collapsed` and fires `craft-show` or
+   * `craft-hide`, as `craft-disclosure` does.
+   */
+  @property({type: Boolean, reflect: true}) collapsible = false;
 
   /**
    * Renders a checkbox at the start of the header, for cards in a list whose
@@ -288,7 +302,7 @@ export default class CraftCard extends Paddable(LitElement, {
    * checkbox, button, or icon.
    */
   private _hasHeaderContent(): boolean {
-    if (this.selectable) {
+    if (this.selectable || this.collapsible) {
       return true;
     }
 
@@ -390,6 +404,26 @@ export default class CraftCard extends Paddable(LitElement, {
     this._themed = themed;
   }
 
+  /** Focuses a `collapsible` card's toggle, which is what the card offers. */
+  override focus(options?: FocusOptions): void {
+    const toggle = this.collapsible
+      ? this.renderRoot?.querySelector<HTMLElement>('.card__toggle')
+      : null;
+
+    if (toggle) {
+      toggle.focus(options);
+    } else {
+      super.focus(options);
+    }
+  }
+
+  #onToggleClick(): void {
+    this.collapsed = !this.collapsed;
+    this.dispatchEvent(
+      new CustomEvent(this.collapsed ? 'craft-hide' : 'craft-show')
+    );
+  }
+
   #onSelectClick(event: MouseEvent): void {
     this.#selectShiftKey = event.shiftKey;
     // Ticking the box is the checkbox's business, not a click on the card.
@@ -439,14 +473,52 @@ export default class CraftCard extends Paddable(LitElement, {
   private _renderHeaderContent() {
     return html`<slot name="header-content"
       ><slot name="header">
-        <slot name="label" class="card__label" part="label title"
-          >${this.label ? this._renderLabel() : nothing}</slot
-        >
+        ${this.collapsible ? this._renderToggle() : this._renderLabelSlot()}
         <div class="card__header__suffix">
           <slot name="badge" class="card__badge" part="badge"></slot>
           <slot name="actions" class="card__actions" part="actions"></slot>
         </div> </slot
     ></slot>`;
+  }
+
+  private _renderLabelSlot(asHeading = true) {
+    return html`<slot name="label" class="card__label" part="label title"
+      >${
+        this.label
+          ? asHeading
+            ? this._renderLabel()
+            : html`<span class="card__label-text">${this.label}</span>`
+          : nothing
+      }</slot
+    >`;
+  }
+
+  /**
+   * A `collapsible` card's label, inside the button that toggles it. With
+   * `heading-level`, the heading holds the button rather than the reverse.
+   */
+  private _renderToggle() {
+    const toggle = html`<button
+      type="button"
+      class="card__toggle"
+      part="toggle"
+      aria-expanded=${String(!this.collapsed)}
+      aria-controls="body"
+      @click=${this.#onToggleClick}
+    >
+      <span class="card__chevron"
+        ><craft-icon name="chevron-right"></craft-icon></span
+      >${this._renderLabelSlot(false)}
+    </button>`;
+
+    if (!this.headingLevel) {
+      return toggle;
+    }
+
+    const level = Math.min(6, Math.max(1, Number(this.headingLevel) || 2));
+    const tag = unsafeStatic(`h${level}`);
+
+    return staticHtml`<${tag} class="card__toggle-heading">${toggle}</${tag}>`;
   }
 
   /**
@@ -510,6 +582,8 @@ export default class CraftCard extends Paddable(LitElement, {
                   card__header: true,
                   frame__header: true,
                   'card__header--selectable': this.selectable,
+                  'card__header--collapsible':
+                    this.collapsible && !this.selectable,
                 })}"
                 part="header"
               >
@@ -525,6 +599,7 @@ export default class CraftCard extends Paddable(LitElement, {
         }
 
         <div
+          id="body"
           part="body"
           class="${classMap({
             'card-body': true,

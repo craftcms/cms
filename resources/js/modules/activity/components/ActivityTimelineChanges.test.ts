@@ -21,8 +21,8 @@ it('starts a short change list collapsed', async () => {
   app.mount(container);
   await nextTick();
 
-  const disclosure = container.querySelector('craft-disclosure')!;
+  const card = container.querySelector('craft-card')!;
 
-  expect(disclosure).not.toBeNull();
-  expect(disclosure.hasAttribute('open')).toBe(false);
+  expect(card.hasAttribute('collapsible')).toBe(true);
+  expect(card.hasAttribute('collapsed')).toBe(true);
 });
