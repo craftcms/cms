@@ -1475,7 +1475,7 @@ JS, [
 
         return $this->_asSuccess(Craft::t('app', '{type} saved.', [
             'type' => $element::displayName(),
-        ]), $element, $this->_touchedOwnersData($element), true);
+        ]), $element, supportsAddAnother: true);
     }
 
     /**
@@ -2063,8 +2063,6 @@ JS, [
             'canDeleteForSite' => $elementsService->canDeleteForSite($element, $user),
         ];
 
-        $data += $this->_touchedOwnersData($element);
-
         if ($this->request->getIsCpRequest()) {
             [$docTitle, $title] = $this->_editElementTitles($element);
             $previewTargets = $element->getPreviewTargets();
@@ -2288,43 +2286,7 @@ JS, [
             $message = Craft::t('app', 'Draft applied.');
         }
 
-        return $this->_asSuccess($message, $canonical, $this->_touchedOwnersData($canonical), true);
-    }
-
-    /**
-     * Returns the IDs of the owners whose `dateUpdated` timestamps were just bumped by saving a nested
-     * element, along with the timestamp they were given, so element editors open for those owners
-     * know the change was theirs.
-     *
-     * @see Elements::saveElement()
-     */
-    private function _touchedOwnersData(ElementInterface $element): array
-    {
-        if (
-            !$element instanceof NestedElementInterface ||
-            !$element->getIsCanonical() ||
-            !isset($element->touchOwnersOnSave) ||
-            !$element->touchOwnersOnSave ||
-            !$element->dateUpdated
-        ) {
-            return [];
-        }
-
-        $ownerIds = [];
-        $owner = $element->getOwner();
-        while ($owner !== null) {
-            $ownerIds[] = $owner->id;
-            $owner = $owner instanceof NestedElementInterface ? $owner->getOwner() : null;
-        }
-
-        if ($ownerIds === []) {
-            return [];
-        }
-
-        return [
-            'touchedOwnerIds' => $ownerIds,
-            'touchedOwnersTimestamp' => $element->dateUpdated->getTimestamp(),
-        ];
+        return $this->_asSuccess($message, $canonical, supportsAddAnother: true);
     }
 
     private function _asAppyDraftFailure(ElementInterface $element): ?Response
@@ -2620,6 +2582,8 @@ JS, [
             }, $activity),
             'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
+            'updatedBySelf' => $elementsService->isTouchedByUser($element, $currentUser->id),
+            'canonicalUpdatedBySelf' => $elementsService->isTouchedByUser($element->getCanonical(), $currentUser->id),
         ]);
     }
 

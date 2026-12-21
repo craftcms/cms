@@ -4778,7 +4778,9 @@ class Elements extends Component
      */
     private function touchOwners(NestedElementInterface $element): void
     {
-        $timestamp = Db::prepareDateForDb($element->dateUpdated ?? DateTimeHelper::now());
+        $date = $element->dateUpdated ?? DateTimeHelper::now();
+        $timestamp = Db::prepareDateForDb($date);
+        $userId = Craft::$app->getUser()->getId();
         $owner = $element->getOwner();
 
         while ($owner !== null) {
@@ -4786,12 +4788,47 @@ class Elements extends Component
                 'dateUpdated' => $timestamp,
             ], ['id' => $owner->id]);
 
+            if ($userId) {
+                $this->recordOwnerTouch($owner->id, $date->getTimestamp(), $userId);
+            }
+
             if (!$owner instanceof NestedElementInterface) {
                 return;
             }
 
             $owner = $owner->getOwner();
         }
+    }
+
+    /**
+     * Remembers which user bumped an owner’s `dateUpdated` timestamp via [[touchOwners()]], so element editors
+     * don’t report the user’s own nested element saves as someone else’s changes.
+     */
+    private function recordOwnerTouch(int $ownerId, int $timestamp, int $userId): void
+    {
+        $cache = Craft::$app->getCache();
+        $key = "ownerTouches:$ownerId";
+        $touches = $cache->get($key) ?: [];
+        $touches[$timestamp] = $userId;
+        // A request can touch owners more than once, so keep a few recent touches
+        $touches = array_slice($touches, -10, preserve_keys: true);
+        $cache->set($key, $touches, 3600);
+    }
+
+    /**
+     * Returns whether an element’s current `dateUpdated` timestamp came from the given user saving one of
+     * its nested elements.
+     *
+     * @internal
+     */
+    public function isTouchedByUser(ElementInterface $element, int $userId): bool
+    {
+        if (!$element->id || !$element->dateUpdated) {
+            return false;
+        }
+
+        $touches = Craft::$app->getCache()->get("ownerTouches:$element->id") ?: [];
+        return ($touches[$element->dateUpdated->getTimestamp()] ?? null) === $userId;
     }
 
     /**
