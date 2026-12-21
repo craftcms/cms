@@ -130,6 +130,7 @@
 - `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
+- Fixed a bug where HUDs, such as the field layout designer’s field library, had no outline in the light theme, and control panel modals lost theirs once a slideout had opened.
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21949](https://github.com/craftcms/cms/pull/21949))
 - Fixed a bug where long-running queue workers didn’t see project config changes made by other processes. ([#21928](https://github.com/craftcms/cms/issues/21928), [#21935](https://github.com/craftcms/cms/pull/21935))
