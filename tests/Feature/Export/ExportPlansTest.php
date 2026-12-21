@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Activity\EventTypes\ExportPlanRan;
+use CraftCms\Cms\Activity\Models\ActivityEvent;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -202,6 +204,31 @@ it('lets a run’s file be downloaded by its user, and by those who can run plan
     'plan run, can only view plans' => ['news', ['accessCp', 'viewExportPlans'], false, 403],
     'someone else’s index export, can run plans' => [null, ['accessCp', 'viewExportPlans', 'triggerExportPlans'], false, 403],
 ]);
+
+it('lists plans’ runs as their activity, newest first, and records each run in the activity feed', function () {
+    ($this->entry)('Alpha');
+    expect(app(ExportPlans::class)->savePlan($news = ($this->newsPlan)()))->toBeTrue();
+    app(ExportPlans::class)->register('codeNews', fn () => ($this->newsPlan)()->name('Code News')->handle('codeNews'));
+    $codeNews = app(ExportPlans::class)->getPlanByHandle('codeNews');
+    $indexExport = ($this->newsPlan)()->name('Entries export')->handle(null);
+
+    foreach ([$news, $news, $indexExport, $codeNews] as $i => $plan) {
+        $this->travelTo("2026-03-04 12:0$i:00");
+        Export::dispatchExport($plan, ExportRunTrigger::ControlPanel, $this->admin->id);
+    }
+
+    $listed = fn (array $query = []) => array_column(get(route('craft.cp.export.activity', $query))->assertOk()->inertiaProps('runs'), 'plan');
+    $panel = get(route('craft.cp.export.edit', ['handle' => 'news']))->assertOk()->inertiaProps('runs');
+    $events = ActivityEvent::query()->where('eventType', ExportPlanRan::class)->orderBy('id')->get();
+
+    expect(array_column($listed(), 'name'))->toBe(['Code News', 'News', 'News'])
+        ->and($listed(['plan' => 'news']))->toBe(array_fill(0, 2, ['name' => 'News', 'url' => route('craft.cp.export.edit', ['handle' => 'news'])]))
+        ->and($panel['count'])->toBe(2)
+        ->and($panel['latest'])->toHaveCount(2)
+        ->and($panel['url'])->toBe(route('craft.cp.export.activity', ['plan' => 'news']))
+        ->and($events->pluck('subjectId')->all())->toBe([$news->uid, $news->uid, 'codeNews'])
+        ->and($events->pluck('actorId')->unique()->all())->toBe([$this->admin->id]);
+});
 
 it('queues an element index export of more elements than it downloads straight away', function () {
     Queue::fake();

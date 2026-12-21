@@ -207,7 +207,7 @@ class ExportPlan extends Component
                 'required',
                 'string',
                 'max:255',
-                new HandleRule(reservedWords: ['id', 'dateCreated', 'dateUpdated', 'uid', 'title', 'new', 'runs']),
+                new HandleRule(reservedWords: ['id', 'dateCreated', 'dateUpdated', 'uid', 'title', 'new', 'runs', 'activity']),
                 Rule::unique(Table::EXPORT_PLANS, 'handle')->ignore($this->uid, 'uid')->withoutTrashed('dateDeleted'),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if (in_array($value, app(ExportPlans::class)->registeredHandles(), true)) {

@@ -32,6 +32,7 @@ use CraftCms\Cms\Http\Controllers\Elements\PreviewElementController;
 use CraftCms\Cms\Http\Controllers\Entries\CreateEntryController;
 use CraftCms\Cms\Http\Controllers\Entries\EntriesIndexController;
 use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
+use CraftCms\Cms\Http\Controllers\Export\ExportRunsController;
 use CraftCms\Cms\Http\Controllers\FieldsController;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController as GqlApiController;
 use CraftCms\Cms\Http\Controllers\Gql\GraphiqlController;
@@ -293,6 +294,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
     Route::get('export/runs/{runId}/download', [ExportPlansController::class, 'download'])->name('export.runs.download');
     Route::middleware('can:viewExportPlans')->group(function (): void {
         Route::get('export', [ExportPlansController::class, 'index'])->name('export.index');
+        Route::get('export/activity', [ExportRunsController::class, 'index'])->name('export.activity');
         Route::middleware('can:saveExportPlans')->get('export/new', [ExportPlansController::class, 'create'])->name('export.create');
         Route::get('export/{handle}', [ExportPlansController::class, 'edit'])->name('export.edit');
     });

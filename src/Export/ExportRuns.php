@@ -184,6 +184,23 @@ class ExportRuns
     }
 
     /**
+     * Returns a plan's latest runs, newest first, as `toArray()` gives them to `$viewer`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function latest(ExportPlan $plan, int $limit, ?CraftUser $viewer = null): array
+    {
+        return $this->forPlan($plan)
+            ->with('user')
+            ->latest('dateCreated')
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (ExportRun $run): array => $this->toArray($run, $viewer))
+            ->all();
+    }
+
+    /**
      * Deletes a plan's runs and their files.
      */
     public function deleteForPlan(ExportPlan $plan): void

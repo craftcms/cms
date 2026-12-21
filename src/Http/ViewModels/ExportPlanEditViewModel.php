@@ -10,6 +10,7 @@ use CraftCms\Cms\Export\Data\ExportStep;
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
+use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
@@ -44,6 +45,9 @@ use function CraftCms\Cms\t;
  */
 class ExportPlanEditViewModel extends ViewModel
 {
+    /** How many of the plan's latest runs its Activity panel lists. */
+    private const int RUNS_SHOWN = 4;
+
     public function __construct(
         private readonly ExportPlan $plan,
         private readonly UiResolver $uiResolver,
@@ -134,6 +138,27 @@ class ExportPlanEditViewModel extends ViewModel
             $this->plan->isEditable() => $this->plan->uid !== null ? ['uid' => $this->plan->uid] : null,
             default => $this->plan->handle !== null ? ['handle' => $this->plan->handle] : null,
         };
+    }
+
+    /**
+     * The plan's latest runs, newest first, with how many it has kept and where they're all listed, for its Activity
+     * panel. Missing until the plan is saved.
+     *
+     * @return array{latest: list<array<string, mixed>>, count: int, url: string}|null
+     */
+    public function runs(): ?array
+    {
+        if ($this->plan->isEditable() ? $this->plan->uid === null : $this->plan->handle === null) {
+            return null;
+        }
+
+        $exportRuns = app(ExportRuns::class);
+
+        return [
+            'latest' => $exportRuns->latest($this->plan, self::RUNS_SHOWN, request()->craftUser()),
+            'count' => $exportRuns->forPlan($this->plan)->count(),
+            'url' => route('craft.cp.export.activity', ['plan' => $this->plan->handle]),
+        ];
     }
 
     /** @return array{method: 'post', url: string}|null */

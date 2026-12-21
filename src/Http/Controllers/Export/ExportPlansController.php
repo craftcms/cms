@@ -19,7 +19,6 @@ use CraftCms\Cms\Export\ExportPlans;
 use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\ExportSourceTypes;
 use CraftCms\Cms\Export\Formats\ExportFormats;
-use CraftCms\Cms\Export\Models\ExportRun;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
@@ -51,11 +50,6 @@ class ExportPlansController
     use RespondsWithFlash;
 
     /**
-     * How many of each plan's runs the plans index lists.
-     */
-    private const int RECENT_RUNS = 3;
-
-    /**
      * The session key holding the plan an element index's “Save as export plan” prefills the new plan's form with.
      */
     private const string INDEX_PLAN_SESSION_KEY = 'exportPlanFromIndex';
@@ -78,6 +72,7 @@ class ExportPlansController
             'canSave' => (bool) $user?->can('saveExportPlans'),
             'canDelete' => (bool) $user?->can('deleteExportPlans'),
             'canTrigger' => (bool) $user?->can('triggerExportPlans'),
+            'activityUrl' => route('craft.cp.export.activity'),
             'plans' => $this->exportPlans->getAllPlans()
                 ->map(fn (ExportPlan $plan): array => [
                     'uid' => $plan->uid,
@@ -88,14 +83,8 @@ class ExportPlansController
                     'source' => $plan->step?->source::displayName(),
                     'format' => strtoupper($plan->format),
                     'url' => route('craft.cp.export.edit', ['handle' => $plan->handle]),
-                    'runs' => $this->exportRuns->forPlan($plan)
-                        ->with('user')
-                        ->latest('dateCreated')
-                        ->latest('id')
-                        ->limit(self::RECENT_RUNS)
-                        ->get()
-                        ->map(fn (ExportRun $run): array => $this->exportRuns->toArray($run, $user))
-                        ->all(),
+                    'latestRun' => $this->exportRuns->latest($plan, 1, $user)[0] ?? null,
+                    'activityUrl' => route('craft.cp.export.activity', ['plan' => $plan->handle]),
                 ])
                 ->values()
                 ->all(),

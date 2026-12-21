@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Export;
 
 use Closure;
+use CraftCms\Cms\Activity\EventTypes\ExportPlanRan;
 use CraftCms\Cms\Export\Data\ExportPlan;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\Enums\ExportRunTrigger;
@@ -18,6 +19,7 @@ use CraftCms\Cms\Export\Jobs\StartExport;
 use CraftCms\Cms\Export\Models\ExportRun;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
+use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Generator;
@@ -163,8 +165,10 @@ class Export
             throw new InvalidArgumentException($plan->stepError ?? 'The export plan has no source.');
         }
 
+        $user = $userId !== null ? User::find()->id($userId)->status(null)->one() : null;
+
         // sensitive data chosen to be exported unmasked is removed when someone who can't export it runs the plan
-        if ($userId !== null && ! User::find()->id($userId)->status(null)->one()?->can('exportSensitiveData')) {
+        if ($userId !== null && ! $user?->can('exportSensitiveData')) {
             $plan = clone $plan;
             $plan->step = clone $plan->step;
             $plan->step->allowUnmasked = false;
@@ -196,6 +200,11 @@ class Export
             $runs->discard($runId);
 
             throw $e;
+        }
+
+        // a plan's runs are recorded as its activity; an element index's export has no plan to record them against
+        if (($plan->uid ?? $plan->handle) !== null && (string) $plan->name !== '') {
+            Activities::record(new ExportPlanRan($plan, $user));
         }
 
         event(new ExportDispatched($event->exportPlan, $runId));
