@@ -71,6 +71,7 @@ use function CraftCms\Cms\t;
  *     name:string|null,
  *     handle:string|null,
  *     instructions:string|null,
+ *     instructionsPosition?:string,
  *     tip?:string|null,
  *     warning?:string|null,
  *     searchable?:bool,
@@ -610,6 +611,7 @@ class Fields
             'name' => $field->name,
             'handle' => $field->handle,
             'instructions' => $field->instructions,
+            'instructionsPosition' => $field->instructionsPosition,
             'tip' => $field->tip,
             'warning' => $field->warning,
             'searchable' => $field->searchable,
@@ -946,6 +948,7 @@ class Fields
                     $layoutElement->label = $this->layoutElementOverride($persistingField->name, $outgoingField->name, $layoutElement->label);
                     $layoutElement->handle = $this->layoutElementOverride($persistingField->handle, $outgoingField->handle, $layoutElement->handle);
                     $layoutElement->instructions = $this->layoutElementOverride($persistingField->instructions, $outgoingField->instructions, $layoutElement->instructions);
+                    $layoutElement->instructionsPosition = $this->layoutElementOverride($persistingField->instructionsPosition, $outgoingField->instructionsPosition, $layoutElement->instructionsPosition);
                     $layoutElement->tip = $this->layoutElementOverride($persistingField->tip, $outgoingField->tip, $layoutElement->tip);
                     $layoutElement->warning = $this->layoutElementOverride($persistingField->warning, $outgoingField->warning, $layoutElement->warning);
 
@@ -1597,6 +1600,9 @@ class Fields
             $fieldRecord->handle = $data['handle'];
             $fieldRecord->context = $context;
             $fieldRecord->instructions = $data['instructions'];
+            if ($this->hasInstructionsPositionColumn()) {
+                $fieldRecord->instructionsPosition = $data['instructionsPosition'] ?? 'before';
+            }
             if ($this->hasTipAndWarningColumns()) {
                 $fieldRecord->tip = $data['tip'] ?? null;
                 $fieldRecord->warning = $data['warning'] ?? null;
@@ -1799,7 +1805,18 @@ class Fields
             ->when($this->hasTipAndWarningColumns(), fn (Builder $query) => $query->addSelect([
                 'fields.tip',
                 'fields.warning',
-            ]));
+            ]))
+            ->when($this->hasInstructionsPositionColumn(), fn (Builder $query) => $query->addSelect('fields.instructionsPosition'));
+    }
+
+    /**
+     * Returns whether the `fields` table has its `instructionsPosition` column yet.
+     *
+     * @todo Remove after the next breakpoint.
+     */
+    private function hasInstructionsPositionColumn(): bool
+    {
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'instructionsPosition');
     }
 
     /**

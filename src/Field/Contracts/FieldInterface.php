@@ -52,6 +52,9 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
     /** @var string|null The field’s instructions */
     public ?string $instructions { get; set; }
 
+    /** @var string Whether the field’s instructions go `before` or `after` the input by default */
+    public string $instructionsPosition { get; set; }
+
     /** @var string|null The field’s default tip text */
     public ?string $tip { get; set; }
 

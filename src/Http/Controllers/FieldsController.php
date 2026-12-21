@@ -281,6 +281,7 @@ class FieldsController
             'name' => $values['name'] ?? null,
             'handle' => $values['handle'] ?? null,
             'instructions' => $values['instructions'] ?? null,
+            'instructionsPosition' => $values['instructionsPosition'] ?? 'before',
             'tip' => $values['tip'] ?? null,
             'warning' => $values['warning'] ?? null,
             'searchable' => (bool) ($values['searchable'] ?? false),
@@ -430,6 +431,7 @@ class FieldsController
             'name' => ['nullable', 'string'],
             'handle' => ['nullable', 'string'],
             'instructions' => ['nullable', 'string'],
+            'instructionsPosition' => ['nullable', 'string'],
             'tip' => ['nullable', 'string'],
             'warning' => ['nullable', 'string'],
             'searchable' => ['nullable', 'boolean'],
@@ -459,6 +461,7 @@ class FieldsController
             'name' => $request->input('name'),
             'handle' => $request->input('handle'),
             'instructions' => $request->input('instructions'),
+            'instructionsPosition' => $request->input('instructionsPosition') ?? 'before',
             'tip' => $request->input('tip'),
             'warning' => $request->input('warning'),
             'searchable' => (bool) $request->input('searchable', true),
@@ -484,7 +487,7 @@ class FieldsController
             if ($request->has('settings')) {
                 // Errors on anything other than the field's own attributes belong to its settings, including
                 // settings its form groups under a path, such as Markdown's `linkSettings.types`.
-                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $fieldAttributes = ['name', 'handle', 'instructions', 'instructionsPosition', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
                 $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];

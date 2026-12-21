@@ -64,9 +64,9 @@ abstract class BaseField extends FieldLayoutElement
     public ?string $instructions = null;
 
     /**
-     * @var string Whether the instructions should be displayed before or after the input.
+     * @var string|null Whether the instructions go `before` or `after` the input, or `null` for the default position.
      */
-    public string $instructionsPosition = 'before';
+    public ?string $instructionsPosition = null;
 
     /**
      * @var string|null The field’s tip text
@@ -417,6 +417,11 @@ abstract class BaseField extends FieldLayoutElement
     /** @return list<Node> */
     protected function instructionsSettingsNodes(UiContext $context): array
     {
+        $positionLabels = [
+            'before' => t('Before the input'),
+            'after' => t('After the input'),
+        ];
+
         return [
             Field::make(t('Instructions'), MarkdownControl::make('instructions')
                 ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
@@ -425,9 +430,12 @@ abstract class BaseField extends FieldLayoutElement
                 ->placeholder($this->defaultInstructions())),
             Field::make(t('Instructions Position'), Choice::make('instructionsPosition')
                 ->options([
-                    ['label' => t('Before the input'), 'value' => 'before'],
-                    ['label' => t('After the input'), 'value' => 'after'],
+                    ['label' => $positionLabels['before'], 'value' => 'before'],
+                    ['label' => $positionLabels['after'], 'value' => 'after'],
                 ])
+                ->placeholder(t('Default ({position})', [
+                    'position' => $positionLabels[$this->defaultInstructionsPosition()],
+                ]))
                 ->value($this->instructionsPosition)),
         ];
     }
@@ -489,7 +497,7 @@ abstract class BaseField extends FieldLayoutElement
                 $context->element !== null ? $this->translationDescription($context->element, $static) : null,
             )
             ->instructions($this->instructionsText($context->element, $static))
-            ->instructionsPosition($this->instructionsPosition)
+            ->instructionsPosition($this->instructionsPosition ?: $this->defaultInstructionsPosition())
             ->tip($this->tipText($context->element, $static))
             ->warning($this->warningText($context->element, $static))
             ->required(! $static && $this->required)
@@ -947,9 +955,12 @@ abstract class BaseField extends FieldLayoutElement
         return $this;
     }
 
-    public function instructionsPosition(string $position): static
+    /**
+     * Sets whether the instructions are displayed `before` or `after` the input, or `null` to use the default position.
+     */
+    public function instructionsPosition(?string $position): static
     {
-        if (! in_array($position, ['before', 'after'], true)) {
+        if ($position !== null && ! in_array($position, ['before', 'after'], true)) {
             throw new InvalidArgumentException("Invalid instructions position: $position");
         }
 
@@ -1061,6 +1072,15 @@ abstract class BaseField extends FieldLayoutElement
     protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns whether the instructions are displayed `before` or `after` the input when [[instructionsPosition]] is
+     * null.
+     */
+    protected function defaultInstructionsPosition(): string
+    {
+        return 'before';
     }
 
     /**

@@ -662,6 +662,7 @@ class Install extends Migration
             $table->string('handle', 64);
             $table->string('context')->default('global');
             $table->text('instructions')->nullable();
+            $table->string('instructionsPosition')->default('before');
             $table->text('tip')->nullable();
             $table->text('warning')->nullable();
             $table->boolean('searchable')->default(true);

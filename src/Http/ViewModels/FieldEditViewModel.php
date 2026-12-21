@@ -76,6 +76,12 @@ class FieldEditViewModel extends ViewModel
                 ->required(),
             UiField::make(t('Default Instructions'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
                 ->instructions(t('Helper text to guide the author.')),
+            UiField::make(t('Default Instructions Position'), Choice::make('instructionsPosition')
+                ->options([
+                    ['label' => t('Before the input'), 'value' => 'before'],
+                    ['label' => t('After the input'), 'value' => 'after'],
+                ])
+                ->withoutPlaceholder()),
             UiField::make(t('Default Tip'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Default Warning'), MarkdownControl::make('warning')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Use this field’s values as search keywords'), Lightswitch::make('searchable')),
@@ -141,6 +147,7 @@ class FieldEditViewModel extends ViewModel
                 'name' => $this->field->name ?? '',
                 'handle' => $this->field->handle ?? '',
                 'instructions' => $this->field->instructions ?? '',
+                'instructionsPosition' => $this->field->instructionsPosition,
                 'tip' => $this->field->tip ?? '',
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
