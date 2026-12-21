@@ -24,6 +24,11 @@ class ConfigurationSchema
         'description' => 'The revision from the read your change is based on. The call fails without changing anything if the record has changed since. Without it, changes made since your read can be overwritten.',
     ];
 
+    /**
+     * The acknowledgement a delete accepts once the user has seen its blockers.
+     *
+     * @since 5.13.0
+     */
     public const Acknowledgement = [
         'type' => 'string',
         'minLength' => 1,

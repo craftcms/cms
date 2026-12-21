@@ -34,7 +34,11 @@ class Client implements ClientEntityInterface
         $this->isConfidential = $this->secret !== null;
     }
 
-    /** Whether a secret matches the client’s, as Passport’s `ClientRepository::verifySecret()` checks. */
+    /**
+     * Whether a secret matches the client’s, as Passport’s `ClientRepository::verifySecret()` checks.
+     *
+     * @since 5.13.0
+     */
     public function verifySecret(?string $secret): bool
     {
         return $this->secret !== null && $secret !== null && password_verify($secret, $this->secret);

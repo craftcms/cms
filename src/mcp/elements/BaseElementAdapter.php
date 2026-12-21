@@ -335,6 +335,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     /**
      * Saves changes to an existing draft without creating another draft, as the control panel does.
+     *
+     * @since 5.13.0
      */
     protected function saveExistingDraft(ElementInterface $draft, User $actor): void
     {
@@ -363,6 +365,7 @@ abstract class BaseElementAdapter implements ElementAdapter
      * Returns the result for a saved draft, with instructions for the MCP client.
      *
      * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string}
+     * @since 5.13.0
      */
     protected function savedDraftResult(ElementInterface $draft, string $summary): array
     {
