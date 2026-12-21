@@ -27,7 +27,6 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\LatLongField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Users\EmailField;
-use CraftCms\Cms\FieldLayout\LayoutElements\Users\UsernameField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
@@ -228,7 +227,7 @@ it('keeps only the country and region of addresses when an Addresses field is se
         ->and($export(['addresses' => 'none'])[0])->toMatchArray(['title' => 'Home', 'countryCode' => 'US', 'addressLine1' => null, 'locality' => null, 'postalCode' => null]);
 });
 
-it('masks sensitive columns before a transformer sees them, hashes a value the same way in every export, and leaves other columns unmasked', function () {
+it('masks columns before a transformer sees them, and hashes a value the same way in every export', function () {
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com', 'fullName' => 'Jo Bloggs']);
     $seen = [];
     $transformer = new class($seen) extends BaseExportTransformer
@@ -254,8 +253,8 @@ it('masks sensitive columns before a transformer sees them, hashes a value the s
 
     $first = $export();
 
-    expect($seen[0])->toBe(['username' => 'jo', 'email' => $hash('jo@example.com').'@example.invalid', 'fullName' => ExportMask::REDACTED, 'lastName' => null])
-        ->and($first)->toBe([['contact' => $hash('jo@example.com').'@example.invalid', 'name' => ExportMask::REDACTED, 'login' => 'jo']])
+    expect($seen[0])->toBe(['username' => $hash('jo'), 'email' => $hash('jo@example.com').'@example.invalid', 'fullName' => ExportMask::REDACTED, 'lastName' => null])
+        ->and($first)->toBe([['contact' => $hash('jo@example.com').'@example.invalid', 'name' => ExportMask::REDACTED, 'login' => $hash('jo')]])
         ->and($export())->toBe($first);
 });
 
@@ -375,9 +374,6 @@ it('masks each nested entry’s sensitive fields as their own settings say, keep
 
 it('masks native fields with values that pass their validation, so the export can be imported again', function () {
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com', 'fullName' => 'Jo Bloggs']);
-    $fieldLayout = Users::getFieldLayout();
-    $fieldLayout->getFirstElementByType(UsernameField::class)->sensitive = true;
-    expect(Users::saveLayout($fieldLayout))->toBeTrue();
     $columns = ['username', 'email', 'fullName'];
     $export = fn (string $mask) => exportJson(new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]), $columns, masks: array_fill_keys($columns, $mask))[0];
     $appKey = app(Encrypter::class)->getKey();

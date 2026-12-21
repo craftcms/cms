@@ -242,11 +242,11 @@ class ExportPlanEditViewModel extends ViewModel
      * Each row holds the column's name, whether it's included, its header label (unless they're `$nested` fields), its
      * `exportAs` setting, how it's masked, and for a column of nested elements, how it exports their fields. Sensitive
      * columns start on their default mask: Remove, the field’s Export Method, or Use each field’s setting for a column
-     * of nested elements; other columns have none. In `ExportColumnMode::All`, every column is included.
+     * of nested elements. In `ExportColumnMode::All`, every column is included.
      *
      * @param  list<ExportColumn>  $columns
      * @param  list<array<string, mixed>>  $listed  The listed columns, as `ExportStep::$columns`.
-     * @return array<string, array{column: string, include: bool, label?: string, exportAs: string|null, mask: string|null, nested?: array<string, mixed>}>
+     * @return array<string, array{column: string, include: bool, label?: string, exportAs: string|null, mask: string, nested?: array<string, mixed>}>
      */
     public static function columnRows(array $columns, ExportColumnMode $mode, array $listed, bool $allowUnmasked = true, bool $nested = false): array
     {
@@ -273,9 +273,7 @@ class ExportPlanEditViewModel extends ViewModel
                 'exportAs' => $exportAs !== null
                     ? (string) ($settings['settings']['exportAs'] ?? $exportAs->default)
                     : null,
-                'mask' => $column->sensitive
-                    ? self::maskValue(ExportMask::resolve([$column], isset($settings['mask']) ? [$column->key => $settings['mask']] : [], $allowUnmasked)[$column->key])
-                    : null,
+                'mask' => self::maskValue(ExportMask::resolve([$column], isset($settings['mask']) ? [$column->key => $settings['mask']] : [], $allowUnmasked)[$column->key]),
                 ...($column->nestedLayouts !== [] ? ['nested' => is_array($settings['nested'] ?? null) ? $settings['nested'] : []] : []),
             ];
         }
@@ -366,7 +364,7 @@ class ExportPlanEditViewModel extends ViewModel
      * @param  list<string>  $path  The path of the column whose nested fields these are, followed by their field
      *                              layout's UID, or empty for a step's columns.
      * @param  bool  $masks  Whether the columns can be given masks. Nested fields can't when their column doesn't
-     *                       mask them. Only sensitive columns have masks, so without any, the table has no Mask column.
+     *                       mask them.
      */
     private function columnsControl(string|array $name, array $columns, bool $chosen, array $path, bool $masks = true): ExportColumns
     {
@@ -381,7 +379,7 @@ class ExportPlanEditViewModel extends ViewModel
             $cellOptions[$column->key]['exportAs'] = $exportAs !== null
                 ? ['options' => array_map(fn (array $option): array => ['label' => $option['label'], 'value' => (string) $option['value']], $exportAs->options)]
                 : ['type' => 'heading'];
-            $cellOptions[$column->key]['mask'] = $column->sensitive ? ['options' => $this->maskOptions($column)] : ['type' => 'heading'];
+            $cellOptions[$column->key]['mask'] = ['options' => $this->maskOptions($column)];
 
             if ($column->nestedLayouts !== []) {
                 $nestedRows[$column->key] = t('{name} fields', ['name' => $column->label]);
@@ -400,7 +398,7 @@ class ExportPlanEditViewModel extends ViewModel
 
         $tableColumns['exportAs'] = ['heading' => t('Export As'), 'type' => 'select', 'options' => [], 'width' => '10rem'];
 
-        if ($masks && array_any($columns, fn (ExportColumn $column): bool => $column->sensitive)) {
+        if ($masks) {
             $tableColumns['mask'] = ['heading' => t('Mask'), 'type' => 'select', 'options' => [], 'width' => '13rem'];
         }
 
@@ -419,8 +417,8 @@ class ExportPlanEditViewModel extends ViewModel
     }
 
     /**
-     * Returns the masks a sensitive column can be given, the default first. Only people who can export sensitive data
-     * can leave it unmasked.
+     * Returns the masks a column can be given, the default first. Only people who can export sensitive data can leave
+     * a sensitive column unmasked.
      *
      * @return list<array{label: string, value: string}>
      */
@@ -431,6 +429,10 @@ class ExportPlanEditViewModel extends ViewModel
             [ExportMask::Remove, ExportMask::Redact, ExportMask::Hash],
         );
         $none = ['label' => ExportMask::None->label(), 'value' => ExportMask::None->value];
+
+        if (! $column->sensitive) {
+            return [$none, ...$masks];
+        }
 
         usort($masks, fn (array $a, array $b): int => ($b['value'] === $column->defaultMask) <=> ($a['value'] === $column->defaultMask));
 

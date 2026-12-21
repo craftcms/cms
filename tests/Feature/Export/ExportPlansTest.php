@@ -358,8 +358,8 @@ it('lets only those who can export sensitive data save a plan that leaves it unm
 
     expect(app(ExportPlans::class)->getPlanByHandle('people')->step->columns)->toBe($columns);
 })->with([
-    'can export sensitive data' => [['exportSensitiveData'], [['key' => 'username'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
-    'can’t' => [[], [['key' => 'username'], ['key' => 'email'], ['key' => 'fullName']]],
+    'can export sensitive data' => [['exportSensitiveData'], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email', 'mask' => 'none'], ['key' => 'fullName']]],
+    'can’t' => [[], [['key' => 'username', 'mask' => 'hash'], ['key' => 'email'], ['key' => 'fullName']]],
 ]);
 
 function nestedFieldsRequest(array $permissions): array
@@ -395,7 +395,7 @@ it('shows each field of a column’s nested elements, and whether the plan inclu
     expect($ui['all'])->toBeFalse()
         ->and(array_map(fn (array $row) => [$row['include'], $row['mask']], $ui['columns']))->toBe([
             'code' => [false, 'remove'],
-            'note' => [true, null],
+            'note' => [true, 'none'],
         ]);
 });
 
