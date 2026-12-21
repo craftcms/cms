@@ -111,9 +111,14 @@
       <p v-if="approval.reason" class="assistant-approvals__reason">
         {{ approval.reason }}
       </p>
-      <pre class="assistant-approvals__input">{{
-        JSON.stringify(approval.input, null, 2)
-      }}</pre>
+      <craft-pane
+        variant="code"
+        padding="sm"
+        class="assistant-approvals__input"
+        :aria-label="t('Input')"
+      >
+        <pre>{{ JSON.stringify(approval.input, null, 2) }}</pre>
+      </craft-pane>
     </AssistantCard>
   </div>
 </template>
@@ -130,12 +135,13 @@
   }
 
   .assistant-approvals__input {
-    overflow-x: auto;
-    padding: var(--c-spacing-sm);
-    border-radius: var(--c-radius-md);
-    background-color: var(--c-surface-sunken);
-    font-family: var(--c-font-mono);
+    margin-block-end: 0;
     font-size: var(--c-text-xs);
+  }
+
+  .assistant-approvals__input pre {
+    margin: 0;
+    font-family: var(--c-font-mono);
   }
 
   .assistant-approvals__actions {

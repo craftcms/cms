@@ -7,6 +7,7 @@
     type UpdaterState,
     useUpdater,
   } from '@/modules/updater/composables/useUpdater';
+  import {t} from '@craftcms/ui';
   import {escapeHtml} from '@craftcms/ui/utilities/escapeHtml';
   import {dashboard} from '@/routes/craft/cp';
 
@@ -119,12 +120,15 @@
     <div class="updater-status">
       <template v-if="state.error">
         <div class="error-message" v-html="parseStatus(state.error)"></div>
-        <div
+        <!-- craft-pane makes itself a tab stop once the details overflow -->
+        <craft-pane
           v-if="state.errorDetails"
+          variant="code"
+          padding="md"
           class="error-details"
-          tabindex="0"
+          :aria-label="t('Details')"
           v-html="parseStatus(state.errorDetails)"
-        ></div>
+        ></craft-pane>
       </template>
       <div v-else-if="state.status" v-html="parseStatus(state.status)"></div>
     </div>
@@ -210,15 +214,10 @@
   }
 
   .error-details {
-    background: var(--c-color-neutral-fill-quiet);
-    border: 1px solid var(--c-color-neutral-border-quiet);
-    border-radius: var(--c-radius-md);
-    padding: var(--c-spacing-md);
+    --c-pane-max-block-size: 200px;
     font-family: var(--c-font-mono);
     font-size: 0.8125rem;
     max-width: 600px;
-    max-height: 200px;
-    overflow: auto;
     text-align: start;
     margin-block-start: var(--c-spacing-md);
 
