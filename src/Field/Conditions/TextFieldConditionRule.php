@@ -17,6 +17,7 @@ class TextFieldConditionRule extends BaseTextConditionRule implements ElementCon
 {
     use FieldConditionRuleTrait;
 
+    #[\Override]
     protected bool $caseInsensitive = true;
 
     /** @return array{value: list<string>|string, caseInsensitive: true}|null */

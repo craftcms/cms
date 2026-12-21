@@ -33,6 +33,7 @@ use function CraftCms\Cms\t;
  */
 class GeneratedFieldConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface, ElementQueryConditionRuleInterface
 {
+    #[Override]
     protected bool $caseInsensitive = true;
 
     public string $fieldUid;
