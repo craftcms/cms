@@ -27,8 +27,8 @@
       collapsible
       :heading-level="3"
       :collapsed="!expanded"
-      @craft-show="expanded = true"
-      @craft-hide="expanded = false"
+      @craft-show.self="expanded = true"
+      @craft-hide.self="expanded = false"
     >
       <span :id="headingId" slot="label" class="assistant-card__label">{{
         label
