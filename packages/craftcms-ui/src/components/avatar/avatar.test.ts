@@ -17,6 +17,15 @@ async function createAvatar(
   return element;
 }
 
+async function image(element: CraftAvatar): Promise<HTMLImageElement | null> {
+  const thumbnail = element.shadowRoot!.querySelector('craft-thumbnail');
+  if (!thumbnail) {
+    return null;
+  }
+  await thumbnail.updateComplete;
+  return thumbnail.shadowRoot!.querySelector('img');
+}
+
 function svg(element: CraftAvatar): SVGElement {
   return element.shadowRoot!.querySelector('svg')!;
 }
@@ -53,19 +62,17 @@ describe('craft-avatar', () => {
       label: 'Brian Hanson',
       src: '/photo.jpg',
     });
-    const image = element.shadowRoot!.querySelector('img')!;
+    const img = (await image(element))!;
 
-    expect(image.getAttribute('src')).toBe('/photo.jpg');
-    expect(image.getAttribute('alt')).toBe('Brian Hanson');
+    expect(img.getAttribute('src')).toBe('/photo.jpg');
+    expect(img.getAttribute('alt')).toBe('Brian Hanson');
     expect(element.shadowRoot!.querySelector('svg')).toBeNull();
   });
 
   it('gives an unlabeled image empty alt text', async () => {
     const element = await createAvatar({src: '/photo.jpg'});
 
-    expect(element.shadowRoot!.querySelector('img')!.getAttribute('alt')).toBe(
-      ''
-    );
+    expect((await image(element))!.getAttribute('alt')).toBe('');
   });
 
   it('falls back to the initials when its image fails to load', async () => {
@@ -74,10 +81,10 @@ describe('craft-avatar', () => {
       src: '/missing.jpg',
     });
 
-    element.shadowRoot!.querySelector('img')!.dispatchEvent(new Event('error'));
+    (await image(element))!.dispatchEvent(new Event('error'));
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('img')).toBeNull();
+    expect(await image(element)).toBeNull();
     expect(element.shadowRoot!.querySelector('title')?.textContent).toBe(
       'Brian Hanson'
     );
@@ -85,7 +92,7 @@ describe('craft-avatar', () => {
     element.src = '/photo.jpg';
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('img')).not.toBeNull();
+    expect(await image(element)).not.toBeNull();
   });
 
   it('hides a decorative avatar from assistive technology but keeps its initials', async () => {
@@ -101,8 +108,14 @@ describe('craft-avatar', () => {
     element.src = '/photo.jpg';
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('img')!.getAttribute('alt')).toBe(
-      ''
+    expect((await image(element))!.getAttribute('alt')).toBe('');
+  });
+
+  it('takes each initial as a whole character, including ones outside the BMP', async () => {
+    const element = await createAvatar({label: '\u{20BB7}田 太郎'});
+
+    expect(element.shadowRoot!.querySelector('text')!.textContent!.trim()).toBe(
+      '\u{20BB7}太'
     );
   });
 

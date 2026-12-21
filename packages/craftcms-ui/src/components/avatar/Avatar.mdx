@@ -25,7 +25,7 @@ That fallback is a signal, not a design. Treat a question mark as a missing `lab
 
 ## Images
 
-Set `src` and the picture fills the disc instead. It's cropped to a circle around its center, whatever its shape, so a photo with the person in the middle keeps them there. If the image fails to load, the avatar draws the initials.
+Set `src` and the picture fills the disc instead. It's cropped to a circle around its center, whatever its shape, so a photo with the person in the middle keeps them there. If the image fails to load, the avatar draws the initials. An animated image shows only its first frame, as [Thumbnail](?path=/docs/components-thumbnail--docs) does. A `.gif` or `.webp` source counts as animated, and `animated` marks any other.
 
 <Canvas of={AvatarStories.Image} sourceState="shown" />
 

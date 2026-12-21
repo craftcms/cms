@@ -1,4 +1,4 @@
-import {expect, it} from 'vite-plus/test';
+import {expect, it, vi} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
 import {pixels} from '../../../test/pixels';
 import {
@@ -9,6 +9,12 @@ import {
 } from '../../../test/avatar-fixtures';
 import type CraftAvatar from './avatar.js';
 import './avatar.js';
+
+async function avatarImage(avatar: CraftAvatar): Promise<HTMLImageElement> {
+  const thumbnail = avatar.shadowRoot!.querySelector('craft-thumbnail')!;
+  await thumbnail.updateComplete;
+  return thumbnail.shadowRoot!.querySelector('img')!;
+}
 
 async function renderAvatar(markup: string): Promise<CraftAvatar> {
   document.body.innerHTML = markup;
@@ -52,7 +58,7 @@ it("crops its image to a circle of its size around the image's center", async ()
     <div style="display: inline-block; background: #fff">
       <craft-avatar label="Banded" src="${BANDED_IMAGE}" loading="eager" size="96"></craft-avatar>
     </div>`);
-  await avatar.shadowRoot!.querySelector('img')!.decode();
+  await (await avatarImage(avatar)).decode();
   const disc = avatar.shadowRoot!.querySelector('.avatar')!;
 
   expect(disc.getBoundingClientRect().width).toBe(96);
@@ -78,7 +84,7 @@ it('loads the width-descriptor candidate that fits its size', async () => {
       loading="eager"
       size="120"
     ></craft-avatar>`);
-  const image = avatar.shadowRoot!.querySelector('img')!;
+  const image = await avatarImage(avatar);
   await image.decode();
 
   const expected = candidates.find(
@@ -86,4 +92,24 @@ it('loads the width-descriptor candidate that fits its size', async () => {
   )!;
 
   expect(image.currentSrc).toBe(expected.url);
+});
+
+it('shows only the first frame of an animated image, still cropped to the circle', async () => {
+  const avatar = await renderAvatar(`
+    <div style="display: inline-block; background: #fff">
+      <craft-avatar label="Banded" src="${BANDED_IMAGE}" loading="eager" size="96" animated></craft-avatar>
+    </div>`);
+  const image = await avatarImage(avatar);
+  await image.decode();
+
+  await vi.waitFor(() =>
+    expect(image.classList.contains('cp-visually-hidden')).toBe(true)
+  );
+
+  const shot = await pixels(avatar.shadowRoot!.querySelector('.avatar')!);
+  const at = (x: number, y: number) => shot.at(x * shot.scale, y * shot.scale);
+
+  expect(at(48, 48)).toBe(BANDED_IMAGE_CENTER);
+  expect(at(3, 48)).toBe(BANDED_IMAGE_CENTER);
+  expect(at(2, 2)).toBe('rgb(255, 255, 255)');
 });

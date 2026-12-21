@@ -3,6 +3,7 @@ import type {CSSResultGroup, PropertyValues} from 'lit';
 import {html, LitElement, nothing} from 'lit';
 import {ifDefined} from 'lit/directives/if-defined.js';
 import {styleMap} from 'lit/directives/style-map.js';
+import '../thumbnail/thumbnail.js';
 import styles from './avatar.styles.js';
 
 /**
@@ -10,7 +11,8 @@ import styles from './avatar.styles.js';
  * their initials on a gradient disc when there's no picture.
  *
  * With a `src`, the image fills the disc, cropped around its center. Without
- * one, or when it fails to load, the initials are drawn instead.
+ * one, or when it fails to load, the initials are drawn instead. An animated
+ * image shows only its first frame, as `craft-thumbnail` does.
  *
  * Without a `label` there are no initials to draw and nothing to announce, so
  * the disc falls back to a question mark and is hidden from assistive
@@ -61,6 +63,12 @@ export default class CraftAvatar extends LitElement {
    */
   @property() sizes: string | null = null;
 
+  /**
+   * Whether the image may be animated, so only its first frame is shown. A
+   * `.gif` or `.webp` `src` or `srcset` is treated as animated too.
+   */
+  @property({type: Boolean}) animated = false;
+
   /** Native browser loading strategy for the image. Defaults to `lazy`. */
   @property() loading: 'lazy' | 'eager' = 'lazy';
 
@@ -91,7 +99,9 @@ export default class CraftAvatar extends LitElement {
     }
 
     const segments = this.label.split(' ');
-    return segments.map((segment) => segment.charAt(0).toUpperCase()).join('');
+    return segments
+      .map((segment) => (Array.from(segment)[0] ?? '').toUpperCase())
+      .join('');
   }
 
   /** `size` as a CSS length, or `null` if it isn't set. */
@@ -105,9 +115,10 @@ export default class CraftAvatar extends LitElement {
 
   private renderImage() {
     return html`
-      <img
+      <craft-thumbnail
         class="avatar__image"
-        part="image"
+        exportparts="image"
+        mode="crop"
         src="${this.src!}"
         srcset="${ifDefined(this.srcset ?? undefined)}"
         sizes="${ifDefined(
@@ -115,9 +126,9 @@ export default class CraftAvatar extends LitElement {
         )}"
         alt="${this.named ? this.label! : ''}"
         loading="${this.loading}"
-        decoding="async"
+        ?animated=${this.animated}
         @error=${() => (this.failed = true)}
-      />
+      ></craft-thumbnail>
     `;
   }
 

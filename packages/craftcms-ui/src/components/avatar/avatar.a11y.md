@@ -17,6 +17,8 @@
 
 ### Visual
 
+- [x] An animated image shows only its first frame, so nothing moves without a way to stop it. Per WCAG 2.2.2 (Pause, Stop, Hide). Verified by `shows only the first frame of an animated image, still cropped to the circle` in `avatar.browser.test.ts`.
+
 - [x] The initials reach 4.5:1 against the disc in the light and dark themes. Per WCAG 1.4.3 (Contrast (Minimum)). Verified by `draws its initials at 4.5:1 against both ends of the disc in the %s theme` in `avatar.browser.test.ts`.
 - [ ] In forced colors mode, the disc keeps a visible edge and the initials stay visible. Not yet verified.
 - [ ] Initials for a label of many words stay inside the disc. Not yet verified: one letter is drawn per word, at a fixed size, so a long name can overflow the circle and be clipped.

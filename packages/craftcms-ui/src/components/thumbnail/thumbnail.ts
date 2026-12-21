@@ -20,6 +20,8 @@ import styles from './thumbnail.styles.js';
  *
  * @csspart thumbnail - The outer thumbnail wrapper.
  * @csspart image - The rendered `<img>` element (only when `src` is set).
+ * @fires error - When the image fails to load.
+ *
  * @csspart cover - The frozen-frame canvas overlay, rendered in place of an
  *   animated source's motion (see `animated`).
  *
@@ -256,6 +258,7 @@ export default class CraftThumbnail extends LitElement {
                 loading="${this.loading}"
                 decoding="async"
                 @load=${this.onImageLoad}
+                @error=${this.onImageError}
               />`
             : nothing
         }
@@ -294,6 +297,10 @@ export default class CraftThumbnail extends LitElement {
 
   private get showsPlaceholder(): boolean {
     return Boolean(this.placeholder && this.src && !this.loaded);
+  }
+
+  private onImageError() {
+    this.dispatchEvent(new Event('error'));
   }
 
   private onImageLoad(event: Event) {
