@@ -111,7 +111,7 @@ Route::allowDuringMaintenance()->prefix('install')->group(function (): void {
 
 Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(function (): void {
     // The updater page is posted to, so reloading it requests this URL.
-    Route::get('/', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(cp_url('utilities/updates')))->name('utility');
+    Route::get('/', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(route('craft.cp.utilities.show', ['id' => 'updates'])))->name('utility');
     Route::post('/', [UpdaterController::class, 'index'])->name('index');
     Route::post(UpdaterController::ACTION_FORCE_UPDATE, [UpdaterController::class, 'forceUpdate'])->name('force-update');
     Route::post(UpdaterController::ACTION_BACKUP, [UpdaterController::class, 'backup'])->name('backup');
