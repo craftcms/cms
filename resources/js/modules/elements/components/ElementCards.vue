@@ -53,6 +53,8 @@
        * has it, or null for none.
        */
       placeholderThumb?: CardThumbSettings | null;
+      /** The cards' `size`, placeholders included. */
+      cardSize?: 'small' | 'medium';
     }>(),
     {
       data: () => [],
@@ -65,6 +67,7 @@
       renderServerActions: true,
       placeholders: 0,
       placeholderThumb: null,
+      cardSize: 'medium',
     }
   );
 
@@ -129,6 +132,7 @@
       ...cardAttributes,
       class: serverClasses(element).filter((name) => !ITEM_CLASSES.has(name)),
       'thumb-alignment': element.thumbAlignment ?? undefined,
+      size: props.cardSize,
     };
   }
 
@@ -216,7 +220,11 @@
           "
           class="card-cover-placeholder"
         />
-        <craft-card v-else :thumb-alignment="placeholderThumb?.alignment">
+        <craft-card
+          v-else
+          :thumb-alignment="placeholderThumb?.alignment"
+          :size="cardSize"
+        >
           <PlaceholderShape
             v-if="placeholderThumb"
             slot="thumbnail"

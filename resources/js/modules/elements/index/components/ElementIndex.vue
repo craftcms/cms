@@ -64,6 +64,8 @@
        * gets one when there are any.
        */
       menuActions?: ActionItems;
+      /** The cards view's card `size`. */
+      cardSize?: 'small' | 'medium';
     }>(),
     {
       contained: false,
@@ -74,6 +76,7 @@
       withBottomBorder: true,
       tableAppearance: TableAppearance.Flush,
       toolbarAsForm: true,
+      cardSize: 'medium',
     }
   );
   const emit = defineEmits<{
@@ -483,6 +486,7 @@
           :placeholders="placeholderCount(8)"
           :placeholder-thumb="cardThumbs"
           :item-behavior="itemBehavior"
+          :card-size="cardSize"
           :sortable="rowReorder?.enabled.value ?? false"
           :interactions-disabled="processing"
           :render-server-actions="!$slots['card-actions']"
