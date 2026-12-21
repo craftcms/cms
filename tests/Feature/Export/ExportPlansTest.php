@@ -32,6 +32,7 @@ use CraftCms\Cms\Support\Facades\Export;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Export\UserExportSource;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -250,19 +251,21 @@ it('deletes runs’ files after 7 days, and the runs of element index exports al
 
         return $path;
     };
-    $stalePlanRun = $make('stale-plan', 'news', 8);
-    $staleIndexRun = $make('stale-index', null, 8);
-    $freshRun = $make('fresh', null, 6);
+    // real UUIDs, as Postgres pads shorter values to the uid column's fixed length
+    [$stalePlanUid, $staleIndexUid, $freshUid] = [(string) Str::uuid(), (string) Str::uuid(), (string) Str::uuid()];
+    $stalePlanRun = $make($stalePlanUid, 'news', 8);
+    $staleIndexRun = $make($staleIndexUid, null, 8);
+    $freshRun = $make($freshUid, null, 6);
 
     app(RemoveStaleExportData::class)();
 
     $disk->assertMissing($stalePlanRun);
     $disk->assertMissing($staleIndexRun);
     $disk->assertExists($freshRun);
-    expect(ExportRun::query()->orderBy('uid')->pluck('path', 'uid')->all())->toBe([
-        'fresh' => $freshRun,
-        'stale-plan' => null,
-    ]);
+    expect(ExportRun::query()->pluck('path', 'uid')->sortKeys()->all())->toBe(collect([
+        $freshUid => $freshRun,
+        $stalePlanUid => null,
+    ])->sortKeys()->all());
 });
 
 it('opens the new export plan screen', function () {
