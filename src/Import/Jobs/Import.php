@@ -200,7 +200,8 @@ class Import extends Job
 
         for ($i = 0; $i < $chunkLimit; $i++) {
             // if we have less data than the limit, break
-            if (! isset($data[$i])) {
+            // a null item is still an item, which the row filter skips, rather than the end of the data
+            if (! array_key_exists($i, $data)) {
                 break;
             }
 

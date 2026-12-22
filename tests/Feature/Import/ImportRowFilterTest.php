@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->beforeApplicationDestroyed(fn () => Aliases::set('@root', $root));
 });
 
-it('imports only the items of a shared file that pass each step’s row filter, and counts the rest as skipped', function () {
+it('imports only the items of a shared file that pass each step’s row filter, and counts the rest, even a null one, as skipped', function () {
     $news = ImportFixtures::entryTypeWithTitle(attrs: ['handle' => 'news', 'name' => 'News']);
     $article = ImportFixtures::entryTypeWithTitle(attrs: ['handle' => 'article', 'name' => 'Article']);
     Section::factory()->withEntryTypes($news, $article)->create(['handle' => 'blog', 'minAuthors' => 0]);
@@ -59,8 +59,8 @@ it('imports only the items of a shared file that pass each step’s row filter, 
 
     expect($titles($news->id))->toBe(['Launch day', 'Second launch'])
         ->and($titles($article->id))->toBe(['How we built it'])
-        ->and($steps['news-step']['counts'])->toBe(['created' => 2, 'updated' => 0, 'unchanged' => 0, 'skipped' => 1, 'failed' => 0])
-        ->and($steps['article-step']['counts'])->toBe(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 2, 'failed' => 0]);
+        ->and($steps['news-step']['counts'])->toBe(['created' => 2, 'updated' => 0, 'unchanged' => 0, 'skipped' => 2, 'failed' => 0])
+        ->and($steps['article-step']['counts'])->toBe(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'skipped' => 3, 'failed' => 0]);
 });
 
 it('compares an item’s value with the filter values as a string, reaching into nested data', function (array $rowFilter, mixed $item, bool $passes) {

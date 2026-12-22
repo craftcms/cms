@@ -9,6 +9,7 @@
   import '@craftcms/ui/components/tabs/tabs';
   import {isHttpError, t} from '@craftcms/ui';
   import {computed, shallowReactive, shallowRef, watch} from 'vue';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import type {ImportStep} from '@/modules/import/mapping/types';
   import ItemPreviewModal from './ItemPreviewModal.vue';
   import ItemResultsTable from './ItemResultsTable.vue';
@@ -128,6 +129,8 @@
       preview.value = data;
       loading.value = false;
 
+      announceAllFiltered(step.uid, data);
+
       // the rest are previewed a request at a time, filling in the counts and pages as they come; a newer request stops it
       if (data.pending) {
         void load(step, page, null, {more: true});
@@ -158,6 +161,31 @@
         loading.value = false;
       }
     }
+  }
+
+  const {announce} = useAnnouncer();
+  /** The last all-filtered result announced, so editing the step doesn't announce it again. */
+  let announcedAllFiltered: string | null = null;
+
+  /**
+   * Announces once the preview is done that the row filter left out every item, which
+   * otherwise only shows up as a message in place of the table.
+   */
+  function announceAllFiltered(uid: string, data: StepPreview): void {
+    const allFiltered =
+      !data.pending && !data.items?.length && data.filtered
+        ? `${uid}:${data.filtered}`
+        : null;
+
+    if (allFiltered && allFiltered !== announcedAllFiltered) {
+      announce(
+        t('None of this step’s {count, number} items pass its row filter.', {
+          count: data.filtered,
+        })
+      );
+    }
+
+    announcedAllFiltered = allFiltered;
   }
 
   const items = computed(() => preview.value?.items ?? []);
