@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Export\Enums\ExportColumnMode;
 use CraftCms\Cms\Export\ExportPlans;
 use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Formats\Craft;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Sources\QueryExportSource;
@@ -256,6 +257,22 @@ class ExportPlan extends Component
                 $errors->add('columns', t('Choose at least one column.'));
             }
 
+            // a file has one header row, so two columns can't share a label
+            $labels = $this->step->labels();
+            $columnsByLabel = [];
+
+            foreach ($source->columns($this->step->columnKeys()) as $column) {
+                $label = $labels[$column->key] ?? $column->label;
+                $other = $columnsByLabel[ExportSource::labelKey($label)] ??= $column;
+
+                if ($other !== $column) {
+                    $errors->add("columns.$column->key.label", t('“{label}” is already the header label of the {column} column. Give each column its own header label.', [
+                        'label' => trim($label),
+                        'column' => $other->label,
+                    ]));
+                }
+            }
+
             if ($this->step->batchSize !== null && $this->step->batchSize < 1) {
                 $errors->add('batchSize', t('Batch size must be at least 1.'));
             }
@@ -270,6 +287,10 @@ class ExportPlan extends Component
         $formatClass = app(ExportFormats::class)->get($this->format);
 
         if ($formatClass !== null) {
+            if ($this->step !== null && is_a($formatClass, Craft::class, true) && ($error = Craft::sourceError($this->step->source)) !== null) {
+                $errors->add('format', $error);
+            }
+
             $formatValidator = ValidatorFacade::make($this->formatSettings, $formatClass::getSettingsRules());
 
             foreach ($formatValidator->errors()->messages() as $attribute => $messages) {

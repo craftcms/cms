@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json as JsonSupport;
 use CraftCms\Cms\Support\Str;
+use InvalidArgumentException;
 use Override;
 use Throwable;
 
@@ -102,13 +103,40 @@ class Craft implements ExportFormatInterface
     }
 
     /**
+     * Returns why a source can't be exported in the Craft format, or null if it can. For now, the header maps one
+     * field layout's fields, so a source whose elements can have several, such as a section with several entry types,
+     * can't be.
+     */
+    public static function sourceError(ExportSource $source): ?string
+    {
+        if (! $source instanceof ElementExportSource || ! $source->spansLayouts()) {
+            return null;
+        }
+
+        return t('{format} exports only one {layout} at a time, and these {elements} have several. Choose another format, or narrow the source to one {layout}.', [
+            'format' => self::displayName(),
+            'layout' => $source::layoutOwnerName(),
+            'elements' => $source->elementType::pluralLowerDisplayName(),
+        ]);
+    }
+
+    /**
      * Returns the format settings an export of a source's columns needs: the header, and where each column goes.
      *
      * @param  list<ExportColumn>  $columns
      * @return array<string, mixed>
+     *
+     * @throws InvalidArgumentException if the source's elements can have several field layouts, as the header has one
+     *                                  map.
      */
     public static function settings(ExportSource $source, array $columns): array
     {
+        $error = self::sourceError($source);
+
+        if ($error !== null) {
+            throw new InvalidArgumentException($error);
+        }
+
         $paths = [];
         $map = [];
         $fieldSettings = [];

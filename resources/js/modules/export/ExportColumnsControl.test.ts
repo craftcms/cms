@@ -39,7 +39,11 @@ async function settle() {
   await nextTick();
 }
 
-function payload(values: UiValues, serverRows: string[]): UiPayload {
+function payload(
+  values: UiValues,
+  serverRows: string[],
+  options: UiValues
+): UiPayload {
   return {
     scope: [],
     refreshable: true,
@@ -63,6 +67,7 @@ function payload(values: UiValues, serverRows: string[]): UiPayload {
             nestedRows: {contacts: 'Contacts fields'},
             nestedUrl: '/actions/export/nested-columns',
             nestedRequest: {type: 'Entries', settings: [], path: []},
+            ...options,
           },
           uis: serverRows.map((key) => ({
             scope: ['columns', key],
@@ -78,7 +83,8 @@ function payload(values: UiValues, serverRows: string[]): UiPayload {
 async function mount(
   values: UiValues,
   serverRows: string[],
-  onMutation?: (values: UiValues) => void
+  onMutation?: (values: UiValues) => void,
+  options: UiValues = {}
 ): Promise<void> {
   form = document.createElement('form');
   const host = document.createElement('div');
@@ -87,7 +93,7 @@ async function mount(
   app = createApp({
     render: () =>
       h(UiRenderer, {
-        payload: payload(values, serverRows),
+        payload: payload(values, serverRows, options),
         'onUpdate:mutation': onMutation,
       }),
   });
@@ -109,6 +115,52 @@ function nestedInputs(): Record<string, string> {
 }
 
 describe('Export columns', () => {
+  it('filters the table without changing which columns the form exports', async () => {
+    const columns = {
+      id: {column: 'ID', include: true},
+      title: {column: 'Title', include: false},
+      notes: {
+        column: 'Notes',
+        include: true,
+        layouts: {article: {mask: 'hash'}},
+      },
+    };
+    await mount({columns}, Object.keys(columns), undefined, {
+      allowReorder: true,
+      columns: {
+        column: {heading: 'Column', type: 'heading'},
+        include: {heading: 'Include', type: 'checkbox'},
+      },
+      layouts: {
+        owner: 'entry type',
+        allLabel: 'All entry types',
+        names: [
+          {label: 'News', value: 'news'},
+          {label: 'Article', value: 'article'},
+        ],
+      },
+      layoutRows: {notes: {layouts: ['article']}},
+    });
+    const filter = form.querySelector('select')!;
+    const visible = () =>
+      form.querySelectorAll('tbody tr:not([hidden])').length;
+    expect(visible()).toBe(3);
+    expect(form.querySelector('craft-reorder-button')).not.toBeNull();
+    filter.value = 'news';
+    filter.dispatchEvent(new Event('change', {bubbles: true}));
+    await settle();
+    expect(visible()).toBe(2);
+    expect(form.querySelector('craft-reorder-button')).toBeNull();
+    expect(
+      new FormData(form).get('columns[notes][layouts][article][mask]')
+    ).toBe('hash');
+    expect(form.textContent).toContain('All 2 columns are still exported');
+    form.querySelector<HTMLElement>('[role=status] + craft-button')!.click();
+    await settle();
+    expect(document.activeElement).toBe(filter);
+    expect(visible()).toBe(3);
+  });
+
   it('submits each column’s nested fields with the form, as its slideout applies them', async () => {
     await mount(
       {

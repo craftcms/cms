@@ -174,10 +174,23 @@
               align="start"
               class="w-full"
               :variant="ButtonVariant.Plain"
-              .disabled="disabled"
+              .disabled="disabled || Boolean(format.disabledReason)"
+              :focusable-when-disabled="format.disabledReason ? '' : undefined"
+              :aria-describedby="
+                format.disabledReason
+                  ? `${headingId}-${format.extension}-reason`
+                  : undefined
+              "
               @click="exportAs(chosen, format.extension)"
               >{{ format.name }}</craft-button
             >
+            <p
+              v-if="format.disabledReason"
+              :id="`${headingId}-${format.extension}-reason`"
+              class="export-menu__reason"
+            >
+              {{ format.disabledReason }}
+            </p>
           </li>
         </ul>
         <craft-button
@@ -279,6 +292,14 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .export-menu__reason {
+    margin: 0;
+    max-inline-size: 20rem;
+    padding-inline: var(--c-form-control-spacing-inline);
+    font-size: var(--c-text-sm);
+    color: var(--c-text-quiet);
   }
 
   .export-menu__type::part(label) {

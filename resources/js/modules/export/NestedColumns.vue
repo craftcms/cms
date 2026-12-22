@@ -1,6 +1,7 @@
 <script setup lang="ts">
   /**
-   * The fields of an export column's nested elements, as a slideout panel.
+   * The fields of an export column's nested elements, or the settings it sets
+   * for each field layout it's in, as a slideout panel.
    *
    * Opened with `openSlideoutWith()`. See `nested-columns-slideout.ts` for why.
    */
@@ -52,13 +53,16 @@
   }
 
   async function apply(): Promise<void> {
-    const {data} = await actionClient.post<{nested: UiValues}>(context.url, {
-      ...context.request,
-      values: renderer.value?.currentValues() ?? {},
-      apply: true,
-    });
+    const {data} = await actionClient.post<Record<string, UiValues>>(
+      context.url,
+      {
+        ...context.request,
+        values: renderer.value?.currentValues() ?? {},
+        apply: true,
+      }
+    );
 
-    context.apply(data.nested);
+    context.apply(data[context.result ?? 'nested'] ?? {});
     form.defaults();
 
     // Before close(): closing drops the panel from the store, and its handler

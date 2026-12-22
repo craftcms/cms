@@ -10,6 +10,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Export\EntryExportSource;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Export\Data\ExportStep;
 use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Export\Formats\Xlsx;
@@ -143,6 +144,43 @@ it('exports only the user columns the source declares and the user field layout 
         ->and($unmasked['email'])->toBe(User::find()->orderBy('id asc')->one()->email)
         ->and(array_keys($notAllowed))->toBe($all)
         ->and($notAllowed['email'])->toBeNull();
+});
+
+it('exports one column per handle using each entry type’s field and export method', function () {
+    $notes = FieldModel::factory()->create(['type' => PlainText::class, 'handle' => 'notes']);
+    $short = FieldModel::factory()->create(['type' => PlainText::class, 'handle' => 'shortCode', 'settings' => ['charLimit' => 4]]);
+    $related = FieldModel::factory()->create(['type' => Entries::class, 'handle' => 'related']);
+    $target = EntryModel::factory()->createElement(['title' => 'Related']);
+    $types = [];
+    foreach ([$notes, $short, $notes] as $i => $field) {
+        $types[] = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'notes', 'sensitive' => $i !== 2, 'exportMask' => $i === 0 ? 'remove' : 'redact']),
+            new CustomField(config: ['fieldUid' => $related->uid]),
+        ]))->create();
+    }
+    $section = Section::factory()->withEntryTypes(...$types)->create(['handle' => 'orders']);
+    Fields::refreshFields();
+    Sections::refreshSections();
+    foreach ($types as $type) {
+        $entry = EntryModel::factory()->forSection($section)->forEntryType($type)->createElement();
+        $entry->setFieldValues(['notes' => 'AB12', 'related' => [$target->id]]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    }
+
+    $source = new EntryExportSource(['section' => 'orders', 'orderBy' => 'id asc']);
+    expect(exportJson($source, ['notes']))->toBe([['notes' => null], ['notes' => 'XXXX'], ['notes' => 'AB12']]);
+    $uid = EntryTypes::getEntryTypeById($types[0]->id)->getFieldLayout()->uid;
+    $masks = ['notes' => [$uid => 'none']];
+    expect(exportJson($source, ['notes'], masks: $masks))->toBe([['notes' => 'AB12'], ['notes' => 'XXXX'], ['notes' => 'AB12']])
+        ->and(exportJson($source, ['notes'], masks: $masks, allowUnmasked: false)[0]['notes'])->toBeNull();
+
+    $index = EntryExportSource::forQuery($source->query(), EntryExportSource::class, Entry::fieldLayouts("section:$section->uid"));
+    $step = new ExportStep($index, columns: [['key' => 'related', 'layouts' => [$uid => ['settings' => ['exportAs' => 'uid']]]]]);
+    expect(exportJson($index, ['notes', 'related'], columnSettings: $step->columnSettings()))->toBe([
+        ['notes' => null, 'related' => [$target->uid]],
+        ['notes' => 'XXXX', 'related' => ['Related']],
+        ['notes' => 'AB12', 'related' => ['Related']],
+    ]);
 });
 
 it('empties a custom field that its field layout marks as sensitive data', function () {

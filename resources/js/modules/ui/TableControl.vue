@@ -34,6 +34,8 @@
     touchedPaths?: Set<string>;
     uiScope?: string[];
     uiRefreshable?: boolean;
+    /** The ID of text that describes the table. */
+    describedBy?: string;
   }>();
   const emit = defineEmits<{
     (
@@ -48,6 +50,14 @@
       row: TableRow;
       index: number;
       rowKey: string;
+    }): unknown;
+    /** Content added after a cell's own. */
+    cell(props: {
+      row: TableRow;
+      index: number;
+      rowKey: string;
+      columnKey: string;
+      disabled: boolean;
     }): unknown;
   }>();
   const host = ref<HTMLElement>();
@@ -477,6 +487,7 @@
     if (props.control.props.columns[key]?.type === 'multiline') return;
 
     let next = index + (event.shiftKey ? -1 : 1);
+    while (renderedRows.value[next]?.hidden) next += event.shiftKey ? -1 : 1;
     event.preventDefault();
     event.stopPropagation();
     if (next < 0 || next === rows.value.length) {
@@ -519,17 +530,18 @@
     const start = visibleColumns.value.findIndex(([column]) => column === key);
     event.preventDefault();
     clearErrors();
-    for (const [offset, cells] of values.entries()) {
-      if (!rows.value[index + offset]) {
+    let last = index;
+    for (const cells of values) {
+      while (renderedRows.value[index]?.hidden) index++;
+      if (!rows.value[index]) {
         if (!canAdd.value) break;
         appendRow();
       }
-      const row = rows.value[index + offset]!;
+      last = index;
+      const row = rows.value[index]!;
       for (const [cellIndex, cellText] of cells.entries()) {
         const column = visibleColumns.value[start + cellIndex]?.[0];
-        const field = renderedRows.value[index + offset]!.cells.get(
-          column ?? ''
-        );
+        const field = renderedRows.value[index]!.cells.get(column ?? '');
         if (
           column &&
           compatible(column, 'tsvPaste') &&
@@ -541,14 +553,11 @@
           if (value !== undefined) setCell(row, column, value);
         }
       }
+      index++;
     }
     commit('discrete');
     await nextTick();
-    await focusRow(
-      rows.value[Math.min(index + values.length - 1, rows.value.length - 1)]!
-        .id,
-      key
-    );
+    await focusRow(rows.value[last]!.id, key);
   }
 </script>
 
@@ -564,6 +573,7 @@
     <div class="table-control__scroller overflow-x-auto">
       <table
         class="editable cp-table cp-table--editable cp-table--ruled w-full"
+        :aria-describedby="describedBy"
         :style="{'--cp-table-stacked-rows': visibleColumns.length}"
       >
         <thead>
@@ -698,6 +708,14 @@
                 />
                 <span v-else>{{ row.value[key] }}</span>
               </template>
+              <slot
+                name="cell"
+                :disabled="disabledCell(row, key)"
+                :row="row"
+                :index="index"
+                :row-key="rowKey(index)"
+                :column-key="key"
+              />
             </component>
             <td
               v-if="

@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Exporters\ElementExporter;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Export\Export;
 use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Formats\Craft;
 use CraftCms\Cms\Export\Formats\ExportFormats;
 use CraftCms\Cms\Export\Formats\Xlsx;
 use CraftCms\Cms\Export\Sources\ElementExportSource;
@@ -117,13 +118,31 @@ class ElementExporters
      * format; formattable exporters as the formats they've always supported; other exporters write their own file, so
      * they list none.
      *
+     * Given the index's element type and source, a format that can't export the source's elements, such as the Craft
+     * format for a section with several entry types, is listed with why, as `disabledReason`.
+     *
      * @param  iterable<array-key,ElementExporterInterface>  $exporters
+     * @param  class-string<ElementInterface>|null  $elementType
      * @return array<array-key,mixed>
      */
-    public function serializeIndexExporters(iterable $exporters): array
+    public function serializeIndexExporters(iterable $exporters, ?string $elementType = null, ?string $sourceKey = null): array
     {
+        // exports of the index read the source's field layouts, as ExportElementIndexController does
+        $source = $elementType !== null && $sourceKey !== null
+            ? ElementExportSource::forQuery(
+                $elementType::find(),
+                $this->exportSourceTypes->forElementType($elementType) ?? ElementExportSource::class,
+                app(ElementSources::class)->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
+            )
+            : null;
         $formats = $this->exportFormats->types()
-            ->map(fn (string $format): array => ['extension' => $format::extension(), 'name' => $format::displayName()])
+            ->map(fn (string $format): array => [
+                'extension' => $format::extension(),
+                'name' => $format::displayName(),
+                ...($source !== null && is_a($format, Craft::class, true) && ($reason = Craft::sourceError($source)) !== null
+                    ? ['disabledReason' => $reason]
+                    : []),
+            ])
             ->all();
         $exporterFormats = array_values(array_filter(
             $formats,

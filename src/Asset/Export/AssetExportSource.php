@@ -43,6 +43,18 @@ class AssetExportSource extends ElementExportSource
     }
 
     #[Override]
+    public static function layoutOwnerName(): string
+    {
+        return t('volume');
+    }
+
+    #[Override]
+    public static function pluralLayoutOwnerName(): string
+    {
+        return t('volumes');
+    }
+
+    #[Override]
     protected static function settingNames(): array
     {
         return [...parent::settingNames(), 'volume'];

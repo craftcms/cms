@@ -50,6 +50,18 @@ class EntryExportSource extends ElementExportSource
     }
 
     #[Override]
+    public static function layoutOwnerName(): string
+    {
+        return t('entry type');
+    }
+
+    #[Override]
+    public static function pluralLayoutOwnerName(): string
+    {
+        return t('entry types');
+    }
+
+    #[Override]
     protected static function settingNames(): array
     {
         return [...parent::settingNames(), 'section', 'entryType'];

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
+use function CraftCms\Cms\t;
+
 /**
  * Something that can be exported: it declares its settings and columns, and reads the items to export.
  *
@@ -213,6 +215,11 @@ abstract class ExportSource
     }
 
     /**
+     * Returns one column per key. A source's own columns win over its field layouts'. The columns that field layouts
+     * offer under the same key become one column that keeps each layout's own, so each element's value comes from its
+     * own layout's field, settings and masks. Fields whose default labels match another column's get their handle
+     * added, such as “Plain Text (summary)”, as a file's header labels must differ.
+     *
      * @param  list<ExportColumn>  $columns
      * @return list<ExportColumn>
      */
@@ -220,12 +227,36 @@ abstract class ExportSource
     {
         $unique = [];
 
-        // the first column with a key wins, so a source's own columns win over the field layouts'
         foreach ($columns as $column) {
-            $unique[$column->key] ??= $column;
+            if (! isset($unique[$column->key])) {
+                $unique[$column->key] = $column->layout?->uid !== null ? [$column] : $column;
+            } elseif (is_array($unique[$column->key]) && $column->layout?->uid !== null) {
+                $unique[$column->key][] = $column;
+            }
         }
 
-        return array_values($unique);
+        $columns = array_values(array_map(
+            fn (ExportColumn|array $column): ExportColumn => is_array($column) ? ExportColumn::merge($column) : $column,
+            $unique,
+        ));
+        $labels = array_count_values(array_map(fn (ExportColumn $column): string => self::labelKey($column->label), $columns));
+
+        foreach ($columns as $column) {
+            if ($column->layouts !== [] && $labels[self::labelKey($column->label)] > 1) {
+                $column->label(t('{label} ({handle})', ['label' => $column->label, 'handle' => $column->key]));
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * Returns what header labels are compared by, as a file's header labels must differ: without surrounding spaces,
+     * ignoring case.
+     */
+    public static function labelKey(string $label): string
+    {
+        return mb_strtolower(trim($label));
     }
 
     /**

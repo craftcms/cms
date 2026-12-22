@@ -17,6 +17,7 @@ use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Export\Sources\ExportSource;
 use CraftCms\Cms\Export\Transformers\BaseExportTransformer;
 use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\ExportColumns;
@@ -29,6 +30,7 @@ use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
+use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -302,7 +304,6 @@ class ExportPlanEditViewModel extends ViewModel
             }
 
             $settings = $listed[$key] ?? [];
-            $exportAs = self::exportAsSetting($column);
             $rows[$column->key] = [
                 'column' => match (true) {
                     $column->masksNested => t('{label} (contains sensitive data)', ['label' => $column->label]),
@@ -311,15 +312,116 @@ class ExportPlanEditViewModel extends ViewModel
                 },
                 'include' => $mode === ExportColumnMode::All || isset($listed[$key]),
                 ...($nested ? [] : ['label' => (string) ($settings['label'] ?? '')]),
-                'exportAs' => $exportAs !== null
-                    ? (string) ($settings['settings']['exportAs'] ?? $exportAs->default)
-                    : null,
-                'mask' => self::maskValue(ExportMask::resolve([$column], isset($settings['mask']) ? [$column->key => $settings['mask']] : [], $allowUnmasked)[$column->key]),
+                // a column that field layouts offer sets these per layout, in `layouts`
+                'exportAs' => $column->layouts === [] ? self::exportAsValue($column, $settings['settings']['exportAs'] ?? null) : null,
+                'mask' => $column->layouts === [] ? self::maskFor($column, $settings['mask'] ?? null, $allowUnmasked) : null,
                 ...($column->nestedLayouts !== [] ? ['nested' => is_array($settings['nested'] ?? null) ? $settings['nested'] : []] : []),
+                ...($column->layouts !== [] ? ['layouts' => self::layoutValues($column, $settings, $allowUnmasked)] : []),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Returns the Export As setting and mask of each field layout's column of a column that field layouts offer,
+     * keyed by layout UID: what the plan sets for the layout, or else what a plan saved before columns had `layouts`
+     * set for the whole column, or else the layout's own default.
+     *
+     * @param  array<string, mixed>  $settings  The column, as `ExportStep::$columns` lists it.
+     * @return array<string, array{exportAs: string|null, mask: string}>
+     */
+    public static function layoutValues(ExportColumn $column, array $settings, bool $allowUnmasked = true): array
+    {
+        $values = [];
+
+        foreach ($column->layouts as $uid => $layoutColumn) {
+            $layout = is_array($settings['layouts'][$uid] ?? null) ? $settings['layouts'][$uid] : [];
+            $values[$uid] = [
+                'exportAs' => self::exportAsValue($layoutColumn, $layout['settings']['exportAs'] ?? $settings['settings']['exportAs'] ?? null),
+                'mask' => self::maskFor($layoutColumn, $layout['mask'] ?? $settings['mask'] ?? null, $allowUnmasked),
+            ];
+        }
+
+        return $values;
+    }
+
+    /**
+     * Returns a column's Export As setting: the value given, if the column offers it, or else its default. Null when
+     * the column has no Export As setting.
+     */
+    private static function exportAsValue(ExportColumn $column, mixed $value): ?string
+    {
+        $setting = self::exportAsSetting($column);
+
+        if ($setting === null) {
+            return null;
+        }
+
+        $options = array_map(fn (array $option): string => (string) $option['value'], $setting->options);
+
+        return is_scalar($value) && in_array((string) $value, $options, true) ? (string) $value : $setting->default;
+    }
+
+    /**
+     * Returns how a column is masked when it's given a mask, as `ExportMask::resolve()` decides.
+     */
+    private static function maskFor(ExportColumn $column, mixed $mask, bool $allowUnmasked): string
+    {
+        $resolved = ExportMask::resolve([$column], is_string($mask) ? [$column->key => $mask] : [], $allowUnmasked)[$column->key];
+
+        return self::maskValue(is_array($resolved) ? reset($resolved) : $resolved);
+    }
+
+    /**
+     * Returns a slideout that sets a column's Export As setting or mask for each of the field layouts that offer it,
+     * with a section for each layout.
+     *
+     * @param  'exportAs'|'mask'  $setting
+     * @param  array<string, mixed>  $layouts  The column's current `layouts` value, as `layoutValues()` returns it.
+     */
+    public function layoutSettingsUi(ExportColumn $column, string $setting, array $layouts): UiPayload
+    {
+        $source = $this->plan->step?->source;
+        $names = $source instanceof ElementExportSource ? $source->layoutNames() : [];
+        $nodes = [];
+        $values = [];
+
+        foreach ($column->layouts as $uid => $layoutColumn) {
+            $name = $names[$uid] ?? (string) $layoutColumn->layout?->uid;
+            $nodes[] = Heading::make("layout-$uid", $name)->level(3);
+            $options = $setting === 'mask' ? $this->maskOptions($layoutColumn) : self::exportAsOptions($layoutColumn);
+
+            if ($options === null) {
+                $nodes[] = MarkdownContent::make("layout-$uid-none", t('{column} has no {setting} setting in {layout}.', [
+                    'column' => $column->label,
+                    'setting' => t('Export As'),
+                    'layout' => $name,
+                ]));
+
+                continue;
+            }
+
+            $values['layouts'][$uid][$setting] = $setting === 'mask'
+                ? self::maskFor($layoutColumn, $layouts[$uid]['mask'] ?? null, $this->canExportSensitiveData)
+                : self::exportAsValue($layoutColumn, $layouts[$uid]['exportAs'] ?? null);
+            $nodes[] = Field::make($setting === 'mask' ? t('Mask') : t('Export As'), Choice::make(['layouts', $uid, $setting])
+                ->options($options)
+                ->withoutPlaceholder())
+                ->instructions($setting === 'mask' && $layoutColumn->sensitive
+                    ? t('{column} holds sensitive data in {layout}.', ['column' => $column->label, 'layout' => $name])
+                    : null);
+        }
+
+        $nodes[] = MarkdownContent::make('layouts-added-later', t('{layouts} added later start from their own defaults until you change them here.', [
+            'layouts' => $source instanceof ElementExportSource ? Str::ucfirst($source::pluralLayoutOwnerName()) : t('Field layouts'),
+        ]));
+
+        return $this->uiResolver->resolve(Ui::make($nodes), new UiContext(
+            values: $values,
+            mode: $this->readOnly ? ControlMode::ReadOnly : ControlMode::Editable,
+            refreshable: false,
+        ));
     }
 
     /**
@@ -355,6 +457,17 @@ class ExportPlanEditViewModel extends ViewModel
 
             if (is_array($row['nested'] ?? null) && $row['nested'] !== []) {
                 $column['nested'] = $row['nested'];
+            }
+
+            foreach (is_array($row['layouts'] ?? null) ? $row['layouts'] : [] as $uid => $layout) {
+                $layoutColumn = [
+                    ...(is_string($layout['exportAs'] ?? null) && $layout['exportAs'] !== '' ? ['settings' => ['exportAs' => $layout['exportAs']]] : []),
+                    ...(is_string($layout['mask'] ?? null) && $layout['mask'] !== '' ? ['mask' => $layout['mask']] : []),
+                ];
+
+                if ($layoutColumn !== []) {
+                    $column['layouts'][(string) $uid] = $layoutColumn;
+                }
             }
 
             if ($all && ! $listAll && count($column) === 1) {
@@ -412,15 +525,32 @@ class ExportPlanEditViewModel extends ViewModel
         $nested = $path !== [];
         $cellOptions = [];
         $nestedRows = [];
+        $layoutRows = [];
+        $source = $this->plan->step?->source;
+        $layoutNames = ! $nested && $source instanceof ElementExportSource ? $source->layoutNames() : [];
 
         foreach ($columns as $column) {
-            $exportAs = self::exportAsSetting($column);
-
-            // a column with nothing to choose shows an empty cell
-            $cellOptions[$column->key]['exportAs'] = $exportAs !== null
-                ? ['options' => array_map(fn (array $option): array => ['label' => $option['label'], 'value' => (string) $option['value']], $exportAs->options)]
-                : ['type' => 'heading'];
-            $cellOptions[$column->key]['mask'] = ['options' => $this->maskOptions($column)];
+            if ($column->layouts !== []) {
+                // set per layout, by the control itself
+                $cellOptions[$column->key]['exportAs'] = ['type' => 'heading'];
+                $cellOptions[$column->key]['mask'] = ['type' => 'heading'];
+                $usedIn = array_values(array_intersect(array_keys($layoutNames), array_keys($column->layouts)));
+                $layoutRows[$column->key] = [
+                    'layouts' => $usedIn,
+                    // columns every element has don't say so
+                    'usedIn' => count($usedIn) < count($layoutNames)
+                        ? t('Used in: {layouts}', ['layouts' => implode(', ', array_map(fn (string $uid): string => $layoutNames[$uid], $usedIn))])
+                        : null,
+                    'exportAs' => array_filter(array_map(self::exportAsOptions(...), $column->layouts), fn (?array $options): bool => $options !== null) ?: null,
+                    'mask' => array_map($this->maskOptions(...), $column->layouts),
+                ];
+            } else {
+                // a column with nothing to choose shows an empty cell
+                $cellOptions[$column->key]['exportAs'] = ($options = self::exportAsOptions($column)) !== null
+                    ? ['options' => $options]
+                    : ['type' => 'heading'];
+                $cellOptions[$column->key]['mask'] = ['options' => $this->maskOptions($column)];
+            }
 
             if ($column->nestedLayouts !== []) {
                 $nestedRows[$column->key] = t('{name} fields', ['name' => $column->label]);
@@ -454,7 +584,35 @@ class ExportPlanEditViewModel extends ViewModel
                 'settings' => $this->plan->step?->source->settings() ?? [],
                 'path' => $path,
                 'readOnly' => $this->readOnly,
-            ]);
+            ])
+            ->layouts(
+                $layoutRows,
+                $source instanceof ElementExportSource && count($layoutNames) > 1 ? [
+                    'names' => array_map(fn (string $uid, string $name): array => ['value' => $uid, 'label' => $name], array_keys($layoutNames), $layoutNames),
+                    'owner' => $source::layoutOwnerName(),
+                    'allLabel' => t('All {layouts}', ['layouts' => $source::pluralLayoutOwnerName()]),
+                    'help' => t('Each row is one column in the file, with one header for every {layout}. To give a field different headers in different {layouts}, create an export plan for each {layout}.', [
+                        'layout' => $source::layoutOwnerName(),
+                        'layouts' => $source::pluralLayoutOwnerName(),
+                    ]),
+                    'varies' => t('Varies by {layout}', ['layout' => $source::layoutOwnerName()]),
+                ] : null,
+                action([ExportPlansController::class, 'layoutSettings']),
+            );
+    }
+
+    /**
+     * Returns the options of a column's Export As setting, or null if it has none.
+     *
+     * @return list<array{label: string, value: string}>|null
+     */
+    private static function exportAsOptions(ExportColumn $column): ?array
+    {
+        $setting = self::exportAsSetting($column);
+
+        return $setting !== null
+            ? array_map(fn (array $option): array => ['label' => $option['label'], 'value' => (string) $option['value']], $setting->options)
+            : null;
     }
 
     /**

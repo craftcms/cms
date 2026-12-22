@@ -21,6 +21,7 @@ use CraftCms\Cms\Export\ExportRuns;
 use CraftCms\Cms\Export\Jobs\FinishExport;
 use CraftCms\Cms\Export\Jobs\StartExport;
 use CraftCms\Cms\Export\Models\ExportRun;
+use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\Number;
@@ -387,14 +388,34 @@ it('includes sensitive data in an element index export only when someone who can
     'can, but didn’t ask' => [['exportSensitiveData'], false, "Username,Email\njo,\n"],
 ]);
 
+it('rejects duplicate headers and the Craft format for a plan spanning entry types', function () {
+    EntryType::factory()->withFieldLayout()->create();
+    EntryType::factory()->withFieldLayout()->create();
+    $data = [
+        'name' => 'Entries', 'handle' => 'entries', 'type' => EntryExportSource::class,
+        'columns' => ['id' => ['include' => true, 'label' => ' Code '], 'title' => ['include' => true, 'label' => 'code']],
+        'format' => 'craft.json',
+    ];
+    postJson(action([ExportPlansController::class, 'store']), $data)->assertJsonValidationErrors(['columns.title.label', 'format']);
+});
+
 it('stores a mask only when it differs from the field’s “On export” choice and the field type offers it', function () {
     $notes = FieldModel::factory()->create(['handle' => 'notes', 'type' => PlainText::class, 'sensitive' => true, 'exportMask' => 'redact']);
     $count = FieldModel::factory()->create(['handle' => 'count', 'type' => Number::class, 'sensitive' => true]);
-    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+    $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
+    $first = FieldLayoutModel::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $notes->uid]),
         new CustomField(config: ['fieldUid' => $count->uid]),
-    ]))->create();
-    Section::factory()->withEntryTypes($entryType)->create(['handle' => 'orders']);
+        new CustomField(config: ['fieldUid' => $related->uid]),
+    ])->create();
+    $second = FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $notes->uid, 'exportMask' => 'remove']),
+        new CustomField(config: ['fieldUid' => $related->uid]),
+    ])->create();
+    Section::factory()->withEntryTypes(
+        EntryType::factory()->withFieldLayout($first)->create(),
+        EntryType::factory()->withFieldLayout($second)->create(),
+    )->create(['handle' => 'orders']);
     Fields::refreshFields();
     Sections::refreshSections();
 
@@ -404,13 +425,18 @@ it('stores a mask only when it differs from the field’s “On export” choice
         'type' => EntryExportSource::class,
         'settings' => ['section' => 'orders'],
         'columns' => [
-            'notes' => ['include' => true, 'mask' => 'redact'],
-            'count' => ['include' => true, 'mask' => 'hash'],
+            'notes' => ['include' => true, 'layouts' => [$first->uid => ['mask' => 'redact'], $second->uid => ['mask' => 'redact']]],
+            'count' => ['include' => true, 'layouts' => [$first->uid => ['mask' => 'hash']]],
+            'related' => ['include' => true, 'layouts' => [$first->uid => ['exportAs' => 'id'], $second->uid => ['exportAs' => 'title']]],
         ],
         'format' => 'csv',
     ])->assertOk();
 
-    expect(app(ExportPlans::class)->getPlanByHandle('orders')->step->columns)->toBe([['key' => 'notes'], ['key' => 'count']]);
+    expect(app(ExportPlans::class)->getPlanByHandle('orders')->step->columns)->toBe([
+        ['key' => 'notes', 'layouts' => [$second->uid => ['mask' => 'redact']]],
+        ['key' => 'count'],
+        ['key' => 'related', 'layouts' => [$first->uid => ['settings' => ['exportAs' => 'id']]]],
+    ]);
 });
 
 it('lets only those who can export sensitive data save a plan that leaves it unmasked', function (array $permissions, array $columns) {

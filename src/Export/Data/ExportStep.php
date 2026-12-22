@@ -41,7 +41,12 @@ class ExportStep
      * exported (see `ExportColumn::NESTED`). Columns marked as sensitive data are removed unless their mask says
      * otherwise.
      *
-     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string, nested?: array<string, mixed>}>  $columns
+     * A column of a field that's in the source's field layouts sets its settings and mask per layout instead, as
+     * `layouts`, keyed by layout UID, as each layout's field can differ. A layout lists only what differs from its own
+     * defaults, so layouts added later start from theirs. Plans saved before columns had `layouts` set them for the
+     * whole column, which still applies to each layout that doesn't set its own.
+     *
+     * @param  list<array{key: string, label?: string|null, settings?: array<string, mixed>, mask?: string, nested?: array<string, mixed>, layouts?: array<string, array{settings?: array<string, mixed>, mask?: string}>}>  $columns
      * @param  class-string<BaseExportTransformer>|BaseExportTransformer|null  $transformer
      */
     public function __construct(
@@ -163,8 +168,8 @@ class ExportStep
 
     /**
      * Returns the settings the plan's columns set, keyed by column key, with how the fields of nested elements are
-     * exported as `ExportColumn::NESTED`. Nested fields left unmasked get their default masks unless the step allows
-     * unmasked data.
+     * exported as `ExportColumn::NESTED`, and each field layout's own settings as `ExportColumn::LAYOUTS`. Nested
+     * fields left unmasked get their default masks unless the step allows unmasked data.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -175,6 +180,12 @@ class ExportStep
         foreach ($this->columns as $column) {
             if (is_array($column['settings'] ?? null)) {
                 $settings[$column['key']] = $column['settings'];
+            }
+
+            foreach (is_array($column['layouts'] ?? null) ? $column['layouts'] : [] as $uid => $layout) {
+                if (is_array($layout['settings'] ?? null)) {
+                    $settings[$column['key']][ExportColumn::LAYOUTS][(string) $uid] = $layout['settings'];
+                }
             }
 
             if (is_array($column['nested'] ?? null)) {
@@ -188,16 +199,27 @@ class ExportStep
     }
 
     /**
-     * Returns the masks the plan's columns set, keyed by column key.
+     * Returns the masks the plan's columns set, keyed by column key: one mask, or for a column that sets them per
+     * field layout, those layouts' masks, keyed by layout UID.
      *
-     * @return array<string, string>
+     * @return array<string, string|array<string, string>>
      */
     public function masks(): array
     {
         $masks = [];
 
         foreach ($this->columns as $column) {
-            if (is_string($column['mask'] ?? null)) {
+            $layoutMasks = [];
+
+            foreach (is_array($column['layouts'] ?? null) ? $column['layouts'] : [] as $uid => $layout) {
+                if (is_string($layout['mask'] ?? null)) {
+                    $layoutMasks[(string) $uid] = $layout['mask'];
+                }
+            }
+
+            if ($layoutMasks !== []) {
+                $masks[$column['key']] = $layoutMasks;
+            } elseif (is_string($column['mask'] ?? null)) {
                 $masks[$column['key']] = $column['mask'];
             }
         }
@@ -206,9 +228,10 @@ class ExportStep
     }
 
     /**
-     * Returns how each of the step's columns is masked, keyed by column key.
+     * Returns how each of the step's columns is masked, keyed by column key, and by layout UID for the columns that
+     * field layouts offer.
      *
-     * @return array<string, ExportMask|string>
+     * @return array<string, ExportMask|string|array<string, ExportMask|string>>
      */
     public function resolvedMasks(): array
     {

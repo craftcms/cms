@@ -68,11 +68,14 @@ enum ExportMask: string
      * A mask that isn’t one of these cases is a field type’s own, such as Addresses’ `keepRegion`, and is returned as
      * its string value.
      *
+     * A column with {@see ExportColumn::$layouts} is masked per field layout, as each layout's own column says, so its
+     * resolved mask is keyed by layout UID. It can be chosen per layout the same way, or once for every layout.
+     *
      * @param  list<ExportColumn>  $columns
-     * @param  array<string, self|string>  $masks  The masks chosen, keyed by column key.
+     * @param  array<string, self|string|array<string, self|string>>  $masks  The masks chosen, keyed by column key.
      * @param  bool  $allowUnmasked  Whether sensitive data can be exported unmasked. When it can't, a sensitive column
      *                               chosen to be exported unmasked gets its default mask.
-     * @return array<string, self|string>
+     * @return array<string, self|string|array<string, self|string>>
      */
     public static function resolve(array $columns, array $masks = [], bool $allowUnmasked = true): array
     {
@@ -80,20 +83,34 @@ enum ExportMask: string
 
         foreach ($columns as $column) {
             $mask = $masks[$column->key] ?? null;
-            $mask = $mask instanceof self ? $mask->value : $mask;
 
-            if (! is_string($mask) || ! $column->allowsMask($mask)) {
-                $mask = $column->sensitive ? $column->defaultMask : self::None->value;
+            if ($column->layouts === []) {
+                $resolved[$column->key] = self::resolveColumn($column, is_array($mask) ? null : $mask, $allowUnmasked);
+
+                continue;
             }
 
-            if ($mask === self::None->value && $column->sensitive && ! $allowUnmasked) {
-                $mask = $column->defaultMask;
+            foreach ($column->layouts as $uid => $layoutColumn) {
+                $resolved[$column->key][$uid] = self::resolveColumn($layoutColumn, is_array($mask) ? ($mask[$uid] ?? null) : $mask, $allowUnmasked);
             }
-
-            $resolved[$column->key] = self::tryFrom($mask) ?? $mask;
         }
 
         return $resolved;
+    }
+
+    private static function resolveColumn(ExportColumn $column, self|string|null $mask, bool $allowUnmasked): self|string
+    {
+        $mask = $mask instanceof self ? $mask->value : $mask;
+
+        if (! is_string($mask) || ! $column->allowsMask($mask)) {
+            $mask = $column->sensitive ? $column->defaultMask : self::None->value;
+        }
+
+        if ($mask === self::None->value && $column->sensitive && ! $allowUnmasked) {
+            $mask = $column->defaultMask;
+        }
+
+        return self::tryFrom($mask) ?? $mask;
     }
 
     /**

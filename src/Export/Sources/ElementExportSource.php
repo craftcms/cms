@@ -107,6 +107,16 @@ class ElementExportSource extends ExportSource
      */
     protected ?array $fieldLayouts = null;
 
+    /**
+     * @var array<string, string>|null
+     */
+    private ?array $layoutNames = null;
+
+    /**
+     * @var list<FieldLayout>|null The element type's field layouts, with their owners.
+     */
+    private ?array $typeLayouts = null;
+
     private ?ElementQueryInterface $query = null;
 
     /**
@@ -526,7 +536,8 @@ class ElementExportSource extends ExportSource
             return app(ElementSources::class)->getFieldLayoutsForSource($this->elementType, $this->indexSource)->values()->all();
         }
 
-        $fieldLayouts = Fields::getLayoutsByType($this->elementType)->values()->all();
+        // through the element type, which sets each layout's owner, such as its entry type
+        $fieldLayouts = array_values($this->elementType::fieldLayouts(null));
 
         // an element type whose layout was never saved still has its default one
         return $fieldLayouts ?: [Fields::getLayoutByType($this->elementType)];
@@ -645,32 +656,38 @@ class ElementExportSource extends ExportSource
         }
 
         $layoutColumns = $this->fieldLayoutColumns();
-        $columns = [...$columns, ...$this->typeColumns(), ...$layoutColumns];
-        $sensitive = [];
-        $nativeFields = [];
+        $columns = [...$columns, ...$this->typeColumns()];
+        $native = [];
 
         foreach ($layoutColumns as $column) {
-            $sensitive[$column->key] = ($sensitive[$column->key] ?? false) || $column->sensitive;
-
             if ($column->nativeField !== null) {
-                $nativeFields[$column->key] ??= $column->nativeField;
+                $native[$column->key][$column->layout->uid ?? ''] = $column;
             }
         }
 
-        // field layouts decide whether the attributes they edit hold sensitive data, such as a user's email, and a
-        // field holds it if any layout says so. Their native fields mask the attributes' values, as they know what
-        // passes their validation.
-        foreach ($columns as $column) {
-            if (isset($sensitive[$column->key])) {
-                $column->sensitive($sensitive[$column->key]);
+        // Keep the source's value callback even in layouts without an editor for this attribute.
+        $layouts = $native === [] ? [] : $this->fieldLayouts();
+        foreach ($columns as $i => $column) {
+            if (! isset($native[$column->key])) {
+                continue;
             }
 
-            if (isset($nativeFields[$column->key]) && $column->masks === null) {
-                $column->nativeField($nativeFields[$column->key]);
+            $variants = [];
+            foreach ($layouts as $layout) {
+                $variant = count($layouts) > 1 || $layout->provider !== null ? (clone $column)->layout($layout) : $column;
+                $field = $native[$column->key][$layout->uid ?? ''] ?? null;
+                if ($field?->nativeField !== null) {
+                    $variant->sensitive($field->sensitive);
+                    if ($variant->masks === null) {
+                        $variant->nativeField($field->nativeField);
+                    }
+                }
+                $variants[] = $variant;
             }
+            $columns[$i] = count($variants) > 1 ? ExportColumn::merge($variants) : $variants[0];
         }
 
-        return $columns;
+        return [...$columns, ...$layoutColumns];
     }
 
     /**
@@ -694,10 +711,93 @@ class ElementExportSource extends ExportSource
         $columns = [];
 
         foreach ($this->fieldLayouts() as $fieldLayout) {
-            array_push($columns, ...self::layoutColumns($fieldLayout));
+            foreach (self::layoutColumns($fieldLayout) as $column) {
+                $columns[] = $column->layout($fieldLayout);
+            }
         }
 
         return $columns;
+    }
+
+    /**
+     * Returns whether the elements can have more than one field layout, such as a section's entries of several entry
+     * types.
+     */
+    public function spansLayouts(): bool
+    {
+        return count($this->layoutNames()) > 1;
+    }
+
+    /**
+     * Returns the names of the field layouts the elements can have, keyed by layout UID: each one's owner's name, such
+     * as an entry type's, or else its handle. Layouts nothing owns are named after the element type, numbered when
+     * there are several.
+     *
+     * @return array<string, string>
+     */
+    public function layoutNames(): array
+    {
+        if ($this->layoutNames !== null) {
+            return $this->layoutNames;
+        }
+
+        $names = [];
+
+        foreach ($this->fieldLayouts() as $fieldLayout) {
+            if ($fieldLayout->uid === null || isset($names[$fieldLayout->uid])) {
+                continue;
+            }
+
+            $provider = $fieldLayout->provider ?? $this->layoutProvider($fieldLayout);
+            $name = $provider instanceof Chippable ? $provider->getUiLabel() : $provider?->getHandle();
+            $names[$fieldLayout->uid] = is_string($name) && $name !== '' ? $name : null;
+        }
+
+        $unnamed = array_keys(array_filter($names, fn (?string $name): bool => $name === null));
+        $elementType = $this->elementType;
+
+        foreach ($unnamed as $i => $uid) {
+            $names[$uid] = count($unnamed) === 1
+                ? $elementType::displayName()
+                : t('{type} {number}', ['type' => $elementType::displayName(), 'number' => $i + 1]);
+        }
+
+        /** @var array<string, string> $names */
+        return $this->layoutNames = $names;
+    }
+
+    /**
+     * Returns what owns a field layout, such as an entry type, from the layouts the element type sets owners on, for
+     * a layout that was loaded without one.
+     */
+    private function layoutProvider(FieldLayout $fieldLayout): ?FieldLayoutProviderInterface
+    {
+        $this->typeLayouts ??= $this->elementType::fieldLayouts(null);
+
+        foreach ($this->typeLayouts as $typeLayout) {
+            if ($typeLayout->uid === $fieldLayout->uid) {
+                return $typeLayout->provider;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns what the owners of the elements' field layouts are called, such as “entry type”, for sentences such as
+     * “Varies by entry type”.
+     */
+    public static function layoutOwnerName(): string
+    {
+        return t('field layout');
+    }
+
+    /**
+     * Returns what the owners of the elements' field layouts are called in the plural, such as “entry types”.
+     */
+    public static function pluralLayoutOwnerName(): string
+    {
+        return t('field layouts');
     }
 
     /**

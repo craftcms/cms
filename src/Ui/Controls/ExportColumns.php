@@ -23,6 +23,14 @@ class ExportColumns extends Table
     /** @var array<string, mixed> */
     private array $nestedRequest = [];
 
+    /** @var array<string, array{layouts: list<string>, usedIn: string|null, exportAs: array<string, list<array{label: string, value: string}>>|null, mask: array<string, list<array{label: string, value: string}>>}> */
+    private array $layoutRows = [];
+
+    /** @var array{names: list<array{value: string, label: string}>, owner: string, allLabel: string, help: string, varies: string}|null */
+    private ?array $layouts = null;
+
+    private ?string $layoutSettingsUrl = null;
+
     public function component(): string
     {
         return 'craft:export-columns';
@@ -53,6 +61,26 @@ class ExportColumns extends Table
         return $this;
     }
 
+    /**
+     * Sets the rows of fields in the source's field layouts, whose Export As setting and mask are set per layout, in
+     * the row's `layouts` value, keyed by layout UID. Each row lists the layouts it's in, a “Used in” note unless
+     * every layout has it, and each layout's options. A row in several layouts sets them in a slideout fetched from
+     * `$settingsUrl`.
+     *
+     * `$layouts` holds the layouts' names, and the wording of the filter and help text, when there are several.
+     *
+     * @param  array<string, array{layouts: list<string>, usedIn: string|null, exportAs: array<string, list<array{label: string, value: string}>>|null, mask: array<string, list<array{label: string, value: string}>>}>  $rows
+     * @param  array{names: list<array{value: string, label: string}>, owner: string, allLabel: string, help: string, varies: string}|null  $layouts
+     */
+    public function layouts(array $rows, ?array $layouts, string $settingsUrl): static
+    {
+        $this->layoutRows = $rows;
+        $this->layouts = $layouts;
+        $this->layoutSettingsUrl = $settingsUrl;
+
+        return $this;
+    }
+
     #[\Override]
     public function props(mixed $value = null): array
     {
@@ -61,6 +89,9 @@ class ExportColumns extends Table
             'nestedRows' => $this->nestedRows,
             'nestedUrl' => $this->nestedUrl,
             'nestedRequest' => $this->nestedRequest,
+            'layoutRows' => $this->layoutRows,
+            'layouts' => $this->layouts,
+            'layoutSettingsUrl' => $this->layoutSettingsUrl,
         ];
     }
 }

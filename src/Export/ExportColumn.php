@@ -110,6 +110,26 @@ class ExportColumn
     public private(set) array $nestedLayouts = [];
 
     /**
+     * @var FieldLayout|null The field layout the column's field is in, for a column a source offers for a field in one
+     *                       of its field layouts.
+     */
+    public private(set) ?FieldLayout $layout = null;
+
+    /**
+     * @var array<string, ExportColumn> The column of each field layout that has a field with the column's key, keyed
+     *                                  by layout UID, when the source has several field layouts. Each element's value
+     *                                  comes from its own layout's column: its own field, settings and masks. An
+     *                                  element whose layout isn't among them has no value.
+     */
+    public private(set) array $layouts = [];
+
+    /**
+     * The column setting that holds each field layout's own settings, keyed by layout UID, for a column with
+     * `$layouts`. They override the column's settings for the elements with that layout.
+     */
+    public const string LAYOUTS = 'layouts';
+
+    /**
      * The column setting that's true when a value callback should mask the sensitive fields of nested elements, each
      * as its own settings say.
      */
@@ -143,9 +163,91 @@ class ExportColumn
      */
     public function __construct(
         public readonly string $key,
-        public readonly string $label,
+        public private(set) string $label,
         private readonly Closure $value,
     ) {}
+
+    /**
+     * Sets the column's header label.
+     */
+    public function label(string $label): self
+    {
+        $this->label = $label;
+
+        return $this;
+    }
+
+    /**
+     * Names the field layout the column's field is in.
+     */
+    public function layout(FieldLayout $layout): self
+    {
+        $this->layout = $layout;
+
+        return $this;
+    }
+
+    /**
+     * Returns one column for the columns that several field layouts offer under the same key, such as the same field
+     * in several entry types, or different fields with the same handle. It takes its label, field and settings from
+     * the first, holds sensitive data if any of them does, and keeps each one in `$layouts`, so each element's value
+     * comes from its own layout's column.
+     *
+     * @param  non-empty-list<ExportColumn>  $columns  Columns with the same key, each with a `$layout` that has a UID.
+     */
+    public static function merge(array $columns): self
+    {
+        $merged = clone $columns[0];
+
+        foreach ($columns as $column) {
+            $merged->layouts[(string) $column->layout?->uid] ??= $column;
+            $merged->sensitive = $merged->sensitive || $column->sensitive;
+            // Expanded may keep this key only if no layout marks the whole field sensitive.
+            $merged->masksNested = $merged->masksNested && $column->masksNested;
+            $merged->aliases = array_values(array_unique([...$merged->aliases, ...$column->aliases]));
+            $merged->nestedLayouts += $column->nestedLayouts;
+
+            foreach ($column->with as $path) {
+                if (! in_array($path, $merged->with, true)) {
+                    $merged->with[] = $path;
+                }
+            }
+        }
+
+        $merged->layout = null;
+
+        return $merged;
+    }
+
+    /**
+     * Returns the column an item's value comes from: for a column with `$layouts`, the column of the element's field
+     * layout, or null if its layout has none; otherwise this column.
+     */
+    public function forItem(mixed $item): ?self
+    {
+        if ($this->layouts === []) {
+            return $this;
+        }
+
+        $uid = $item instanceof ElementInterface ? $item->getFieldLayout()?->uid : null;
+
+        return $uid !== null ? ($this->layouts[$uid] ?? null) : null;
+    }
+
+    /**
+     * Returns the settings a column of `$layouts` gets for one of them: the column's own settings, overridden by the
+     * layout's in `ExportColumn::LAYOUTS`.
+     *
+     * @param  array<string, mixed>  $settings  The column's settings.
+     * @return array<string, mixed>
+     */
+    public static function layoutSettings(array $settings, string $layoutUid): array
+    {
+        $layoutSettings = $settings[self::LAYOUTS][$layoutUid] ?? [];
+        unset($settings[self::LAYOUTS]);
+
+        return is_array($layoutSettings) ? [...$settings, ...$layoutSettings] : $settings;
+    }
 
     /**
      * @param  Closure(mixed $item, array<string, mixed> $settings): mixed|null  $value  Returns the column's value for
@@ -462,12 +564,19 @@ class ExportColumn
     }
 
     /**
-     * Returns the column's value for an item, as a scalar, null, or array of them.
+     * Returns the column's value for an item, as a scalar, null, or array of them. A column with `$layouts` returns
+     * the value of the item's own layout's column, with that layout's settings from `ExportColumn::LAYOUTS`.
      *
      * @param  array<string, mixed>  $settings  The column's resolved settings.
      */
     public function value(mixed $item, array $settings = []): mixed
     {
+        if ($this->layouts !== []) {
+            $column = $this->forItem($item);
+
+            return $column?->value($item, $column->resolveSettings(self::layoutSettings($settings, (string) $column->layout?->uid)));
+        }
+
         return self::normalize(($this->value)($item, $settings));
     }
 

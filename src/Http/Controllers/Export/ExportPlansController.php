@@ -403,11 +403,18 @@ class ExportPlansController
         foreach ($columns as $chosen) {
             $column = array_find($available, fn (ExportColumn $column): bool => $column->matches((string) ($chosen['key'] ?? '')));
 
-            if ($column !== null && isset($chosen['mask'])) {
-                $mask = ExportMask::resolve([$column], [$column->key => $chosen['mask']], $canExportSensitiveData)[$column->key];
-                $mask = $mask instanceof ExportMask ? $mask->value : $mask;
+            if ($column !== null && $column->layouts !== []) {
+                // set per layout, as each layout's field can differ
+                $layouts = $this->normalizeLayouts($column, is_array($chosen['layouts'] ?? null) ? $chosen['layouts'] : []);
+                unset($chosen['layouts'], $chosen['mask'], $chosen['settings']);
 
-                if ($mask === ($column->sensitive ? $column->defaultMask : ExportMask::None->value)) {
+                if ($layouts !== []) {
+                    $chosen['layouts'] = $layouts;
+                }
+            } elseif ($column !== null && isset($chosen['mask'])) {
+                $mask = $this->normalizeMask($column, $chosen['mask'], $canExportSensitiveData);
+
+                if ($mask === null) {
                     unset($chosen['mask']);
                 } else {
                     $chosen['mask'] = $mask;
@@ -427,6 +434,116 @@ class ExportPlansController
         }
 
         return $normalized;
+    }
+
+    /**
+     * Returns a mask chosen for a column, or null if it's the column's default.
+     */
+    private function normalizeMask(ExportColumn $column, mixed $mask, bool $canExportSensitiveData): ?string
+    {
+        $mask = ExportMask::resolve([$column], is_string($mask) ? [$column->key => $mask] : [], $canExportSensitiveData)[$column->key];
+        $mask = $mask instanceof ExportMask ? $mask->value : $mask;
+
+        return is_string($mask) && $mask !== ($column->sensitive ? $column->defaultMask : ExportMask::None->value) ? $mask : null;
+    }
+
+    /**
+     * Normalizes the settings and mask a column that field layouts offer sets for each of them, keeping only what
+     * differs from each layout's own defaults, for the layouts the column has, so layouts added later start from
+     * theirs.
+     *
+     * @param  array<array-key, mixed>  $layouts
+     * @return array<string, array{settings?: array<string, mixed>, mask?: string}>
+     */
+    private function normalizeLayouts(ExportColumn $column, array $layouts): array
+    {
+        $canExportSensitiveData = $this->canExportSensitiveData();
+        $normalized = [];
+
+        foreach ($layouts as $uid => $layout) {
+            $layoutColumn = $column->layouts[(string) $uid] ?? null;
+
+            if ($layoutColumn === null || ! is_array($layout)) {
+                continue;
+            }
+
+            $settings = is_array($layout['settings'] ?? null) ? $layout['settings'] : [];
+            $resolved = $layoutColumn->resolveSettings($settings);
+            $defaults = $layoutColumn->resolveSettings([]);
+            $settings = array_filter(
+                array_intersect_key($resolved, $settings, $defaults),
+                fn (mixed $value, string $name): bool => (string) $value !== (string) ($defaults[$name] ?? ''),
+                ARRAY_FILTER_USE_BOTH,
+            );
+            $mask = isset($layout['mask']) ? $this->normalizeMask($layoutColumn, $layout['mask'], $canExportSensitiveData) : null;
+            $entry = [
+                ...($settings !== [] ? ['settings' => $settings] : []),
+                ...($mask !== null ? ['mask' => $mask] : []),
+            ];
+
+            if ($entry !== []) {
+                $normalized[(string) $uid] = $entry;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Returns a slideout that sets a column's Export As setting or mask for each field layout that has it, for the
+     * edit screen's current values. With `values`, it reads the slideout's posted values over the column's `layouts`
+     * value. With `apply`, it returns what the column's `layouts` value should be.
+     */
+    public function layoutSettings(): JsonResponse
+    {
+        $data = $this->request->validate([
+            'type' => ['required', 'string'],
+            'settings' => ['sometimes', 'array'],
+            'path' => ['required', 'array', 'size:1'],
+            'path.*' => ['string'],
+            'setting' => ['required', 'in:exportAs,mask'],
+            'layouts' => ['sometimes', 'nullable', 'array'],
+            'values' => ['sometimes', 'nullable', 'array'],
+        ]);
+        abort_unless(is_subclass_of($data['type'], ExportSource::class), 400, 'Invalid export source type.');
+
+        try {
+            $source = new $data['type']($data['settings'] ?? []);
+        } catch (InvalidArgumentException $e) {
+            abort(400, $e->getMessage());
+        }
+
+        $column = ExportPlanEditViewModel::columnAt($source, $data['path']);
+        abort_if($column === null || $column->layouts === [], 400, 'Column not found.');
+
+        $layouts = is_array($data['layouts'] ?? null) ? $data['layouts'] : [];
+
+        foreach (is_array($data['values']['layouts'] ?? null) ? $data['values']['layouts'] : [] as $uid => $values) {
+            if (isset($column->layouts[$uid]) && is_array($values) && array_key_exists($data['setting'], $values)) {
+                $layouts[$uid][$data['setting']] = $values[$data['setting']];
+            }
+        }
+
+        // the values as the table shows them: each layout's own, or its default
+        $layouts = ExportPlanEditViewModel::layoutValues($column, ['layouts' => array_map(
+            fn (mixed $layout): array => [
+                'settings' => ['exportAs' => is_array($layout) ? ($layout['exportAs'] ?? null) : null],
+                'mask' => is_array($layout) ? ($layout['mask'] ?? null) : null,
+            ],
+            $layouts,
+        )], $this->canExportSensitiveData());
+
+        if ($this->request->boolean('apply')) {
+            return new JsonResponse(['layouts' => (object) $layouts]);
+        }
+
+        $readOnly = $this->request->boolean('readOnly') || ! $this->request->craftUser()?->can('saveExportPlans');
+        $plan = new ExportPlan(['editable' => true])->source(new ExportStep($source));
+
+        return new JsonResponse([
+            'ui' => new ExportPlanEditViewModel($plan, $this->uiResolver, $readOnly, $this->canExportSensitiveData())
+                ->layoutSettingsUi($column, $data['setting'], $layouts),
+        ]);
     }
 
     /**

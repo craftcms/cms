@@ -1,6 +1,7 @@
 /**
  * Opening the fields of an export column's nested elements, such as a Matrix
- * field's entries, in a slideout panel.
+ * field's entries, in a slideout panel, or the settings a column sets for each
+ * field layout it's in.
  *
  * Opened with `openSlideoutWith()`: how the column exports its nested fields
  * is unsaved state of the plan being edited, with no URL to GET. The panel
@@ -16,7 +17,12 @@ export interface NestedColumnsContext {
   /** Identifies the column, for the refresh and apply requests. */
   request: UiValues;
   editable: boolean;
-  apply(nested: UiValues): void;
+  /**
+   * The key of the value the apply request returns: `nested` for a column's
+   * nested fields, or `layouts` for its settings per field layout.
+   */
+  result?: 'nested' | 'layouts';
+  apply(value: UiValues): void;
 }
 
 export interface OpenNestedColumnsOptions extends Omit<
@@ -24,7 +30,7 @@ export interface OpenNestedColumnsOptions extends Omit<
   'payload'
 > {
   /** How the column exports its nested fields now. */
-  nested: UiValues;
+  nested?: UiValues;
   title: string;
   opener: HTMLElement | null;
 }

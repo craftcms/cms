@@ -73,7 +73,7 @@ class ElementIndexResource extends JsonResource
 
             $responseData['actionsHeadHtml'] = HtmlStack::headHtml();
             $responseData['actionsBodyHtml'] = HtmlStack::bodyHtml();
-            $responseData['exporters'] = empty($exporters) ? null : ElementExporters::serializeIndexExporters($exporters);
+            $responseData['exporters'] = empty($exporters) ? null : ElementExporters::serializeIndexExporters($exporters, $elementType, $sourceKey);
         }
 
         if (! $sourceKey) {
