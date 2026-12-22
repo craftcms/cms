@@ -3,7 +3,6 @@
 ## Unreleased
 
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21979](https://github.com/craftcms/cms/pull/21979))
-- Fixed a bug where `craft\services\UserGroups::getAllGroups()` executed a database query each time it was called, for Craft Pro and Enterprise. ([#21993](https://github.com/craftcms/cms/pull/21993))
 
 ## 5.12.7 - 2026-12-21
 
