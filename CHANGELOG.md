@@ -5,6 +5,7 @@
 - Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21998](https://github.com/craftcms/cms/pull/21998))
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
 - `CraftCms\Cms\User\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21996](https://github.com/craftcms/cms/pull/21996))
+- Fixed a bug where `craft:install` failed when an app migration referenced a Craft table, and the web installer didn’t run app migrations. ([#21930](https://github.com/craftcms/cms/pull/21930))
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21989](https://github.com/craftcms/cms/pull/21989))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
