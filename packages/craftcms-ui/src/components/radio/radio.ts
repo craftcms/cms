@@ -1,4 +1,5 @@
 import {css, html, LitElement, type PropertyValues} from 'lit';
+import {property} from 'lit/decorators.js';
 import {ChoiceInput, choiceInputStyles} from '@src/mixins/ChoiceInput';
 
 /**
@@ -20,8 +21,9 @@ import {ChoiceInput, choiceInputStyles} from '@src/mixins/ChoiceInput';
  *
  * @slot label - The option's label, as an alternative to the `label`
  *   attribute.
- * @slot help-text - Guidance shown below the label. Not shown on a button or a
- *   card.
+ * @slot help-text - Guidance shown below the label. A button or card is one
+ *   target with no room below its label, so there it's neither shown nor part
+ *   of the input's description.
  * @slot icon - An icon or illustration of the option, such as an `<img>` with
  *   an empty `alt`, since the label already names the option. Shown before the
  *   label, and drawn large above it on a card.
@@ -32,6 +34,14 @@ import {ChoiceInput, choiceInputStyles} from '@src/mixins/ChoiceInput';
  * @fires {Event} change - When the user selects it.
  */
 export default class CraftRadio extends ChoiceInput(LitElement) {
+  /** Set by `craft-radio-group` when it draws the radio as a button. */
+  @property({type: Boolean, attribute: 'data-button'})
+  private _drawnAsButton = false;
+
+  /** Set by `craft-radio-group` when it draws the radio as a card. */
+  @property({type: Boolean, attribute: 'data-card'})
+  private _drawnAsCard = false;
+
   /** The native radio, unless the markup brings its own. */
   override get slots() {
     return {
@@ -276,6 +286,24 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
       ?.querySelector('slot[name="label"]')
       ?.addEventListener('slotchange', this._syncIconOnly);
     this._syncIconOnly();
+  }
+
+  override updated(changed: PropertyValues) {
+    super.updated(changed);
+
+    if (changed.has('_drawnAsButton') || changed.has('_drawnAsCard')) {
+      this._enhanceLightDomA11y();
+    }
+  }
+
+  /** Leaves help text out of the description while it's hidden. */
+  protected override _enhanceLightDomA11y(): void {
+    super._enhanceLightDomA11y();
+
+    const helpText = this._helpTextNode;
+    if (helpText && (this._drawnAsButton || this._drawnAsCard)) {
+      this.removeFromAriaDescribedBy(helpText);
+    }
   }
 
   /**

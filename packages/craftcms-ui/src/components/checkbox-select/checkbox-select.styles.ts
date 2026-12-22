@@ -80,7 +80,7 @@ export default css`
     min-width: 0;
   }
 
-  .row__info {
+  .row__help-text {
     color: var(--c-text-quiet);
     font-size: var(--c-text-sm);
   }

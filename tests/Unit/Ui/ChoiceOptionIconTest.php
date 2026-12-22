@@ -110,3 +110,31 @@ it('renders a “Custom:” radio with a text input when custom options are allo
     'with a saved custom value' => ['mine', 'mine'],
     'without one' => ['a', null],
 ]);
+
+it('shows an option’s info as a toggletip in its label and its help text below it, except on buttons and cards', function (ChoicePresentation $presentation, bool $multiple, bool $thumbnail, bool $described) {
+    $option = fn (string $value) => [
+        'label' => ucfirst($value),
+        'value' => $value,
+        'info' => "About $value",
+        'helpText' => "Choose $value",
+        ...($thumbnail ? ['thumbnail' => ['svg' => '<svg></svg>']] : []),
+    ];
+    $payload = app(UiResolver::class)->resolve(Ui::make([
+        Field::make('Mode', Choice::make('mode')
+            ->presentation($presentation)
+            ->multiple($multiple)
+            ->options([$option('fit'), $option('crop')])),
+    ]), new UiContext);
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
+
+    expect($crawler->filter('label > craft-info-icon[data-info]')->each(fn (Crawler $icon) => $icon->text()))
+        ->toBe($described ? ['About fit', 'About crop'] : [])
+        ->and($crawler->filter('[slot="help-text"][data-help-text]')->each(fn (Crawler $help) => $help->text()))
+        ->toBe($described ? ['Choose fit', 'Choose crop'] : []);
+})->with([
+    'checkboxes' => [ChoicePresentation::Checkboxes, true, false, true],
+    'add menu' => [ChoicePresentation::AddMenu, true, false, true],
+    'radios' => [ChoicePresentation::Radios, false, false, true],
+    'buttons' => [ChoicePresentation::Buttons, false, false, false],
+    'cards' => [ChoicePresentation::Radios, false, true, false],
+]);

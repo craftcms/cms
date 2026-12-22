@@ -64,6 +64,18 @@ export default class CraftInfoIcon extends LitElement {
 
     const {signal} = this.#eventController;
 
+    // Inside a label, such as a checkbox's, pressing the icon would also
+    // toggle the label's control.
+    this.addEventListener(
+      'click',
+      (event) => {
+        if (this.closest('label')) {
+          event.preventDefault();
+        }
+      },
+      {signal}
+    );
+
     this.addEventListener(
       'craft-show',
       () => {

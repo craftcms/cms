@@ -95,9 +95,11 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
      * `icon` and `color` are shown before a checkbox or radio label: the icon tinted
      * with the color, or a color swatch when there's no icon.
      *
-     * `info` is trusted HTML describing a checkbox option, shown with its label.
+     * `info` is trusted HTML the person can ask for, such as optional context, shown in a toggletip beside a
+     * checkbox or radio label. `helpText` is trusted HTML they need to choose, shown below the label. Radios drawn as
+     * buttons or cards show neither.
      *
-     * @param  list<array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
+     * @param  list<array{label: string, labelHtml?: string, info?: string, helpText?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
      */
     public function options(array $options): static
     {
@@ -459,7 +461,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
     }
 
     /**
-     * @param  array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
+     * @param  array{label: string, labelHtml?: string, info?: string, helpText?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
      * @param  array<string, mixed>  $attributes
      */
     private static function checkbox(array $option, int $index, array $attributes, ?string $name, bool $checked): Checkbox
@@ -472,6 +474,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
             ->disabled($attributes['name'] === null || ($option['disabled'] ?? false))
             ->label(self::optionLabel($option))
             ->info($option['info'] ?? null)
+            ->helpText($option['helpText'] ?? null)
             ->icon($option['icon'] ?? null)
             ->color($option['color'] ?? null)
             ->custom(($option['custom'] ?? false) ? FormFields::textHtml([
@@ -516,7 +519,10 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
             $options = array_values(array_filter($options, fn (array $option): bool => ! ($option['custom'] ?? false)));
         }
 
-        $radios = array_map(function (array $option, int $index) use ($attributes, $values, $buttons, $iconsOnly): Radio {
+        // A button or card is one target, with no room for text below its label or a toggletip inside it.
+        $described = ! $buttons && ! array_any($options, fn (array $option): bool => isset($option['thumbnail']));
+
+        $radios = array_map(function (array $option, int $index) use ($attributes, $values, $buttons, $iconsOnly, $described): Radio {
             $optionValue = (string) $option['value'];
             $icon = $buttons && $iconsOnly ? ($option['icon'] ?? null) : null;
 
@@ -531,6 +537,8 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
                 ->icon($icon === null ? ($option['icon'] ?? null) : null)
                 ->color($buttons ? null : ($option['color'] ?? null))
                 ->thumbnail($option['thumbnail'] ?? null)
+                ->info($described ? ($option['info'] ?? null) : null)
+                ->helpText($described ? ($option['helpText'] ?? null) : null)
                 ->describedBy($attributes['aria']['describedby'] ?? null)
                 ->inputAttributes([
                     'required' => $attributes['required'],
