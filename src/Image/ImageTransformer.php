@@ -580,7 +580,7 @@ class ImageTransformer
     }
 
     /**
-     * Preloads the generated transform indexes of an asset, and of up to 99 other images it was queried with, so
+     * Preloads the generated transform indexes of an asset, and of the other images it was queried with, so
      * finding their other transforms doesn’t need a query for each one.
      *
      * Transforms that haven’t been generated yet are left out, since another request could be generating them.
@@ -591,10 +591,6 @@ class ImageTransformer
         $assetIds = [$asset->id => true];
 
         foreach ($asset->elementQueryResult ?? [] as $element) {
-            if (count($assetIds) === 100) {
-                break;
-            }
-
             if (
                 $element instanceof Asset &&
                 $element->id !== null &&
