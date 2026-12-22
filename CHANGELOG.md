@@ -4,6 +4,7 @@
 
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
 - Email verification links sent before updating no longer work.
+- Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
 - Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
 - Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
 - Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
