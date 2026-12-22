@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ use craft\behaviors\SessionBehavior;
 class Session extends \CraftCms\Yii2Adapter\Web\Session
 {
     /**
-     * @inheritdoc
-     *
      * ---
      *
      * ```php
@@ -41,8 +40,6 @@ class Session extends \CraftCms\Yii2Adapter\Web\Session
     }
 
     /**
-     * @inheritdoc
-     *
      * ---
      *
      * ```php
@@ -63,8 +60,6 @@ class Session extends \CraftCms\Yii2Adapter\Web\Session
     }
 
     /**
-     * @inheritdoc
-     *
      * ---
      *
      * ```php
@@ -83,9 +78,6 @@ class Session extends \CraftCms\Yii2Adapter\Web\Session
         return parent::hasFlash($key);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function has($key): bool
     {
         // don't open the session if the headers were already sent

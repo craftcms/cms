@@ -49,10 +49,11 @@ use Laravel\Ai\Contracts\VerifiesConversationOwnership;
 use Laravel\Ai\Exceptions\StreamErrorException;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+use function CraftCms\Cms\maxPowerCaptain;
 use function CraftCms\Cms\t;
 
 /**
@@ -128,6 +129,10 @@ readonly class AssistantController
         }
 
         abort_unless($this->belongsTo($threadId, $user), 404);
+
+        // The whole turn, with every step and tool call, streams in this request, so PHP’s time limit would cut a long
+        // one off partway through.
+        maxPowerCaptain();
 
         // What earlier messages were sent with comes after this message’s, so the model can keep working with it.
         $context = $request->array('forwardedProps.context');

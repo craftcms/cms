@@ -1,7 +1,6 @@
 <?php
 
 use CraftCms\Cms\Asset\Models\Volume;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -258,10 +257,12 @@ test('validatePermission', function () {
 });
 
 test('the GraphQL API permission is only registered while GraphQL is enabled', function () {
+    enableGql();
+
     expect($this->userPermissions->validatePermission('accessMcp'))->toBeTrue()
         ->and($this->userPermissions->validatePermission('accessGraphql'))->toBeTrue();
 
-    Cms::config()->gql->enabled = false;
+    enableGql(['enabled' => false]);
 
     expect($this->userPermissions->validatePermission('accessMcp'))->toBeTrue()
         ->and($this->userPermissions->validatePermission('accessGraphql'))->toBeFalse();

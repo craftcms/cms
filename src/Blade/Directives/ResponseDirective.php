@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Blade\Directives;
 
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Url;
@@ -42,11 +43,16 @@ class ResponseDirective
     {
         $parts = array_map(trim(...), explode(':', $header, 2));
 
-        ResponseHeaders::add($parts[0], $parts[1] ?? '');
+        ResponseHeaders::set($parts[0], $parts[1] ?? '');
     }
 
+    /**
+     * @deprecated in 6.0.0. Use {@see ResponseHeaders::cacheControl()} instead.
+     */
     public static function expires(DateTimeInterface|string|int|null $expiration = null, ?string $unit = null): void
     {
+        Deprecator::log('blade:craftExpires', 'The `@craftExpires` directive is deprecated. Use `ResponseHeaders::cacheControl()->setPublic()->setMaxAge($seconds)` to cache the response or `ResponseHeaders::cacheControl()->preventCaching()` to prevent caching.');
+
         if (is_int($expiration)) {
             $duration = $unit === null
                 ? $expiration

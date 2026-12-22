@@ -70,10 +70,10 @@ class UserQuery extends ElementQuery
             'users.lastLoginDate',
             'users.lockoutDate',
             'users.hasDashboard',
+            'users.passwordResetRequired',
             'users.affiliatedSiteId',
             'users.active',
             'users.fullName',
-            'users.rememberToken',
         ]);
 
         $identities = DB::table(Table::SSO_IDENTITIES)

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,9 +48,6 @@ class ExampleModel extends Model
 
     public bool $boolParam;
 
-    /**
-     * @inheritdoc
-     */
     public function datetimeAttributes(): array
     {
         $attr = parent::datetimeAttributes();
@@ -61,7 +59,7 @@ class ExampleModel extends Model
     public function fields(): array
     {
         $fields = parent::fields();
-        $resolveNotNullableProperty = fn(self $model, string $field) => $this->$field ?? null;
+        $resolveNotNullableProperty = fn (self $model, string $field) => $this->$field ?? null;
         $fields['stringParam'] = $resolveNotNullableProperty;
         $fields['intParam'] = $resolveNotNullableProperty;
         $fields['floatParam'] = $resolveNotNullableProperty;

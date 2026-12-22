@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,15 +12,11 @@ use CraftCms\Cms\Support\Str;
 use yii\caching\FileCache as YiiFileCache;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.8
  */
 class FileCache extends YiiFileCache
 {
-    /**
-     * @inheritdoc
-     */
     protected function getCacheFile($normalizedKey): string
     {
         if ($this->keyPrefix === '') {

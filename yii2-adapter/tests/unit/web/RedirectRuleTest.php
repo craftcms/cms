@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -126,7 +127,7 @@ class RedirectRuleTest extends TestCase
                 'redirect/from',
                 Url::url('redirect/from', ['bar' => 'abc123']),
                 [
-                    'match' => function(UriInterface $url): ?string {
+                    'match' => function (UriInterface $url): ?string {
                         parse_str($url->getQuery(), $params);
                         return isset($params['bar'])
                             ? sprintf('redirect/to/%s', $params['bar'])

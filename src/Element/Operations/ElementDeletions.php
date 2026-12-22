@@ -11,6 +11,7 @@ use CraftCms\Cms\Activity\EventTypes\ElementRestored as ElementRestoredActivity;
 use CraftCms\Cms\Activity\EventTypes\ElementSiteRemoved;
 use CraftCms\Cms\Activity\EventTypes\ElementTrashed;
 use CraftCms\Cms\Activity\StructuralElementActivity;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -34,6 +35,7 @@ use CraftCms\Cms\Field\Table as TableField;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Search\Jobs\FindAndReplace;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -60,6 +62,7 @@ readonly class ElementDeletions
         private Elements $elements,
         private ElementWrites $elementWrites,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Releases $releases,
     ) {}
@@ -270,7 +273,7 @@ readonly class ElementDeletions
         bool $hardDelete = false,
         bool $recordActivity = true,
     ): bool {
-        return $this->elementCaches->deferInvalidations(
+        return $this->cacheInvalidator->deferInvalidations(
             fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
@@ -575,7 +578,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
+        return $this->cacheInvalidator->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**
@@ -693,6 +696,38 @@ readonly class ElementDeletions
             }
 
             foreach ($this->freshElements($restoredElements) as $element) {
+                // The URI format may have changed, or another element may have taken the URI, while this one was in
+                // the trash. Elements are only back in their structures now, so their URIs can use their parents.
+                if ($element::hasUris()) {
+                    $oldUri = $element->uri;
+
+                    try {
+                        $this->elements->setElementUri($element);
+                    } catch (OperationAbortedException) {
+                        // Restoring validation only allows this for disabled elements, which keep their current URI
+                        if ($element->enabled && $element->getEnabledForSite()) {
+                            Log::warning("Unable to restore element $element->id: couldn’t generate a unique URI for site $element->siteId.", [__METHOD__]);
+                            DB::rollBack();
+
+                            return false;
+                        }
+                    }
+
+                    DB::table(Table::ELEMENTS_SITES)
+                        ->where('elementId', $element->id)
+                        ->where('siteId', $element->siteId)
+                        ->update(['slug' => $element->slug, 'uri' => $element->uri]);
+
+                    // Descendants restored before the element still have URIs based on its old one
+                    if ($element->uri !== $oldUri) {
+                        try {
+                            $this->elements->updateDescendantSlugsAndUris($element, false);
+                        } catch (OperationAbortedException) {
+                            // Keep the descendants’ current URIs
+                        }
+                    }
+                }
+
                 $this->search->indexElementAttributes($element);
             }
 

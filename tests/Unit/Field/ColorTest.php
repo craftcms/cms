@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Field\Color;
 use CraftCms\Cms\Field\Data\ColorData;
 use CraftCms\Cms\Field\FieldContext;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -187,6 +188,7 @@ it('accepts palettes converted from presets', function () {
 });
 
 it('shows the custom opacity setting only when custom colors are allowed', function (bool $allowCustomColors) {
+    app()->instance(GqlSettings::class, new GqlSettings(['enabled' => true]));
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve(new Color(['allowCustomColors' => $allowCustomColors])->settingsUi($context), $context);
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));

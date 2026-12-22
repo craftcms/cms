@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries;
 
 use Closure;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -71,6 +72,7 @@ use Tpetry\QueryExpressions\Language\Alias;
  * @method static orderByDesc($column)
  * @method static reorder($column = null, $direction = 'asc')
  * @method static rightJoin($table, $first, $operator = null, $second = null)
+ * @method static whereBool($column, bool $value)
  * @method static whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static whereNotIn($column, $values, $boolean = 'and')
  * @method static whereNotNull($columns, $boolean = 'and')
@@ -89,7 +91,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     }
 
     use Concerns\CachesQueries;
-    use Concerns\CollectsCacheInfo;
+    use Concerns\CollectsCacheDependencies;
     use Concerns\FormatsResults;
 
     /** @use Concerns\HydratesElements<TElement> */
@@ -125,6 +127,27 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     /** @var array<string, Closure> */
     protected array $localMacros = [];
+
+    /**
+     * Methods declared by this class that criteria can call, in addition to those with an {@see ElementQueryParam}
+     * attribute.
+     *
+     * @see isParamSetter()
+     */
+    private const array PARAM_SETTERS = [
+        'andNotRelatedTo',
+        'andRelatedTo',
+        'asArray',
+        'cache',
+        'canonicalsOnly',
+        'eagerly',
+        'ignorePlaceholders',
+        'inBulkOp',
+        'noCache',
+        'savedDraftsOnly',
+        'siblingOf',
+        'withCustomFields',
+    ];
 
     /**
      * The properties that should be returned from query builder.
@@ -246,7 +269,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     private bool $isNestedCondition = false;
 
     /**
-     * Whether preparing the query skips its events and cache info collection, for a copy made only to look up when
+     * Whether preparing the query skips its events and its cache tag collection, for a copy made only to look up when
      * its statuses change.
      */
     private bool $preparesSilently = false;
@@ -1244,6 +1267,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         return $this->query->cursor()->map(function ($record) {
             $model = $this->createElement((array) $record);
+            app(CacheDependencyCollector::class)->addElementExpiry($model);
 
             if ($this->with) {
                 Elements::eagerLoadElements($this->elementType, [$model], $this->with);
@@ -1530,7 +1554,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return;
         }
 
-        if (method_exists($this, $name)) {
+        if ($this->isParamSetter($name)) {
             $this->{$name}($value);
 
             return;
@@ -1550,8 +1574,36 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     {
         return parent::canSetProperty($name)
             || $this->isCustomFieldHandle($name)
-            || method_exists($this, $name)
-            || in_array($name, $this->propertyPassthru);
+            || $this->isParamSetter($name);
+    }
+
+    /**
+     * Returns whether criteria can call a method by its name, such as `section` in `craft.entries({section: 'news'})`.
+     *
+     * Query builder and execution methods, such as `orWhere()` or `pluck()`, aren't params, so criteria from a request
+     * can't add raw conditions or columns through them. Methods declared by this class need an
+     * {@see ElementQueryParam} attribute or a place in {@see self::PARAM_SETTERS}. Methods only a subclass declares,
+     * such as a plugin's own params, count unless Laravel's query builder has a method of the same name.
+     */
+    private function isParamSetter(string $name): bool
+    {
+        if (str_starts_with($name, '__') || ! method_exists($this, $name)) {
+            return false;
+        }
+
+        $method = new ReflectionMethod($this, $name);
+
+        if (! $method->isPublic() || $method->isStatic()) {
+            return false;
+        }
+
+        $name = $method->getName();
+
+        if (isset(ElementQueryParam::all(static::class)[$name]) || in_array($name, self::PARAM_SETTERS, true)) {
+            return true;
+        }
+
+        return ! method_exists(self::class, $name) && ! method_exists(Builder::class, $name);
     }
 
     /**
@@ -1967,7 +2019,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         }
 
         if ($dispatchesEvents) {
-            $this->collectCacheInfo();
+            $this->collectCacheDependencies();
         }
 
         $wheres = $this->query->wheres;

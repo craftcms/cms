@@ -88,7 +88,7 @@ class ExportCommand extends Command
                 }
             }
 
-            unlink($path);
+            \Illuminate\Support\Facades\File::delete($path);
         }
 
         $this->components->task(

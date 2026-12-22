@@ -32,6 +32,9 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -50,6 +53,13 @@ class ProjectConfigServiceProvider extends ServiceProvider
 
         Event::listen(CommandFinished::class, function (): void {
             $this->flushProjectConfig();
+        });
+
+        // A queue worker only finishes its command when it stops, and resets the project config before each job.
+        Event::listen([JobProcessed::class, JobExceptionOccurred::class], function (JobProcessed|JobExceptionOccurred $event): void {
+            if (! $event->job instanceof SyncJob) {
+                $this->flushProjectConfig();
+            }
         });
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use CraftCms\Cms\User\Elements\User;
  */
 abstract class UserFixture extends BaseElementFixture
 {
-    /**
-     * @inheritdoc
-     */
     protected function createElement(): ElementInterface
     {
         return new User();

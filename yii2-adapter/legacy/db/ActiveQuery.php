@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,9 +23,6 @@ class ActiveQuery extends \yii\db\ActiveQuery
 {
     use RejectsUnsafeConfigKeys;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);

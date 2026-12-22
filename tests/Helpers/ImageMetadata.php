@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Support\Facades\File;
 
 /**
  * Writes a 1×1 JPEG to a temporary file, with any XMP packet, IPTC tags, and EXIF tags given, and returns its path.
@@ -147,7 +148,7 @@ function exifIfd(array $entries, int $offset): string
 function deleteMetadataJpegs(): void
 {
     foreach ($GLOBALS['metadataJpegs'] ?? [] as $path) {
-        @unlink($path);
+        File::delete($path);
     }
 
     $GLOBALS['metadataJpegs'] = [];

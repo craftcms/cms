@@ -13,6 +13,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\SessionInfoController;
+use CraftCms\Cms\Http\Controllers\Users\PasswordController;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -429,6 +430,33 @@ test('attemptLogin sets the remember cookie only when rememberMe is requested', 
     'remembered' => true,
     'not remembered' => false,
 ]);
+
+test('signing in with the remember cookie doesn’t start an elevated session', function () {
+    $user = User::findOne();
+    $confirmationKey = Cms::config()->security->getPasswordConfirmationKey();
+
+    $recaller = postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+        'rememberMe' => true,
+    ])->assertOk()->getCookie(craftAuth()->getRecallerName())->getValue();
+
+    expect(session()->has($confirmationKey))->toBeTrue();
+
+    // The session cookie is gone, so the next request starts a fresh session and only has the remember cookie
+    session()->flush();
+    Auth::forgetGuards();
+
+    $this->withCredentials()
+        ->withCookie(craftAuth()->getRecallerName(), $recaller)
+        ->postJson(action([PasswordController::class, 'store']), [
+            'newPassword' => 'new-password-123',
+        ])
+        ->assertStatus(423);
+
+    expect(craftAuth()->id())->toBe($user->id)
+        ->and(session()->has($confirmationKey))->toBeFalse();
+});
 
 test('attemptLogin returns user model on success', function () {
     $user = User::findOne();

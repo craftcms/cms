@@ -1332,6 +1332,45 @@ it('restores a nested entry when reverting to an old revision without an integri
         ->and($restoredNested[0]->title)->toBe('Revision 1 content');
 });
 
+it('doesn’t add a nested entry restored by a revert to a draft created while it was trashed', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
+    $elements = app(Elements::class);
+
+    $owner->setFieldValueFromRequest($field->handle, [
+        'entries' => [
+            'new1' => ['type' => $entryType->handle, 'title' => 'A'],
+            'new2' => ['type' => $entryType->handle, 'title' => 'B'],
+        ],
+        'sortOrder' => ['new1', 'new2'],
+    ]);
+    expect($elements->saveElement($owner))->toBeTrue();
+
+    [, $blockB] = EntryElement::find()->fieldId($field->id)->ownerId($owner->id)->status(null)->ids();
+    $revisionId = app(Revisions::class)->createRevision(EntryElement::find()->id($owner->id)->one(), force: true);
+
+    // Remove A, which trashes it but keeps its placement
+    $this->travel(2)->seconds();
+    $owner = EntryElement::find()->id($owner->id)->one();
+    $owner->setFieldValueFromRequest($field->handle, ['entries' => [$blockB => []], 'sortOrder' => [$blockB]]);
+    expect($elements->saveElement($owner))->toBeTrue();
+
+    $this->travel(2)->seconds();
+    $draft = app(Drafts::class)->createDraft(EntryElement::find()->id($owner->id)->one(), auth()->id(), 'Draft');
+    $draft->setFieldValueFromRequest($field->handle, [
+        'entries' => [$blockB => ['type' => $entryType->handle, 'title' => 'B draft']],
+        'sortOrder' => [$blockB],
+    ]);
+    expect($elements->saveElement($draft))->toBeTrue();
+
+    $this->travel(2)->seconds();
+    app(Revisions::class)->revertToRevision(EntryElement::find()->id($revisionId)->revisions()->status(null)->one(), auth()->id());
+
+    expect(EntryElement::find()->fieldId($field->id)->ownerId($owner->id)->status(null)->pluck('title')->all())
+        ->toBe(['A', 'B'])
+        ->and(EntryElement::find()->fieldId($field->id)->ownerId($draft->id)->drafts(null)->status(null)->pluck('title')->all())
+        ->toBe(['B draft']);
+});
+
 it('keeps nested entries when saving a draft as a new draft', function () {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 

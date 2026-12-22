@@ -7,6 +7,7 @@ import {
 } from '@craftcms/garnish';
 // Listbox was migrated out of `@craftcms/garnish` into the app.
 import {Listbox} from '@/modules/listbox/listbox';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';
@@ -63,6 +64,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   $fieldGroups: HTMLElement[] = [];
   $fields: any = null;
   $createFieldBtn: any = null;
+  $libraryFooter: HTMLElement | null = null;
 
   libraryPicker: Listbox | null = null;
   tabGrid: Grid | null = null;
@@ -195,10 +197,10 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       this.tabDrag = new TabDrag(this);
 
       this.addListener(this.$newTabBtn, 'activate', () => {
-        this.addTab('content');
+        void this.addTab('content');
       });
       this.addListener(this.$newSidebarTabBtn, 'activate', () => {
-        this.addTab('sidebar');
+        void this.addTab('sidebar');
       });
     }
 
@@ -217,12 +219,12 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
               case 'field':
                 this.$fieldLibrary.classList.remove('hidden');
                 this.$uiLibrary.classList.add('hidden');
-                this.$createFieldBtn.classList.remove('hidden');
+                this.$libraryFooter?.classList.remove('hidden');
                 break;
               case 'ui':
                 this.$fieldLibrary.classList.add('hidden');
                 this.$uiLibrary.classList.remove('hidden');
-                this.$createFieldBtn.classList.add('hidden');
+                this.$libraryFooter?.classList.add('hidden');
                 break;
             }
           },
@@ -253,8 +255,10 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     this.refreshSelectedFields();
 
-    const libraryFooter = document.createElement('div');
-    libraryFooter.classList.add('pt-4');
+    // Stays in view at the bottom of the library while the fields scroll
+    // under it (see fld.css).
+    const libraryFooter = (this.$libraryFooter = document.createElement('div'));
+    libraryFooter.classList.add('fld-library-footer');
 
     // Add the “New Field” button — Craft.ui returns jQuery; unwrap to native.
     const createFieldBtn = document.createElement('craft-button');
@@ -451,7 +455,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
   }
 
-  addTab(type: 'content' | 'sidebar' = 'content'): void {
+  async addTab(type: 'content' | 'sidebar' = 'content'): Promise<void> {
     if (!this.settings!.customizableTabs) {
       return;
     }
@@ -460,11 +464,18 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     if (this.tabElements().length === 0) {
       defaultValue = t('Content');
     }
-    const name = escapeHtml(prompt(t('Give your tab a name.'), defaultValue));
+    const value = await promptInDialog({
+      label: t('New tab'),
+      inputLabel: t('Name'),
+      value: defaultValue,
+      submitLabel: t('Add'),
+    });
 
-    if (!name) {
+    if (!value) {
       return;
     }
+
+    const name = escapeHtml(value);
 
     const $tab = htmlToElement(`
 <div class="fld-tab${type === 'sidebar' ? ' fld-tab--sidebar' : ''}">

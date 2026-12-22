@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Inertia\Support\Header;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
@@ -56,12 +57,34 @@ class AuthorizationController extends PassportAuthorizationController
         ResponseInterface $psrResponse,
         AuthorizationView $view,
     ): Response|AuthorizationViewResponse {
-        return parent::authorize(
+        $consent = $request->session()->only(['authToken', 'authRequest']);
+
+        $response = parent::authorize(
             psrRequest: $psrRequest,
             request: $request,
             psrResponse: $psrResponse,
-            viewResponse: new SimpleViewResponse($view(...)),
+            // The view renders after the session is restored below, so the consent screen always gets the token the
+            // session will check
+            viewResponse: new SimpleViewResponse(fn (array $parameters): Response => $view([
+                ...$parameters,
+                'authToken' => $request->session()->get('authToken'),
+            ])),
         );
+
+        // Inertia loads the consent screen’s deferred props, such as the nav’s badge counts, with a partial reload of
+        // this URL. Passport stores a new auth token for each request, but the screen’s forms still post the one they
+        // were rendered with, so a partial reload keeps that token. It only does so when the session still holds the
+        // same authorization request, so a consent screen for another client, such as one in another tab, can’t
+        // lend this screen its token.
+        if (
+            $request->hasHeader(Header::PARTIAL_COMPONENT) &&
+            isset($consent['authToken'], $consent['authRequest']) &&
+            $request->session()->get('authRequest') === $consent['authRequest']
+        ) {
+            $request->session()->put('authToken', $consent['authToken']);
+        }
+
+        return $response;
     }
 
     /**

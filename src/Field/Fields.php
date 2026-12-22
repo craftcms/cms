@@ -441,7 +441,7 @@ class Fields
         $context ??= $this->fieldContext;
 
         if (! Cms::isInstalled()) {
-            return new MemoizableArray([], fn (): array => []);
+            return new MemoizableArray([]);
         }
 
         $this->_fields ??= new MemoizableArray(

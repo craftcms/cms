@@ -1055,13 +1055,16 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (! $element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
         $settings = $this->siteSettingsForSite($site->uid);
 
         if ($destination = $settings->route) {
-            return $element->previewing || $element->getStatus() === Entry::STATUS_LIVE
-                ? new ElementRoute($destination)
-                : null;
+            return new ElementRoute($destination);
         }
 
         return [
@@ -1704,7 +1707,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             $scenario = $element->ruleset->getScenario();
 
             foreach ($entries as $entry) {
-                $entry->setOwner($element);
+                // A new owner’s other sites start with its entries, which keep their own owner so validating them
+                // doesn’t give them another site’s URI
+                if ($entry->siteId === $element->siteId) {
+                    $entry->setOwner($element);
+                }
 
                 if (! $entry->enabled) {
                     $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);

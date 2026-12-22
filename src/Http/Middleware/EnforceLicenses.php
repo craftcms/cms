@@ -6,10 +6,10 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Edition;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Uri;
 use Inertia\Inertia;
@@ -84,7 +84,7 @@ readonly class EnforceLicenses
         ])->toResponse($request);
 
         $response->setStatusCode(402);
-        ResponseHeaders::setNoCacheHeaders($response);
+        ResponseHeaders::preventCaching($response);
 
         return $response;
     }

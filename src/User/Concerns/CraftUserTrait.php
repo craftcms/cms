@@ -79,7 +79,7 @@ trait CraftUserTrait
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmailNotification(Users::setVerificationCodeOnUser($this->asElement()), $this, $this->getEmailForVerification()));
+        $this->notify(new VerifyEmailNotification(Users::setEmailVerificationCodeOnUser($this->asElement()), $this, $this->getEmailForVerification()));
     }
 
     public function getEmailForVerification(): string

@@ -300,9 +300,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public ?DateTimeInterface $lockoutDate = null;
 
     /**
-     * @var bool Whether the user has a dashboard
+     * @var bool Whether the user's dashboard was made before dashboards were inherited, when the default widgets were
+     *           copied into it. Nothing sets it any more.
      */
-    #[ElementProperty(ElementPropertyType::Boolean, 'Whether the user has a dashboard.')]
+    #[ElementProperty(ElementPropertyType::Boolean, 'Whether the user’s dashboard was made before dashboards were inherited.')]
     #[Gql(exclude: true)]
     #[Mcp(update: false)]
     public bool $hasDashboard = false;
@@ -1030,6 +1031,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $values['unverifiedEmail'],
             $values['verificationCodeIssuedDate'],
         );
+
+        if (array_key_exists('username', $values) && ! Gate::check('changeUsername', $this)) {
+            unset($values['username']);
+        }
 
         if (isset($values['email'])) {
             $values['email'] = trim((string) $values['email']);

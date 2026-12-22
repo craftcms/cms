@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,7 +91,7 @@ class Globals extends Component
      */
     public function getAllSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getAllSets());
+        return array_map(fn (GlobalSet $globalSet) => $globalSet->id, $this->getAllSets());
     }
 
     /**
@@ -107,7 +108,7 @@ class Globals extends Component
      */
     public function getEditableSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getEditableSets());
+        return array_map(fn (GlobalSet $globalSet) => $globalSet->id, $this->getEditableSets());
     }
 
     /**
@@ -151,7 +152,7 @@ class Globals extends Component
 
         if (!isset($this->_editableGlobalSets[$currentSiteId])) {
             $this->_editableGlobalSets[$currentSiteId] = Collection::make($this->_allSets($currentSiteId))
-                ->filter(fn(GlobalSet $globalSet) => Gate::check("editGlobalSet:$globalSet->uid"))
+                ->filter(fn (GlobalSet $globalSet) => Gate::check("editGlobalSet:$globalSet->uid"))
                 ->values()
                 ->all();
         }
@@ -204,7 +205,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetById(1) %}
      * ```
-     *
      */
     public function getSetById(int $globalSetId, ?int $siteId = null): ?GlobalSet
     {
@@ -237,7 +237,6 @@ class Globals extends Component
      * ```twig
      * {% set globalSet = craft.app.globals.getSetByHandle('footerInfo') %}
      * ```
-     *
      */
     public function getSetByHandle(string $globalSetHandle, ?int $siteId = null, bool $withTrashed = false): ?GlobalSet
     {
@@ -513,7 +512,8 @@ class Globals extends Component
      */
     public function reset(): void
     {
-        $this->_allGlobalSets = $this->_editableGlobalSets = null;
+        $this->_allGlobalSets = null;
+        $this->_editableGlobalSets = null;
     }
 
     /**

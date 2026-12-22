@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,61 +43,40 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
      */
     public const SCENARIO_SAVE_SET = 'saveSet';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return t('Global set', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return t('global set', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return t('Global sets', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return t('global sets', category: 'yii2-adapter');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'globalset';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         // fetch them through the global set instances so $provider gets set
-        return array_map(fn(self $globalSet) => $globalSet->getFieldLayout(), self::findAll());
+        return array_map(fn (self $globalSet) => $globalSet->getFieldLayout(), self::findAll());
     }
 
     public function getRef(): ?string
@@ -104,40 +84,27 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         return $user->can("editGlobalSet:$this->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         return $user->can("editGlobalSet:$this->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDuplicate(User $user): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         return false;
     }
 
     /**
-     * @inheritdoc
      * @return GlobalSetQuery The newly created [[GlobalSetQuery]] instance.
      */
     public static function find(): GlobalSetQuery
@@ -146,7 +113,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -186,9 +152,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return parent::__toString();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         $behaviors = [];
@@ -199,9 +162,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $behaviors;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return array_merge(parent::attributeLabels(), [
@@ -210,9 +170,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = [];
@@ -234,7 +191,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
             'except' => [ElementRules::SCENARIO_ESSENTIALS],
         ];
 
-        $rules[] = [['fieldLayout'], function(): void {
+        $rules[] = [['fieldLayout'], function (): void {
             $fieldLayout = $this->getFieldLayout();
             if (!$fieldLayout->validate()) {
                 $this->addModelErrors($fieldLayout, 'fieldLayout');
@@ -244,17 +201,11 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -262,24 +213,17 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return $behavior->getFieldLayout();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function cpEditUrl(): ?string
     {
         return Url::cpUrl('globals/' . $this->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPostEditUrl(): ?string
     {
         return $this->getCpEditUrl();
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -290,9 +234,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -312,9 +253,6 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterRestore(): void
     {
         // Restore the field layout too

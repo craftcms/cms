@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ if (false) {
      */
     class InvalidFsException extends FilesystemException
     {
-        /**
-         * @inheritdoc
-         */
         public function getName(): string
         {
             return 'Invalid filesystem';

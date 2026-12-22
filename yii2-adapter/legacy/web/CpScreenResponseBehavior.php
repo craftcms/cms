@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -572,7 +573,7 @@ class CpScreenResponseBehavior extends Behavior
     public function toolbarTemplate(string $template, array $variables = []): Response
     {
         return $this->toolbarHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -630,7 +631,7 @@ class CpScreenResponseBehavior extends Behavior
     public function additionalButtonsTemplate(string $template, array $variables = []): Response
     {
         return $this->additionalButtonsHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -657,7 +658,7 @@ class CpScreenResponseBehavior extends Behavior
     public function contentTemplate(string $template, array $variables = []): Response
     {
         return $this->contentHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -684,7 +685,7 @@ class CpScreenResponseBehavior extends Behavior
     public function metaSidebarTemplate(string $template, array $variables = []): Response
     {
         return $this->metaSidebarHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -712,7 +713,7 @@ class CpScreenResponseBehavior extends Behavior
     public function pageSidebarTemplate(string $template, array $variables = []): Response
     {
         return $this->pageSidebarHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -739,7 +740,7 @@ class CpScreenResponseBehavior extends Behavior
     public function noticeTemplate(string $template, array $variables = []): Response
     {
         return $this->noticeHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -767,7 +768,7 @@ class CpScreenResponseBehavior extends Behavior
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {
         return $this->errorSummary(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -143,9 +144,6 @@ class MysqlDbHelperTest extends TestCase
         return $returnArray;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         if (!Craft::$app->getDb()->getIsMysql()) {

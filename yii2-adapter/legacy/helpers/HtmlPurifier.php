@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -170,7 +171,6 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
     }
 
     /**
-     * @inheritdoc
      * @deprecated in 6.0.0. Use {@see HtmlSanitizers::defaults()} or a custom sanitizer registration instead.
      */
     public static function configure($config): void

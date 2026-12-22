@@ -10,8 +10,6 @@ class ExampleUnitTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     */
     public function testCraftEdition(): void
     {
         Edition::set(Edition::Pro);

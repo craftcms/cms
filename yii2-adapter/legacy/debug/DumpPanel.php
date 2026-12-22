@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,17 +41,11 @@ class DumpPanel extends Panel
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getName(): string
     {
         return 'Dumps';
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSummary(): string
     {
         return Craft::$app->getView()->render('@app/views/debug/dump/summary', [
@@ -59,7 +54,6 @@ class DumpPanel extends Panel
     }
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if a `trace` parameter is in the query string, but its value isn’t a valid deprecation warning’s ID
      */
     public function getDetail(): string
@@ -69,9 +63,6 @@ class DumpPanel extends Panel
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function save()
     {
         return $this->data ?? [];

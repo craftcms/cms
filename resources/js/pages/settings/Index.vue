@@ -46,6 +46,7 @@
                       ></craft-icon>
                       <div
                         v-else-if="item.icon"
+                        aria-hidden="true"
                         v-html="item.icon"
                         class="w-[40px] h-[40px] inline-block align-self-center"
                       ></div>

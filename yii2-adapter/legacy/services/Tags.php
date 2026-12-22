@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -93,7 +94,7 @@ class Tags extends Component
      */
     public function getAllTagGroupIds(): array
     {
-        return array_map(fn(TagGroup $group) => $group->id, $this->getAllTagGroups());
+        return array_map(fn (TagGroup $group) => $group->id, $this->getAllTagGroups());
     }
 
     /**
@@ -116,7 +117,7 @@ class Tags extends Component
 
             $this->_tagGroups = new MemoizableArray(
                 $records,
-                fn(TagGroupRecord $record) => $this->_createTagGroupFromRecord($record),
+                fn (TagGroupRecord $record) => $this->_createTagGroupFromRecord($record),
             );
         }
 
@@ -155,7 +156,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its ID.
-     *
      */
     public function getTagGroupById(int $groupId): ?TagGroup
     {
@@ -164,7 +164,6 @@ class Tags extends Component
 
     /**
      * Returns a group by its UID.
-     *
      */
     public function getTagGroupByUid(string $groupUid): ?TagGroup
     {
@@ -174,7 +173,6 @@ class Tags extends Component
 
     /**
      * Gets a group by its handle.
-     *
      */
     public function getTagGroupByHandle(string $groupHandle, bool $withTrashed = false): ?TagGroup
     {
@@ -381,7 +379,7 @@ class Tags extends Component
         DB::beginTransaction();
         try {
             // Delete the tags
-            $condition = fn(Builder $query): Builder => $query
+            $condition = fn (Builder $query): Builder => $query
                 ->where('tags.groupId', $tagGroup->id)
                 ->whereColumn('tags.id', 'elements.id')
                 ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted']);
@@ -436,7 +434,6 @@ class Tags extends Component
 
     /**
      * Returns a tag by its ID.
-     *
      */
     public function getTagById(int $tagId, ?int $siteId = null): ?Tag
     {
