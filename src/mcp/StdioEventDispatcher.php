@@ -60,6 +60,7 @@ class StdioEventDispatcher implements EventDispatcherInterface
         Craft::$app->getFields()->reset();
         Craft::$app->getEntries()->reset();
         Craft::$app->getSites()->reset();
+        Craft::$app->getUserGroups()->reset();
         Craft::$app->getVolumes()->reset();
         Craft::$app->getFs()->reset();
         Craft::$app->getImageTransforms()->reset();
