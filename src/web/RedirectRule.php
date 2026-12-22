@@ -62,7 +62,7 @@ class RedirectRule extends Component
     private function replaceParams(string $value, array $params): string
     {
         $params = Collection::make($params)
-            ->mapWithKeys(fn($item, $key): array => ["<$key>" => $item]);
+            ->mapWithKeys(fn ($item, $key): array => ["<$key>" => $item]);
 
         return strtr($value, $params->all());
     }
@@ -70,7 +70,7 @@ class RedirectRule extends Component
     private function toRegexPattern(string $from): string
     {
         // Tokenize the patterns first, so we only escape regex chars outside of patterns
-        $tokenizedPattern = preg_replace_callback('/<([\w._-]+):?([^>]+)?>/', function(array $match): string {
+        $tokenizedPattern = preg_replace_callback('/<([\w._-]+):?([^>]+)?>/', function (array $match): string {
             $name = $match[1];
             $pattern = strtr($match[2] ?? '[^\/]+', UrlRule::regexTokens());
             $token = "<$name>";

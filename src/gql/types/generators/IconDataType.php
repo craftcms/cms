@@ -38,9 +38,9 @@ class IconDataType implements GeneratorInterface, SingleGeneratorInterface
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): IconData => new IconData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): IconData => new IconData([
             'name' => $typeName,
-            'fields' => function() use ($typeName) {
+            'fields' => function () use ($typeName) {
                 $fields = [
                     'name' => Type::string(),
                     'styles' => Type::listOf(Type::string()),

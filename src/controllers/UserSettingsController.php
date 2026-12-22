@@ -112,9 +112,9 @@ class UserSettingsController extends Controller
                 'group' => $group,
                 'readOnly' => $this->readOnly,
             ])
-            ->prepareScreen(function(Response $response, string $containerId) use ($group): void {
+            ->prepareScreen(function (Response $response, string $containerId) use ($group): void {
                 if ($group->id) {
-                    $this->view->registerJsWithVars(fn($containerId): string => <<<JS
+                    $this->view->registerJsWithVars(fn ($containerId): string => <<<JS
 new Craft.ElevatedSessionForm('#' + $containerId, [
     '.user-permissions input[type="checkbox"]:not(:checked)'
 ]);

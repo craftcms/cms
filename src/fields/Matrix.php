@@ -159,7 +159,7 @@ class Matrix extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id): ?int => $id instanceof Entry ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Entry ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["entries_$ns.id" => $ids]);
         }
@@ -175,7 +175,7 @@ class Matrix extends Field implements
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
     {
-        $fieldLayouts = array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
+        $fieldLayouts = array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
         $elementSources = Craft::$app->getElementSources();
         $tableColumns = array_merge(
             $elementSources->getAvailableTableAttributes(Entry::class),
@@ -358,7 +358,7 @@ class Matrix extends Field implements
     {
         $settings = parent::getSettings();
         $settings['entryTypes'] = array_map(
-            fn(EntryType $entryType): array => $entryType->getUsageConfig(),
+            fn (EntryType $entryType): array => $entryType->getUsageConfig(),
             $this->getEntryTypes(),
         );
         return $settings;
@@ -410,7 +410,7 @@ class Matrix extends Field implements
         if (!isset($this->_entryManager)) {
             $this->_entryManager = new NestedElementManager(
                 Entry::class,
-                fn(ElementInterface $owner): EntryQuery => $this->createEntryQuery($owner),
+                fn (ElementInterface $owner): EntryQuery => $this->createEntryQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -475,7 +475,7 @@ class Matrix extends Field implements
     {
         $entriesService = Craft::$app->getEntries();
         $this->_entryTypes = array_values(array_filter(array_map(
-            fn($entryType) => $entriesService->getEntryType($entryType),
+            fn ($entryType) => $entriesService->getEntryType($entryType),
             $entryTypes,
         )));
     }
@@ -635,7 +635,7 @@ class Matrix extends Field implements
             $view->startJsBuffer();
             $namespace = $view->getNamespace();
             $view->setNamespace(null);
-            $entryTypeSelectHtml = $view->namespaceInputs(fn(): string => Cp::entryTypeSelectHtml([
+            $entryTypeSelectHtml = $view->namespaceInputs(fn (): string => Cp::entryTypeSelectHtml([
                 ...$entryTypeSelectConfig,
                 'id' => 'TEMP_ID',
             ]), $namespace);
@@ -655,7 +655,7 @@ class Matrix extends Field implements
             'defaultCreateButtonLabel' => $this->defaultCreateButtonLabel(),
             'indexViewModes' => array_filter(
                 Entry::indexViewModes(),
-                fn(array $viewMode): bool => !($viewMode['structuresOnly'] ?? false),
+                fn (array $viewMode): bool => !($viewMode['structuresOnly'] ?? false),
             ),
             'baseIconsUrl' => "$bundle->baseUrl/images/view-modes",
             'readOnly' => $readOnly,
@@ -704,7 +704,7 @@ class Matrix extends Field implements
         // Existing element?
         if ($owner && $owner->id) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(
+                ElementQuery::EVENT_BEFORE_PREPARE => function (
                     CancelableEvent $event,
                     EntryQuery $query,
                 ) use ($owner): void {
@@ -848,7 +848,7 @@ class Matrix extends Field implements
                 'type' => Entry::pluralLowerDisplayName(),
             ])),
         ];
-        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId): string => <<<JS
+        $view->registerJsWithVars(fn ($expandAllId, $collapseAllId, $fieldId): string => <<<JS
 (() => {
   const field = $('#' + $fieldId);
   const expandBtn = $('#' + $expandAllId);
@@ -908,7 +908,7 @@ JS, [
             'fieldId' => $this->id,
         ]);
 
-        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $fieldId, $entrySelector): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -1016,7 +1016,7 @@ JS, [
         $entryTypes = $this->getEntryTypesForField($value, $element);
 
         // Get the entry types data
-        $entryTypeInfo = array_map(fn(EntryType $entryType): array => [
+        $entryTypeInfo = array_map(fn (EntryType $entryType): array => [
             'id' => $entryType->id,
             'handle' => $entryType->handle,
             'name' => Craft::t('site', $entryType->name),
@@ -1132,7 +1132,7 @@ JS;
         ];
 
         if (!$static) {
-            $entryTypeIdsJs = Json::encode(array_map(fn(EntryType $entryType): ?int => $entryType->id, $entryTypes));
+            $entryTypeIdsJs = Json::encode(array_map(fn (EntryType $entryType): ?int => $entryType->id, $entryTypes));
             $config += [
                 'selectable' => true,
                 'sortable' => true,
@@ -1148,7 +1148,7 @@ JS;
   return true;
 }
 JS,
-                'createAttributes' => array_map(fn(EntryType $entryType): array => [
+                'createAttributes' => array_map(fn (EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1176,7 +1176,7 @@ JS,
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType): bool => (
+            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn (EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1184,10 +1184,10 @@ JS,
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn(string $attribute): array => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn (string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
-            'fieldLayouts' => array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes),
+            'fieldLayouts' => array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes),
         ];
 
         return $this->entryManager()->getIndexHtml($owner, $config);
@@ -1352,9 +1352,9 @@ JS,
                 // only include revisions if any of the source elements is a revision
                 // see https://github.com/craftcms/cms/issues/14448 and https://github.com/craftcms/cms/issues/17324
                 'revisions' => Collection::make($sourceElements)
-                    ->contains(fn($sourceElement) => $sourceElement->getIsRevision()),
+                    ->contains(fn ($sourceElement) => $sourceElement->getIsRevision()),
             ],
-            'createElement' => fn(EntryQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
+            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];
@@ -1368,8 +1368,8 @@ JS,
         }
 
         // Make sure this field has all the entry types the outgoing field has
-        $outgoingEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
-        $persistentEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
+        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
+        $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
         if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
@@ -1514,9 +1514,9 @@ JS,
             // Tell the browser to collapse any new entry IDs
             $collapsedIds = Collection::make($event->elements)
                 /** @phpstan-ignore-next-line */
-                ->filter(fn(Entry $entry): bool => $entry->collapsed)
+                ->filter(fn (Entry $entry): bool => $entry->collapsed)
                 /** @phpstan-ignore-next-line */
-                ->map(fn(Entry $entry): ?int => $entry->id)
+                ->map(fn (Entry $entry): ?int => $entry->id)
                 ->all();
 
             if (!empty($collapsedIds)) {
@@ -1590,7 +1590,7 @@ JS,
             // strip out the `uid:` key prefixes
             if (isset($value['entries'])) {
                 $value['entries'] = array_combine(
-                    array_map(fn(string $key): string => StringHelper::removeLeft($key, 'uid:'), array_keys($value['entries'])),
+                    array_map(fn (string $key): string => StringHelper::removeLeft($key, 'uid:'), array_keys($value['entries'])),
                     array_values($value['entries']),
                 );
             }
@@ -1613,8 +1613,8 @@ JS,
         if ($uids) {
             // Get the canonical entry UUIDs in case the data was posted with them
             $derivatives = Collection::make($oldEntriesById)
-                ->filter(fn(Entry $entry): bool => $entry->getIsDerivative())
-                ->keyBy(fn(Entry $entry): ?int => $entry->getCanonicalId());
+                ->filter(fn (Entry $entry): bool => $entry->getIsDerivative())
+                ->keyBy(fn (Entry $entry): ?int => $entry->getCanonicalId());
 
             if ($derivatives->isNotEmpty()) {
                 $canonicalUids = (new Query())

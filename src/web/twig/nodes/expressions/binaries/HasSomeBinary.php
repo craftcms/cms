@@ -11,12 +11,13 @@ namespace craft\web\twig\nodes\expressions\binaries;
 use craft\web\twig\Extension;
 use Twig\Compiler;
 use Twig\Node\Expression\Binary\AbstractBinary;
+use Twig\Node\Expression\ReturnBoolInterface;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.4.3
  */
-class HasSomeBinary extends AbstractBinary
+class HasSomeBinary extends AbstractBinary implements ReturnBoolInterface
 {
     public function compile(Compiler $compiler): void
     {

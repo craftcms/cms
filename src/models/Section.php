@@ -307,7 +307,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
+            fn (Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -368,7 +368,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
     {
         $entriesService = Craft::$app->getEntries();
         $this->_entryTypes = array_values(array_filter(array_map(
-            fn($entryType) => $entriesService->getEntryType($entryType),
+            fn ($entryType) => $entriesService->getEntryType($entryType),
             $entryTypes,
         )));
     }
@@ -442,7 +442,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn (EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

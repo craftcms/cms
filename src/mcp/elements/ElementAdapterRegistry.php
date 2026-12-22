@@ -55,7 +55,7 @@ class ElementAdapterRegistry extends Component
     /** @return list<string> */
     public function handles(): array
     {
-        return array_map(static fn(string $type): string => $type::handle(), $this->types());
+        return array_map(static fn (string $type): string => $type::handle(), $this->types());
     }
 
     /**

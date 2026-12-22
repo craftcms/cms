@@ -401,7 +401,7 @@ class Date extends Field implements InlineEditableFieldInterface, SortableFieldI
         return [
             'name' => $this->handle,
             'type' => DateTimeType::getType(),
-            'resolve' => function($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
                 $fieldName = Gql::getFieldNameWithAlias($resolveInfo, $source, $context);
                 $value = $source->getFieldValue($fieldName);
 

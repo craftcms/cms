@@ -271,7 +271,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFieldTypes(),
-            fn(string $class): bool => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
+            fn (string $class): bool => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -434,7 +434,7 @@ class Fields extends Component
 
         $this->_fields ??= new MemoizableArray(
             $this->_createFieldQuery()->all(),
-            fn(array $config): FieldInterface => $this->createField($config),
+            fn (array $config): FieldInterface => $this->createField($config),
         );
 
         if ($context === false) {
@@ -471,7 +471,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field::dbType() !== null,
+            fn (FieldInterface $field): bool => $field::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -488,7 +488,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field::dbType() === null,
+            fn (FieldInterface $field): bool => $field::dbType() === null,
             keepKeys: false,
         );
     }
@@ -506,7 +506,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field): bool => $field instanceof $type,
+            fn (FieldInterface $field): bool => $field instanceof $type,
             keepKeys: false
         );
     }
@@ -857,7 +857,7 @@ class Fields extends Component
         foreach ($this->getAllLayouts() as $layout) {
             if (
                 ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
-                $layout->isFieldIncluded(fn(BaseField $layoutField): bool => (
+                $layout->isFieldIncluded(fn (BaseField $layoutField): bool => (
                     $layoutField instanceof CustomField &&
                     $layoutField->getFieldUid() === $field->uid
                 ))
@@ -906,7 +906,7 @@ class Fields extends Component
                 $layoutConfigs = [];
             }
 
-            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config): FieldLayout => $this->_layoutFromConfig($config));
+            $this->_layouts = new MemoizableArray($layoutConfigs, fn (array $config): FieldLayout => $this->_layoutFromConfig($config));
         }
 
         return $this->_layouts;
@@ -1564,7 +1564,7 @@ class Fields extends Component
         if ($orderBy === 'type') {
             /** @var Collection<class-string<FieldInterface>> $types */
             $types = Collection::make($this->getAllFieldTypes())
-                ->sortBy(fn(string $class) => $class::displayName());
+                ->sortBy(fn (string $class) => $class::displayName());
             if ($sortDir === SORT_DESC) {
                 $types = $types->reverse();
             }
@@ -1643,6 +1643,8 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createFieldQuery(): Query
     {
@@ -1681,6 +1683,8 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving layouts.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {

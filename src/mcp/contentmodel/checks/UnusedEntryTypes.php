@@ -24,7 +24,7 @@ class UnusedEntryTypes extends BaseCheck
     protected function findings(): Collection
     {
         return collect($this->entryTypes->getAllEntryTypes())
-            ->filter(static fn(EntryType $entryType): bool => $entryType->findUsages() === [])
+            ->filter(static fn (EntryType $entryType): bool => $entryType->findUsages() === [])
             ->map($this->modelFinding(...))
             ->values();
     }

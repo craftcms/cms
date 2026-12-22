@@ -73,7 +73,7 @@ class AssetsUploadTest extends TestCase
     public function testEarlierUploadsAreRemovedWhenALaterOneThrows(): void
     {
         $this->upload(['files' => ['uploaded.txt', 'uploaded-broken.txt']]);
-        Event::on(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT, function(ElementEvent $event): void {
+        Event::on(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT, function (ElementEvent $event): void {
             if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded-broken.txt') {
                 throw new RuntimeException('Upload failed');
             }
@@ -93,7 +93,7 @@ class AssetsUploadTest extends TestCase
     public function testOtherUploadsAreRemovedWhenRemovingOneThrows(): void
     {
         $this->upload(['files' => ['uploaded.txt', 'uploaded-second.txt'], 'moreFiles' => ['uploaded-more.txt']]);
-        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, function(DeleteElementEvent $event): void {
+        Event::on(Elements::class, Elements::EVENT_BEFORE_DELETE_ELEMENT, function (DeleteElementEvent $event): void {
             if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Delete failed');
             }
@@ -111,7 +111,7 @@ class AssetsUploadTest extends TestCase
     public function testUploadsAreRemovedWhenSomethingThrowsAfterOneIsSaved(): void
     {
         $this->upload(['files' => ['uploaded.txt']]);
-        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function(ElementEvent $event): void {
+        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function (ElementEvent $event): void {
             if ($event->element instanceof Asset && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Listener failed');
             }
@@ -131,7 +131,7 @@ class AssetsUploadTest extends TestCase
     public function testFilesAreRemovedWhenAnUploadIsRolledBack(): void
     {
         $this->upload(['files' => ['uploaded.txt']]);
-        Event::on(Asset::class, Asset::EVENT_AFTER_SAVE, function(Event $event): void {
+        Event::on(Asset::class, Asset::EVENT_AFTER_SAVE, function (Event $event): void {
             if ($event->sender->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Listener failed');
             }
@@ -151,7 +151,7 @@ class AssetsUploadTest extends TestCase
     public function testUploadsAreKeptWhenSomethingThrowsAfterTheElementIsSaved(): void
     {
         $this->upload(['files' => ['uploaded.txt']]);
-        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function(ElementEvent $event): void {
+        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, function (ElementEvent $event): void {
             if ($event->element === $this->owner) {
                 throw new RuntimeException('Listener failed');
             }
@@ -188,7 +188,7 @@ class AssetsUploadTest extends TestCase
             }
         }
 
-        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) use ($files): void {
+        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function (LocateUploadedFilesEvent $event) use ($files): void {
             if ($event->element === $this->owner) {
                 /** @var AssetsField $field */
                 $field = $event->sender;
@@ -219,7 +219,7 @@ class AssetsUploadTest extends TestCase
         $this->originalSubpath = $this->volume->getSubpath(false, false);
         $layout = new FieldLayout(['type' => Asset::class]);
         $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $layout]);
-        $tab->setElements(array_map(fn(AssetsField $field): \craft\fieldlayoutelements\CustomField => new CustomField($field), $this->fields));
+        $tab->setElements(array_map(fn (AssetsField $field): \craft\fieldlayoutelements\CustomField => new CustomField($field), $this->fields));
         $layout->setTabs([$tab]);
         $this->volume->setFieldLayout($layout);
         $this->volume->setSubpath('volume-1000');

@@ -277,7 +277,7 @@ class EntryType extends Model implements
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('entry-types/edit', {
     params: $params,

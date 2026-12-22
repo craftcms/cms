@@ -94,6 +94,33 @@ class McpServersCest
         $config->publicKey = null;
     }
 
+    public function testEndpointPageWarnsAboutMissingOAuthKeys(FunctionalTester $I): void
+    {
+        $this->settings(['enabled' => true, 'route' => '/mcp', 'authorizationRoute' => '/mcp/auth', 'publicEnabled' => true, 'publicRoute' => '/mcp/public']);
+        $I->haveHttpHeader('Accept', 'text/html');
+
+        $I->amOnPage('/mcp');
+        $I->see('Manage this site from your AI assistant');
+        $I->dontSee('OAuth signing keys');
+
+        $config = Craft::$app->getConfig()->getOAuth();
+        $config->privateKey = '@storage/missing-oauth-private.key';
+        $config->publicKey = '@storage/missing-oauth-public.key';
+
+        $I->amOnPage('/mcp');
+        $I->seeResponseCodeIs(200);
+        $I->see('MCP clients can’t sign in until Craft has OAuth signing keys.');
+        $I->see('php craft oauth/generate-keys');
+
+        // The public server doesn't use OAuth, so its page has no warning
+        $I->amOnPage('/mcp/public');
+        $I->see('Ask your AI assistant about this site');
+        $I->dontSee('OAuth signing keys');
+
+        $config->privateKey = null;
+        $config->publicKey = null;
+    }
+
     public function testDisabledServers(FunctionalTester $I): void
     {
         $this->settings(['enabled' => false, 'publicEnabled' => false]);

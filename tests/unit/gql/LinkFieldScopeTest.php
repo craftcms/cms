@@ -116,7 +116,7 @@ class LinkFieldScopeTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             new EntryTitleField(),
-            ...array_map(fn(Link $field): CustomField => new CustomField($field), array_values($this->fields)),
+            ...array_map(fn (Link $field): CustomField => new CustomField($field), array_values($this->fields)),
             new CustomField($this->matrixField),
         ]);
         $fieldLayout->setTabs([$tab]);
@@ -286,7 +286,7 @@ GQL);
         $section->enableVersioning = false;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$this->entryType]);
-        $section->setSiteSettings(array_map(fn(Site $site): Section_SiteSettings => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn (Site $site): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $site->id,
             'enabledByDefault' => true,
             'hasUrls' => true,

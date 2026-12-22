@@ -107,7 +107,7 @@ class NestedElementManagerTest extends TestCase
     {
         $manager = new NestedElementManager(
             Address::class,
-            fn(): AddressQuery => Address::find(),
+            fn (): AddressQuery => Address::find(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::Custom,
@@ -201,7 +201,7 @@ class NestedElementManagerTest extends TestCase
 
         $nested = $this->_nestedEntries($owner);
         self::assertCount(2, $nested);
-        $added = array_values(array_filter($nested, fn(Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
+        $added = array_values(array_filter($nested, fn (Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
         self::assertCount(1, $added);
 
         // And the new element's ownership row must actually exist in the DB (not just be
@@ -230,7 +230,7 @@ class NestedElementManagerTest extends TestCase
         $nested = $this->_nestedEntries($duplicate);
 
         self::assertCount(3, $nested);
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
 
         $this->elements->deleteElement($duplicate, true);
     }
@@ -358,7 +358,7 @@ class NestedElementManagerTest extends TestCase
 
         $newDraft = Entry::find()->id($newDraft->id)->drafts()->one();
         $newNested = $this->_nestedEntries($newDraft);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $newNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $newNested));
         // Unmodified nested entries stay shared with the canonical owner
         self::assertSame($canonicalShared->id, $newNested[0]->id);
         // Modified ones are the new draft's own, still derived from the canonical nested entry
@@ -372,7 +372,7 @@ class NestedElementManagerTest extends TestCase
 
         $owner = Entry::find()->id($owner->id)->one();
         $finalNested = $this->_nestedEntries($owner);
-        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $finalNested));
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn (Entry $e): mixed => $e->getFieldValue('nemText'), $finalNested));
         self::assertSame($canonicalShared->id, $finalNested[0]->id);
         self::assertSame($canonicalEdited->id, $finalNested[1]->id);
     }

@@ -61,7 +61,7 @@ class User extends Element
 
         return array_values(array_filter(
             $groups,
-            fn(UserGroup $group): bool => Gql::canSchema("usergroups.$group->uid"),
+            fn (UserGroup $group): bool => Gql::canSchema("usergroups.$group->uid"),
         ));
     }
 }

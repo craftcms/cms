@@ -211,7 +211,7 @@ class Assets extends BaseRelationField
         $rules = parent::defineRules();
 
         $rules[] = [
-            ['allowedKinds'], 'required', 'when' => fn(self $field): bool => $field->restrictFiles,
+            ['allowedKinds'], 'required', 'when' => fn (self $field): bool => $field->restrictFiles,
         ];
 
         $rules[] = [['previewMode'], 'in', 'range' => [self::PREVIEW_MODE_FULL, self::PREVIEW_MODE_THUMBS], 'skipOnEmpty' => false];
@@ -454,7 +454,7 @@ class Assets extends BaseRelationField
                 $query = $element->getFieldValue($this->handle);
                 $assetsService = Craft::$app->getAssets();
 
-                $getUploadFolderId = function() use ($element, $isCanonical, &$_targetFolderId): int {
+                $getUploadFolderId = function () use ($element, $isCanonical, &$_targetFolderId): int {
                     return $_targetFolderId ?? ($_targetFolderId = $this->_uploadFolder($element, $isCanonical)->id);
                 };
 
@@ -474,7 +474,7 @@ class Assets extends BaseRelationField
                     if (!$rootElement->getIsDraft()) {
                         $originalValue = $query;
                         $uploadedDataFiles = $this->_uploadedDataFiles;
-                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
+                        Craft::$app->getElements()->onSaveFailure($element, function () use ($element, &$assets, $originalValue, $uploadedDataFiles): void {
                             foreach ($assets as $asset) {
                                 try {
                                     if ($asset->id && Asset::find()->id($asset->id)->status(null)->site('*')->exists()) {
@@ -560,7 +560,7 @@ class Assets extends BaseRelationField
             $query = $element->getFieldValue($this->handle);
             $assetsService = Craft::$app->getAssets();
 
-            $getUploadFolderId = function() use ($element, $isCanonical, &$_targetFolderId): int {
+            $getUploadFolderId = function () use ($element, $isCanonical, &$_targetFolderId): int {
                 return $_targetFolderId ?? ($_targetFolderId = $this->_uploadFolder($element, $isCanonical)->id);
             };
 
@@ -579,7 +579,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function(Asset $asset) use ($rootRestrictedFolderId, $assetsService): bool {
+                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId, $assetsService): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -596,7 +596,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = $assetsService->createTempAssetQuery()
-                            ->id(array_map(fn(Asset $asset): ?int => $asset->id, $assets))
+                            ->id(array_map(fn (Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -635,7 +635,7 @@ class Assets extends BaseRelationField
         }
 
         $volumesService = Craft::$app->getVolumes();
-        $volumeIds = array_filter(array_map(function(string $uid) use ($volumesService) {
+        $volumeIds = array_filter(array_map(function (string $uid) use ($volumesService) {
             $volume = $volumesService->getVolumeByUid($uid);
             return $volume->id ?? null;
         }, $volumeUids));
@@ -695,7 +695,7 @@ class Assets extends BaseRelationField
         if (!$this->showUnpermittedVolumes && $sources !== []) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
-            return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {
+            return ArrayHelper::where($sources, function (string $source) use ($volumesService, $userService): bool {
                 // If it’s not a volume folder, let it through
                 if (!str_starts_with($source, 'volume:')) {
                     return true;
@@ -740,7 +740,7 @@ class Assets extends BaseRelationField
                 $baseUploadFolder = $this->restrictLocation ? $this->_uploadFolder($element, false, false) : null;
                 $folders = $this->_folderWithAncestors($uploadFolder, $baseUploadFolder);
                 $variables['defaultSource'] = $this->_sourceKeyByFolder($folders[0]);
-                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders);
+                $variables['defaultSourcePath'] = array_map(fn (VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders);
             }
         }
 
@@ -928,18 +928,18 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment): string => trim($segment, '/'), [
+                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn ($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
-                $settingName = fn() => Craft::t('app', 'Default Upload Location');
+                $settingName = fn () => Craft::t('app', 'Default Upload Location');
             } else {
-                $settingName = fn() => Craft::t('app', 'Asset Location');
+                $settingName = fn () => Craft::t('app', 'Asset Location');
             }
         } else {
             $uploadVolume = $this->defaultUploadLocationSource;
             $subpath = $this->defaultUploadLocationSubpath;
-            $settingName = fn() => Craft::t('app', 'Default Upload Location');
+            $settingName = fn () => Craft::t('app', 'Default Upload Location');
         }
 
         $assetsService = Craft::$app->getAssets();
@@ -1017,7 +1017,7 @@ class Assets extends BaseRelationField
             return "temp";
         }
 
-        $segments = array_map(function(VolumeFolder $folder): string {
+        $segments = array_map(function (VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

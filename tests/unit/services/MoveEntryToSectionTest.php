@@ -242,7 +242,7 @@ class MoveEntryToSectionTest extends TestCase
         $db = Craft::$app->getDb();
         $levelBeforeMove = $db->getTransaction()?->level;
         $pushLevels = [];
-        $handler = function(PushEvent $event) use ($db, &$pushLevels): void {
+        $handler = function (PushEvent $event) use ($db, &$pushLevels): void {
             if ($event->job instanceof ResaveElements) {
                 $pushLevels[] = $db->getTransaction()?->level;
             }

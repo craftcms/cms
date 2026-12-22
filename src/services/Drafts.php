@@ -163,7 +163,7 @@ class Drafts extends Component
                 'markAsSaved' => $markAsSaved,
             ];
             $newAttributes['behaviors']['duplicateOwnershipAfterPropagate'] = new EventBehavior([
-                Element::EVENT_AFTER_PROPAGATE => function(ModelEvent $event) use ($canonical): void {
+                Element::EVENT_AFTER_PROPAGATE => function (ModelEvent $event) use ($canonical): void {
                     /** @var ElementInterface $draft */
                     $draft = $event->sender;
 

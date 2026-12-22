@@ -109,7 +109,7 @@ abstract class BaseElementAdapter implements ElementAdapter
             'fieldSchemaContext' => $this->fieldSchemaContextSchema(),
             'duplicateModes' => $this->duplicateModes(),
             'notes' => $this->notes(),
-        ], static fn(mixed $value): bool => $value !== null && $value !== []);
+        ], static fn (mixed $value): bool => $value !== null && $value !== []);
     }
 
     public function listQuery(User $actor): ElementQueryInterface

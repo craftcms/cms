@@ -206,6 +206,6 @@ class DirectiveTest extends TestCase
             ]),
         ]));
 
-        GqlEntityRegistry::getOrCreate($directiveName, fn() => $className::create());
+        GqlEntityRegistry::getOrCreate($directiveName, fn () => $className::create());
     }
 }

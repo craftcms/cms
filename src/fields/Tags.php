@@ -157,7 +157,7 @@ class Tags extends BaseRelationField
         }
 
         $tagsService = Craft::$app->getTags();
-        $tagGroupIds = array_filter(array_map(function(string $uid) use ($tagsService) {
+        $tagGroupIds = array_filter(array_map(function (string $uid) use ($tagsService) {
             $tagGroup = $tagsService->getTagGroupByUid($uid);
             return $tagGroup->id ?? null;
         }, $tagGroupUids));

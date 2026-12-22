@@ -64,7 +64,7 @@ class UpdateRelease extends Model
         $fields = parent::fields();
 
         // Don't include time zone in the date
-        $fields['date'] = function(): ?string {
+        $fields['date'] = function (): ?string {
             if (isset($this->date)) {
                 return DateTimeHelper::toDateTime($this->date)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s');
             }

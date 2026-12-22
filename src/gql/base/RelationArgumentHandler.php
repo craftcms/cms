@@ -69,7 +69,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 continue;
             }
 
-            /** @var ElementQuery $elementQuery */
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
         }

@@ -145,7 +145,7 @@ class ElementSearchControllerTest extends TestCase
             'search' => '',
             'referenceElementId' => $referenceElementId,
             'condition' => $condition,
-        ], fn($value): bool => $value !== null));
+        ], fn ($value): bool => $value !== null));
         $request->getHeaders()->set('Accept', 'application/json');
 
         $controller = new ElementSearchController('element-search', Craft::$app);

@@ -47,7 +47,7 @@ class RecoveryCodes extends BaseAuthMethod
     {
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($containerId): string => <<<JS
+        $view->registerJsWithVars(fn ($containerId): string => <<<JS
 new Craft.RecoveryCodesSetup($containerId);
 JS, [$containerId]);
 
@@ -89,7 +89,7 @@ JS, [$containerId]);
 
         // check if secret is stored, if not, we need to store it
         [$codes] = $this->getRecoveryCodes();
-        $codeExists = ArrayHelper::contains($codes, fn(string|false $c): bool => $c === $code);
+        $codeExists = ArrayHelper::contains($codes, fn (string|false $c): bool => $c === $code);
 
         if (!$codeExists) {
             return false;
@@ -181,7 +181,7 @@ JS, [$containerId]);
         [$codes] = $this->getRecoveryCodes();
 
         if (!empty($codes)) {
-            $codes = array_map(fn(string|false $c): string|false => $c === $code ? false : $c, $codes);
+            $codes = array_map(fn (string|false $c): string|false => $c === $code ? false : $c, $codes);
             $this->storeRecoveryCodes($codes);
         }
     }

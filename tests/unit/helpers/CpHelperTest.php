@@ -10,6 +10,7 @@ namespace crafttests\unit\helpers;
 
 use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
+use craft\base\Statusable;
 use craft\elements\User;
 use craft\helpers\Cp;
 use craft\test\TestCase;
@@ -120,13 +121,35 @@ class CpHelperTest extends TestCase
         $user->trashed = false;
     }
 
+    public function testComponentStatusIndicatorHtml(): void
+    {
+        $component = fn (?string $status): Statusable => new class($status) implements Statusable {
+            public function __construct(private readonly ?string $status)
+            {
+            }
+
+            public static function statuses(): array
+            {
+                return ['live' => 'Live'];
+            }
+
+            public function getStatus(): ?string
+            {
+                return $this->status;
+            }
+        };
+
+        self::assertStringContainsString('<span class="status live"', (string) Cp::componentStatusIndicatorHtml($component('live')));
+        self::assertNull(Cp::componentStatusIndicatorHtml($component(null)));
+    }
+
     public function testFieldHtml(): void
     {
         self::assertStringContainsString('<div class="input ltr"><input></div>', Cp::fieldHtml('<input>'));
         self::assertStringContainsString('<label id="id-label" for="id">Label</label>', Cp::fieldHtml('<input>', ['label' => 'Label', 'id' => 'id']));
         self::assertStringNotContainsString('<label', Cp::fieldHtml('<input>', ['label' => '__blank__', ]));
         // invalid site ID
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Cp::fieldHtml('<input>', ['siteId' => -1]);
         });
         // fieldset + legend
@@ -154,7 +177,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('has-errors', $withErrors);
         self::assertRegExp('/<ul id="[\w\-]+" class="errors">/', $withErrors);
         // invalid template path
-        $this->tester->expectThrowable(TemplateLoaderException::class, function(): void {
+        $this->tester->expectThrowable(TemplateLoaderException::class, function (): void {
             Cp::fieldHtml('template:invalid/template.twig', []);
         });
     }

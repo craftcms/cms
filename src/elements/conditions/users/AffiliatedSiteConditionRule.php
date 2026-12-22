@@ -31,7 +31,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
 
     protected function options(): array
     {
-        return array_map(fn(Site $site): array => [
+        return array_map(fn (Site $site): array => [
             'label' => $site->getUiLabel(),
             'value' => $site->uid,
         ], Craft::$app->getSites()->getAllSites());
@@ -41,7 +41,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
     {
         $sites = Craft::$app->getSites();
         /** @var UserQuery $query */
-        $query->affiliatedSiteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
+        $query->affiliatedSiteId($this->paramValue(fn ($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool

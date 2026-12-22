@@ -40,7 +40,7 @@ class Number extends ScalarType implements SingularTypeInterface
      */
     public static function getType(): Number
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn(): self => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self());
     }
 
     public static function getName(): string

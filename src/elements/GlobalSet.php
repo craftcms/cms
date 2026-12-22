@@ -68,7 +68,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     protected static function defineFieldLayouts(?string $source): array
     {
         // fetch them through the global set instances so $provider gets set
-        return array_map(fn(self $globalSet): FieldLayout => $globalSet->getFieldLayout(), self::findAll());
+        return array_map(fn (self $globalSet): FieldLayout => $globalSet->getFieldLayout(), self::findAll());
     }
 
     public function getRef(): ?string
@@ -183,7 +183,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
             'except' => [self::SCENARIO_ESSENTIALS],
         ];
 
-        $rules[] = [['fieldLayout'], function(): void {
+        $rules[] = [['fieldLayout'], function (): void {
             $fieldLayout = $this->getFieldLayout();
             if (!$fieldLayout->validate()) {
                 $this->addModelErrors($fieldLayout, 'fieldLayout');

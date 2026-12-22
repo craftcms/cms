@@ -87,7 +87,7 @@ class FieldsCapabilityTest extends TestCase
     public function testOutdatedRevisionsAreRefusedWithoutChanges(): void
     {
         $fields = [];
-        $layout = function(string $handle) use (&$fields): array {
+        $layout = function (string $handle) use (&$fields): array {
             $field = $fields[] = new PlainText(['name' => $handle, 'handle' => $handle]);
             Craft::$app->getFields()->saveField($field);
             return ['tabs' => [['name' => 'Content', 'elements' => [['type' => CustomField::class, 'fieldUid' => $field->uid]]]]];
@@ -132,7 +132,7 @@ class FieldsCapabilityTest extends TestCase
         $news = $this->createSection('mcpNews');
         $sections = [$news];
         $fieldsService = Craft::$app->getFields();
-        $entries = fn(array $sources, string $handle = 'mcpRelated'): array => [
+        $entries = fn (array $sources, string $handle = 'mcpRelated'): array => [
             'type' => 'fields',
             'attributes' => ['type' => Entries::class, 'name' => $handle, 'handle' => $handle, 'settings' => ['sources' => $sources]],
         ];

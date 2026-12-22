@@ -84,7 +84,7 @@ class ElementQueryConditionBuilder extends Component
      * use craft\gql\ElementQueryConditionBuilder;
      * use yii\base\Event;
      *
-     * Event::on(ElementQueryConditionBuilder::class, ElementQueryConditionBuilder::EVENT_REGISTER_GQL_EAGERLOADABLE_FIELDS, function(RegisterGqlEagerLoadableFields $event) {
+     * Event::on(ElementQueryConditionBuilder::class, ElementQueryConditionBuilder::EVENT_REGISTER_GQL_EAGERLOADABLE_FIELDS, function (RegisterGqlEagerLoadableFields $event) {
      *     // Add my fields
      *     $event->fieldList['myEagerLoadableField'] = ['*'];
      * });
@@ -578,7 +578,7 @@ class ElementQueryConditionBuilder extends Component
             $query->$param(ArrayHelper::remove($arguments, $param));
             $predicates = array_map(
                 QueryParam::parse(...),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn($predicate): bool => $predicate !== null),
+                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn ($predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 
@@ -789,7 +789,7 @@ class ElementQueryConditionBuilder extends Component
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
                             $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
-                            $plan->when = function(Element $element) use ($wrappingFragment): bool {
+                            $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
@@ -894,14 +894,14 @@ class ElementQueryConditionBuilder extends Component
 
             // Count the elements that no selection covers, limited to the elements the schema allows the field to
             // return. (Selections within fragments only cover the fragments' types.)
-            $whens = array_map(fn(EagerLoadPlan $plan): ?Closure => $plan->when, array_values($countPlans));
+            $whens = array_map(fn (EagerLoadPlan $plan): ?Closure => $plan->when, array_values($countPlans));
             if (!in_array(null, $whens, true)) {
                 array_push($countPlans, ...$this->_countOnlyPlans(
                     $countedHandle,
                     $context,
                     $fragmentEntity,
                     $elementType,
-                    $whens === [] ? null : function(Element $element) use ($whens): bool {
+                    $whens === [] ? null : function (Element $element) use ($whens): bool {
                         foreach ($whens as $when) {
                             if ($when($element)) {
                                 return false;
@@ -916,7 +916,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
-        $allowedSiteIds = array_map(fn(Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
+        $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
         }
@@ -962,7 +962,7 @@ class ElementQueryConditionBuilder extends Component
                 return [$nothing];
             }
 
-            $nothing->when = fn(Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element));
+            $nothing->when = fn (Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element));
 
             return [
                 $nothing,
@@ -971,7 +971,7 @@ class ElementQueryConditionBuilder extends Component
                     'alias' => $handle,
                     'criteria' => $criteria,
                     'count' => true,
-                    'when' => fn(Element $element): bool => !$element instanceof $builtInFor && ($when === null || $when($element)),
+                    'when' => fn (Element $element): bool => !$element instanceof $builtInFor && ($when === null || $when($element)),
                 ]),
             ];
         }
@@ -991,14 +991,14 @@ class ElementQueryConditionBuilder extends Component
                 'handle' => $handle,
                 'alias' => $handle,
                 'count' => true,
-                'when' => fn(Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element)),
+                'when' => fn (Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element)),
             ]),
             new EagerLoadPlan([
                 'handle' => $handle,
                 'alias' => $handle,
                 'criteria' => $criteria,
                 'count' => true,
-                'when' => fn(Element $element): bool => !$element instanceof $builtInFor && ($when === null || $when($element)),
+                'when' => fn (Element $element): bool => !$element instanceof $builtInFor && ($when === null || $when($element)),
             ]),
         ];
     }

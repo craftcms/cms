@@ -103,7 +103,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         // If this is one of multiple instances of the relation field in the layout,
         // look at the JSON values rather than the `relations` table data
         // (see https://github.com/craftcms/cms/issues/17290)
-        $allInstances = $field->layoutElement?->getLayout()->getFields(fn(BaseField $field): bool => (
+        $allInstances = $field->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
             $field instanceof CustomField &&
             $field->getFieldUid() === $this->_fieldUid
         ));
@@ -114,7 +114,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
                     $qb = Craft::$app->getDb()->getQueryBuilder();
                     $query->andWhere([
                         'or',
-                        ...array_map(fn(int $id) => $qb->jsonContains($valueSql, $id), $this->getElementIds()),
+                        ...array_map(fn (int $id) => $qb->jsonContains($valueSql, $id), $this->getElementIds()),
                     ]);
                     break;
                 case self::OPERATOR_NOT_EMPTY:
@@ -172,7 +172,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
 
         /** @var ElementQueryInterface|ElementCollection $value */
         if ($this->operator === self::OPERATOR_RELATED_TO) {
-            $elementIds = $value->collect()->map(fn(ElementInterface $element): ?int => $element->id)->all();
+            $elementIds = $value->collect()->map(fn (ElementInterface $element): ?int => $element->id)->all();
             return $this->matchValue($elementIds);
         }
 

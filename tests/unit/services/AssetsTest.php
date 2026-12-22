@@ -88,7 +88,7 @@ class AssetsTest extends TestCase
                 'recordOnly' => 'Renamed/record-only/',
                 'unicodeMoved' => 'Unicode/moved/',
                 'foldedMoved' => 'Folded/moved/',
-            ], array_map(fn(int $id): int|string|false => array_search($id, $paths), $folderIds));
+            ], array_map(fn (int $id): int|string|false => array_search($id, $paths), $folderIds));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
@@ -138,7 +138,7 @@ class AssetsTest extends TestCase
         $asset->newFolderId = 1000;
         $asset->setVolumeId(1000);
         $asset->setScenario(Asset::SCENARIO_CREATE);
-        $fail = fn(): never => throw new Exception('Nope');
+        $fail = fn (): never => throw new Exception('Nope');
 
         try {
             self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
@@ -259,9 +259,9 @@ class AssetsTest extends TestCase
     {
         return [
             // A request that dies partway through, such as at PHP's max execution time
-            'interrupted' => [fn(): never => throw new RuntimeException('Interrupted'), RuntimeException::class],
+            'interrupted' => [fn (): never => throw new RuntimeException('Interrupted'), RuntimeException::class],
             // A listener that prevents an asset from being deleted
-            'vetoed' => [fn(ModelEvent $e): false => $e->isValid = false, AssetOperationException::class],
+            'vetoed' => [fn (ModelEvent $e): false => $e->isValid = false, AssetOperationException::class],
         ];
     }
 

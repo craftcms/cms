@@ -1001,7 +1001,7 @@ class ExtensionTest extends TestCase
         $argSets = [[], ['pub'], ['prot'], ['priv'], ['secret'], ['inner'], ['inner.x'], [['inner', 'x']], [[['inner', 'x']]], [null, ['inner']], [[$obj, 'getSecret']], [$obj]];
 
         // Returns a description of any secret or new object within the result
-        $findLeak = function(mixed $value, int $depth = 0) use (&$findLeak, $obj): ?string {
+        $findLeak = function (mixed $value, int $depth = 0) use (&$findLeak, $obj): ?string {
             if (is_string($value)) {
                 return str_contains($value, 'SECRET_') ? $value : null;
             }
@@ -1022,9 +1022,9 @@ class ExtensionTest extends TestCase
             }
             return null;
         };
-        $fingerprint = function(mixed $value) use (&$fingerprint): string {
+        $fingerprint = function (mixed $value) use (&$fingerprint): string {
             if (is_array($value)) {
-                return '[' . implode(',', array_map(fn($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
+                return '[' . implode(',', array_map(fn ($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
             }
             return is_object($value) ? 'object#' . spl_object_id($value) : var_export($value, true);
         };
@@ -1035,8 +1035,8 @@ class ExtensionTest extends TestCase
 
         try {
             $callables = [
-                ...array_map(fn($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
-                ...array_map(fn($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
+                ...array_map(fn ($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
+                ...array_map(fn ($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
             ];
 
             foreach ($callables as [$type, $name, $callable]) {
@@ -1050,7 +1050,7 @@ class ExtensionTest extends TestCase
                     $fn = [$twig->getRuntime($fn[0]), $fn[1]];
                 }
 
-                $call = function(mixed ...$args) use ($callable, $fn, $twig): mixed {
+                $call = function (mixed ...$args) use ($callable, $fn, $twig): mixed {
                     $prefix = array_filter([
                         $callable->needsCharset() ? ['UTF-8'] : null,
                         $callable->needsEnvironment() ? [$twig] : null,
@@ -1073,7 +1073,7 @@ class ExtensionTest extends TestCase
 
                     // The result must not depend on whether a value matches a secret
                     foreach ($secrets as $key => $secret) {
-                        [$a, $b, $c] = array_map(fn($value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                        [$a, $b, $c] = array_map(fn ($value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
                         if ($b === $c && $a !== $b) {
                             $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";
                         }
@@ -1478,10 +1478,10 @@ class ExtensionTest extends TestCase
 
         return [
             'renderString()' => [
-                fn(View $view): string => $view->renderString($create),
+                fn (View $view): string => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
-                function(View $view) use ($create): void {
+                function (View $view) use ($create): void {
                     $generalConfig = Craft::$app->getConfig()->getGeneral();
                     $generalConfig->enableTwigSandbox = false;
                     try {
@@ -1492,19 +1492,19 @@ class ExtensionTest extends TestCase
                 },
             ],
             'renderObjectTemplate()' => [
-                fn(View $view): string => $view->renderObjectTemplate($create, new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate($create, new stdClass()),
             ],
             'renderObjectTemplate() with XMLWriter' => [
-                fn(View $view): string => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
             ],
             'renderObjectTemplate() with a config array' => [
-                fn(View $view): string => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
+                fn (View $view): string => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
             ],
             'file template included from a string template' => [
-                fn(View $view): string => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
+                fn (View $view): string => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
             ],
             'object template nested in a string template' => [
-                fn(View $view): string => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
+                fn (View $view): string => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
                     'view' => $view,
                     't' => $create,
                     'o' => new stdClass(),
