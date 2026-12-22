@@ -1437,6 +1437,44 @@ describe('UiRenderer', () => {
     });
   });
 
+  it.each([
+    [false, ['news', 'events'], 'news'],
+    [true, 'news', ['news']],
+  ])(
+    'shows a combobox’s value in the form it takes (multiple: %s)',
+    async (multiple, value, expected) => {
+      app.unmount();
+      await mount({
+        scope: [],
+        refreshable: false,
+        nodes: [
+          {
+            type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+            component: 'craft:field',
+            props: {label: 'Values'},
+            control: {
+              type: 'CraftCms\\Cms\\Ui\\Controls\\Combobox',
+              component: 'craft:combobox',
+              props: {options: [], multiple},
+              path: ['values'],
+              mode: 'editable',
+              deltaGroup: ['values'],
+            },
+          },
+        ],
+        values: {values: value},
+        errors: [],
+        globalErrors: [],
+      });
+
+      expect(
+        container.querySelector<HTMLElement & {value: unknown}>(
+          'craft-combobox'
+        )!.value
+      ).toEqual(expected);
+    }
+  );
+
   it('includes editable table text-expander input changes in current values', async () => {
     const table: UiPayload = {
       scope: [],

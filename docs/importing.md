@@ -136,15 +136,21 @@ CSV's `delimiter` setting (**Column Delimiter**) is one of `comma`, `tab`, `semi
 
 ### Row filter
 
-A step's `rowFilter` setting (`BaseImporter::rowFilter()`) imports only the items whose value for
-`key` is one of `values`, such as `['key' => 'type', 'values' => ['news']]`, so several steps can read
-one file and each take its own items, such as one step per entry type for a file that holds a
-whole section's entries. `key` is read from the incoming item
-before it's mapped, with dots reaching into nested data, and its value is compared as a string
-(`true` and `false` as those words). An item without the key, or whose value isn't a scalar, is left
-out. `values` may be given as a single value in code. A filter needs both a key and at least one
-value (`settings.rowFilter.key`, `settings.rowFilter.values`). The step's UI shows them in a
-collapsible **Row Filter** group, and the plan's step cards list the filter.
+A step's `rowFilter` setting (`BaseImporter::rowFilter()`) is a list of conditions, such as
+`[['key' => 'type', 'operator' => 'in', 'values' => ['news']]]`, and only the items that meet all of them
+are imported. `operator` is one of `RowFilterOperator`'s, the same as a text field's condition rule has;
+left out, it's “is one of”. Several steps can then read one file and each take
+its own items, such as one step per entry type for a file that holds a whole section's entries. `key`
+is read from the incoming item before it's mapped, with dots reaching into nested data, and its value is
+compared as a string (`true` and `false` as those words). Begins with, ends with and
+contains ignore case. An item without the key only passes “is empty”, “does not equal” and “is not one
+of”. A missing key, `null`, blank text and an empty list are empty; `0` and `false` aren't. In code, a lone condition may be given without the list around it, and `values` as
+a single value. A condition needs a key, and a value unless it's “is empty” or “has a value”; operators that
+take one value use the first. The step's UI shows a row for each condition, or a blank one, in a
+collapsible **Row Filter** group. It has no way to add more than one yet, but keeps those a step already
+has. The plan's step cards list the filter. Once either field is focused, both suggest what's in the
+step's data (`RowFilterSuggestions`): its keys, apart from those inside lists, and up to 50 of the chosen
+key's values.
 
 `BaseImporter::matchesRowFilter()` is checked first in the per-item pipeline (see section 5); an
 item that doesn't pass counts as skipped in the run, not failed. A step's preview leaves those items

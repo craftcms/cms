@@ -35,6 +35,7 @@ use CraftCms\Cms\Import\ImportHelper;
 use CraftCms\Cms\Import\ImportPlans;
 use CraftCms\Cms\Import\ImportPreviews;
 use CraftCms\Cms\Import\ImportRuns;
+use CraftCms\Cms\Import\RowFilterSuggestions;
 use CraftCms\Cms\Import\SourceSuggestions;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\ImportLog;
@@ -313,10 +314,12 @@ class ImportPlansController
         return new JsonResponse($this->stepUiPayload(
             $this->draftImporter(requireType: false),
             $batchSize === null || $batchSize === '' ? null : (int) $batchSize,
+            is_array($rowFilter = $this->request->input('step.settings.rowFilter')) ? $rowFilter : null,
         ));
     }
 
-    private function stepUiPayload(?BaseImporter $importer, ?int $batchSize): StepUiPayload
+    /** @param  array<array-key, mixed>|null  $rowFilter */
+    private function stepUiPayload(?BaseImporter $importer, ?int $batchSize, ?array $rowFilter = null): StepUiPayload
     {
         $sourceError = BaseImporter::sourceError($importer?->source, resolveHost: false)
             ?? BaseImporter::dataTypeError($importer?->source, $importer?->dataType);
@@ -328,6 +331,7 @@ class ImportPlansController
                 app(UiResolver::class),
                 (bool) $this->request->craftUser()?->can('saveImportPlans'),
                 $batchSize,
+                $rowFilter,
             )->ui(),
             canMap: $this->hasDestination($importer) && $sourceError === null,
             // shown under the source field; a step whose source is yet to be entered isn't flagged
@@ -358,6 +362,28 @@ class ImportPlansController
         ]);
 
         return new JsonResponse($suggestions->suggest($data['query'], (int) ($data['limit'] ?? 50)));
+    }
+
+    /**
+     * Suggests keys and values for a draft step's row filter, from its data. There are none if it can't be read.
+     */
+    public function rowFilterSuggestions(RowFilterSuggestions $suggestions): JsonResponse
+    {
+        $step = $this->validatedDraftStep(requireType: false);
+
+        if (BaseImporter::sourceError($step['source'] ?? null, resolveHost: false) !== null) {
+            return new JsonResponse([]);
+        }
+
+        // every type reads the data the same way, so any will do until one is chosen
+        $step['type'] = ($step['type'] ?? null) ?: Arr::first($this->importService->getAllImporterTypes());
+        $importer = ImportPlans::createImporter($step);
+
+        try {
+            return new JsonResponse($suggestions->suggest($importer));
+        } catch (Exception) {
+            return new JsonResponse([]);
+        }
     }
 
     /**

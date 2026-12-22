@@ -4231,9 +4231,9 @@ return [
     'Enter at least one value to import items with.' => 'Enter at least one value to import items with.',
     'Row Filter' => 'Row Filter',
     'Filter Key' => 'Filter Key',
-    'Only import items whose value for this key is one of the filter values. Use dots to reach into nested data, such as `author.role`.' => 'Only import items whose value for this key is one of the filter values. Use dots to reach into nested data, such as `author.role`.',
+    'Only import items where' => 'Only import items where',
     'Filter Values' => 'Filter Values',
-    'Items with any other value, or without the key, are skipped.' => 'Items with any other value, or without the key, are skipped.',
+    'Use dots to reach into nested data, such as `author.role`.' => 'Use dots to reach into nested data, such as `author.role`.',
     'None of this step’s {count, number} items pass its row filter.' => 'None of this step’s {count, number} items pass its row filter.',
     '{count, plural, =1{# item doesn’t} other{# items don’t}} pass the row filter, so running the step skips {count, plural, =1{it} other{them}}.' => '{count, plural, =1{# item doesn’t} other{# items don’t}} pass the row filter, so running the step skips {count, plural, =1{it} other{them}}.',
 ];

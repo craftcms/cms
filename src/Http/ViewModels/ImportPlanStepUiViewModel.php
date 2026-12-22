@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Element\Import\ElementImportTransformer;
 use CraftCms\Cms\Import\DataTypes\DataTypeInterface;
+use CraftCms\Cms\Import\Enums\RowFilterOperator;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Import\Importers\BaseImporter;
 use CraftCms\Cms\Import\Jobs\Import as ImportJob;
@@ -15,7 +16,10 @@ use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\Alignment;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\Direction;
+use CraftCms\Cms\Ui\Enums\Spacing;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -42,6 +46,8 @@ class ImportPlanStepUiViewModel extends ViewModel
         private readonly UiResolver $uiResolver,
         private readonly bool $canSave = true,
         private readonly ?int $batchSize = null,
+        /** @var array<array-key, mixed>|null The row filter as the form holds it, if not the importer's */
+        private readonly ?array $rowFilter = null,
     ) {}
 
     public function ui(): UiPayload
@@ -81,18 +87,7 @@ class ImportPlanStepUiViewModel extends ViewModel
             // step's unsaved mapping without a request
             Slot::make('mapping'),
             Group::make('import-step-row-filter', [
-                Scope::make('settings', [
-                    Scope::make('rowFilter', [
-                        UiField::make(t('Filter Key'), Text::make('key')
-                            ->value($this->importer?->rowFilter['key'] ?? null)
-                            ->placeholder('type'))
-                            ->instructions(t('Only import items whose value for this key is one of the filter values. Use dots to reach into nested data, such as `author.role`.')),
-                        UiField::make(t('Filter Values'), Combobox::make('values')
-                            ->multiple()
-                            ->value($this->importer?->rowFilter['values'] ?? []))
-                            ->instructions(t('Items with any other value, or without the key, are skipped.')),
-                    ]),
-                ], uid: 'import-step-row-filter-settings'),
+                Scope::make('settings', $this->rowFilterNodes(), uid: 'import-step-row-filter-settings'),
             ])->label(t('Row Filter'))->collapsible()->expanded($this->importer?->rowFilter !== null),
             Group::make('import-step-advanced', [
                 UiField::make(t('Transformer'), Text::make('transformer')
@@ -192,5 +187,53 @@ class ImportPlanStepUiViewModel extends ViewModel
             'label' => $type::displayName(),
             'value' => $type,
         ], $this->importService->getAllImporterTypes());
+    }
+
+    /**
+     * A row for each of the row filter's conditions, or a blank one to add the first with.
+     *
+     * @return list<Node>
+     */
+    private function rowFilterNodes(): array
+    {
+        $conditions = BaseImporter::rowFilterConditions($this->rowFilter ?? $this->importer?->rowFilter)
+            ?: BaseImporter::rowFilterConditions([[]]);
+
+        return array_map(function (array $condition, int $index): Node {
+            $operator = RowFilterOperator::tryFrom($condition['operator']) ?? RowFilterOperator::In;
+
+            return Scope::make(['rowFilter', (string) $index], [
+                Group::make("import-step-row-filter-condition-$index", [
+                    UiField::make(t('Filter Key'), Combobox::make('key')
+                        ->value($condition['key'])
+                        ->placeholder('type')
+                        ->showAllOnEmpty())
+                        ->labelSrOnly(),
+                    UiField::make(t('Operator'), Choice::make('operator')
+                        ->options(array_map(fn (RowFilterOperator $operator): array => [
+                            'label' => $operator->label(),
+                            'value' => $operator->value,
+                        ], RowFilterOperator::cases()))
+                        ->withoutPlaceholder()
+                        ->value($operator->value)
+                        ->reactive())
+                        ->labelSrOnly(),
+                    ...($operator->takesValues() ? [
+                        UiField::make(t('Filter Values'), Combobox::make('values')
+                            ->multiple($operator->takesMultipleValues())
+                            ->showAllOnEmpty()
+                            ->value($operator->takesMultipleValues() ? $condition['values'] : ($condition['values'][0] ?? null)))
+                            ->labelSrOnly(),
+                    ] : []),
+                ])
+                    ->asField()
+                    ->label($index === 0 ? t('Only import items where') : t('and'))
+                    ->instructions($index === 0 ? t('Use dots to reach into nested data, such as `author.role`.') : null)
+                    ->direction(Direction::Horizontal)
+                    ->gap(Spacing::Medium)
+                    ->align(Alignment::Start)
+                    ->wrap(),
+            ]);
+        }, $conditions, array_keys($conditions));
     }
 }

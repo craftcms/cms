@@ -43,7 +43,7 @@ it('imports only the items of a shared file that pass each step’s row filter, 
             'section' => 'blog',
             'entryType' => $entryType,
             'map' => ['title' => 'title'],
-            'rowFilter' => ['key' => 'type', 'values' => $entryType],
+            'rowFilter' => [['key' => 'type', 'values' => $entryType]],
         ],
     ]);
     $importPlan = new ImportPlanData(['name' => 'Blog', 'handle' => 'blog', 'uid' => 'plan-uid', 'steps' => [$step('news-step', 'news'), $step('article-step', 'article')]]);
@@ -75,16 +75,38 @@ it('compares an item’s value with the filter values as a string, reaching into
     'another value' => [['key' => 'type', 'values' => ['news']], ['type' => 'News'], false],
     'a missing key' => [['key' => 'type', 'values' => ['news']], ['title' => 'news'], false],
     'a list' => [['key' => 'type', 'values' => ['news']], ['type' => ['news']], false],
+    'every condition met' => [[['key' => 'type', 'values' => ['news']], ['key' => 'featured', 'values' => ['true']]], ['type' => 'news', 'featured' => true], true],
+    'one condition not met' => [[['key' => 'type', 'values' => ['news']], ['key' => 'featured', 'values' => ['true']]], ['type' => 'news', 'featured' => false], false],
+    'a blank condition' => [[['key' => null, 'values' => []], ['key' => 'type', 'values' => ['news']]], ['type' => 'news'], true],
+    'equals' => [['key' => 'id', 'operator' => '=', 'values' => '7'], ['id' => 7], true],
+    'equals, without mistaking true for text' => [['key' => 'type', 'operator' => '=', 'values' => 'news'], ['type' => true], false],
+    'does not equal' => [['key' => 'type', 'operator' => '!=', 'values' => 'news'], ['type' => 'news'], false],
+    'does not equal, for a missing key' => [['key' => 'type', 'operator' => '!=', 'values' => 'news'], [], true],
+    'begins with' => [['key' => 'type', 'operator' => 'bw', 'values' => 'NE'], ['type' => 'news'], true],
+    'ends with' => [['key' => 'type', 'operator' => 'ew', 'values' => 'NE'], ['type' => 'news'], false],
+    'contains' => [['key' => 'type', 'operator' => '**', 'values' => 'EW'], ['type' => 'news'], true],
+    'contains, for a missing key' => [['key' => 'type', 'operator' => '**', 'values' => 'ew'], [], false],
+    'is empty' => [['key' => 'type', 'operator' => 'empty'], ['type' => ' '], true],
+    'is empty, for a missing key' => [['key' => 'type', 'operator' => 'empty'], [], true],
+    'is empty, for false' => [['key' => 'type', 'operator' => 'empty'], ['type' => false], false],
+    'has a value, for 0' => [['key' => 'type', 'operator' => 'notempty'], ['type' => 0], true],
+    'has a value, for an empty list' => [['key' => 'type', 'operator' => 'notempty'], ['type' => []], false],
+    'is not one of' => [['key' => 'type', 'operator' => 'ni', 'values' => ['news', 'events']], ['type' => 'events'], false],
+    'no value to compare with' => [['key' => 'type', 'operator' => '!=', 'values' => ''], ['type' => 'news'], false],
+    'an unknown operator' => [['key' => 'type', 'operator' => 'nope', 'values' => 'news'], ['type' => 'news'], false],
     'no filter' => [['key' => ' ', 'values' => []], 'not an item', true],
 ]);
 
-it('requires both a key and values for a row filter', function (array $rowFilter, string $attribute, string $message) {
+it('requires what a row filter condition’s operator needs', function (array $rowFilter, string $attribute, string $message) {
     $importer = new SystemMessageImporter(['settings' => ['rowFilter' => $rowFilter]]);
 
     expect(fn () => $importer->validateSettings())->toThrow(
         fn (ValidationException $e) => expect($e->errors())->toBe([$attribute => [$message]]),
     );
 })->with([
-    'no values' => [['key' => 'type', 'values' => ['', ' ']], 'settings.rowFilter.values', 'Enter at least one value to import items with.'],
-    'no key' => [['values' => ['news']], 'settings.rowFilter.key', 'Enter the key to filter items by.'],
+    'no values' => [[['key' => 'type', 'values' => ['', ' ']]], 'settings.rowFilter.0.values', 'Enter at least one value to import items with.'],
+    'no value for equals' => [[['key' => 'type', 'operator' => '=', 'values' => null]], 'settings.rowFilter.0.values', 'Enter at least one value to import items with.'],
+    'no key for is empty' => [[['operator' => 'empty']], 'settings.rowFilter.0.key', 'Enter the key to filter items by.'],
+    'an unknown operator' => [[['key' => 'type', 'operator' => 'nope', 'values' => ['news']]], 'settings.rowFilter.0.operator', 'The selected settings.rowFilter.0.operator is invalid.'],
+    'no key' => [[['values' => ['news']]], 'settings.rowFilter.0.key', 'Enter the key to filter items by.'],
 ]);

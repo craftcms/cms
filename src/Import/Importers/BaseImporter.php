@@ -17,6 +17,7 @@ use CraftCms\Cms\Import\Data\ImportStep;
 use CraftCms\Cms\Import\Data\MappingColumn;
 use CraftCms\Cms\Import\Data\SourceColumn;
 use CraftCms\Cms\Import\DataTypes\DataTypeInterface;
+use CraftCms\Cms\Import\Enums\RowFilterOperator;
 use CraftCms\Cms\Import\ImportHelper;
 use CraftCms\Cms\Import\Transformers\BaseImportTransformer;
 use CraftCms\Cms\Support\Arr;
@@ -119,13 +120,15 @@ abstract class BaseImporter
     public protected(set) ?array $defaultValues = null;
 
     /**
-     * @var array{key: string|null, values: list<string>}|null
+     * @var list<array{key: string|null, operator: string, values: list<string>}>|null
      *
-     * array => only items whose value for `key` is one of `values` are imported; the others are skipped before
-     *  the `ItemImporting` event fires and before they're mapped, so steps that share a file can each import some
-     *  of its items, e.g. `['key' => 'type', 'values' => ['news']]`; `key` is read from the incoming item, using
-     *  dots to reach into nested data, and its value is compared as a string (`true` and `false` as those words);
-     *  for convenience, `values` may be given as a single value;
+     * array => conditions an item has to meet, all of them, to be imported, each comparing its value for `key` with
+     *  `values` by a {@see RowFilterOperator}, or by whether it's one of them if `operator` is left out;
+     *  the others are skipped before the `ItemImporting` event fires and before they're mapped, so steps
+     *  that share a file can each import some of its items, e.g. `[['key' => 'type', 'values' => ['news']]]`;
+     *  `key` is read from the incoming item, using dots to reach into nested data, and its value is compared as a
+     *  string (`true` and `false` as those words); for convenience, a lone condition may be given without the list
+     *  around it, and `values` as a single value;
      *
      *  null => every item is imported
      */
@@ -333,26 +336,63 @@ abstract class BaseImporter
     }
 
     /**
-     * Sets which of the source's items are imported: those whose value for `key` is one of `values`. A filter
-     * with neither a key nor values imports every item.
+     * Sets which of the source's items are imported: those that meet every condition. A condition that isn't filled
+     * in is dropped.
      *
-     * @param  array{key?: string|null, values?: list<scalar>|scalar|null}|null  $rowFilter
+     * @param  array<array-key, mixed>|null  $rowFilter  a list of conditions, or a lone one
      */
     public function rowFilter(?array $rowFilter): self
     {
-        $key = is_scalar($rowFilter['key'] ?? null) ? trim((string) $rowFilter['key']) : '';
-        $values = array_values(array_filter(
-            array_map(fn (mixed $value): string => is_scalar($value) ? trim(self::rowFilterString($value)) : '', Arr::wrap($rowFilter['values'] ?? [])),
-            fn (string $value): bool => $value !== '',
+        $conditions = array_values(array_filter(
+            self::rowFilterConditions($rowFilter),
+            fn (array $condition): bool => $condition['key'] !== null
+                || $condition['values'] !== []
+                || RowFilterOperator::tryFrom($condition['operator'])?->takesValues() !== true,
         ));
 
-        $this->rowFilter = $key === '' && $values === [] ? null : ['key' => $key !== '' ? $key : null, 'values' => $values];
+        $this->rowFilter = $conditions === [] ? null : $conditions;
 
         return $this;
     }
 
     /**
-     * Returns whether an item passes the row filter, so it's imported rather than skipped.
+     * Returns a row filter's conditions in full, including any that aren't filled in.
+     *
+     * @param  array<array-key, mixed>|null  $rowFilter  a list of conditions, or a lone one
+     * @return list<array{key: string|null, operator: string, values: list<string>}>
+     */
+    public static function rowFilterConditions(?array $rowFilter): array
+    {
+        $rowFilter ??= [];
+
+        if (array_intersect_key($rowFilter, ['key' => true, 'operator' => true, 'values' => true]) !== []) {
+            $rowFilter = [$rowFilter];
+        }
+
+        return array_values(array_map(function (array $condition): array {
+            $key = is_scalar($condition['key'] ?? null) ? trim((string) $condition['key']) : '';
+            $name = $condition['operator'] ?? RowFilterOperator::In->value;
+            $name = is_string($name) ? $name : '';
+            $operator = RowFilterOperator::tryFrom($name);
+            $values = array_values(array_filter(
+                array_map(fn (mixed $value): string => is_scalar($value) ? trim(self::rowFilterString($value)) : '', Arr::wrap($condition['values'] ?? [])),
+                fn (string $value): bool => $value !== '',
+            ));
+
+            return [
+                'key' => $key !== '' ? $key : null,
+                'operator' => $name,
+                'values' => match (true) {
+                    $operator?->takesValues() === false => [],
+                    $operator?->takesMultipleValues() === false => array_slice($values, 0, 1),
+                    default => $values,
+                },
+            ];
+        }, array_filter($rowFilter, is_array(...))));
+    }
+
+    /**
+     * Returns whether an item meets every condition of the row filter, so it's imported rather than skipped.
      */
     public function matchesRowFilter(mixed $item): bool
     {
@@ -360,19 +400,17 @@ abstract class BaseImporter
             return true;
         }
 
-        if (! is_array($item) || $this->rowFilter['key'] === null) {
-            return false;
-        }
-
-        $value = Arr::get($item, $this->rowFilter['key']);
-
-        return is_scalar($value) && in_array(self::rowFilterString($value), $this->rowFilter['values'], true);
+        return is_array($item) && array_all(
+            $this->rowFilter,
+            fn (array $condition): bool => $condition['key'] !== null
+                && RowFilterOperator::tryFrom($condition['operator'])?->matches(Arr::get($item, $condition['key']), $condition['values']) === true,
+        );
     }
 
     /**
      * Returns a value as the row filter compares it.
      */
-    private static function rowFilterString(bool|int|float|string $value): string
+    public static function rowFilterString(bool|int|float|string $value): string
     {
         return is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
     }
@@ -533,9 +571,17 @@ abstract class BaseImporter
                 fn (string $attribute, mixed $value, Closure $fail, Validator $validator) => self::validateTemplates($value, $validator),
             ],
             'settings.rowFilter' => ['nullable', 'array'],
-            // the step form posts an unused filter as an empty key and values, so each is only required with the other
-            'settings.rowFilter.key' => ['nullable', 'string', 'max:255', 'required_with:settings.rowFilter.values'],
-            'settings.rowFilter.values' => ['nullable', 'array', 'required_with:settings.rowFilter.key'],
+            // the step form posts an unused condition as an empty key and values
+            'settings.rowFilter.*.key' => [
+                'nullable',
+                'string',
+                'max:255',
+                'required_with:settings.rowFilter.*.values',
+                'required_if:settings.rowFilter.*.operator,'.RowFilterOperator::Empty->value.','.RowFilterOperator::NotEmpty->value,
+                fn (string $attribute, mixed $value, Closure $fail, Validator $validator) => self::validateRowFilterValues($attribute, $validator),
+            ],
+            'settings.rowFilter.*.operator' => ['nullable', 'string', 'in:'.implode(',', array_column(RowFilterOperator::cases(), 'value'))],
+            'settings.rowFilter.*.values' => ['nullable'],
             'settings.dataType' => ['nullable', 'string', 'in:'.implode(',', Import::getAllDataTypes())],
             'settings.dataTypeSettings' => [
                 'nullable',
@@ -546,6 +592,19 @@ abstract class BaseImporter
     }
 
     /**
+     * Requires the values of a condition that has a key, if its operator compares with any.
+     */
+    private static function validateRowFilterValues(string $keyAttribute, Validator $validator): void
+    {
+        $path = Str::beforeLast($keyAttribute, '.');
+        [$condition] = self::rowFilterConditions([Arr::get($validator->getData(), $path)]) + [null];
+
+        if ($condition !== null && $condition['values'] === [] && RowFilterOperator::tryFrom($condition['operator'])?->takesValues() === true) {
+            $validator->errors()->add("$path.values", t('Enter at least one value to import items with.'));
+        }
+    }
+
+    /**
      * Returns custom validation messages for the importer's settings rules.
      *
      * @return array<string, string>
@@ -553,8 +612,8 @@ abstract class BaseImporter
     public static function getSettingsMessages(): array
     {
         return [
-            'settings.rowFilter.key.required_with' => t('Enter the key to filter items by.'),
-            'settings.rowFilter.values.required_with' => t('Enter at least one value to import items with.'),
+            'settings.rowFilter.*.key.required_with' => t('Enter the key to filter items by.'),
+            'settings.rowFilter.*.key.required_if' => t('Enter the key to filter items by.'),
         ];
     }
 

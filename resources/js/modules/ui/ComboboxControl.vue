@@ -2,10 +2,10 @@
   import type ComboboxElement from '@craftcms/ui/components/combobox/combobox';
   import type {ComboboxItem} from '@craftcms/ui/components/combobox/combobox';
   import '@craftcms/ui/components/combobox/combobox';
-  import {computed, shallowRef, watch} from 'vue';
+  import {computed, inject, shallowRef, watch} from 'vue';
   import type {UiChangeKind, UiControlPayload} from './types';
   import {handleCreateOption} from './combobox-create-option';
-  import {inputName} from './runtime';
+  import {inputName, UiComboboxOptions} from './runtime';
 
   type ComboboxControlProps = {
     options: ComboboxItem[];
@@ -29,13 +29,18 @@
   }>();
 
   const options = shallowRef(props.control.props.options);
-  const modelValue = computed(() =>
-    props.control.props.multiple
-      ? Array.isArray(props.value)
-        ? props.value.map(String)
-        : []
-      : String(props.value ?? '')
+  const pageOptions = inject(UiComboboxOptions, null);
+  const shownOptions = computed(
+    () => pageOptions?.(props.control.path) ?? options.value
   );
+  /** A refresh can change whether the control takes several values, but not the value it holds. */
+  const modelValue = computed(() => {
+    const values = [props.value ?? []].flat().map(String);
+
+    return props.control.props.multiple
+      ? values.filter((value) => value !== '')
+      : (values[0] ?? '');
+  });
 
   watch(
     () => props.control.props.options,
@@ -52,7 +57,7 @@
       handleCreateOption(
         event,
         combobox,
-        options.value,
+        shownOptions.value,
         modelValue.value,
         (createdOptions, value) => {
           options.value = createdOptions;
@@ -79,7 +84,7 @@
 <template>
   <craft-combobox
     :name="editable ? inputName(control.path) : ''"
-    .options="options"
+    .options="shownOptions"
     :placeholder="control.props.placeholder"
     .limit="control.props.limit ?? 150"
     .clearable="control.props.clearable ?? false"
