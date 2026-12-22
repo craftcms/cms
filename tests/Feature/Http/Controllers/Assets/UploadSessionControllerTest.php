@@ -15,7 +15,9 @@ use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Filesystem\Contracts\ChangesUploadedFiles;
 use CraftCms\Cms\Filesystem\Contracts\Uploader;
+use CraftCms\Cms\Filesystem\Data\UploadedFile as StagedUpload;
 use CraftCms\Cms\Filesystem\Data\UploadSetup;
 use CraftCms\Cms\Filesystem\Events\UploadSessionStarting;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
@@ -152,6 +154,36 @@ it('does not keep a session or the uploaders resources when starting fails', fun
         ->toThrow(HttpException::class, 'The uploader returned an invalid chunk size.')
         ->and(UploadSession::count())->toBe(0);
 });
+
+it('accepts a file of another size only from uploaders that change files', function (bool $changesFiles) {
+    $uploader = $changesFiles ? Mockery::mock(ChangesUploadedFiles::class) : Mockery::mock(Uploader::class);
+    $uploader->shouldReceive('start')->andReturn(new UploadSetup(chunkSize: 6, state: [], transportType: 'custom', transportOptions: []));
+    // Stores 10 bytes for the 6 the upload started with, like a service that transcodes videos
+    $uploader->shouldReceive('complete')->andReturnUsing(function (UploadSession $session) {
+        Storage::disk('upload-parts')->put($session->path(), 'transcoded');
+
+        return new StagedUpload(Storage::disk('upload-parts'), $session->path(), $session->filename);
+    });
+    $uploader->shouldReceive('abort');
+    app(Uploaders::class)->extend('custom', fn () => $uploader);
+    Cms::config()->assets->uploader = 'custom';
+    $session = postJson(action([UploadSessionController::class, 'store']), [
+        'filename' => 'video.txt', 'size' => 6, 'folderId' => $this->folder->id,
+    ])->assertCreated()->json();
+
+    $response = postJson($session['urls']['complete']);
+
+    if (! $changesFiles) {
+        $response->assertUnprocessable()->assertJsonPath('message', 'The uploaded file has an incorrect size.');
+        expect(Asset::find()->folderId($this->folder->id)->count())->toBe(0);
+
+        return;
+    }
+
+    $asset = Asset::findOne($response->assertOk()->json('assetId'));
+    expect($asset->size)->toBe(10)
+        ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('transcoded');
+})->with(['default uploader' => false, 'uploader that changes files' => true]);
 
 it('negotiates tus, resumes short requests, and completes idempotently', function () {
     $session = postJson(action([UploadSessionController::class, 'store']), [

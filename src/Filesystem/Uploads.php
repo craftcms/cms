@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Filesystem;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Filesystem\Contracts\ChangesUploadedFiles;
 use CraftCms\Cms\Filesystem\Contracts\Uploader;
 use CraftCms\Cms\Filesystem\Contracts\UploadHandler;
 use CraftCms\Cms\Filesystem\Data\UploadSessionData;
@@ -111,7 +112,7 @@ class Uploads
             $file = $uploader->complete($session);
 
             try {
-                abort_unless($file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
+                abort_unless($uploader instanceof ChangesUploadedFiles || $file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
                 $result = $this->handler($session)->complete($request, $session->parameters, $file);
                 $session->result = ['data' => $result->getData(true), 'status' => $result->getStatusCode()];
 

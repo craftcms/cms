@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Mcp;
 use Closure;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploads as BaseAssetUploads;
+use CraftCms\Cms\Filesystem\Contracts\ChangesUploadedFiles;
 use CraftCms\Cms\Filesystem\Contracts\Uploader;
 use CraftCms\Cms\Filesystem\Contracts\UploadHandler;
 use CraftCms\Cms\Filesystem\Data\UploadedFile;
@@ -81,7 +82,7 @@ readonly class AssetUploads implements UploadHandler
             $file = $uploader->complete($session);
 
             try {
-                abort_unless($file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
+                abort_unless($uploader instanceof ChangesUploadedFiles || $file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
 
                 return $callback($file, $session->parameters);
             } finally {
