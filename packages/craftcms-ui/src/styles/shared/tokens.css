@@ -176,11 +176,11 @@
   --c-size-icon-lg: calc(22rem / 16);
   --c-size-icon-xl: calc(30rem / 16);
 
-  --c-size-control-2xs: calc(14rem / 16);
-  --c-size-control-xs: calc(16rem / 16);
-  --c-size-control-sm: calc(24rem / 16);
   --c-size-control-md: calc(32rem / 16);
-  --c-size-control-lg: calc(44rem / 16);
+  --c-size-control-2xs: calc(var(--c-size-control-md) * 0.4375); /* 14px */
+  --c-size-control-xs: calc(var(--c-size-control-md) * 0.5); /* 16px */
+  --c-size-control-sm: calc(var(--c-size-control-md) * 0.75); /* 24px */
+  --c-size-control-lg: calc(var(--c-size-control-md) * 1.375); /* 44px */
 
   /*
     The minimum height of a header bar, such as a card's: a small button with

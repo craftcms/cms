@@ -5,6 +5,8 @@
 - Added the `registerWebComponents()` Twig function and `@craftRegisterWebComponents` Blade directive, which load Craft’s web components on site pages. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Added the `--c-brand` CSS custom property, which themes Craft’s web components on site pages. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - `--c-button-height` and `--c-button-spacing-inline` now affect `<craft-button>`s of every size. ([#22014](https://github.com/craftcms/cms/pull/22014))
+- `--c-size-control-md` now sets the size of small and large controls as well. ([#22014](https://github.com/craftcms/cms/pull/22014))
+- Enlarged Plain Text fields are now the same height as large buttons. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Fixed a bug where OAuth login buttons didn’t work in site templates. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#22014](https://github.com/craftcms/cms/pull/22014))

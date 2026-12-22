@@ -75,7 +75,7 @@ Property | Sets
 `--c-text-default`, `--c-text-quiet`, `--c-text-link` | Text and link colors
 `--c-color-focus-outline`, `--c-focus-outline-width`, `--c-focus-outline-offset` | The keyboard focus ring
 `--c-form-control-border-color`, `--c-form-control-radius`, `--c-form-control-spacing-inline` | Buttons’ and inputs’ borders, corners, and padding
-`--c-size-control-sm`, `--c-size-control-md`, `--c-size-control-lg` | Buttons’ and inputs’ heights
+`--c-size-control-md` | Buttons’ and inputs’ heights. The other sizes are multiples of it.
 `--c-radius-sm`, `--c-radius-md`, `--c-radius-lg` | Corners
 `--c-spacing` | The unit that all spacing is a multiple of (`0.25rem`)
 
@@ -108,7 +108,7 @@ Components also have properties of their own, such as `--c-button-radius` or `--
 
 In the example above, a small button is `2.25rem` tall, and a large one is `4.125rem`. Keep `--c-button-height` at `2rem` or more if you use small buttons, so they’re at least 24 pixels tall and easy to tap.
 
-To change the height of one size only, set `--c-size-control-sm`, `--c-size-control-md`, or `--c-size-control-lg` instead. `--c-button-height` wins if you set both.
+Buttons are the same height as inputs unless you set `--c-button-height`. To resize both, so they still line up next to each other, set the `--c-size-control-md` token instead. `--c-size-control-sm` and `--c-size-control-lg` follow it with the same multiples as buttons, or you can set those yourself.
 
 Use these rather than `padding` and `border` on the component itself, which Craft keeps your site’s CSS reset from removing.
 

@@ -46,7 +46,7 @@ Set `--c-button-height` and `--c-button-spacing-inline` for a `medium` button, o
 | `medium` | 1×     | 1×             |
 | `large`  | 1.375× | 2×             |
 
-Without `--c-button-height`, each size uses its own token: `--c-size-control-xs`, `-sm`, `-md` or `-lg`. Keep the height at `2rem` or more where there are `small` buttons, so they stay at least 24px tall.
+Without `--c-button-height`, a button is as tall as an input of the same size, from the `--c-size-control-*` tokens. Set `--c-size-control-md` to resize both together; the other sizes are the same multiples of it. Keep the height at `2rem` or more where there are `small` buttons, so they stay at least 24px tall.
 
 ## Icons
 

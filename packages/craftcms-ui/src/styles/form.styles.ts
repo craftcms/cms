@@ -158,8 +158,8 @@ export const inputStyles = css`
   }
 
   :host([size~='large']) ::slotted([slot='input']) {
+    min-height: var(--_control-height);
     line-height: 1.375;
-    padding-block: var(--_spacing-block);
     padding-inline: var(--c-spacing-lg);
   }
 
