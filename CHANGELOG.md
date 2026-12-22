@@ -13,6 +13,7 @@
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
 - Fixed a bug where OAuth callback URLs could reveal the control panel’s URL. ([#21988](https://github.com/craftcms/cms/pull/21988))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21998](https://github.com/craftcms/cms/pull/21998))
+- Fixed a bug where field layout designers let single-use fields, such as Photo, be added more than once. ([#21893](https://github.com/craftcms/cms/issues/21893))
 
 ## 6.0.0-beta.5 - 2026-12-21
 
