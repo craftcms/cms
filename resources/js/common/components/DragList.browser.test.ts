@@ -72,3 +72,52 @@ it('moves an item of a nested list without moving the item it’s in', async () 
   expect(inner.value.map((item) => item.id)).toEqual(['field-b', 'field-a']);
   expect(outer.value.map((item) => item.id)).toEqual(['block-a', 'block-b']);
 });
+
+it('drops along the axis its orientation has now, not the one it started with', async () => {
+  const {page} = await import('vite-plus/test/browser');
+  const items = ref<Item[]>([{id: 'a'}, {id: 'b'}, {id: 'c'}]);
+  const orientation = ref<'vertical' | 'horizontal'>('horizontal');
+  const app = createApp(
+    defineComponent({
+      render: () =>
+        h(
+          DragList as never,
+          {
+            items: items.value,
+            orientation: orientation.value,
+            itemKey: (item: Item) => item.id,
+            itemAttrs: () => ({style: 'height: 40px; width: 200px'}),
+            style: `display: flex; flex-direction: ${
+              orientation.value === 'vertical' ? 'column' : 'row'
+            }; list-style: none; padding: 0`,
+            onReorder: (from: number, to: number) =>
+              move(items.value, from, to),
+          },
+          {
+            item: ({
+              item,
+              setHandleRef,
+            }: {
+              item: Item;
+              setHandleRef: (el: unknown) => void;
+            }) => [h('span', {ref: setHandleRef, 'data-id': item.id}, item.id)],
+          }
+        ),
+    })
+  );
+  const root = document.createElement('div');
+  document.body.append(root);
+  app.mount(root);
+  unmount = () => app.unmount();
+
+  orientation.value = 'vertical';
+  await nextTick();
+
+  const rows = document.querySelectorAll<HTMLElement>('.cp-drag-list > li');
+  await page
+    .elementLocator(rows[0]!.querySelector('[data-id]')!)
+    .dropTo(page.elementLocator(rows[2]!), {targetPosition: {x: 10, y: 35}});
+  await nextTick();
+
+  expect(items.value.map((item) => item.id)).toEqual(['b', 'c', 'a']);
+});

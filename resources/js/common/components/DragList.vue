@@ -147,7 +147,7 @@
     enabled: () => props.enabled,
     type: props.type,
     dropInto: props.dropInto,
-    axis: props.orientation === 'vertical' ? 'vertical' : 'horizontal',
+    axis: () => (props.orientation === 'vertical' ? 'vertical' : 'horizontal'),
   });
 
   /** The keys of the items a drag of the item `key` carries. */

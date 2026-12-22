@@ -80,7 +80,8 @@ export interface UseDragAndDropOptions {
   onReorder?: (startIndex: number, finishIndex: number) => void;
   tree?: DragTreeOptions;
   enabled?: () => boolean;
-  axis?: Axis;
+  /** The list's axis, or a getter for a list whose layout changes. */
+  axis?: Axis | (() => Axis);
   /**
    * The ids of the items a drag of the item `id` carries along with it, such
    * as the rest of a selection it's part of. Their copies follow the dragged
@@ -177,7 +178,10 @@ function createDragEngine(options: UseDragAndDropOptions) {
   const instanceId = Symbol('drag-instance');
   const itemDataKey = 'craftDragItem';
 
-  const axis = options.axis ?? 'vertical';
+  const axis = (): Axis =>
+    typeof options.axis === 'function'
+      ? options.axis()
+      : (options.axis ?? 'vertical');
 
   type ItemData = {
     craftDragItem: true;
@@ -295,7 +299,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
     const slot = closestSlot(
       options.getItemIds().map((id) => itemElements.get(String(id))),
       location.current.input,
-      axis
+      axis()
     );
 
     return slot ? slot.index + (slot.after ? 1 : 0) : null;
@@ -406,7 +410,7 @@ function createDragEngine(options: UseDragAndDropOptions) {
                 element,
                 input,
                 allowedEdges:
-                  axis === 'vertical' ? ['top', 'bottom'] : ['left', 'right'],
+                  axis() === 'vertical' ? ['top', 'bottom'] : ['left', 'right'],
               });
         },
         onDragEnter({source, self}) {
