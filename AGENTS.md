@@ -71,6 +71,7 @@ The Craft workspace skills cover processes shared with Craft 5 and the plugin re
 ### Releasing
 
 - Release Craft 6 from `6.x`. The version is `VERSION` in `src/Cms.php`, and the Finish commit bumps it.
+- Until 6.0.0 ships, `6.x` takes bug fixes, improvements, and features. After that, bug fixes target `6.x`, and improvements and features, including performance improvements that fix nothing broken, target the next-minor branch, such as `6.1`, as the `pr` skill's "Target branch" section describes.
 - `6.x` gets Craft 5 fixes through the next-minor 5.x branch, such as `5.13`. When releasing both majors, finish the 5.x release and merge it forward into `6.x` first.
 - Unreleased security fixes are on `6.x-internal` in craftcms/cms-internal.
 
