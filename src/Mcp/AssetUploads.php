@@ -81,7 +81,7 @@ readonly class AssetUploads implements UploadHandler
             $file = $uploader->complete($session);
 
             try {
-                abort_unless($file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
+                $this->uploads->validateSize($session, $uploader, $file);
 
                 return $callback($file, $session->parameters);
             } finally {

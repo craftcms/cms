@@ -76,12 +76,16 @@ class AssetUploads implements UploadHandler
             $this->uploads->resolveTarget($parameters, authorizedGuest: ! $request->user());
         }
 
+        // Kept so complete() can tell whether the uploader returned the file that the client analyzed
+        $parameters['size'] = $size;
+
         return $parameters;
     }
 
     public function complete(Request $request, array $parameters, UploadedFile $file): JsonResponse
     {
-        $analysis = $this->uploadedAnalysis($request);
+        // Uploaders that skip size validation may return a transformed file, which the client’s analysis doesn’t describe
+        $analysis = $file->size() === $parameters['size'] ? $this->uploadedAnalysis($request) : null;
 
         $result = $parameters['operation'] === 'replace'
             ? $this->uploads->replace((int) $parameters['assetId'], $file, $analysis)

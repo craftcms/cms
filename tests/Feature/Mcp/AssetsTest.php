@@ -20,7 +20,11 @@ use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Filesystem\Contracts\SkipsSizeValidation;
+use CraftCms\Cms\Filesystem\Data\UploadedFile;
+use CraftCms\Cms\Filesystem\Data\UploadSetup;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
+use CraftCms\Cms\Filesystem\Uploaders;
 use CraftCms\Cms\Filesystem\Uploads;
 use CraftCms\Cms\Mcp\AssetUploads;
 use CraftCms\Cms\Mcp\Capabilities\Assets;
@@ -92,6 +96,25 @@ it('creates an asset from a completed upload session once', function () {
         ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc')
         ->and(UploadSession::find($upload['id']))->toBeNull()
         ->and(fn () => $assets->create($upload['id']))->toThrow(ToolCallException::class);
+});
+
+it('creates assets from uploaders that skip size validation', function () {
+    $uploader = Mockery::mock(SkipsSizeValidation::class);
+    $uploader->shouldReceive('start')->andReturn(new UploadSetup(chunkSize: 3, state: [], transportType: 'custom', transportOptions: []));
+    $uploader->shouldReceive('complete')->andReturnUsing(function (UploadSession $session) {
+        Storage::disk('upload-parts')->put($session->path(), 'transcoded');
+
+        return new UploadedFile(Storage::disk('upload-parts'), $session->path(), $session->filename);
+    });
+    $uploader->shouldReceive('abort');
+    app(Uploaders::class)->extend('transcoding', fn () => $uploader);
+    Cms::config()->assets->uploader = 'transcoding';
+
+    $assets = app(Assets::class);
+    $upload = $assets->prepareUpload('example.txt', 3, folderId: $this->folder->id)['upload'];
+    $asset = Asset::findOne($assets->create($upload['id'])['asset']['id']);
+
+    expect(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('transcoded');
 });
 
 it('accepts client file references through MCP and stores the downloaded bytes', function (array $reference, ?string $filename): void {

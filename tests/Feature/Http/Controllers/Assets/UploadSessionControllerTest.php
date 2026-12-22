@@ -15,7 +15,9 @@ use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Filesystem\Contracts\SkipsSizeValidation;
 use CraftCms\Cms\Filesystem\Contracts\Uploader;
+use CraftCms\Cms\Filesystem\Data\UploadedFile as FileData;
 use CraftCms\Cms\Filesystem\Data\UploadSetup;
 use CraftCms\Cms\Filesystem\Events\UploadSessionStarting;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
@@ -35,6 +37,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
@@ -373,6 +376,31 @@ describe('what the uploader read from the file', function () {
         // Its colors are kept, since only its hash was missing
         expect($analysis->hash)->toMatch('/^[0-9a-f]{16}$/')
             ->and($analysis->colors->grid)->toBe([['#654321']]);
+    });
+
+    it('ignores what the uploader read when the uploader returns a different file', function () {
+        $image = UploadedFile::fake()->image('photo.png', 5, 5);
+        $transcoded = file_get_contents($image->getRealPath());
+        $uploader = Mockery::mock(SkipsSizeValidation::class);
+        $uploader->shouldReceive('start')->andReturn(new UploadSetup(chunkSize: 1048576, state: [], transportType: 'custom', transportOptions: []));
+        $uploader->shouldReceive('complete')->andReturnUsing(function (UploadSession $session) use ($transcoded) {
+            Storage::disk('upload-parts')->put($session->path(), $transcoded);
+
+            return new FileData(Storage::disk('upload-parts'), $session->path(), $session->filename);
+        });
+        $uploader->shouldReceive('abort');
+        app(Uploaders::class)->extend('transcoding', fn () => $uploader);
+        Cms::config()->assets->uploader = 'transcoding';
+
+        $colors = ['dominant' => null, 'grid' => [['#654321']], 'palette' => ['#654321'], 'luminance' => [[[0.2, 0.3]]], 'weights' => [1.0]];
+        $session = postJson(action([UploadSessionController::class, 'store']), [
+            'filename' => 'photo.png', 'size' => strlen($transcoded) + 100, 'folderId' => $this->folder->id,
+        ])->assertCreated()->json();
+        $completed = postJson($session['urls']['complete'], ['analysis' => ['colors' => $colors, 'hash' => 'fcfbf8e7ecdad4a3']])->assertOk()->json();
+        $analysis = Asset::findOne($completed['assetId'])->analysis;
+
+        expect($analysis->hash)->toMatch('/^[0-9a-f]{16}$/')->not->toBe('fcfbf8e7ecdad4a3')
+            ->and($analysis->colors->grid)->not->toBe([['#654321']]);
     });
 
     it('lists images the upload looks like a copy of', function () {
@@ -772,6 +800,30 @@ it('binds custom S3 signatures to the authorized sessions key and multipart id',
     $this->travel(25)->hours();
     $this->deleteJson($session['urls']['transfer'], [...$request, 'method' => 'DELETE'])
         ->assertOk()->assertJsonPath('url', 'https://storage.example/abort');
+});
+
+it('rejects files whose size differs from the session unless the uploader skips size validation', function () {
+    $uploader = fn (string ...$interfaces) => tap(Mockery::mock(...$interfaces), function (MockInterface $uploader) {
+        $uploader->shouldReceive('start')->andReturn(new UploadSetup(chunkSize: 3, state: [], transportType: 'custom', transportOptions: []));
+        $uploader->shouldReceive('complete')->andReturnUsing(function (UploadSession $session) {
+            Storage::disk('upload-parts')->put($session->path(), 'transcoded');
+
+            return new FileData(Storage::disk('upload-parts'), $session->path(), $session->filename);
+        });
+        $uploader->shouldReceive('abort');
+    });
+    app(Uploaders::class)->extend('strict', fn () => $uploader(Uploader::class));
+    app(Uploaders::class)->extend('transcoding', fn () => $uploader(SkipsSizeValidation::class));
+    $start = fn () => postJson(action([UploadSessionController::class, 'store']), [
+        'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
+    ])->assertCreated()->json();
+
+    Cms::config()->assets->uploader = 'strict';
+    postJson($start()['urls']['complete'])->assertUnprocessable()->assertJsonPath('message', 'The uploaded file has an incorrect size.');
+
+    Cms::config()->assets->uploader = 'transcoding';
+    $asset = Asset::findOne(postJson($start()['urls']['complete'])->assertOk()->json('assetId'));
+    expect(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('transcoded');
 });
 
 it('delegates custom protocol requests to the uploader and persists its state', function () {

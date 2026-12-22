@@ -6,8 +6,10 @@ namespace CraftCms\Cms\Filesystem;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Filesystem\Contracts\SkipsSizeValidation;
 use CraftCms\Cms\Filesystem\Contracts\Uploader;
 use CraftCms\Cms\Filesystem\Contracts\UploadHandler;
+use CraftCms\Cms\Filesystem\Data\UploadedFile;
 use CraftCms\Cms\Filesystem\Data\UploadSessionData;
 use CraftCms\Cms\Filesystem\Events\UploadSessionStarting;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
@@ -111,7 +113,7 @@ class Uploads
             $file = $uploader->complete($session);
 
             try {
-                abort_unless($file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
+                $this->validateSize($session, $uploader, $file);
                 $result = $this->handler($session)->complete($request, $session->parameters, $file);
                 $session->result = ['data' => $result->getData(true), 'status' => $result->getStatusCode()];
 
@@ -130,6 +132,15 @@ class Uploads
         }
 
         return $result;
+    }
+
+    /**
+     * Ensures that a completed file has the size its upload session started with, unless its uploader implements
+     * {@see SkipsSizeValidation}.
+     */
+    public function validateSize(UploadSession $session, Uploader $uploader, UploadedFile $file): void
+    {
+        abort_unless($uploader instanceof SkipsSizeValidation || $file->size() === $session->size, 422, 'The uploaded file has an incorrect size.');
     }
 
     public function cancel(Request $request, string $id): void
