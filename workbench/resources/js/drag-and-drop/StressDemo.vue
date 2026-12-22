@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {nextTick, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
   import DragList from '@/common/components/DragList.vue';
   import {SortableList} from '@/common/utils/sortable-list';
 
@@ -29,16 +30,57 @@
       ...itemsOf(n).map(({label}) => {
         const li = document.createElement('li');
         li.className = 'stress-item';
-        li.innerHTML = `<craft-reorder-button></craft-reorder-button><span>${label}</span>`;
+        li.innerHTML = `<craft-reorder-button move-mode></craft-reorder-button><span>${label}</span>`;
         return li;
       })
     );
     sortable = new SortableList({
       list,
-      getItems: () => [...list.children] as HTMLElement[],
+      getItems: serverItems,
       handle: 'craft-reorder-button',
-      onSort: () => {},
+      onSort: updatePositions,
     });
+    updatePositions();
+  }
+
+  function serverItems(): HTMLElement[] {
+    return [...(serverList.value?.children ?? [])] as HTMLElement[];
+  }
+
+  /** Keeps Move up and Move down disabled at the ends of the list. */
+  function updatePositions() {
+    const all = serverItems();
+    all.forEach((li, index) => {
+      li.querySelector<CraftReorderButton>('craft-reorder-button')!.position =
+        all.length === 1
+          ? 'only'
+          : index === 0
+            ? 'first'
+            : index === all.length - 1
+              ? 'last'
+              : 'middle';
+    });
+  }
+
+  /** The button's Move: arrow keys pick a place, Enter drops it there. */
+  function startServerMove(event: Event) {
+    const button = event.target as CraftReorderButton;
+    sortable?.startKeyboardMove(button.closest('li')!, button);
+  }
+
+  /** The button's Move up and Move down. */
+  function moveServerItem(event: Event) {
+    const li = (event.target as HTMLElement).closest('li')!;
+    const {direction} = (event as CustomEvent<{direction: 'up' | 'down'}>)
+      .detail;
+
+    if (direction === 'up') {
+      li.previousElementSibling?.before(li);
+    } else {
+      li.nextElementSibling?.after(li);
+    }
+    updatePositions();
+    li.querySelector<HTMLElement>('craft-reorder-button')?.focus();
   }
 
   watch(
@@ -97,6 +139,8 @@
           ref="server-list"
           class="stress-list grid gap-xs m-0 p-0 list-none"
           data-stress="sortable-list"
+          @craft-reorder-start="startServerMove"
+          @craft-reorder="moveServerItem"
         ></ul>
       </div>
     </div>
