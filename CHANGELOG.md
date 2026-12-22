@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
