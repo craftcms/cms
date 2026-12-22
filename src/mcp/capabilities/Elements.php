@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace craft\mcp\capabilities;
 
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
 use craft\elements\Entry;
 use craft\mcp\attributes\RequiresPermission;
 use craft\mcp\ElementLifecycle;
@@ -289,6 +290,11 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
+        // A draft that shares a nested element can't authorize changing it in a live owner
+        if ($element instanceof NestedElementInterface && !$this->elements->canSaveWithOwners($element, $actor)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
+
         return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
@@ -319,6 +325,16 @@ readonly class Elements
 
         if ($element->getIsDraft()) {
             throw new ToolCallException('Use drafts_delete to delete a draft.');
+        }
+
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        if (
+            $element instanceof NestedElementInterface &&
+            $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
+            !$this->elements->canSaveCanonical($element, $this->actor->user())
+        ) {
+            throw $this->notFound($adapter);
         }
 
         if (!$this->elements->deleteElement($element, $hardDelete)) {

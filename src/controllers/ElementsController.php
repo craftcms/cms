@@ -1401,13 +1401,14 @@ JS, [
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        if (!$elementsService->canSave($element, $user)) {
+        // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
+        if (!$elementsService->canSaveWithOwners($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
         $this->_applyParamsToElement($element);
 
-        if (!$elementsService->canSave($element, $user)) {
+        if (!$elementsService->canSaveWithOwners($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 
@@ -1580,6 +1581,33 @@ JS, [
 
             if (!$elementsService->canSave($element, $user)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
+            }
+
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                throw new ForbiddenHttpException('The nested element’s owner can’t be changed.');
+            }
+
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = (new Query())
+                ->select('ownerId')
+                ->from(Table::ELEMENTS_OWNERS)
+                ->where(['elementId' => $element->id])
+                ->andWhere(['not', ['ownerId' => $owner->id]])
+                ->column();
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $elementsService->getElementById((int)$otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+                if (
+                    $otherOwner &&
+                    !$otherOwner->getIsDraft() &&
+                    $otherOwner->getIsCanonical() &&
+                    !$elementsService->canSaveCanonical($otherOwner, $user)
+                ) {
+                    throw new ForbiddenHttpException('User not authorized to save the nested element’s owners.');
+                }
             }
 
             if ($element->enabled && $element->getEnabledForSite()) {
@@ -1816,7 +1844,16 @@ JS, [
         $elementsService = Craft::$app->getElements();
         $user = static::currentUser();
 
-        if (!$elementsService->canDelete($element, $user)) {
+        if (
+            !$elementsService->canDelete($element, $user) ||
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            (
+                $element instanceof NestedElementInterface &&
+                $element->getPrimaryOwnerId() &&
+                $element->getIsCanonical() &&
+                !$elementsService->canSaveCanonical($element, $user)
+            )
+        ) {
             throw new ForbiddenHttpException('User not authorized to delete this element.');
         }
 
@@ -2387,7 +2424,7 @@ JS, [
 
         $user = static::currentUser();
 
-        if (!Craft::$app->getElements()->canSave($element->getCanonical(true), $user)) {
+        if (!Craft::$app->getElements()->canSaveCanonical($element, $user)) {
             throw new ForbiddenHttpException('User not authorized to save this element.');
         }
 

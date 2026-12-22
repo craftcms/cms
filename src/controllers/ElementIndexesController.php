@@ -577,8 +577,11 @@ class ElementIndexesController extends BaseElementsController
         }
 
         // make sure they're editable
+        // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+        $canSave = fn (ElementInterface $element) => $elementsService->canSaveWithOwners($element, $user);
+
         foreach ($elements as $element) {
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
         }
@@ -596,7 +599,7 @@ class ElementIndexesController extends BaseElementsController
 
             $element->setFieldValuesFromRequest("$namespace.element-$element->id.fields");
 
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
 
