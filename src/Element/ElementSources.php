@@ -666,6 +666,20 @@ class ElementSources
     }
 
     /**
+     * Forgets the memoized sources of an element type, along with the native sources they're built from, so sources
+     * read later in the request include records saved since, such as a new section.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     *
+     * @internal
+     */
+    public function forgetSources(string $elementType): void
+    {
+        $elementType::forgetSources();
+        unset($this->sources[$elementType]);
+    }
+
+    /**
      * Returns the common table attributes that are available for a given element type, across all its sources.
      *
      * @param  class-string<ElementInterface>  $elementType  The element type class
