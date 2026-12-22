@@ -16,6 +16,11 @@ export default css`
     color: var(--c-avatar-color-text, var(--c-text-default));
     background-color: var(--c-surface-raised);
     border-radius: var(--c-radius-full);
+    overflow: clip;
+  }
+
+  .avatar__image {
+    --c-thumbnail-size: var(--size);
   }
 
   .avatar__text {

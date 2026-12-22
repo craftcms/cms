@@ -806,6 +806,39 @@ body:not(.dragging) .fld-element {
   padding: 14px;
 }
 
+/* The New field button stays in view at the bottom of the library, on the
+   HUD's color with a hairline above it, while the fields scroll under it. It
+   reaches across the HUD's padding (see `.hud .main`), whose `overflow` is
+   `clip` rather than `hidden`, since a `hidden` box would become the button's
+   scroll container and it would never stick. The HUD scrolls a focused field
+   clear of it. */
+.hud.fld-library-hud .main {
+  overflow: clip;
+}
+
+.fld-library-hud .main-container {
+  scroll-padding-block-end: calc(var(--c-spacing-lg) * 4);
+}
+
+.fld-library-footer {
+  --fld-library-padding: var(--modal-padding, var(--c-spacing-lg));
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-inline: calc(var(--fld-library-padding) * -1);
+  margin-block-end: calc(var(--fld-library-padding) * -1);
+  padding-block: var(--c-spacing-md) var(--fld-library-padding);
+  padding-inline: var(--fld-library-padding);
+  border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+  border-end-start-radius: var(--modal-border-radius, var(--c-radius-lg));
+  border-end-end-radius: var(--modal-border-radius, var(--c-radius-lg));
+  background-color: var(--modal-bg, var(--c-surface-overlay));
+}
+
+.fld-field-library {
+  margin-block-end: var(--c-spacing-md);
+}
+
 /* Element settings (slideout) */
 
 /* Never taller than the viewport, so the body scrolls rather than the slideout

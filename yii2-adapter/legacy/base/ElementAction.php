@@ -29,7 +29,7 @@ abstract class ElementAction extends \CraftCms\Cms\Element\Actions\ElementAction
             rules: parent::getRules(),
             target: $this,
             yiiRules: $this->defineRules(),
-            validatorTarget: fn() => new ModelWrapper($this),
+            validatorTarget: fn () => new ModelWrapper($this),
             allowMethodValidators: true,
         );
     }
@@ -66,7 +66,7 @@ abstract class ElementAction extends \CraftCms\Cms\Element\Actions\ElementAction
         }
 
         return new StreamedResponse(
-            function() use ($response): void {
+            function () use ($response): void {
                 $stream = $response->stream;
 
                 if (is_callable($stream)) {

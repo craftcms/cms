@@ -319,7 +319,9 @@ test('it ignores stale flashed field layouts when editing an entry type', functi
 });
 
 it('404s when an entry type does not exist', function () {
-    get(action([EntryTypesController::class, 'edit'], [999]))
+    $missingId = EntryType::withTrashed()->max('id') + 1;
+
+    get(action([EntryTypesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 

@@ -93,7 +93,7 @@
     "laravel/socialite": "^5.23",
     "league/flysystem-aws-s3-v3": "^3.35",
     "orchestra/testbench": "^11.0",
-    "pestphp/pest": "5.x-dev#e662d4478b29dda7f7f64743a40c56e98d6ce0b8 as 5.4.0",
+    "pestphp/pest": "^5.5.0",
     "pestphp/pest-plugin-agent": "^5.0",
     "pestphp/pest-plugin-arch": "^5.0",
     "pestphp/pest-plugin-browser": "^5.2",

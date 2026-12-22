@@ -643,7 +643,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        defer(fn() => File::delete($filename), always: true);
+        defer(fn () => File::delete($filename), always: true);
     }
 
     /**

@@ -45,7 +45,7 @@ class SectionsFixture extends ActiveFixture
 
         foreach ($this->entryTypeIds as $key => $entryTypeIds) {
             DB::table(Table::SECTIONS_ENTRYTYPES)
-                ->insert(Collection::make($entryTypeIds)->map(function($id, int $i) use ($key) {
+                ->insert(Collection::make($entryTypeIds)->map(function ($id, int $i) use ($key) {
                     return [
                         'sectionId' => $this->ids[$key],
                         'typeId' => $id,

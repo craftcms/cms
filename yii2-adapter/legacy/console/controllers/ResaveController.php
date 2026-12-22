@@ -402,8 +402,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                ->filter(fn(CategoryGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(CategoryGroup $group) => $group->handle)
+                ->filter(fn (CategoryGroup $group) => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (CategoryGroup $group) => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -439,8 +439,8 @@ class ResaveController extends Controller
 
         if (!empty($this->withFields)) {
             $handles = Collection::make(Craft::$app->getTags()->getAllTagGroups())
-                ->filter(fn(TagGroup $group) => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(TagGroup $group) => $group->handle)
+                ->filter(fn (TagGroup $group) => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (TagGroup $group) => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -486,7 +486,7 @@ class ResaveController extends Controller
             dispatch(new ResaveElements(
                 elementType: $elementType,
                 criteria: $criteria,
-                withFields: array_map(fn(FieldInterface $field) => $field->handle, $this->withFields),
+                withFields: array_map(fn (FieldInterface $field) => $field->handle, $this->withFields),
                 updateSearchIndex: $this->updateSearchIndex,
                 set: $this->set,
                 to: $this->to,
@@ -599,7 +599,7 @@ class ResaveController extends Controller
         $elementsService = Craft::$app->getElements();
         $fail = false;
 
-        $beforeCallback = function(MultiElementActionEvent $e) use ($query, $count, $to) {
+        $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count, $to) {
             if ($e->query === $query) {
                 $label = isset($this->propagateTo) ? 'Propagating' : 'Resaving';
                 $element = $e->element;
@@ -624,12 +624,12 @@ class ResaveController extends Controller
                                 $fields = [$element->getFieldLayout()?->getFieldByHandle($this->set)];
                             } else {
                                 $fields = array_map(
-                                    fn(FieldInterface $field) => $element->getFieldLayout()?->getFieldByUid($field->uid),
+                                    fn (FieldInterface $field) => $element->getFieldLayout()?->getFieldByUid($field->uid),
                                     $this->withFields,
                                 );
                             }
 
-                            $fields = array_filter($fields, fn(?FieldInterface $field) => $field instanceof DefaultableFieldInterface);
+                            $fields = array_filter($fields, fn (?FieldInterface $field) => $field instanceof DefaultableFieldInterface);
 
                             foreach ($fields as $field) {
                                 $set = true;
@@ -673,7 +673,7 @@ class ResaveController extends Controller
             }
         };
 
-        $afterCallback = function(MultiElementActionEvent $e) use ($query, &$fail) {
+        $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail) {
             if ($e->query === $query) {
                 $element = $e->element;
                 if ($e->exception) {

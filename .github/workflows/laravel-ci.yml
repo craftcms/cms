@@ -207,6 +207,23 @@ jobs:
             -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
             libvips42t64
 
+      # The backup tests run pg_dump, which refuses to dump a newer server than
+      # itself, and postgres:latest can be newer than the runner's client.
+      - name: Install the PostgreSQL client
+        if: matrix.os == 'ubuntu-latest' && matrix.db == 'pgsql'
+        run: |
+          major=$(PGPASSWORD=mysecretpassword psql -h 127.0.0.1 -U root -d craft_test -tAc 'SHOW server_version_num' | cut -c1-2)
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            postgresql-common
+          # Adds the PostgreSQL apt repository, which has every major version's client
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            "postgresql-client-$major"
+          pg_dump --version
+
       - name: Copy tests .env
         shell: bash
         run: |

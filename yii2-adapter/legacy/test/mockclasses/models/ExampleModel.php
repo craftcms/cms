@@ -59,7 +59,7 @@ class ExampleModel extends Model
     public function fields(): array
     {
         $fields = parent::fields();
-        $resolveNotNullableProperty = fn(self $model, string $field) => $this->$field ?? null;
+        $resolveNotNullableProperty = fn (self $model, string $field) => $this->$field ?? null;
         $fields['stringParam'] = $resolveNotNullableProperty;
         $fields['intParam'] = $resolveNotNullableProperty;
         $fields['floatParam'] = $resolveNotNullableProperty;
