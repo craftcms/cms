@@ -2041,7 +2041,7 @@ return [
     'Translation Key Format' => 'Format de la clef de traduction',
     'Translation Method' => 'Méthode de traduction',
     'Transport Type' => 'Mode d’envoi des emails',
-    'Trashed' => 'Détruite(s)',
+    'Trashed' => 'Dans la corbeille',
     'Trial' => 'Essai',
     'Tried to detect the appropriate image format for a non-image!' => 'A essayé de détecter le format d’image approprié pour un fichier non-image !',
     'Tried to download the source file for image “{file}”, but it was 0 bytes long.' => 'Craft a essayé de télécharger le fichier source pour l’image « {file} », mais il comportait 0 octet.',
