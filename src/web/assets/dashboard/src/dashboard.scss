@@ -155,6 +155,113 @@ body ol.widget__list {
   }
 }
 
+/* Craft Support widget */
+.cs-links {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Each row reaches past the list's sides by its own padding, so its hover
+   fill lines its text up with the rest of the widget. */
+.cs-link {
+  display: flex;
+  align-items: center;
+  gap: var(--m);
+  margin-inline: calc(var(--s) * -1);
+  padding: var(--s);
+  border-radius: var(--medium-border-radius);
+  color: inherit;
+
+  /* Only the label is underlined, as links are elsewhere. */
+  body.underline-links &,
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:hover {
+    background-color: color-mix(in oklab, currentcolor 6%, transparent);
+  }
+
+  .cs-link-icon svg {
+    @include svg-mask(var(--ui-control-color));
+  }
+
+  .cs-link-external {
+    flex: none;
+    opacity: 0.5;
+
+    svg {
+      @include svg-mask(currentColor);
+    }
+  }
+}
+
+.cs-link-icon {
+  flex: none;
+}
+
+.cs-link-label {
+  flex: 1;
+  color: var(--link-color);
+
+  body.underline-links .cs-link &,
+  .cs-link:hover & {
+    text-decoration: underline;
+  }
+}
+
+/* Feed widget */
+.feed-items {
+  display: grid;
+  gap: var(--m);
+}
+
+.widget__list-item.feed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--m);
+  padding: 0;
+}
+
+.feed-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.feed-item-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.feed-item-summary {
+  margin-block: var(--xs) 0;
+  font-size: 12px;
+  color: var(--light-text-color);
+  white-space: pre-line;
+
+  /* The lines its title leaves (see FeedWidget.js). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--feed-summary-lines, 3);
+  line-clamp: var(--feed-summary-lines, 3);
+  overflow: hidden;
+}
+
+.feed-item-separator {
+  margin-inline: var(--s);
+}
+
+.feed-item-image {
+  flex: none;
+  inline-size: calc(80rem / 16);
+  block-size: calc(80rem / 16);
+  object-fit: cover;
+  border-radius: var(--small-border-radius);
+}
+
 /* Recent Entries widget */
 .craft\\widgets\\recententries .body .table {
   table-layout: fixed;

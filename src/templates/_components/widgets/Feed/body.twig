@@ -1,17 +1,40 @@
-{% import "_includes/links" as links %}
-
-<ol class="widget__list" role="list" dir="{{ feed.direction }}">
+<ol class="widget__list feed-items" role="list" dir="{{ feed.direction }}">
     {% for item in feed.items %}
-        <li class="widget__list-item">
+        <li class="widget__list-item feed-item">
             {% if item.permalink ?? false %}
-                {{ links.externalLink({
-                    link: item.permalink,
-                    text: item.title,
-                }) }}
-                {% if item.date ?? false %}
-                    {{ tag('span', {
-                        class: 'light nowrap',
-                        text: item.date|timestamp('short'),
+                {% set summary = (item.summary ?? null) is string ? item.summary|trim : null %}
+                <div class="feed-item-text">
+                    {{ tag('a', {
+                        class: 'feed-item-title',
+                        href: item.permalink,
+                        target: '_blank',
+                        rel: 'noopener',
+                        text: item.title,
+                    }) }}
+                    {% if (item.date ?? false) or summary %}
+                        <p class="feed-item-summary">
+                            {%- if item.date ?? false -%}
+                                {{ tag('time', {
+                                    datetime: item.date,
+                                    text: item.date|timestamp('short'),
+                                }) }}
+                            {%- endif -%}
+                            {%- if (item.date ?? false) and summary -%}
+                                <span class="feed-item-separator" aria-hidden="true">·</span><span class="visually-hidden">, </span>
+                            {%- endif -%}
+                            {{- summary -}}
+                        </p>
+                    {% endif %}
+                </div>
+                {% if (item.image ?? null) is string and item.image matches '/^https?:\\/\\//i' %}
+                    {{ tag('img', {
+                        class: 'feed-item-image',
+                        src: item.image,
+                        alt: '',
+                        width: 80,
+                        height: 80,
+                        loading: 'lazy',
+                        referrerpolicy: 'no-referrer',
                     }) }}
                 {% endif %}
             {% else %}
