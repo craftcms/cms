@@ -119,3 +119,40 @@ it('keeps the translated values of shared fields in other sites when a failed sa
     expect($secondSiteEntry->typeId)->toBe($newType->id)
         ->and($secondSiteEntry->getFieldValue('summary'))->toBe('Bonjour');
 });
+
+it('keeps the translated values of shared fields in other sites through successive type changes', function () {
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    $field = Field::factory()->create([
+        'handle' => 'summary',
+        'type' => PlainText::class,
+        'translationMethod' => 'site',
+    ]);
+    $typeA = EntryType::factory()->withField($field)->create();
+    $typeB = EntryType::factory()->withField($field)->create();
+    $typeC = EntryType::factory()->withField($field)->create();
+    $section = Section::factory()->withEntryTypes($typeA, $typeB, $typeC)->withSites($secondSite)->create();
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($typeA)->createElement();
+    $entry->setFieldValue('summary', 'Hello');
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $secondSiteEntry = EntryElement::find()->id($entry->id)->siteId($secondSite->id)->status(null)->one();
+    $secondSiteEntry->setFieldValue('summary', 'Bonjour');
+    expect(Elements::saveElement($secondSiteEntry))->toBeTrue();
+
+    // Change the type twice without reloading the entry
+    $entry = EntryElement::find()->id($entry->id)->status(null)->one();
+    foreach ([$typeB, $typeC] as $entryType) {
+        $entry->setAttributesFromRequest(['typeId' => $entryType->id]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    }
+
+    $secondSiteEntry = EntryElement::find()->id($entry->id)->siteId($secondSite->id)->status(null)->one();
+
+    expect($secondSiteEntry->typeId)->toBe($typeC->id)
+        ->and($secondSiteEntry->getFieldValue('summary'))->toBe('Bonjour');
+});
