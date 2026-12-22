@@ -30,8 +30,8 @@ class ReleaseEditViewModel extends ViewModel
     {
         $release = $this->release;
         $name = $release === null ? '' : $release->name;
-        $description = $release === null ? null : $release->description;
-        $targetDate = $release === null ? null : $release->targetDate;
+        $description = $release?->description;
+        $targetDate = $release?->targetDate;
 
         return $this->uiResolver->resolve(Ui::make([
             Field::make(t('Name'), Text::make('name')->autofocus())

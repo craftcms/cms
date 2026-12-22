@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
 use BadMethodCallException;
 use CraftCms\Cms\Element\ElementCollection;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -56,7 +57,15 @@ class Entry extends ElementResolver
                         ->all();
 
                     if (! empty($fieldIds)) {
-                        $query->orWhereIn('entries.fieldId', $fieldIds);
+                        // Only nested entries with an owner the schema could query
+                        $query->orWhere(fn (Builder $query) => $query
+                            ->whereIn('entries.fieldId', $fieldIds)
+                            ->whereExists(ElementHelper::publicOwnerQuery(
+                                'elements.id',
+                                GqlHelper::canQueryDrafts(),
+                                GqlHelper::canQueryRevisions(),
+                                GqlHelper::canQueryInactiveElements(),
+                            )));
                     }
                 }
             });

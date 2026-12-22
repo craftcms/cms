@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
+  import {escapeHtml} from '@craftcms/ui/utilities/escapeHtml';
   import AuthBase from '@/common/layouts/AuthBase.vue';
   import CodeHighlight from '@/common/components/CodeHighlight.vue';
 
@@ -8,7 +9,20 @@
     url: string;
     serverName: string;
     isPublic: boolean;
+    hasKeys: boolean;
+    keysCommand: string;
   }>();
+
+  const keySetupInstructions = computed(() =>
+    t(
+      'Run {command}, or set the {privateKey} and {publicKey} environment variables to PEM-encoded keys.',
+      {
+        command: `<code>${escapeHtml(props.keysCommand)}</code>`,
+        privateKey: '<code>PASSPORT_PRIVATE_KEY</code>',
+        publicKey: '<code>PASSPORT_PUBLIC_KEY</code>',
+      }
+    )
+  );
 
   const runInTerminal = t('Run this in your terminal.');
   const terminal = t('Terminal');
@@ -87,6 +101,19 @@
             }}
           </p>
         </header>
+
+        <craft-callout v-if="!hasKeys" variant="warning">
+          <div class="grid gap-md">
+            <p>
+              {{
+                t(
+                  'MCP clients can’t sign in until Craft has OAuth signing keys.'
+                )
+              }}
+            </p>
+            <p v-html="keySetupInstructions"></p>
+          </div>
+        </craft-callout>
 
         <craft-input-copy .value="url" monospace>
           <label slot="label">{{ t('Server URL') }}</label>

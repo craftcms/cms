@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,26 +27,14 @@ use Illuminate\Support\Facades\DB;
  */
 class SectionsFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/sections.php';
 
-    /**
-     * @inheritdoc
-     */
     public $modelClass = Section::class;
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [SectionSettingFixture::class, EntryTypeFixture::class];
 
     private array $entryTypeIds = [];
 
-    /**
-     * @inheritdoc
-     */
     public function load(): void
     {
         parent::load();
@@ -56,7 +45,7 @@ class SectionsFixture extends ActiveFixture
 
         foreach ($this->entryTypeIds as $key => $entryTypeIds) {
             DB::table(Table::SECTIONS_ENTRYTYPES)
-                ->insert(Collection::make($entryTypeIds)->map(function($id, int $i) use ($key) {
+                ->insert(Collection::make($entryTypeIds)->map(function ($id, int $i) use ($key) {
                     return [
                         'sectionId' => $this->ids[$key],
                         'typeId' => $id,

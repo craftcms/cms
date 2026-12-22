@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,13 +20,7 @@ use craft\test\ActiveFixture;
  */
 class SessionsFixture extends ActiveFixture
 {
-    /**
-     * @inheritdoc
-     */
     public $dataFile = __DIR__ . '/data/sessions.php';
 
-    /**
-     * @inheritdoc
-     */
     public $modelClass = Session::class;
 }

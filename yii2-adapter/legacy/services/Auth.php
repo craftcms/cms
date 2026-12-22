@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,7 +91,7 @@ class Auth extends Component
             return '';
         }
 
-        return TemplateMode::with(TemplateMode::Cp, function() use ($method) {
+        return TemplateMode::with(TemplateMode::Cp, function () use ($method) {
             return $method->getAuthFormHtml();
         });
     }
@@ -173,7 +174,6 @@ class Auth extends Component
      *
      * @return AuthMethodInterface[]
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getActiveMethods} instead.
-     *
      */
     public function getActiveMethods(?User $user = null): array
     {
@@ -333,7 +333,7 @@ class Auth extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(SettingPassword::class, function(SettingPassword $event) {
+        Event::listen(SettingPassword::class, function (SettingPassword $event) {
             if ($event->status === Password::PASSWORD_RESET) {
                 return;
             }

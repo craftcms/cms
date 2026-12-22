@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use Closure;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\IconSets;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -14,6 +13,7 @@ use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Data\IconData;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\IconDataType;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Support\Arr;
@@ -176,7 +176,7 @@ class Icon extends Field implements InlineEditableFieldInterface, MergeableField
                 ->control(Lightswitch::make('includeProIcons')->value($this->includeProIcons))
                 ->visible(in_array(IconSets::FONT_AWESOME, $this->iconSets, true)),
         ])->when(
-            Cms::config()->gql->enabled,
+            app(GqlSettings::class)->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([

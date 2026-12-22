@@ -46,19 +46,6 @@
       },
     });
   });
-
-  // Merge the plugin license data with our initial plugin data for rendering.
-  const fullPluginInfo = computed(() => {
-    return Object.fromEntries(
-      Object.entries(props.pluginInfo).map(([key, value]) => [
-        key,
-        {
-          ...value,
-          ...pluginLicenseData.value[key],
-        },
-      ])
-    );
-  });
 </script>
 
 <template>
@@ -66,6 +53,10 @@
     <craft-callout v-if="composerUnavailableReason" variant="warning">
       {{ composerUnavailableReason }}
     </craft-callout>
-    <PluginsList :read-only="readOnly" :plugin-info="fullPluginInfo" />
+    <PluginsList
+      :read-only="readOnly"
+      :plugin-info="pluginInfo"
+      :license-info="pluginLicenseData"
+    />
   </CpContainer>
 </template>

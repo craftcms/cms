@@ -117,7 +117,7 @@
 
 <template>
   <CpContainer>
-    <craft-field-group class="py-lg">
+    <div class="py-lg">
       <UiRenderer
         ref="renderer"
         :payload="payload"
@@ -125,6 +125,6 @@
         :refresh="payload.refreshable ? refresh : undefined"
         @change="onChange"
       />
-    </craft-field-group>
+    </div>
   </CpContainer>
 </template>

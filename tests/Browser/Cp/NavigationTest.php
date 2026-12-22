@@ -31,6 +31,9 @@ it('focuses the skip link first', function () {
 });
 
 it('moves focus to the main section from the skip link', function (string $path, string $target) {
+    // GraphiQL is only available while the GraphQL API is enabled
+    enableGql();
+
     visitCp($path)
         ->keys('role=link[name="Skip to main section"]', 'Enter')
         ->assertScript('document.activeElement.id', $target);

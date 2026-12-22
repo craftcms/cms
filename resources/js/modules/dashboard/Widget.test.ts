@@ -4,13 +4,6 @@ import Widget from './Widget.vue';
 import WidgetHeaderActions from './WidgetHeaderActions.vue';
 import type {DashboardWidget} from './types';
 
-const state = vi.hoisted(() => ({loadSettingsUi: vi.fn()}));
-vi.mock('./settingsUi', () => ({loadSettingsUi: state.loadSettingsUi}));
-vi.mock('./WidgetSettings.vue', () => ({default: () => null}));
-vi.mock('@/modules/messages/useMessages', () => ({
-  useMessages: () => ({error: vi.fn()}),
-}));
-
 let app: App;
 let host: HTMLElement;
 
@@ -22,10 +15,7 @@ const TestWidget = defineComponent({
       h('div', slots.header?.()),
 });
 
-function mount(
-  settings: (open: boolean) => void = () => {},
-  props: Partial<DashboardWidget> = {}
-) {
+function mount(props: Partial<DashboardWidget> = {}) {
   host = document.createElement('div');
   document.body.append(host);
   app = createApp({
@@ -33,7 +23,6 @@ function mount(
       h(Widget, {
         widget: {...widget, ...props},
         ready: true,
-        onSettings: settings,
       }),
   });
   app.component('test-widget', TestWidget);
@@ -74,44 +63,8 @@ const widget: DashboardWidget = {
   fragment: {html: '', headHtml: '', bodyHtml: ''},
 };
 
-it('counts its settings as open while they load, so reloads wait for them', async () => {
-  let respond!: (ui: unknown) => void;
-  state.loadSettingsUi.mockReturnValue(
-    new Promise((resolve) => (respond = resolve))
-  );
-  const settings = vi.fn();
-  mount(settings);
-  expect(settings.mock.lastCall).toEqual([false]);
-
-  host
-    .querySelector('.widget-settings-button')!
-    .dispatchEvent(new MouseEvent('click', {bubbles: true}));
-  await vi.waitFor(() => expect(settings.mock.lastCall).toEqual([true]));
-  expect(host.querySelector('.settings-face')).toBeNull();
-
-  respond({scope: ['widget3-settings'], nodes: [], values: {}});
-  await vi.waitFor(() =>
-    expect(host.querySelector('.settings-face')).not.toBeNull()
-  );
-  expect(settings.mock.lastCall).toEqual([true]);
-});
-
-it('counts its settings as closed again when they can’t load', async () => {
-  state.loadSettingsUi.mockRejectedValue(new Error('offline'));
-  const settings = vi.fn();
-  mount(settings);
-
-  host
-    .querySelector('.widget-settings-button')!
-    .dispatchEvent(new MouseEvent('click', {bubbles: true}));
-
-  await vi.waitFor(() => expect(settings).toHaveBeenCalledWith(true));
-  await vi.waitFor(() => expect(settings.mock.lastCall).toEqual([false]));
-  expect(host.querySelector('.settings-face')).toBeNull();
-});
-
 it('shows buttons the widget adds to its header, with no title or settings', async () => {
-  mount(undefined, {
+  mount({
     title: null,
     subtitle: null,
     hasSettings: false,

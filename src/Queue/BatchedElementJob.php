@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Queue;
 
+use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Typecast;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -50,9 +52,15 @@ abstract class BatchedElementJob extends BatchedJob
         $query->orderBy('elements.id');
         $criteria = $this->criteria;
         unset($criteria['offset'], $criteria['limit']);
+        // Criteria only call query params, but jobs can replace the query builder's order too
+        $orders = Arr::pull($criteria, 'orders');
 
         if (! empty($criteria)) {
             Typecast::configure($query, $criteria);
+        }
+
+        if ($orders !== null) {
+            $query->orders = $orders;
         }
 
         return $query;
@@ -87,5 +95,15 @@ abstract class BatchedElementJob extends BatchedJob
     protected function after(): void
     {
         BulkOps::end($this->bulkOpKey);
+    }
+
+    #[\Override]
+    protected function spawnNextBatch(): void
+    {
+        // Store this batch’s watched events first, as another worker could take the next batch and end the bulk
+        // operation before this one’s `JobProcessed` listener stores them
+        app(BulkOpDeferrals::class)->persistPending();
+
+        parent::spawnNextBatch();
     }
 }

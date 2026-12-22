@@ -57,12 +57,13 @@ class SiteSectionsBlocker extends BaseResolvableDeletionBlocker
             'icon' => 'trash',
             'label' => t('Delete {name}', ['name' => $section->getUiLabel()]),
             'destructive' => true,
-            'callback' => Html::jsWithVars(fn ($id, $url, $message): string => <<<JS
-blocker.manager.deleteSubject('section', $id, $url, $message).then(reject, reject);
+            'callback' => Html::jsWithVars(fn ($id, $url, $message, $label): string => <<<JS
+blocker.manager.deleteSubject('section', $id, $url, $message, $label).then(reject, reject);
 JS, [
                 $section->id,
                 route('craft.cp.settings.sections.destroy', ['section' => $section->id]),
                 t('Are you sure you want to delete “{name}” and all its entries?', ['name' => $section->getUiLabel()]),
+                t('Delete {name}', ['name' => $section->getUiLabel()]),
             ]),
         ], $this->sections);
 

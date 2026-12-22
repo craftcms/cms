@@ -865,10 +865,13 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             $orderBy = new Cast($orderBy, 'CHAR(255)');
         }
 
+        // The layout element's label falls back to the field's own name where the layout hides it
+        $label = $this->layoutElement->label();
+
         // The attribute name should match the table attribute name,
         // per ElementSources::getTableAttributesForFieldLayouts()
         return [
-            'label' => t($this->name, category: 'site'),
+            'label' => is_string($label) ? $label : '',
             'orderBy' => $orderBy,
             'attribute' => isset($this->layoutElement->handle)
                 ? "fieldInstance:{$this->layoutElement->uid}"

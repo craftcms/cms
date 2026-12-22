@@ -9,6 +9,7 @@ use CraftCms\Cms\Http\Requests\WorkflowRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Http\ViewModels\WorkflowEditViewModel;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Workflow\Models\Workflow;
@@ -57,7 +58,7 @@ class WorkflowsController
             ->emptyMessage(t('No approval workflows exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New workflow'), route('craft.cp.settings.workflows.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable());
 
         return new CpScreenResponse()

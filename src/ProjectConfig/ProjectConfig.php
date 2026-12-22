@@ -104,6 +104,8 @@ class ProjectConfig
 
     public const string PATH_CP_NAV = 'cpNav';
 
+    public const string PATH_DASHBOARD = 'dashboard';
+
     public const string PATH_DATE_MODIFIED = 'dateModified';
 
     public const string PATH_ELEMENT_SOURCES = 'elementSources';
@@ -887,8 +889,10 @@ class ProjectConfig
     {
         $this->flush();
 
-        if ($this->waitingToUpdateParsedConfigTimes) {
-            $this->updateParsedConfigTimes();
+        // Only once per change, as a long-lived process flushes after each operation, and a later flush would mark YAML
+        // changes made since by another process, such as a deploy, as parsed.
+        if ($this->waitingToUpdateParsedConfigTimes && $this->updateParsedConfigTimes()) {
+            $this->waitingToUpdateParsedConfigTimes = false;
         }
     }
 

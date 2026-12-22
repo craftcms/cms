@@ -17,9 +17,6 @@ class MessageProcessor implements ProcessorInterface
 {
     public const DEFAULT_CATEGORY = 'application';
 
-    /**
-     * @inheritdoc
-     */
     public function __invoke(LogRecord $record): LogRecord
     {
         $record = Collection::make($record);
@@ -50,7 +47,7 @@ class MessageProcessor implements ProcessorInterface
     private function _filterEmptyContext(Collection $record, ?string $key = null): Collection
     {
         $context = Collection::make($record->get('context'))
-            ->reject(fn($v, $k) => ($key === null || $k === $key) && empty($v));
+            ->reject(fn ($v, $k) => ($key === null || $k === $key) && empty($v));
 
         $record->put('context', $context->all());
 

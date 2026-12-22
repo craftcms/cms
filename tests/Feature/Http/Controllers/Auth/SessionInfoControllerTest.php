@@ -48,6 +48,7 @@ test('elevated session timeout does not extend the session', function () {
     $response
         ->assertOk()
         ->assertHeaderMissing('Set-Cookie')
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJson([
             'timeout' => 0,
         ]);

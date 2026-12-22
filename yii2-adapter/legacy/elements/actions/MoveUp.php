@@ -32,7 +32,7 @@ class MoveUp extends ElementAction
     public function getTriggerHtml(): ?string
     {
         HtmlStack::jsWithVars(
-            fn($type, $params) => <<<JS
+            fn ($type, $params) => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,

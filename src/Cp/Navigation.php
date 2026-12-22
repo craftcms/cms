@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Eloquent\EloquentElements;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -563,16 +564,8 @@ readonly class Navigation
                     ->subnav($this->sourceSubnav(User::class, 'users'));
         }
 
-        if ($isAdmin && $this->generalConfig->gql->enabled) {
+        if ($isAdmin && app(GqlSettings::class)->enabled) {
             $subNavItems = collect()
-                ->when(
-                    $this->generalConfig->allowAdminChanges,
-                    fn (Collection $subNavItems) => $subNavItems->add(
-                        new NavItem()
-                            ->label(t('Schemas'))
-                            ->href(cp_url('graphql/schemas')),
-                    ),
-                )
                 ->add(
                     new NavItem()
                         ->label(t('Tokens'))
@@ -586,8 +579,10 @@ readonly class Navigation
 
             $administrationItems[] =
                 new NavItem()
+                    // Its id predates the link, which avoids `graphql`: without a control panel trigger, that's the API's endpoint
+                    ->id('nav-graphql')
                     ->label('GraphQL')
-                    ->href('graphql')
+                    ->href('graphql/tokens')
                     ->icon('custom-icons/graphql')
                     ->subnav($subNavItems->all());
         }
@@ -1211,8 +1206,9 @@ readonly class Navigation
 
             if ($descendantSelected || $item === $best) {
                 $item->selected = true;
+                // A parent that links to one of its children's pages leaves `page` to that child
                 $item->linkAttributes['aria']['current'] =
-                    $itemPath === $path ? 'page' : 'true';
+                    $itemPath === $path && ! $descendantSelected ? 'page' : 'true';
             }
         }
 

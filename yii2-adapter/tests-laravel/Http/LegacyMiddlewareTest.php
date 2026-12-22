@@ -102,6 +102,16 @@ it('normalizes legacy path parameters without re-entering the application', func
         ->and(request())->toBe($normalized);
 });
 
+it('ignores a path parameter in the body of GET and HEAD requests', function(string $method) {
+    $request = Request::create('/index.php', $method, server: ['CONTENT_TYPE' => 'application/json'], content: '{"p":"legacy/path"}');
+
+    $normalized = app(NormalizeLegacyPath::class)->handle($request, fn(Request $request) => $request);
+
+    expect($request->input('p'))->toBe('legacy/path')
+        ->and($normalized)->toBe($request)
+        ->and($normalized->path())->toBe('index.php');
+})->with(['GET', 'HEAD']);
+
 it('runs Yii site routes before the public template fallback', function() {
     $middleware = app(Router::class)->getMiddlewareGroups()['craft.web'];
     $templateFallback = array_search(HandleTemplateRequest::class, $middleware, true);

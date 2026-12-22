@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,25 +67,25 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn(int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn(int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = null;
                 },
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -94,7 +95,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -102,18 +103,18 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = '#';
                 },
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = null;
                 },
             ],
             [
-                fn(int $siteId) => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn (int $siteId) => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event) {
+                function (DefineUrlEvent $event) {
                     $event->url = Url::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],

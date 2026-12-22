@@ -12,15 +12,23 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\Events\ElementFieldLayoutsResolving;
+use CraftCms\Cms\Element\Events\ElementInlineAttributeInputHtmlResolving;
+use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
+use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
+use CraftCms\Cms\FieldLayout\FieldLayout as FieldLayoutConfig;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexViewStateController;
 use CraftCms\Cms\Http\Controllers\StructuresController;
 use CraftCms\Cms\Image\Data\ImageTransform;
@@ -32,11 +40,14 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Structure\Models\Structure;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -194,6 +205,27 @@ it('renders page inline inputs only for explicitly editable table rows the user 
         );
 });
 
+it('namespaces inline input HTML from listeners where the index saves it', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'before']);
+
+    Event::listen(function (ElementInlineAttributeInputHtmlResolving $event): void {
+        if ($event->attribute === 'slug') {
+            $event->html = '<input name="slug" id="slug">';
+        }
+    });
+
+    get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => ['slug'],
+        'editable' => true,
+    ]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.0.id', $entry->id)
+            ->where('data.0.inlineInputHtml.slug', fn (string $html) => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
+        );
+});
+
 it('selects fit for index tiles and inline cards', function (string $viewMode, string $key, string $mode, int $size) {
     $entry = EntryModel::factory()->withField('thumbnail', ModeThumbnailField::class, value: $mode)
         ->createElementWithFields()->element;
@@ -335,6 +367,10 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
                 ? $url !== null && Url::removeParam($url, 'returnUrl') === $entry->getCpEditUrl()
                 : $url === null)
             ->where('data.0.viewUrl', 'https://localhost/'.$entry->uri)
+            // The title, card, or thumbnail links to the edit page only for someone who may view it.
+            ->where('data.0', fn ($row) => collect(Arr::dot($row))->contains(
+                fn ($value) => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
+            ) === $canView)
         );
 })->with([
     'authorized table' => ['table', true],
@@ -1395,6 +1431,88 @@ it('serializes sort options with string values and default directions', function
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
+        );
+});
+
+it('offers only the fields of the sections All entries lists', function () {
+    $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
+    $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid]),
+        ...array_map(fn (array $config) => new CustomField(config: $config), $instances),
+    ]);
+    $summary = $field('summary');
+    $heading = $field('heading');
+    // Both sections use this field, but only Heading renames it, which gives that instance a column of its own
+    $shared = $field('shared');
+    $posts = Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($summary,
+        ['fieldUid' => $shared->uid],
+    ))->create())->create();
+    Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout($layout($heading,
+        ['fieldUid' => $shared->uid, 'handle' => 'privateText', 'label' => 'Private text'],
+    ))->create())->create();
+    // An entry type without a layout, which shouldn't take unsaved plugin layouts with it
+    Section::factory()->withEntryTypes(EntryType::factory()->create())->create();
+    $listenerField = $field('listener');
+    $pluginLayout = FieldLayoutConfig::createFromConfig(['type' => EntryElement::class, ...$layout($field('plugin'))->make()->config]);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    // A plugin adds a layout to All entries, and a column it makes a default
+    Event::listen(function (ElementFieldLayoutsResolving $event) use ($pluginLayout): void {
+        if ($event->elementType === EntryElement::class && $event->source === '*') {
+            $event->fieldLayouts[] = $pluginLayout;
+        }
+    });
+    Event::listen(function (ElementSourceTableAttributesResolving $event) use ($listenerField): void {
+        $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
+        $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
+    });
+    // Its column and sort option for a field that's in no layout stay too
+    Event::listen(function (ElementSourceSortOptionsResolving $event) use ($listenerField): void {
+        $event->sortOptions->push(['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"]);
+    });
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, EntryElement::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'tableAttributes' => ['pluginColumn', "field:$summary->uid", "field:$heading->uid"]],
+    ]);
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$posts->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    $labels = fn ($options) => collect($options)->pluck('label')->intersect(['Summary', 'Heading', 'Plugin', 'Shared', 'Private text', 'Listener'])->sort()->values()->all();
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
+        );
+});
+
+it('labels a field with its own name where a layout hides its label', function () {
+    $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
+    $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid, 'label' => $label]),
+        ]))
+        ->create())->create();
+    $hidden = $section('__blank__');
+    $section('Summary');
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    get(route('craft.cp.content.index', ['page' => 'entries', 'sectionHandle' => $hidden->handle]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sortOptions', fn ($options) => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+        );
+
+    // Its layouts label it differently, so the All entries column goes by the field's name
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 });
 

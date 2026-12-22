@@ -86,9 +86,6 @@ class Plugin extends Module implements PluginInterface
      */
     private Model|PluginSettings|false|null $_settings = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($id, $parent = null, array $config = [])
     {
         $this->handle = $id;
@@ -115,7 +112,7 @@ class Plugin extends Module implements PluginInterface
         I18N::addCategorySources($category);
 
         // Base template directory
-        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $e) {
+        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e) {
             if (is_dir($baseDir = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates')) {
                 $e->roots[$this->id] = $baseDir;
             }
@@ -138,8 +135,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
-     *
      * `$version` holds the Composer manifest's version and shadows Yii's own
      * private store, so this reads the property rather than `parent`.
      *
@@ -153,8 +148,6 @@ class Plugin extends Module implements PluginInterface
     }
 
     /**
-     * @inheritdoc
-     *
      * @deprecated 6.0.0 assign to the `$version` property instead.
      */
     public function setVersion($version): void
@@ -164,9 +157,6 @@ class Plugin extends Module implements PluginInterface
         $this->version = is_scalar($version) ? (string)$version : (string)call_user_func($version, $this);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -201,17 +191,11 @@ class Plugin extends Module implements PluginInterface
     {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): string
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettings(): Model|PluginSettings|null
     {
         if (!isset($this->_settings)) {
@@ -226,9 +210,6 @@ class Plugin extends Module implements PluginInterface
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSettings(array $settings): void
     {
         if (($model = $this->getSettings()) === null) {
@@ -244,9 +225,6 @@ class Plugin extends Module implements PluginInterface
         $model->setAttributes($settings, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsResponse(): mixed
     {
         $route = $this->settingsUrlRule();
@@ -295,7 +273,7 @@ class Plugin extends Module implements PluginInterface
         };
         $hook = $context->mode === ControlMode::Editable
             ? $this->settingsHtml(...)
-            : fn(): ?string => Html::disableInputs($this->settingsHtml(...));
+            : fn (): ?string => Html::disableInputs($this->settingsHtml(...));
         $node = app(LegacyHtml::class)->capture(
             path: '__legacySettings',
             hook: $hook,
@@ -310,9 +288,6 @@ class Plugin extends Module implements PluginInterface
         return $node === null ? null : Ui::make([$node]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpNavItem(): ?array
     {
         $ret = [
@@ -330,9 +305,6 @@ class Plugin extends Module implements PluginInterface
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSaveSettings(): bool
     {
         // Fire a 'beforeSaveSettings' event
@@ -345,9 +317,6 @@ class Plugin extends Module implements PluginInterface
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterSaveSettings(): void
     {
         // Fire an 'afterSaveSettings' event

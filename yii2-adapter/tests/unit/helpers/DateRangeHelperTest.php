@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,38 +59,38 @@ class DateRangeHelperTest extends TestCase
         return [
             'today' => [
                 DateRange::TYPE_TODAY,
-                fn() => DateTimeHelper::today(),
-                fn() => DateTimeHelper::tomorrow(),
+                fn () => DateTimeHelper::today(),
+                fn () => DateTimeHelper::tomorrow(),
             ],
             'thisMonth' => [
                 DateRange::TYPE_THIS_MONTH,
-                fn() => DateTimeHelper::thisMonth(),
-                fn() => DateTimeHelper::nextMonth(),
+                fn () => DateTimeHelper::thisMonth(),
+                fn () => DateTimeHelper::nextMonth(),
             ],
             'thisYear' => [
                 DateRange::TYPE_THIS_YEAR,
-                fn() => DateTimeHelper::thisYear(),
-                fn() => DateTimeHelper::nextYear(),
+                fn () => DateTimeHelper::thisYear(),
+                fn () => DateTimeHelper::nextYear(),
             ],
             'past7Days' => [
                 DateRange::TYPE_PAST_7_DAYS,
-                fn() => DateTimeHelper::today()->modify('-7 days'),
-                fn() => DateTimeHelper::now(),
+                fn () => DateTimeHelper::today()->modify('-7 days'),
+                fn () => DateTimeHelper::now(),
             ],
             'past30Days' => [
                 DateRange::TYPE_PAST_30_DAYS,
-                fn() => DateTimeHelper::today()->modify('-30 days'),
-                fn() => DateTimeHelper::now(),
+                fn () => DateTimeHelper::today()->modify('-30 days'),
+                fn () => DateTimeHelper::now(),
             ],
             'past90Days' => [
                 DateRange::TYPE_PAST_90_DAYS,
-                fn() => DateTimeHelper::today()->modify('-90 days'),
-                fn() => DateTimeHelper::now(),
+                fn () => DateTimeHelper::today()->modify('-90 days'),
+                fn () => DateTimeHelper::now(),
             ],
             'pastYear' => [
                 DateRange::TYPE_PAST_YEAR,
-                fn() => DateTimeHelper::today()->modify('-1 year'),
-                fn() => DateTimeHelper::now(),
+                fn () => DateTimeHelper::today()->modify('-1 year'),
+                fn () => DateTimeHelper::now(),
             ],
         ];
     }
@@ -126,9 +127,6 @@ class DateRangeHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->getUser()->setIdentity(

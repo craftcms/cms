@@ -255,16 +255,21 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     /** @param EntryQuery<Entry> $entryQuery */
     public static function applyEditable(BuilderContract $query, ?bool $value, EntryQuery $entryQuery): void
     {
-        self::applyAuthParam($query, $value, $entryQuery, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts');
+        self::applyAuthParam($query, $value, $entryQuery, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts', draftsRequirePermission: true);
     }
 
     /** @param EntryQuery<Entry> $entryQuery */
     public static function applySavable(BuilderContract $query, ?bool $value, EntryQuery $entryQuery): void
     {
-        self::applyAuthParam($query, $value, $entryQuery, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts');
+        self::applyAuthParam($query, $value, $entryQuery, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts', draftsRequirePermission: false);
     }
 
     /**
+     * Limits the query to the entries the current user is or isn’t authorized for, following the entry policy.
+     *
+     * Drafts are authorized by who created them, not by the entry’s authors. When `$draftsRequirePermission` is
+     * `false`, they don’t need the section’s `$permissionPrefix` permission either, as with saving drafts.
+     *
      * @param  self<T>  $query
      * @param  EntryQuery<Entry>  $entryQuery
      */
@@ -275,6 +280,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         string $permissionPrefix,
         string $peerPermissionPrefix,
         string $peerDraftPermissionPrefix,
+        bool $draftsRequirePermission,
     ): void {
         if ($value === null) {
             return;
@@ -296,44 +302,63 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
 
         $outerQuery = $query;
 
-        $query->where(function (Builder $query) use ($outerQuery, $value, $entryQuery, $peerDraftPermissionPrefix, $peerPermissionPrefix, $permissionPrefix, $user, $sections): void {
+        $query->where(function (Builder $query) use ($outerQuery, $value, $entryQuery, $peerDraftPermissionPrefix, $peerPermissionPrefix, $permissionPrefix, $draftsRequirePermission, $user, $sections): void {
             $partialAccessSections = [];
             $fullyAuthorizedSectionIds = [];
+            $userId = $user->getCraftUserId();
 
             foreach ($sections as $section) {
-                if (! $user->can("$permissionPrefix:$section->uid")) {
+                $includeEntries = $user->can("$permissionPrefix:$section->uid");
+                $includePeerEntries = $includeEntries && ($section->type === SectionType::Single || $user->can("$peerPermissionPrefix:$section->uid"));
+                $includeDrafts = $entryQuery->drafts !== false && ($includeEntries || ! $draftsRequirePermission);
+                $includePeerDrafts = $includeDrafts && $user->can("$peerDraftPermissionPrefix:$section->uid");
+
+                if ($includePeerEntries && ($entryQuery->drafts === false || $includePeerDrafts)) {
+                    $fullyAuthorizedSectionIds[] = $section->id;
+
                     continue;
                 }
 
-                $excludePeerEntries = $section->type !== SectionType::Single && ! $user->can("$peerPermissionPrefix:$section->uid");
-                $excludePeerDrafts = $entryQuery->drafts !== false && ! $user->can("$peerDraftPermissionPrefix:$section->uid");
-
-                if ($excludePeerEntries || $excludePeerDrafts) {
-                    $partialAccessSections[] = $section->id;
-
-                    $userId = $user->getCraftUserId();
-
-                    $query->orWhere(function (Builder $query) use ($excludePeerDrafts, $userId, $excludePeerEntries, $section): void {
-                        $query->where('entries.sectionId', $section->id);
-
-                        if ($excludePeerEntries) {
-                            $query->whereExists(
-                                DB::table(Table::ENTRIES_AUTHORS, 'entries_authors')
-                                    ->whereColumn('entries_authors.entryId', 'entries.id')
-                                    ->where('entries_authors.authorId', $userId)
-                            );
-                        }
-
-                        if ($excludePeerDrafts) {
-                            $query->where(function (Builder $query) use ($userId): void {
-                                $query->whereNull('elements.draftId')
-                                    ->orWhere('drafts.creatorId', $userId);
-                            });
-                        }
-                    });
-                } else {
-                    $fullyAuthorizedSectionIds[] = $section->id;
+                if (! $includeEntries && ! $includeDrafts) {
+                    continue;
                 }
+
+                $partialAccessSections[] = $section->id;
+
+                $query->orWhere(function (Builder $query) use ($section, $userId, $includeEntries, $includePeerEntries, $includeDrafts, $includePeerDrafts): void {
+                    $query->where('entries.sectionId', $section->id)
+                        ->where(function (Builder $query) use ($userId, $includeEntries, $includePeerEntries, $includeDrafts, $includePeerDrafts): void {
+                            if ($includeEntries) {
+                                $query->where(function (Builder $query) use ($userId, $includePeerEntries): void {
+                                    $query->whereNull('elements.draftId');
+
+                                    if (! $includePeerEntries) {
+                                        $query->whereExists(
+                                            DB::table(Table::ENTRIES_AUTHORS, 'entries_authors')
+                                                ->whereColumn('entries_authors.entryId', 'entries.id')
+                                                ->where('entries_authors.authorId', $userId)
+                                        );
+                                    }
+                                });
+                            }
+
+                            if ($includeDrafts) {
+                                $query->orWhere(function (Builder $query) use ($userId, $includePeerDrafts): void {
+                                    $query->whereNotNull('elements.draftId');
+
+                                    if (! $includePeerDrafts) {
+                                        // A subquery works without the drafts join, which nested queries don’t have, and
+                                        // is false rather than null when the creator was deleted
+                                        $query->whereExists(
+                                            DB::table(Table::DRAFTS, 'drafts_creators')
+                                                ->whereColumn('drafts_creators.id', 'elements.draftId')
+                                                ->where('drafts_creators.creatorId', $userId)
+                                        );
+                                    }
+                                });
+                            }
+                        });
+                });
             }
 
             if (! empty($fullyAuthorizedSectionIds)) {

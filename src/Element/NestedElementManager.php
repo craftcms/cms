@@ -151,8 +151,9 @@ class NestedElementManager extends Component
 
         $result = $query->getResultOverride();
 
+        // Widen a clone, so the owner's field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $result === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
@@ -1043,6 +1044,7 @@ class NestedElementManager extends Component
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setResultOverride($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -1076,8 +1078,8 @@ class NestedElementManager extends Component
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }
@@ -1638,6 +1640,12 @@ class NestedElementManager extends Component
         }
     }
 
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws RuntimeException if they can't be restored, so the owner's restore rolls back rather than leaving
+     *                          the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         foreach (ElementHelper::supportedSitesForElement($owner) as $siteInfo) {
@@ -1650,7 +1658,9 @@ class NestedElementManager extends Component
             $query->{$this->ownerIdParam} = null;
             $query->{$this->primaryOwnerIdParam} = $owner->id;
 
-            Elements::restoreElements($query->all());
+            if (! Elements::restoreElements($query->all())) {
+                throw new RuntimeException("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

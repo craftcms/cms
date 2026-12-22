@@ -618,6 +618,24 @@ it('applies parent changes after processing descendants', function (array $incom
     'removals' => [['test' => ['nested' => ['keep' => true]]]],
 ]);
 
+it('removes the deepest paths first, across groups', function () {
+    $projectConfig = getFakeProjectConfig([
+        'fields' => ['field-uid' => ['name' => 'Blocks']],
+        'neo' => ['blockTypes' => ['block-type-uid' => ['field' => 'field-uid']]],
+    ], []);
+    $removed = [];
+    $projectConfig->onRemove('fields.{uid}', function (ConfigEvent $event) use (&$removed) {
+        $removed[] = $event->path;
+    });
+    $projectConfig->onRemove('neo.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed) {
+        $removed[] = $event->path;
+    });
+
+    $projectConfig->applyConfigChanges([]);
+
+    expect($removed)->toBe(['neo.blockTypes.block-type-uid', 'fields.field-uid']);
+});
+
 it('fires parent handlers when a nested value creates the parent', function () {
     $projectConfig = getFakeProjectConfig();
     $handled = [];
@@ -778,6 +796,26 @@ it('doesn’t regenerate the YAML files during or after another process’s chan
         File::deleteDirectory(config_path('craft/regenerate-race'));
     }
 })->with(['while another process saves' => false, 'after another process saved' => true]);
+
+it('reports YAML changes made after it last saved its own changes as pending', function () {
+    $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
+    $projectConfig->folderName = 'parsed-time/project';
+    $file = config_path('craft/parsed-time/project/project.yaml');
+
+    try {
+        $projectConfig->set('system.name', 'Saved here');
+        $projectConfig->flushChanges();
+        expect($projectConfig->areChangesPending())->toBeFalse();
+
+        File::put($file, str_replace('Saved here', 'Deployed', File::get($file)));
+        touch($file, filemtime($file) + 10);
+        $projectConfig->flushChanges();
+
+        expect($projectConfig->areChangesPending())->toBeTrue();
+    } finally {
+        File::deleteDirectory(config_path('craft/parsed-time'));
+    }
+});
 
 it('keeps other processes from changing the config while a save writes its YAML files', function () {
     $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();

@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
 use CraftCms\Cms\Gql\Data\GqlSchema;
@@ -20,6 +21,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
@@ -234,4 +236,106 @@ it('only matches relatedToEntries criteria against entries the schema can read',
 })->with([
     'target section readable' => [true, true],
     'target section outside the schema' => [false, false],
+]);
+
+it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
+    $fixture = createResolverEntryFixture();
+    $canonical = EntryModel::factory()
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, User::findOne()->id);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(draftId: {$draft->draftId}) { id sourceId sourceUid } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            'id' => (string) $draft->id,
+            'sourceId' => $canonical->id,
+            'sourceUid' => $canonical->uid,
+        ]);
+});
+
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength) {
+    $field = Field::factory()->create([
+        'handle' => 'related',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+    $fixture = createResolverEntryFixture();
+    $fixture['entryType']->update(['fieldLayoutId' => $fieldLayout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entries = EntryModel::factory(4)
+        ->forSection($fixture['section'])
+        ->forEntryType($fixture['entryType'])
+        ->create()
+        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->all();
+    $source = array_shift($entries);
+    $targets = $entries;
+    $source->setFieldValue('related', array_column($targets, 'id'));
+    Elements::saveElement($source);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
+
+    $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe([
+            $listKey => array_slice($targetIds, 0, $listLength),
+            '_count' => 3,
+        ]);
+})->with([
+    'list with a limit of 0' => ['related(limit: 0) { id } _count(field: "related")', 'related', 3],
+    'limited list' => ['related(limit: 2) { id } _count(field: "related")', 'related', 2],
+    'aliased list' => ['items: related { id } _count(field: "related")', 'items', 3],
+    'aliased limited list' => ['items: related(limit: 1) { id } _count(field: "related")', 'items', 1],
+]);
+
+it('only counts the related elements the schema allows', function (string $entryTypeHandle, string $countedHandle) {
+    $field = Field::factory()->create([
+        'handle' => 'related',
+        'type' => Entries::class,
+    ]);
+    $article = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $field->uid])]))
+        ->create(['handle' => 'article']);
+    $renamed = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'relatedItems'])]))
+        ->create(['handle' => 'renamed']);
+    $news = Section::factory()->withEntryTypes($article, $renamed)->create(['handle' => 'news']);
+    $secret = Section::factory()->withEntryTypes($article)->create(['handle' => 'secret']);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $entryType = $entryTypeHandle === 'article' ? $article : $renamed;
+    $source = EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement();
+    $allowedTarget = EntryModel::factory()->forSection($news)->forEntryType($article)->createElement();
+    $excludedTarget = EntryModel::factory()->forSection($secret)->forEntryType($article)->createElement();
+    $source->setFieldValue($entryTypeHandle === 'article' ? 'related' : 'relatedItems', [$allowedTarget->id, $excludedTarget->id]);
+    expect(Elements::saveElement($source))->toBeTrue();
+
+    $schema = new GqlSchema([
+        'name' => 'News only',
+        'scope' => ["sections.$news->uid:read", 'sites.'.Sites::getPrimarySite()->uid.':read'],
+    ]);
+
+    $result = app(Gql::class)->executeQuery($schema, "{ entry(id: $source->id) { _count(field: \"$countedHandle\") } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and($result['data']['entry'])->toBe(['_count' => 1]);
+})->with([
+    'field handle' => ['article', 'related'],
+    'layout handle' => ['renamed', 'relatedItems'],
+    'provider-prefixed handle' => ['article', 'article:related'],
 ]);

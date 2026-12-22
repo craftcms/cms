@@ -81,7 +81,8 @@ test('uses original remote sources for transforms and editor previews, then dele
         'size' => 500,
     ]));
 
-    expect(file_get_contents($response->getFile()->getPathname()))->toBe($original);
+    expect(file_get_contents($response->getFile()->getPathname()))->toBe($original)
+        ->and($response->headers->get('Cache-Control'))->toBe('no-store, private');
 
     app(DeferredCallbackCollection::class)->invoke();
 

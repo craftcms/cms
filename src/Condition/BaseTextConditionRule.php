@@ -13,6 +13,7 @@ use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Nodes\Field;
 use Override;
 use RuntimeException;
+use Stringable;
 
 /**
  * BaseTextConditionRule provides a base implementation for condition rules that are composed of an operator menu and text input.
@@ -37,6 +38,11 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     #[Override]
     protected bool $reloadOnOperatorChange = true;
 
+    /**
+     * Whether {@see matchValue()} should ignore case when comparing whole values, as the rule’s query does. Substring operators always ignore case.
+     */
+    protected bool $caseInsensitive = false;
+
     /** @return array<string, mixed> */
     #[Override]
     public function getConfig(): array
@@ -60,6 +66,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH,
             self::OPERATOR_ENDS_WITH,
             self::OPERATOR_CONTAINS,
+            self::OPERATOR_NOT_CONTAINS,
             self::OPERATOR_NOT_EMPTY,
             self::OPERATOR_EMPTY,
             self::OPERATOR_IN,
@@ -133,6 +140,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_BEGINS_WITH => "$value*",
             self::OPERATOR_ENDS_WITH => "*$value",
             self::OPERATOR_CONTAINS => "*$value*",
+            self::OPERATOR_NOT_CONTAINS => "!= *$value*",
             self::OPERATOR_EQ,
             self::OPERATOR_NE,
             self::OPERATOR_LT,
@@ -159,18 +167,25 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return true;
         }
 
+        $normalize = fn (mixed $v): mixed => $this->caseInsensitive && ($v instanceof Stringable || is_string($v)) ? mb_strtolower((string) $v) : $v;
+        // Substring operators compare case-insensitively on their own
+        $normalizedValue = $normalize($value);
+        $ruleValue = $normalize($this->value);
+
         return match ($this->operator) {
-            self::OPERATOR_EQ => $value == $this->value,
-            self::OPERATOR_NE => $value != $this->value,
-            self::OPERATOR_LT => $value < $this->value,
-            self::OPERATOR_LTE => $value <= $this->value,
-            self::OPERATOR_GT => $value > $this->value,
-            self::OPERATOR_GTE => $value >= $this->value,
+            self::OPERATOR_EQ => $normalizedValue == $ruleValue,
+            // SQL never matches NULL with !=
+            self::OPERATOR_NE => $value !== null && $normalizedValue != $ruleValue,
+            self::OPERATOR_LT => $normalizedValue < $ruleValue,
+            self::OPERATOR_LTE => $normalizedValue <= $ruleValue,
+            self::OPERATOR_GT => $normalizedValue > $ruleValue,
+            self::OPERATOR_GTE => $normalizedValue >= $ruleValue,
             self::OPERATOR_BEGINS_WITH => is_string($value) && str_starts_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_ENDS_WITH => is_string($value) && str_ends_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_CONTAINS => is_string($value) && str_contains(mb_strtolower($value), mb_strtolower($this->value)),
-            self::OPERATOR_IN => in_array($value, Json::decodeIfJson($this->value)),
-            self::OPERATOR_NOT_IN => ! in_array($value, Json::decodeIfJson($this->value)),
+            self::OPERATOR_NOT_CONTAINS => is_string($value) && ! str_contains(mb_strtolower($value), mb_strtolower($this->value)),
+            self::OPERATOR_IN => in_array($normalizedValue, array_map($normalize, (array) Json::decodeIfJson($this->value))),
+            self::OPERATOR_NOT_IN => ! in_array($normalizedValue, array_map($normalize, (array) Json::decodeIfJson($this->value))),
             default => throw new RuntimeException("Invalid operator: $this->operator"),
         };
     }

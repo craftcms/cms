@@ -56,7 +56,6 @@ class Request extends \yii\web\Request
     /** @phpstan-ignore property.unusedType */
     private ?string $_rawBody;
 
-    /** @phpstan-ignore property.unusedType */
     private ?array $_bodyParams;
 
     public function getIlluminateRequest(): IlluminateRequest

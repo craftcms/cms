@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -51,7 +52,7 @@ class Relations extends Component
             ->where('sourceId', $source->id)
             ->when(
                 $field->localizeRelations,
-                fn(Builder $query) => $query->where(function(Builder $query) use ($source) {
+                fn (Builder $query) => $query->where(function (Builder $query) use ($source) {
                     $query->whereNull('sourceSiteId')
                         ->orWhere('sourceSiteId', $source->siteId);
                 }),
@@ -166,7 +167,7 @@ class Relations extends Component
             ->where('sourceId', $element->id)
             ->when(
                 !empty($relationFieldIds),
-                fn(Builder $query) => $query->whereNotIn('fieldId', $relationFieldIds),
+                fn (Builder $query) => $query->whereNotIn('fieldId', $relationFieldIds),
             )
             ->pluck('id');
 

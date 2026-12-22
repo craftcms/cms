@@ -19,6 +19,7 @@ use CraftCms\Cms\Image\Enums\ImageTransformPosition;
 use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiResolver;
@@ -78,7 +79,7 @@ class ImageTransformsController extends BaseAssetSettingsController
             ->emptyMessage(t('No image transforms exist yet.'))
             ->unless($readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New image transform'), route('craft.cp.settings.assets.transforms.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('image-transform'));
 

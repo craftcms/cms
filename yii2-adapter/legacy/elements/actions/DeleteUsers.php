@@ -63,7 +63,7 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
         }
 
         HtmlStack::jsWithVars(
-            fn($type, $redirect) => <<<JS
+            fn ($type, $redirect) => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

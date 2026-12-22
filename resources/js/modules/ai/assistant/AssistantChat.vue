@@ -45,7 +45,7 @@
     type ShownElement,
   } from './AssistantShownElements.vue';
   import {AssistantRequestError} from './assistant';
-  import {assistantConnection, renderMarkdown} from './chat';
+  import {assistantConnection, CUT_OFF, renderMarkdown} from './chat';
   import {
     assistantFieldUrl,
     contextRequest,
@@ -140,11 +140,17 @@
     // A failed request is the cause of the error the chat client reports.
     const cause = error.value.cause ?? error.value;
 
-    return cause instanceof AssistantRequestError
-      ? cause.message
-      : t(
-          'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.'
-        );
+    if (cause instanceof AssistantRequestError) {
+      return cause.message;
+    }
+
+    if ((error.value as {code?: unknown}).code === CUT_OFF) {
+      return error.value.message;
+    }
+
+    return t(
+      'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.'
+    );
   });
 
   /** Whether the assistant is working on a reply, but hasn’t written any of it yet. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Dashboard\Widgets;
 
 use Closure;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\RequestedSite;
@@ -40,7 +41,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class RecentEntries extends Widget
+class RecentEntries extends Widget implements ProjectConfigCompatible
 {
     #[Override]
     public static function displayName(): string
@@ -149,6 +150,7 @@ class RecentEntries extends Widget
                 ...$config,
                 'class' => EntryCondition::class,
                 'elementType' => Entry::class,
+                'forProjectConfig' => $this->forProjectConfig,
             ]);
             $this->_condition = $condition;
         }
@@ -190,8 +192,13 @@ class RecentEntries extends Widget
         return [
             'limit' => ['nullable', 'integer'],
             'customTitle' => ['nullable', 'string', 'max:255'],
-            // The condition is evaluated whenever the widget is shown, so its element select rules can't be set to templates
+            // The condition is evaluated whenever the widget is shown, so users' element select rules can't be set to
+            // templates. Admins' widgets in project config can, like other project config conditions.
             'condition' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($this->forProjectConfig) {
+                    return;
+                }
+
                 $condition = Conditions::createCondition([
                     ...(is_array($value) ? $value : []),
                     'class' => EntryCondition::class,
@@ -214,6 +221,7 @@ class RecentEntries extends Widget
             Field::make(t('{type} Criteria', ['type' => Entry::displayName()]))
                 ->control(ConditionBuilder::make('condition')
                     ->conditionClass(EntryCondition::class)
+                    ->forProjectConfig($this->forProjectConfig)
                     ->addRuleLabel(t('Add a filter'))
                     ->value($this->getCondition()->getConfig())
                     ->reactive()),
