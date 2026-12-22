@@ -1589,6 +1589,27 @@ JS, [
                 throw new ForbiddenHttpException('The nested element’s owner can’t be changed.');
             }
 
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = (new Query())
+                ->select('ownerId')
+                ->from(Table::ELEMENTS_OWNERS)
+                ->where(['elementId' => $element->id])
+                ->andWhere(['not', ['ownerId' => $owner->id]])
+                ->column();
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $elementsService->getElementById((int)$otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+                if (
+                    $otherOwner &&
+                    !$otherOwner->getIsDraft() &&
+                    $otherOwner->getIsCanonical() &&
+                    !$elementsService->canSaveCanonical($otherOwner, $user)
+                ) {
+                    throw new ForbiddenHttpException('User not authorized to save the nested element’s owners.');
+                }
+            }
+
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->setScenario(Element::SCENARIO_LIVE);
             }
