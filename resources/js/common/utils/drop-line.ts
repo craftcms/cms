@@ -102,10 +102,16 @@ export class DropLine {
 }
 
 /**
- * Where `target` is drawn: its children's extent, as a list item's chip can
- * be narrower than the item, or else its own box.
+ * Where `target` is drawn: its own box if it paints one, or else its
+ * children's extent, as a list item's chip can be narrower than the item.
  */
 function drawnRect(target: Element): DOMRect {
+  // An item that paints a box, such as a bordered row, is what's drawn.
+  if (paintsBox(target)) {
+    return target.getBoundingClientRect();
+  }
+
+  // Otherwise what it holds is, such as a chip narrower than its list item.
   // A child without a box of its own (`display: contents`) is drawn by its
   // children, and a component's by what it renders in its shadow root.
   const drawn = (element: Element | ShadowRoot): Element[] =>
@@ -128,4 +134,18 @@ function drawnRect(target: Element): DOMRect {
   const bottom = Math.max(...rects.map((rect) => rect.bottom));
 
   return new DOMRect(left, top, right - left, bottom - top);
+}
+
+/** Whether the element draws a border, background, or shadow of its own. */
+function paintsBox(element: Element): boolean {
+  const style = getComputedStyle(element);
+
+  return (
+    style.display !== 'contents' &&
+    (parseFloat(style.borderTopWidth) > 0 ||
+      parseFloat(style.borderLeftWidth) > 0 ||
+      style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+      style.backgroundImage !== 'none' ||
+      style.boxShadow !== 'none')
+  );
 }

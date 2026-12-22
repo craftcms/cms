@@ -1,3 +1,4 @@
+import '../../../css/cp.css';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {userEvent} from 'vite-plus/test/browser/context';
 import {SortableList} from './sortable-list';
@@ -38,3 +39,45 @@ it('drops an item in the closest slot when it’s let go past the items', async 
   ).toEqual(['Bravo', 'Charlie', 'Alpha']);
   expect(onSort).toHaveBeenCalledOnce();
 });
+
+it.each([
+  {
+    item: 'border: 1px solid; box-sizing: border-box',
+    inner: 'display: inline-block; inline-size: 100px',
+    width: 400,
+  },
+  {item: '', inner: 'display: inline-block; inline-size: 100px', width: 100},
+])(
+  'draws the drop line as wide as what an item draws ($width px)',
+  async ({item, inner, width}) => {
+    await import('@craftcms/ui/components/reorder-button/reorder-button');
+    const {userEvent: user} = await import('vite-plus/test/browser');
+    const row = (name: string) =>
+      `<li data-name="${name}" style="${item}"><span style="${inner}"><craft-reorder-button></craft-reorder-button>${name}</span></li>`;
+    document.body.innerHTML = `
+      <ul style="display: grid; gap: 24px; inline-size: 400px; padding: 0; margin: 0; list-style: none">
+        ${row('Alpha')}${row('Bravo')}${row('Charlie')}
+      </ul>
+    `;
+    const list = document.querySelector<HTMLElement>('ul')!;
+    sortable = new SortableList({
+      list,
+      getItems: () => Array.from(list.querySelectorAll('li')),
+      handle: 'craft-reorder-button',
+      onSort: () => {},
+    });
+    const button = list.querySelector<any>('craft-reorder-button')!;
+    await button.updateComplete;
+    button.focus();
+
+    sortable.startKeyboardMove(list.querySelector('li')!, button);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+
+    const line = document.querySelector<HTMLElement>('.cp-drop-line')!;
+    // The line overhangs the item's start by half its ring.
+    expect(
+      line.getBoundingClientRect().width - line.offsetHeight / 2
+    ).toBeCloseTo(width, 0);
+    await user.keyboard('{Escape}');
+  }
+);
