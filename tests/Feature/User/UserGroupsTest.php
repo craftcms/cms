@@ -2,11 +2,16 @@
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserGroupDeleted;
+use CraftCms\Cms\User\Events\UserGroupSaved;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
@@ -149,4 +154,52 @@ it('can delete a group', function () {
     UserGroups::deleteGroup($this->group);
 
     expect(UserGroupModel::count())->toBe(0);
+});
+
+it('only queries all groups once', function () {
+    $queries = 0;
+    DB::listen(function (QueryExecuted $query) use (&$queries) {
+        if (str_contains($query->sql, Table::USERGROUPS)) {
+            $queries++;
+        }
+    });
+
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup'])
+        ->and(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup'])
+        ->and($queries)->toBe(1);
+});
+
+it('gets the current groups after they’re saved and deleted, including in event handlers', function () {
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup']);
+
+    $handlesDuringEvents = [];
+    $listener = function () use (&$handlesDuringEvents) {
+        $handlesDuringEvents[] = UserGroups::getAllGroups()->pluck('handle')->all();
+    };
+    Event::listen(UserGroupSaved::class, $listener);
+    Event::listen(UserGroupDeleted::class, $listener);
+
+    UserGroups::saveGroup($group = new UserGroup(['name' => 'Another group', 'handle' => 'anotherGroup']));
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['anotherGroup', 'testGroup']);
+
+    $group->handle = 'renamedGroup';
+    UserGroups::saveGroup($group);
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['renamedGroup', 'testGroup']);
+
+    UserGroups::deleteGroup($group);
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup'])
+        ->and($handlesDuringEvents)->toBe([
+            ['anotherGroup', 'testGroup'],
+            ['renamedGroup', 'testGroup'],
+            ['testGroup'],
+        ]);
+});
+
+it('gets groups changed by another process in the next operation', function () {
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup']);
+
+    DB::table(Table::USERGROUPS)->where('id', $this->group->id)->update(['handle' => 'changedGroup']);
+    app(PrepareCraftForNextOperation::class)->prepare(app());
+
+    expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['changedGroup']);
 });
