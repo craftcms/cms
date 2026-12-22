@@ -443,7 +443,7 @@ class ElementsTest extends TestCase
                     ->siteId($owner->siteId)
                     ->status(null)
                     ->all(),
-                fn(Entry $e): bool => $e->getFieldValue('blockText') === 'Draft only',
+                fn (Entry $e): bool => $e->getFieldValue('blockText') === 'Draft only',
             ))[0] ?? null;
             self::assertNotNull($draftOnly);
             self::assertTrue($this->elements->canSaveCanonical($draftOnly, $viewer));

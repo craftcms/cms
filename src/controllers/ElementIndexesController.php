@@ -578,7 +578,7 @@ class ElementIndexesController extends BaseElementsController
 
         // make sure they're editable
         // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
-        $canSave = fn(ElementInterface $element) => $elementsService->canSaveWithOwners($element, $user);
+        $canSave = fn (ElementInterface $element) => $elementsService->canSaveWithOwners($element, $user);
 
         foreach ($elements as $element) {
             if (!$canSave($element)) {

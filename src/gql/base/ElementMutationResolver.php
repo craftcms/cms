@@ -232,7 +232,7 @@ abstract class ElementMutationResolver extends MutationResolver
 
         $elementsService = Craft::$app->getElements();
         // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
-        $canChangeCanonical = fn(): bool => (
+        $canChangeCanonical = fn (): bool => (
             !$element instanceof NestedElementInterface ||
             !$element->getPrimaryOwnerId() ||
             !$element->getIsCanonical() ||
