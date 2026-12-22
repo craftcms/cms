@@ -5,12 +5,12 @@
 - Email verification links sent before updating no longer work.
 - Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
-- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
-- The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
+- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
+- The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
 - A raw element export no longer includes users’ remember tokens.
-- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`. (GHSA-c2m3-667r-hppq)
+- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
 - Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
