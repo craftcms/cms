@@ -11,11 +11,11 @@
 - The `assets/save-asset` action now requires POST requests.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
-- A raw element export no longer includes users’ remember tokens.
-- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
 - Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
+- A raw element export no longer includes users’ remember tokens.
+- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
 - The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request.
 - Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
