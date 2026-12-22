@@ -211,7 +211,8 @@ it('reports a step’s own validation errors against that step', function () {
 
 it('validates a draft step without saving the import', function () {
     $response = $this->postJson(action([ImportPlansController::class, 'validateStep']), [
-        'step' => ($this->entryStep)(),
+        // an unused row filter, as the step form posts it
+        'step' => ($this->entryStep)(['rowFilter' => ['key' => null, 'values' => []]]),
     ]);
 
     $response->assertOk();

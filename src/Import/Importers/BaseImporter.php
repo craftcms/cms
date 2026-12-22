@@ -533,8 +533,9 @@ abstract class BaseImporter
                 fn (string $attribute, mixed $value, Closure $fail, Validator $validator) => self::validateTemplates($value, $validator),
             ],
             'settings.rowFilter' => ['nullable', 'array'],
-            'settings.rowFilter.key' => ['nullable', 'string', 'max:255', 'required_with:settings.rowFilter'],
-            'settings.rowFilter.values' => ['nullable', 'array', 'required_with:settings.rowFilter'],
+            // the step form posts an unused filter as an empty key and values, so each is only required with the other
+            'settings.rowFilter.key' => ['nullable', 'string', 'max:255', 'required_with:settings.rowFilter.values'],
+            'settings.rowFilter.values' => ['nullable', 'array', 'required_with:settings.rowFilter.key'],
             'settings.dataType' => ['nullable', 'string', 'in:'.implode(',', Import::getAllDataTypes())],
             'settings.dataTypeSettings' => [
                 'nullable',
