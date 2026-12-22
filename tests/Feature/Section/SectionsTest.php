@@ -315,6 +315,22 @@ it('queues section jobs even when restoring a section’s entries fails', functi
     Queue::assertPushed(ResaveElements::class);
 });
 
+it('creates a Single’s entry when project config adds the section', function () {
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
+        'type' => SectionType::Single,
+    ]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+
+    $config = ProjectConfig::get("sections.$section->uid");
+    $config['handle'] = 'newSingle';
+    $uid = Str::uuid()->toString();
+
+    ProjectConfig::set("sections.$uid", $config);
+
+    expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
+});
+
 it('propagates restored entries to a site added through project config', function () {
     $newSite = Site::factory()->create();
     Sites::refreshSites();

@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
+
 ## 6.0.0-beta.5 - 2026-12-21
 
 - Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))

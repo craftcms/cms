@@ -873,7 +873,7 @@ class Sections
         }
 
         // If this is a Single, ensure that the section has its one and only entry
-        if (! $isNewSection && $section->type === SectionType::Single) {
+        if ($section->type === SectionType::Single) {
             $this->ensureSingleEntry($section, $siteSettingData);
         }
 
