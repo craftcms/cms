@@ -22,6 +22,7 @@ use craft\records\User as UserRecord;
 use craft\test\TestCase;
 use UnitTester;
 use yii\web\BadRequestHttpException;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
 /**
@@ -488,6 +489,72 @@ class UsersControllerTest extends TestCase
     private function getGroupIds(int $userId): array
     {
         return array_map(fn (UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
+    }
+
+    /**
+     * @dataProvider passwordResetRequirementActionsDataProvider
+     */
+    public function testPasswordResetRequirementActionsRejectGetRequests(string $action, bool $initialValue): void
+    {
+        $user = $this->createPasswordResetTestUser($initialValue);
+
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams(['userId' => $user->id]);
+        $request->setBodyParams([]);
+
+        $controller = new UsersController('users', Craft::$app);
+
+        try {
+            $controller->$action();
+            self::fail("UsersController::$action() accepted a GET request.");
+        } catch (MethodNotAllowedHttpException) {
+        }
+
+        self::assertSame($initialValue, (bool)User::find()->id($user->id)->status(null)->one()->passwordResetRequired);
+    }
+
+    /**
+     * @dataProvider passwordResetRequirementActionsDataProvider
+     */
+    public function testPasswordResetRequirementActionsAcceptPostRequests(string $action, bool $initialValue): void
+    {
+        $user = $this->createPasswordResetTestUser($initialValue);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams([]);
+        $request->setBodyParams(['userId' => $user->id]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new UsersController('users', Craft::$app);
+        $response = $controller->$action();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame(!$initialValue, (bool)User::find()->id($user->id)->status(null)->one()->passwordResetRequired);
+    }
+
+    public static function passwordResetRequirementActionsDataProvider(): array
+    {
+        return [
+            'require-password-reset' => ['actionRequirePasswordReset', false],
+            'remove-password-reset-requirement' => ['actionRemovePasswordResetRequirement', true],
+        ];
+    }
+
+    private function createPasswordResetTestUser(bool $passwordResetRequired): User
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+
+        $user = new User([
+            'username' => self::EMAIL,
+            'email' => self::EMAIL,
+            'active' => true,
+            'passwordResetRequired' => $passwordResetRequired,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+
+        return $user;
     }
 
     private function setUserSettings(array $settings): void
