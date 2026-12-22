@@ -175,16 +175,17 @@ class FieldLayout extends Component
     public function __construct(
         array $config = [],
     ) {
+        $tabs = Arr::pull($config, 'tabs');
+
         parent::__construct($config);
 
         if (! isset($this->uid)) {
             $this->uid = Str::uuid()->toString();
         }
 
-        if (! isset($this->_tabs)) {
-            // go through setTabs() so any mandatory fields get added
-            $this->setTabs([]);
-        }
+        // Set the tabs after the rest of the config, so setTabs() sees the layout's type, card view, and thumb sources.
+        // Go through setTabs() even without tabs, so any mandatory fields get added.
+        $this->setTabs(is_array($tabs) ? $tabs : []);
 
         if (! isset($this->_cardView)) {
             if ($this->type && class_exists($this->type)) {
@@ -414,11 +415,6 @@ class FieldLayout extends Component
      */
     public function getTabs(): array
     {
-        if (! isset($this->_tabs)) {
-            // go through setTabs() so any mandatory fields get added
-            $this->setTabs([]);
-        }
-
         return $this->_tabs;
     }
 

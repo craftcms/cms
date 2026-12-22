@@ -376,11 +376,10 @@ it('removes tabs and rehomes mandatory fields', function () {
         ->and($mandatoryField)->toBeInstanceOf(TextField::class);
 });
 
-it('keeps only the first instance of a native field', function () {
-    $layout = FieldLayout::createFromConfig([
+it('keeps only the first instance of a native field', function (string $factory) {
+    $createLayout = $factory === 'createFromConfig' ? FieldLayout::createFromConfig(...) : Fields::createLayout(...);
+    $layout = $createLayout([
         'type' => User::class,
-        'cardView' => ['layoutElement:photo-1', 'layoutElement:photo-3', 'username'],
-        'thumbSources' => ['layoutElement:photo-2'],
         'tabs' => [
             ['name' => 'Content', 'elements' => [
                 ['type' => PhotoField::class, 'uid' => 'photo-1'],
@@ -391,6 +390,8 @@ it('keeps only the first instance of a native field', function () {
                 ['type' => Heading::class, 'uid' => 'heading', 'heading' => 'Details'],
             ]],
         ],
+        'cardView' => ['layoutElement:photo-1', 'layoutElement:photo-3', 'username'],
+        'thumbSources' => ['layoutElement:photo-2'],
     ]);
 
     $uids = fn (string $tab) => array_map(
@@ -405,7 +406,7 @@ it('keeps only the first instance of a native field', function () {
         ->and($uids('Details'))->toBe(['heading'])
         ->and($layout->getCardView())->toBe(['layoutElement:photo-1', 'username'])
         ->and($layout->thumbSources)->toBe(['layoutElement:photo-1']);
-});
+})->with(['createFromConfig', 'Fields::createLayout']);
 
 it('round trips config after correcting generated handles', function (string $handle) {
     $layout = new FieldLayout;
