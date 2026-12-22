@@ -147,9 +147,9 @@
         return;
     }
 
-    $loading = false;
+    spl_autoload_register(static function (string $class) use ($clientLogger, $legacyClientLogger): void {
+        static $loading = false;
 
-    spl_autoload_register(static function (string $class) use (&$loading, $clientLogger, $legacyClientLogger): void {
         if ($loading || (strcasecmp($class, $clientLogger) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0)) {
             return;
         }
