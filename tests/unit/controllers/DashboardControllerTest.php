@@ -133,6 +133,37 @@ class DashboardControllerTest extends TestCase
         self::assertTrue($dashboard->isWidgetTypeAvailable(RestrictedWidget::class));
     }
 
+    public function testSendSupportRequestAsNonAdmin(): void
+    {
+        $this->setUser(false);
+        $this->prepareRequest([
+            'fromEmail' => 'user@example.com',
+            'message' => 'Hello',
+        ]);
+        $this->expectException(ForbiddenHttpException::class);
+        $this->controller()->actionSendSupportRequest();
+    }
+
+    public function testSendSupportRequestAsAdminWithoutAdminChanges(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalAllowAdminChanges = $generalConfig->allowAdminChanges;
+        $generalConfig->allowAdminChanges = false;
+
+        try {
+            $this->setUser(true);
+            // A missing email fails validation before anything is sent
+            $this->prepareRequest(['message' => 'Hello']);
+            $response = $this->controller()->actionSendSupportRequest();
+            /** @var TemplateResponseBehavior $behavior */
+            $behavior = $response->getBehavior(TemplateResponseBehavior::NAME);
+            self::assertFalse($behavior->variables['success']);
+            self::assertArrayHasKey('fromEmail', $behavior->variables['errors']);
+        } finally {
+            $generalConfig->allowAdminChanges = $originalAllowAdminChanges;
+        }
+    }
+
     private function setUser(bool $admin): void
     {
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => $admin]));

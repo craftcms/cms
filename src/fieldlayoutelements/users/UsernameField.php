@@ -69,6 +69,13 @@ class UsernameField extends TextField
         if (Craft::$app->getConfig()->getGeneral()->useEmailAsUsername) {
             return null;
         }
+
+        if (!$static && $element instanceof User) {
+            // Show the username as read-only if the current user can't change it
+            $currentUser = Craft::$app->getUser()->getIdentity();
+            $static = !$currentUser || !$element->canChangeUsername($currentUser);
+        }
+
         return parent::inputHtml($element, $static);
     }
 

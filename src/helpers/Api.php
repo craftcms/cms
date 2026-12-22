@@ -66,7 +66,7 @@ abstract class Api
                     $headers['X-Craft-Cp-Url'] = $cpUrl;
                 }
                 $generalConfig = Craft::$app->getConfig()->getGeneral();
-                $headers['X-Craft-Health'] = sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots);
+                $headers['X-Craft-Health'] = sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d,enableTwigSandbox:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots, $generalConfig->enableTwigSandbox);
             } catch (Throwable $e) {
                 // These shouldn't keep the API request from going out
                 Craft::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", __METHOD__);

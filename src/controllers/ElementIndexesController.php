@@ -35,6 +35,7 @@ use craft\models\FieldLayout;
 use craft\services\ElementSources;
 use Illuminate\Support\Collection;
 use Throwable;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidValueException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -469,9 +470,12 @@ class ElementIndexesController extends BaseElementsController
         }
 
         if ($conditionConfig) {
-            $conditionConfig = Component::cleanseConfig($conditionConfig);
-            /** @var ElementConditionInterface $condition */
-            $condition = $conditionsService->createCondition($conditionConfig);
+            try {
+                /** @var ElementConditionInterface $condition */
+                $condition = $conditionsService->createConditionFromRequest($conditionConfig);
+            } catch (InvalidArgumentException $e) {
+                throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
         } else {
             $condition = $this->elementType()::createCondition();
         }
@@ -573,8 +577,11 @@ class ElementIndexesController extends BaseElementsController
         }
 
         // make sure they're editable
+        // (a draft that shares a nested element can't authorize adding it to, or changing it in, a live owner)
+        $canSave = fn (ElementInterface $element) => $elementsService->canSaveWithOwners($element, $user);
+
         foreach ($elements as $element) {
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
         }
@@ -592,7 +599,7 @@ class ElementIndexesController extends BaseElementsController
 
             $element->setFieldValuesFromRequest("$namespace.element-$element->id.fields");
 
-            if (!$elementsService->canSave($element, $user)) {
+            if (!$canSave($element)) {
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
 
@@ -868,8 +875,12 @@ class ElementIndexesController extends BaseElementsController
             }
         }
         if ($filterConditionConfig) {
-            /** @var ElementConditionInterface $filterCondition */
-            $filterCondition = $conditionsService->createCondition(Component::cleanseConfig($filterConditionConfig));
+            try {
+                /** @var ElementConditionInterface $filterCondition */
+                $filterCondition = $conditionsService->createConditionFromRequest($filterConditionConfig);
+            } catch (InvalidArgumentException $e) {
+                throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
             $filterCondition->modifyQuery($query);
             $hasFilters = true;
         }

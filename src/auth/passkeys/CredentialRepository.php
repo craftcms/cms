@@ -15,6 +15,7 @@ use craft\records\WebAuthn;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredentialUserEntity;
+use yii\base\InvalidArgumentException;
 
 /**
  * Passkey credential repository.
@@ -69,31 +70,46 @@ class CredentialRepository
     }
 
     /**
-     * Save credential source with name
+     * Saves a newly registered credential source for the current user.
+     *
+     * @throws InvalidArgumentException if a credential with the same ID is already registered, to any user
      */
     public function savedNamedCredentialSource(CredentialRecord $credentialRecord, ?string $credentialName = null): void
     {
         $publicKeyCredentialId = $credentialRecord->publicKeyCredentialId;
-        $record = $this->_findByCredentialId($publicKeyCredentialId);
 
-        if (!$record) {
-            $record = new WebAuthn();
-            $record->userId = Craft::$app->getUser()->getIdentity()?->id;
-            $record->credentialName = !empty($credentialName) ? $credentialName : Craft::t('app', 'Secure credential');
-            $record->credentialId = Base64UrlSafe::encodeUnpadded($publicKeyCredentialId);
+        if ($this->_findByCredentialId($publicKeyCredentialId)) {
+            throw new InvalidArgumentException('A passkey with this credential ID is already registered.');
         }
 
-        $record->dateLastUsed = Db::prepareDateForDb(DateTimeHelper::currentTimeStamp());
-        $record->credential = Craft::$app->getAuth()->webauthnServer()->getSerializer()->serialize($credentialRecord, 'json');
-        $record->save();
+        $record = new WebAuthn();
+        $record->userId = Craft::$app->getUser()->getIdentity()?->id;
+        $record->credentialName = !empty($credentialName) ? $credentialName : Craft::t('app', 'Secure credential');
+        $record->credentialId = Base64UrlSafe::encodeUnpadded($publicKeyCredentialId);
+
+        $this->_saveCredential($record, $credentialRecord);
     }
 
     /**
-     * Saves credential source in the database
+     * Updates a stored credential source after it’s been used to sign in, or saves it if it’s new.
      */
     public function saveCredentialSource(CredentialRecord $credentialRecord): void
     {
-        $this->savedNamedCredentialSource($credentialRecord);
+        $record = $this->_findByCredentialId($credentialRecord->publicKeyCredentialId);
+
+        if (!$record) {
+            $this->savedNamedCredentialSource($credentialRecord);
+            return;
+        }
+
+        $this->_saveCredential($record, $credentialRecord);
+    }
+
+    private function _saveCredential(WebAuthn $record, CredentialRecord $credentialRecord): void
+    {
+        $record->dateLastUsed = Db::prepareDateForDb(DateTimeHelper::currentTimeStamp());
+        $record->credential = Craft::$app->getAuth()->webauthnServer()->getSerializer()->serialize($credentialRecord, 'json');
+        $record->save();
     }
 
     /**

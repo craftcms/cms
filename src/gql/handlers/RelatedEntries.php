@@ -10,6 +10,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Entry;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -23,5 +24,10 @@ class RelatedEntries extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Entry::class, $argumentValue);
+    }
+
+    protected function elementResolverClass(): ?string
+    {
+        return EntryResolver::class;
     }
 }

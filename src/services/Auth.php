@@ -546,7 +546,12 @@ class Auth extends Component
             return false;
         }
 
-        $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        try {
+            $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        } catch (InvalidArgumentException $e) {
+            Craft::warning('Passkey registration failed: ' . $e->getMessage());
+            return false;
+        }
 
         return true;
     }

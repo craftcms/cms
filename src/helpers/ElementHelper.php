@@ -17,6 +17,7 @@ use craft\base\FieldInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\elements\User as UserElement;
 use craft\errors\FieldNotFoundException;
 use craft\errors\GqlException;
@@ -42,6 +43,11 @@ use yii\base\NotSupportedException;
 class ElementHelper
 {
     private const URI_MAX_LENGTH = 255;
+
+    /**
+     * How many levels of owners [[publicOwnerCondition()]] checks. Nested elements deeper than this don't match.
+     */
+    private const PUBLIC_OWNER_MAX_DEPTH = 5;
 
     private static ?UserElement $provisionalDraftUser = null;
 
@@ -1316,5 +1322,83 @@ class ElementHelper
         }
 
         self::setEditableFieldValuesFromRequest($element, $values);
+    }
+
+    /**
+     * Returns an element query condition that the nested element in `$elementIdColumn` has at least one owner that
+     * is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are allowed,
+     * enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested itself
+     * needs a public owner too.
+     *
+     * The condition refers to the element query's `elements_sites.siteId` column, so add it with `andWhere()`.
+     *
+     * @param string $elementIdColumn The column with the nested element's ID
+     * @param bool $allowDrafts Whether owners may be drafts
+     * @param bool $allowRevisions Whether owners may be revisions
+     * @param bool $allowInactive Whether owners may be disabled, archived, pending or expired
+     * @return array{string, Query}
+     * @internal
+     */
+    public static function publicOwnerCondition(
+        string $elementIdColumn,
+        bool $allowDrafts,
+        bool $allowRevisions,
+        bool $allowInactive,
+        int $depth = 1,
+    ): array {
+        $ownership = "public_owners_$depth";
+        $owners = "public_owner_elements_$depth";
+        $ownerSites = "public_owner_sites_$depth";
+        $ownerEntries = "public_owner_entries_$depth";
+        $ownerOwnership = "public_owner_owners_$depth";
+
+        $query = (new Query())
+            ->from([$ownership => Table::ELEMENTS_OWNERS])
+            ->innerJoin([$owners => Table::ELEMENTS], "[[$owners.id]] = [[$ownership.ownerId]]")
+            ->where("[[$ownership.elementId]] = [[$elementIdColumn]]")
+            ->andWhere(["$owners.dateDeleted" => null]);
+
+        if (!$allowDrafts) {
+            $query->andWhere(["$owners.draftId" => null]);
+        }
+
+        if (!$allowRevisions) {
+            $query->andWhere(["$owners.revisionId" => null]);
+        }
+
+        if (!$allowInactive) {
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = new DateTime();
+            $now->setTime((int)$now->format('H'), (int)$now->format('i'), 59);
+            $now = Db::prepareDateForDb($now);
+            $query
+                ->innerJoin([$ownerSites => Table::ELEMENTS_SITES], "[[$ownerSites.elementId]] = [[$owners.id]] AND [[$ownerSites.siteId]] = [[elements_sites.siteId]]")
+                ->leftJoin([$ownerEntries => Table::ENTRIES], "[[$ownerEntries.id]] = [[$owners.id]]")
+                ->andWhere([
+                    "$owners.enabled" => true,
+                    "$owners.archived" => false,
+                    "$ownerSites.enabled" => true,
+                ])
+                ->andWhere(['or',
+                    ["$ownerEntries.id" => null],
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    Craft::$app->getConfig()->getGeneral()->staticStatuses
+                        ? ["$ownerEntries.status" => Entry::STATUS_LIVE]
+                        : ['and',
+                            ['<=', "$ownerEntries.postDate", $now],
+                            ['or', ["$ownerEntries.expiryDate" => null], ['>', "$ownerEntries.expiryDate", $now]],
+                        ],
+                ]);
+        }
+
+        $ownerIsNested = (new Query())
+            ->from([$ownerOwnership => Table::ELEMENTS_OWNERS])
+            ->where("[[$ownerOwnership.elementId]] = [[$owners.id]]");
+
+        $query->andWhere($depth < self::PUBLIC_OWNER_MAX_DEPTH
+            ? ['or', ['not exists', $ownerIsNested], self::publicOwnerCondition("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1)]
+            : ['not exists', $ownerIsNested]);
+
+        return ['exists', $query];
     }
 }

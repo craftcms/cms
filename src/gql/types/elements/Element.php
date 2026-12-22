@@ -12,13 +12,17 @@ use Craft;
 use craft\base\ElementInterface as BaseElementInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\elements\db\ElementQuery;
+use craft\elements\db\ElementQueryInterface;
 use craft\gql\ArgumentManager;
 use craft\gql\base\ElementResolver;
 use craft\gql\base\ObjectType;
 use craft\gql\interfaces\Element as ElementInterface;
 use craft\helpers\ElementHelper;
+use craft\helpers\Gql as GqlHelper;
+use craft\models\Site;
 use craft\services\Gql;
 use GraphQL\Type\Definition\ResolveInfo;
+use Illuminate\Support\Collection;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -74,6 +78,25 @@ class Element extends ObjectType
 
             $query->siteId($source->siteId);
             return $source->{'get' . ucfirst($fieldName)}($query);
+        }
+
+        if ($fieldName === 'localized') {
+            // Only return the elements for sites the schema can read, whether they were eager-loaded or not
+            $allowedSiteIds = array_map(fn (Site $site): int => $site->id, GqlHelper::getAllowedSites());
+            $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
+
+            // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
+            if ($localized instanceof ElementQueryInterface) {
+                $siteIds = array_values(array_diff($allowedSiteIds, [$source->siteId]));
+                // An empty siteId would fall back to the current site, so return nothing instead
+                return $siteIds !== [] ? $localized->siteId($siteIds)->all() : [];
+            }
+
+            $allowedSiteIds = array_flip($allowedSiteIds);
+            return Collection::make($localized)
+                ->filter(fn (BaseElementInterface $element): bool => isset($allowedSiteIds[$element->siteId]))
+                ->values()
+                ->all();
         }
 
         if ($fieldName === 'site') {

@@ -20,6 +20,7 @@ use craft\web\View;
 use yii\base\InvalidConfigException;
 use yii\filters\RateLimiter;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
@@ -187,6 +188,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $authService = Craft::$app->getAuth();
         $options = $authService->getPasskeyCreationOptions(static::currentUser());
@@ -228,6 +230,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $credentials = $this->request->getRequiredBodyParam('credentials');
         $credentialName = $this->request->getBodyParam('credentialName');
@@ -259,6 +262,23 @@ class AuthController extends Controller
         return $this->asSuccess(Craft::t('app', 'Passkey deleted.'), [
             'tableHtml' => $this->passkeyTableHtml(),
         ]);
+    }
+
+    /**
+     * Throws a 403 error if the current user is being impersonated, so an impersonator
+     * can’t add a passkey that would let them sign in as the user later.
+     *
+     * This checks the session directly rather than calling `getImpersonator()`, which returns
+     * `null` once the impersonator loses the `impersonateUsers` permission, even though the
+     * session is still signed in as the impersonated user.
+     *
+     * @throws ForbiddenHttpException
+     */
+    private function requireNotImpersonating(): void
+    {
+        if (SessionHelper::get(Craft::$app->getUser()->impersonatorIdParam)) {
+            throw new ForbiddenHttpException('Passkeys can’t be added while impersonating another user.');
+        }
     }
 
     private function passkeyTableHtml(): string

@@ -16,6 +16,7 @@ use craft\models\VolumeFolder;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use UnitTester;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
 /**
@@ -153,6 +154,51 @@ class AssetsControllerTest extends TestCase
         $newAsset = Asset::find()->id($response->data['newAssetId'])->one();
         self::assertSame(227, $newAsset->width);
         self::assertSame(460, $newAsset->height);
+    }
+
+    public function testSaveAssetRejectsGetRequests(): void
+    {
+        $asset = Asset::find()->filename('shinybrad.png')->one();
+        $originalTitle = $asset->title;
+
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams([
+            'assetId' => $asset->id,
+            'title' => 'Changed by GET',
+        ]);
+        $request->setBodyParams([]);
+
+        $controller = new AssetsController('assets', Craft::$app);
+
+        try {
+            $controller->actionSaveAsset();
+            self::fail('assets/save-asset accepted a GET request.');
+        } catch (MethodNotAllowedHttpException) {
+        }
+
+        self::assertSame($originalTitle, Asset::find()->id($asset->id)->one()->title);
+    }
+
+    public function testSaveAssetAcceptsPostRequests(): void
+    {
+        $asset = Asset::find()->filename('shinybrad.png')->one();
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams([]);
+        $request->setBodyParams([
+            'assetId' => $asset->id,
+            'title' => 'Changed by POST',
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new AssetsController('assets', Craft::$app);
+        $response = $controller->actionSaveAsset();
+        $this->assertInstanceOf(Response::class, $response);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('Changed by POST', Asset::find()->id($asset->id)->one()->title);
     }
 
     /**

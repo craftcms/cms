@@ -34,6 +34,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
+        $resolverClass = $this->elementResolverClass();
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -62,12 +63,33 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 $criteria['orderBy'] = $orderBy;
             }
 
+            if ($resolverClass !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery($criteria);
+                $idSets[] = $elementQuery instanceof ElementQuery ? $elementQuery->ids() : [];
+                continue;
+            }
+
             /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
         }
 
         return $idSets;
+    }
+
+    /**
+     * Returns the [[ElementResolver]] class whose top-level query each relation criterion
+     * should run through, so criteria only match elements the active schema can read.
+     *
+     * Handlers that don’t override this (the default) query the element type without the
+     * schema’s restrictions, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     * @since 5.12.7
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return null;
     }
 
     public function handleArgumentCollection(array $argumentList = []): array

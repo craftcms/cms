@@ -493,6 +493,11 @@ class Matrix extends Field implements
 
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (!$element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
 
         return [

@@ -10,6 +10,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Category;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Category as CategoryResolver;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -23,5 +24,10 @@ class RelatedCategories extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Category::class, $argumentValue);
+    }
+
+    protected function elementResolverClass(): ?string
+    {
+        return CategoryResolver::class;
     }
 }

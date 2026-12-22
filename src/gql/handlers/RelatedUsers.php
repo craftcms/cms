@@ -10,6 +10,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\User;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\User as UserResolver;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -23,5 +24,10 @@ class RelatedUsers extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(User::class, $argumentValue);
+    }
+
+    protected function elementResolverClass(): ?string
+    {
+        return UserResolver::class;
     }
 }

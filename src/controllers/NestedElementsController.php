@@ -125,6 +125,15 @@ class NestedElementsController extends Controller
             ]);
             $success = true;
         } else {
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            if (
+                $element->getIsCanonical() &&
+                !$element->getIsDraft() &&
+                !$elementsService->canSaveCanonical($element)
+            ) {
+                throw new ForbiddenHttpException('User not authorized to delete this element.');
+            }
+
             $success = $elementsService->deleteElement($element);
         }
 
