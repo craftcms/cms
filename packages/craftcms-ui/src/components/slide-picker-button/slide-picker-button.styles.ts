@@ -80,7 +80,7 @@ export default css`
   }
 
   .label {
-    font-size: var(--text-sm);
+    font-size: var(--c-text-base);
     text-align: center;
     overflow-wrap: break-word;
     text-box: trim-end cap alphabetic;

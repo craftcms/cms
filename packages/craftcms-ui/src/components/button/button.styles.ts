@@ -162,6 +162,8 @@ export default css`
     --c-color-on-loud: var(--c-color-accent-on-loud);
     --c-color-on-normal: var(--c-color-accent-on-normal);
     --c-color-on-quiet: var(--c-color-accent-on-quiet);
+    --_fill-loud-hover: var(--c-color-accent-fill-loud-hover);
+    --_fill-loud-active: var(--c-color-accent-fill-loud-active);
   }
 
   :host([variant~='danger-plain']),
@@ -388,9 +390,12 @@ export default css`
   :host([variant~='primary'][slot='invoker'][aria-expanded='true']),
   :host([variant~='danger'][slot='invoker'][aria-expanded='true']),
   :host([variant~='solid'][slot='invoker'][aria-expanded='true']) {
-    background-color: hsl(
-      from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
-        calc(l - 5)
+    background-color: var(
+      --_fill-loud-hover,
+      hsl(
+        from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
+          calc(l - 5)
+      )
     );
     color: var(--c-color-on-loud, var(--c-color-neutral-on-loud));
   }
@@ -401,9 +406,12 @@ export default css`
   :host([variant~='danger'][aria-pressed='true']),
   :host([variant~='solid']:active),
   :host([variant~='solid'][aria-pressed='true']) {
-    --_active-background-color: hsl(
-      from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
-        calc(l - 10)
+    --_active-background-color: var(
+      --_fill-loud-active,
+      hsl(
+        from var(--c-color-fill-loud, var(--c-color-neutral-fill-loud)) h s
+          calc(l - 10)
+      )
     );
     --_active-color: var(--c-color-on-loud, var(--c-color-neutral-on-loud));
   }

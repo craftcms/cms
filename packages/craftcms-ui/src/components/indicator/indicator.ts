@@ -67,7 +67,7 @@ export default class CraftIndicator extends LitElement {
 
       /* A dark outline would vanish against a black dot. */
       .indicator--outline-fill.indicator--black {
-        --_ring: var(--color-white);
+        --_ring: var(--c-text-white);
       }
 
       .indicator--solid {

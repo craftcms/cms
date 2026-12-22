@@ -463,7 +463,7 @@ export default css`
 
   :host .card.card--cover-bar .card__header.card__header {
     background-color: var(--_header-fill);
-    backdrop-filter: blur(var(--blur-md, 12px));
+    backdrop-filter: blur(12px);
     border-color: var(--_header-rule);
   }
 

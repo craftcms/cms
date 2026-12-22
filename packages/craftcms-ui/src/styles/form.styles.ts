@@ -79,6 +79,7 @@ export const baseComboboxStyles = css`
   width: 100%;
   height: 100%;
   appearance: none;
+  padding-block: 0;
   padding-inline: var(--c-input-spacing-inline)
     calc(var(--c-input-spacing-inline) * 1.5 + 1em);
 `;
@@ -95,7 +96,7 @@ export const baseFieldStyles = css`
   ::slotted(label) {
     line-height: 1;
     font-weight: var(--c-field-label-font-weight, 600);
-    font-size: var(--c-field-label-font-size, var(--text-sm));
+    font-size: var(--c-field-label-font-size, var(--c-text-base));
   }
 
   /* The label and help text only render when there's something to show

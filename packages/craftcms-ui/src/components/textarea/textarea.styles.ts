@@ -14,7 +14,7 @@ export default css`
   ::slotted([slot='input']) {
     ${baseFormControlStyles}
     padding-block: var(--_spacing-block);
-    line-height: var(--leading-normal);
+    line-height: var(--c-leading-normal);
     resize: vertical;
   }
 

@@ -353,7 +353,7 @@ export default css`
 
       /* Matches the CP's scrollbar thumb (see resources/css/cp.css). */
       .flyout:is(:hover, :focus-within) {
-        scrollbar-color: var(--color-slate-500) transparent;
+        scrollbar-color: var(--c-border-strong) transparent;
       }
     }
   }
@@ -540,7 +540,7 @@ export default css`
 
   :host([appearance='tabs'][current]) .nav-item {
     color: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--c-font-weight-semibold);
   }
 
   :host([appearance='tabs'][active]:not([current])) .nav-item::before {

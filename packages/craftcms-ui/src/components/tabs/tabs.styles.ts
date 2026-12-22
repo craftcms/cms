@@ -116,7 +116,7 @@ export default css`
   /* Beats any selected weight from outside the tab, which would otherwise
      fight the tab's own and its width-reserving label copy. */
   .tabs__tab-group ::slotted([slot='tab'][selected]) {
-    font-weight: var(--c-tab-font-weight-active, var(--font-weight-semibold));
+    font-weight: var(--c-tab-font-weight-active, var(--c-font-weight-semibold));
   }
 
   /*
@@ -316,7 +316,7 @@ export default css`
   }
 
   :host([appearance='fill']) ::slotted([slot='tab'][selected]) {
-    border-color: var(--color-slate-500);
+    border-color: var(--c-border-strong);
     background-color: var(--c-surface-raised);
     color: var(--c-color-neutral-on-normal);
     box-shadow: var(--c-shadow-xs);

@@ -571,7 +571,7 @@ export default css`
   :host([data-color='white'][appearance~='fill']:not([selected])) .cp-chip,
   :host([data-color='white'][appearance~='outline-fill']:not([selected]))
     .cp-chip {
-    --c-text-default: var(--color-slate-900);
+    --c-text-default: var(--c-text-on-surface);
     --c-indicator-ring: initial;
     --c-color-fill-quiet: var(--c-chip-fill, var(--c-surface-white));
     --c-color-on-quiet: var(--c-chip-text, var(--c-text-default));
