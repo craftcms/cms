@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Email verification links sent before updating no longer work.
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
@@ -28,6 +29,7 @@
 - Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-22p4-p6jv-gwjj)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6, GHSA-63hf-p926-g3jq)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerabilities. (GHSA-q578-wpmv-q265, GHSA-cj8m-8358-7q6p)
