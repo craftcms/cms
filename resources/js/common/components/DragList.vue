@@ -357,6 +357,9 @@
     );
   }
 
+  /** Each item's own reorder button, which its Move starts from. */
+  const reorderButtons = new Map<Key, CraftReorderButton>();
+
   /** Registers the handle, and offers Move on the reorder button it holds. */
   function registerHandle(
     el: Element | ComponentPublicInstance | null,
@@ -372,11 +375,22 @@
 
     if (button) {
       (button as CraftReorderButton).moveMode = true;
+      reorderButtons.set(key, button as CraftReorderButton);
+    } else {
+      reorderButtons.delete(key);
     }
   }
 
   function onMoveStart(event: Event, item: T, index: number): void {
     const button = event.target as CraftReorderButton;
+
+    // A list nested in the item, such as a Matrix field in a block, moves
+    // its own items.
+    if (button !== reorderButtons.get(props.itemKey(item))) {
+      return;
+    }
+
+    event.stopPropagation();
     const element = event.currentTarget as HTMLElement;
 
     startKeyboardMove({
