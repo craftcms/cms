@@ -69,8 +69,11 @@ test('showLogin shows the CP login form for guests with site Inertia middleware'
             ->has('craft'));
 });
 
-test('showLogin includes configured OAuth buttons', function () {
+test('showLogin includes configured OAuth buttons', function (bool $cp) {
     Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
     app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
@@ -81,13 +84,17 @@ test('showLogin includes configured OAuth buttons', function () {
         ],
     ]);
 
-    get(cp_url(CpAuthPath::Login->value))
+    // Without a site template, the front-end login page is Craft's own, which loads web components
+    get($cp ? cp_url(CpAuthPath::Login->value) : '/login')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/Login')
-            ->where('oauthLoginButtons.0', fn (string $button) => str_contains($button, 'Continue with Test OAuth') &&
-                str_contains($button, 'oauth/test/redirect')));
-});
+            ->where('oauthLoginButtons.0', fn (string $button) => str_starts_with($button, '<craft-button href="'.($cp ? cp_url('oauth/test/redirect') : site_url('oauth/test/redirect')).'"') &&
+                str_contains($button, 'Continue with Test OAuth')));
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
 test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
     Cms::config()->routing->loginPath = 'login';

@@ -147,16 +147,20 @@ class OAuth
     }
 
     /**
+     * @param  bool|null  $isCpRequest  Whether the buttons link to the control panel’s redirect routes. Defaults to
+     *                                  whether this is a control panel request. The `context` query param doesn't
+     *                                  count, so a site page can’t be made to reveal control panel URLs.
+     * @param  bool|null  $asWebComponents  Whether the page loads the control panel’s web components. Defaults to `$isCpRequest`.
      * @return HtmlString[]
      */
-    public function getLoginButtons(?bool $isCpRequest = null): array
+    public function getLoginButtons(?bool $isCpRequest = null, ?bool $asWebComponents = null): array
     {
-        $isCpRequest ??= $this->isCpRequest();
+        $isCpRequest ??= request()->isCpRequest();
 
         return $this->getProviderDefinitions()
-            ->map(function (ProviderDefinition $provider) use ($isCpRequest): ?HtmlString {
+            ->map(function (ProviderDefinition $provider) use ($isCpRequest, $asWebComponents): ?HtmlString {
                 try {
-                    return $this->renderButton($provider, $isCpRequest);
+                    return $this->renderButton($provider, $isCpRequest, $asWebComponents);
                 } catch (RuntimeException $e) {
                     report($e);
                     Log::error($e->getMessage(), [__METHOD__]);
@@ -253,7 +257,7 @@ class OAuth
             ->all();
     }
 
-    public function renderButton(ProviderDefinition $provider, bool $isCpRequest): HtmlString
+    public function renderButton(ProviderDefinition $provider, bool $isCpRequest, ?bool $asWebComponent = null): HtmlString
     {
         $renderer = $this->resolveStrategy($provider->buttonRenderer, RendersOAuthButton::class);
 
@@ -262,6 +266,7 @@ class OAuth
             isCpRequest: $isCpRequest,
             url: $this->redirectPath($provider, $isCpRequest),
             label: $provider->label,
+            asWebComponent: $asWebComponent,
         ));
     }
 

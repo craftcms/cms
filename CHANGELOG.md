@@ -7,6 +7,9 @@
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
+- Fixed a bug where front-end login pages rendered OAuth login buttons as control panel web components. ([#21933](https://github.com/craftcms/cms/pull/21933))
+- Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#21933](https://github.com/craftcms/cms/pull/21933))
+- Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#21933](https://github.com/craftcms/cms/pull/21933))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
