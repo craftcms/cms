@@ -17,6 +17,7 @@
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
 - The `assets/save-asset`, `users/require-password-reset` and `users/remove-password-reset-requirement` actions now require POST requests.
 - The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
 - Added `craft\elements\User::canChangeUsername()`.
@@ -30,7 +31,7 @@
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21987](https://github.com/craftcms/cms/pull/21987))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21979](https://github.com/craftcms/cms/pull/21979))
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-vjqg-4m9p-jjmh, GHSA-22p4-p6jv-gwjj)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6, GHSA-63hf-p926-g3jq)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-34qg-qj27-r57g)
 - GraphQL asset mutations no longer use the `httpProxy` config setting, proxy environment variables, or custom Guzzle handlers when downloading files from URLs. (GHSA-34qg-qj27-r57g)

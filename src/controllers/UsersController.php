@@ -793,6 +793,11 @@ class UsersController extends Controller
             $this->_noUserExists();
         }
 
+        // Even if they have administrateUsers permissions, only an admin should be able to change this for another admin
+        if ($user->admin) {
+            $this->requireAdmin(false);
+        }
+
         $user->passwordResetRequired = true;
 
         if (!Craft::$app->getElements()->saveElement($user, false)) {
@@ -821,6 +826,11 @@ class UsersController extends Controller
 
         if (!$user) {
             $this->_noUserExists();
+        }
+
+        // Even if they have administrateUsers permissions, only an admin should be able to change this for another admin
+        if ($user->admin) {
+            $this->requireAdmin(false);
         }
 
         $user->passwordResetRequired = false;
@@ -1833,7 +1843,8 @@ JS, ['users/token-modal']);
         $sendActivationEmail = false;
 
         // Are they allowed to set the email address?
-        if ($isNewUser || $isCurrentUser || $canAdministrateUsers) {
+        // (Even if they have administrateUsers permissions, only an admin should be able to change another admin’s email.)
+        if ($isNewUser || $isCurrentUser || ($canAdministrateUsers && (!$user->admin || $currentUser->admin))) {
             // Make sure it actually changed
             if (!$isNewUser && $newEmail && $newEmail === $user->email) {
                 $newEmail = null;
@@ -1922,7 +1933,7 @@ JS, ['users/token-modal']);
             $user->pending = true;
         }
 
-        if ($canAdministrateUsers) {
+        if ($canAdministrateUsers && (!$user->admin || $currentUser->admin)) {
             $user->passwordResetRequired = (bool)$this->request->getBodyParam('passwordResetRequired', $user->passwordResetRequired);
         }
 
