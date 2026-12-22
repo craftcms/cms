@@ -94,7 +94,7 @@ class ApiHelperTest extends TestCase
             self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
             self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
             self::assertSame(
-                sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots),
+                sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d,enableTwigSandbox:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots, $generalConfig->enableTwigSandbox),
                 $headers['X-Craft-Health'],
             );
         } finally {
