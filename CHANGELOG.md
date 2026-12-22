@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 6
 
-## Unreleased
+## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
 - Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21998](https://github.com/craftcms/cms/pull/21998))
