@@ -30,6 +30,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ElementSources as ElementSourcesFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\SiteGroups;
@@ -313,6 +314,40 @@ it('queues section jobs even when restoring a section’s entries fails', functi
         ->toThrow(LogicException::class, 'Restore failed');
 
     Queue::assertPushed(ResaveElements::class);
+});
+
+it('creates a Single’s entry when project config adds the section', function () {
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
+        'type' => SectionType::Single,
+    ]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+
+    $config = ProjectConfig::get("sections.$section->uid");
+    $config['handle'] = 'newSingle';
+    $uid = Str::uuid()->toString();
+
+    ProjectConfig::set("sections.$uid", $config);
+
+    expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
+});
+
+it('includes a section saved after entry sources were read', function () {
+    ElementSourcesFacade::getSources(EntryElement::class);
+
+    $this->sections->saveSection(new SectionData([
+        'name' => 'Later section',
+        'handle' => 'laterSection',
+        'type' => SectionType::Channel,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData([
+                'siteId' => Sites::getCurrentSite()->id,
+            ]),
+        ],
+    ]));
+
+    expect(ElementSourcesFacade::getSources(EntryElement::class)->pluck('label'))->toContain('Later section');
 });
 
 it('propagates restored entries to a site added through project config', function () {
