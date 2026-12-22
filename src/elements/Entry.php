@@ -865,11 +865,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     private ?int $_oldTypeId = null;
 
     /**
-     * @var array<string,string> The layout element UIDs of fields carried over from the old entry type, mapped to
-     * their new UIDs
+     * @var bool Whether the entry type was changed from the request, so fields shared with the old type keep their values
      * @see handleChangedTypeId()
      */
-    private array $_carriedOverContentUids = [];
+    private bool $_carryOverFieldValues = false;
 
     /**
      * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
@@ -2895,10 +2894,11 @@ JS;
 
             // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
             $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
+            $savedTypeId = $record->getOldAttribute('typeId');
             $record->save(false);
 
-            if ($this->_carriedOverContentUids !== [] && in_array('typeId', $dirtyAttributes)) {
-                $this->moveCarriedOverContentInOtherSites();
+            if ($this->_carryOverFieldValues && in_array('typeId', $dirtyAttributes)) {
+                $this->moveCarriedOverContentInOtherSites((int)$savedTypeId);
             }
 
             // save authors
@@ -3190,27 +3190,16 @@ JS;
 
         $newFields = $this->getType()->getFieldLayout()->getCustomFields();
         $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
-        $fieldsService = Craft::$app->getFields();
         $carriedOverFields = [];
-        $this->_carriedOverContentUids = [];
+        $this->_carryOverFieldValues = true;
 
         foreach ($newFields as $newField) {
             if (isset($oldFields[$newField->handle])) {
                 $oldField = $oldFields[$newField->handle];
-                if (
-                    !$fieldsService->areFieldTypesCompatible($newField::class, $oldField::class) ||
-                    (
-                        (
-                            $newField instanceof ElementContainerFieldInterface ||
-                            $oldField instanceof ElementContainerFieldInterface
-                        ) &&
-                        $newField->id !== $oldField->id
-                    )
-                ) {
+                if (!$this->canCarryOverFieldValue($oldField, $newField)) {
                     $this->setFieldValue($newField->handle, null);
                 } elseif ($newField->layoutElement->uid !== $oldField->layoutElement->uid) {
                     $carriedOverFields[] = $newField->handle;
-                    $this->_carriedOverContentUids[$oldField->layoutElement->uid] = $newField->layoutElement->uid;
                 }
             }
         }
@@ -3222,12 +3211,50 @@ JS;
         }
     }
 
+    private function canCarryOverFieldValue(FieldInterface $oldField, FieldInterface $newField): bool
+    {
+        if (!Craft::$app->getFields()->areFieldTypesCompatible($newField::class, $oldField::class)) {
+            return false;
+        }
+
+        return $newField->id === $oldField->id || (
+            !$newField instanceof ElementContainerFieldInterface &&
+            !$oldField instanceof ElementContainerFieldInterface
+        );
+    }
+
     /**
      * Moves the carried-over field values in the entry’s other sites under their new layout element UIDs, so they’re
      * still there when the entry is propagated to those sites. (https://github.com/craftcms/cms/issues/21985)
+     *
+     * The values are moved from the entry type that was saved, which isn’t the type the entry was loaded with if it
+     * was saved with another type since then.
      */
-    private function moveCarriedOverContentInOtherSites(): void
+    private function moveCarriedOverContentInOtherSites(int $savedTypeId): void
     {
+        $oldLayout = Craft::$app->getEntries()->getEntryTypeById($savedTypeId)?->getFieldLayout();
+        if (!$oldLayout) {
+            return;
+        }
+
+        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
+        $uids = [];
+
+        foreach ($this->getType()->getFieldLayout()->getCustomFields() as $newField) {
+            $oldField = $oldFields[$newField->handle] ?? null;
+            if (
+                $oldField &&
+                $oldField->layoutElement->uid !== $newField->layoutElement->uid &&
+                $this->canCarryOverFieldValue($oldField, $newField)
+            ) {
+                $uids[$oldField->layoutElement->uid] = $newField->layoutElement->uid;
+            }
+        }
+
+        if ($uids === []) {
+            return;
+        }
+
         $rows = (new Query())
             ->select(['id', 'content'])
             ->from(Table::ELEMENTS_SITES)
@@ -3240,7 +3267,7 @@ JS;
             $content = is_string($row['content']) ? Json::decode($row['content']) : $row['content'];
             $updated = false;
 
-            foreach ($this->_carriedOverContentUids as $oldUid => $newUid) {
+            foreach ($uids as $oldUid => $newUid) {
                 if (isset($content[$oldUid]) && !isset($content[$newUid])) {
                     $content[$newUid] = $content[$oldUid];
                     $updated = true;

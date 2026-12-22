@@ -174,6 +174,29 @@ class EntryTypeChangeContentTest extends TestCase
         self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
     }
 
+    public function testTranslatedFieldValuesSurviveSuccessiveTypeChanges(): void
+    {
+        $typeC = $this->_createEntryType('testTypeChangeC');
+        $this->section->setEntryTypes([$this->typeA, $this->typeB, $typeC]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($this->section));
+
+        try {
+            $entry = $this->_fetch($this->_saveTranslatedEntry()->id);
+
+            // Change the type twice without reloading the entry
+            foreach ([$this->typeB, $typeC] as $entryType) {
+                $entry->setAttributesFromRequest(['typeId' => $entryType->id]);
+                self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+            }
+
+            $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
+            self::assertSame($typeC->id, $otherSiteEntry->typeId);
+            self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
+        } finally {
+            Craft::$app->getEntries()->deleteEntryType($typeC);
+        }
+    }
+
     private function _saveTranslatedEntry(): Entry
     {
         $entry = new Entry([
