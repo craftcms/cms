@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -227,16 +228,12 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         return app(\CraftCms\Cms\Address\Addresses::class)->getAdministrativeAreaTypeLabel($type);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return app(\CraftCms\Cms\Address\Addresses::class)->getHandle();
     }
 
     /**
-     * @inheritdoc
      * @since 5.0.0
      */
     public function getFieldLayout(): FieldLayout
@@ -268,7 +265,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     public static function registerEvents(): void
     {
-        Event::listen(AddressSubdivisionsResolving::class, function(AddressSubdivisionsResolving $event) {
+        Event::listen(AddressSubdivisionsResolving::class, function (AddressSubdivisionsResolving $event) {
             if (!Craft::$app->getAddresses()->hasEventHandlers(self::EVENT_DEFINE_ADDRESS_SUBDIVISIONS)) {
                 return;
             }
@@ -279,7 +276,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
             $event->subdivisions = $yiiEvent->subdivisions;
         });
 
-        Event::listen(AddressCountriesResolving::class, function(AddressCountriesResolving $event) {
+        Event::listen(AddressCountriesResolving::class, function (AddressCountriesResolving $event) {
             if (!Craft::$app->getAddresses()->hasEventHandlers(self::EVENT_DEFINE_ADDRESS_COUNTRIES)) {
                 return;
             }
@@ -290,7 +287,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
             $event->countries = $yiiEvent->countries;
         });
 
-        Event::listen(AddressUsedFieldsResolving::class, function(AddressUsedFieldsResolving $event) {
+        Event::listen(AddressUsedFieldsResolving::class, function (AddressUsedFieldsResolving $event) {
             if (!Craft::$app->getAddresses()->hasEventHandlers(self::EVENT_DEFINE_USED_FIELDS)) {
                 return;
             }
@@ -301,7 +298,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
             $event->fields = $yiiEvent->fields;
         });
 
-        Event::listen(AddressUsedSubdivisionFieldsResolving::class, function(AddressUsedSubdivisionFieldsResolving $event) {
+        Event::listen(AddressUsedSubdivisionFieldsResolving::class, function (AddressUsedSubdivisionFieldsResolving $event) {
             if (!Craft::$app->getAddresses()->hasEventHandlers(self::EVENT_DEFINE_USED_SUBDIVISION_FIELDS)) {
                 return;
             }
@@ -312,7 +309,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
             $event->fields = $yiiEvent->fields;
         });
 
-        Event::listen(AddressFieldLabelResolving::class, function(AddressFieldLabelResolving $event) {
+        Event::listen(AddressFieldLabelResolving::class, function (AddressFieldLabelResolving $event) {
             if (!Craft::$app->getAddresses()->hasEventHandlers(self::EVENT_DEFINE_FIELD_LABEL)) {
                 return;
             }

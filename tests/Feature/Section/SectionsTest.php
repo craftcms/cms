@@ -30,6 +30,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ElementSources as ElementSourcesFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\SiteGroups;
@@ -315,6 +316,40 @@ it('queues section jobs even when restoring a section’s entries fails', functi
     Queue::assertPushed(ResaveElements::class);
 });
 
+it('creates a Single’s entry when project config adds the section', function () {
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
+        'type' => SectionType::Single,
+    ]);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+
+    $config = ProjectConfig::get("sections.$section->uid");
+    $config['handle'] = 'newSingle';
+    $uid = Str::uuid()->toString();
+
+    ProjectConfig::set("sections.$uid", $config);
+
+    expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
+});
+
+it('includes a section saved after entry sources were read', function () {
+    ElementSourcesFacade::getSources(EntryElement::class);
+
+    $this->sections->saveSection(new SectionData([
+        'name' => 'Later section',
+        'handle' => 'laterSection',
+        'type' => SectionType::Channel,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData([
+                'siteId' => Sites::getCurrentSite()->id,
+            ]),
+        ],
+    ]));
+
+    expect(ElementSourcesFacade::getSources(EntryElement::class)->pluck('label'))->toContain('Later section');
+});
+
 it('propagates restored entries to a site added through project config', function () {
     $newSite = Site::factory()->create();
     Sites::refreshSites();
@@ -504,6 +539,29 @@ it('can delete and restore a section by id', function () {
     Event::assertDispatchedOnce(SectionDeletionApplying::class);
     Event::assertDispatchedOnce(SectionDeleted::class);
 });
+
+it('keeps a structure’s nesting when restoring a deleted section', function (bool $parentEnabled) {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
+    $about = saveEntryWithSlug($section, $entryType, 'about', [$siteId]);
+    $contact = saveEntryWithSlug($section, $entryType, 'contact', [$siteId]);
+    $pricing = saveEntryWithSlug($section, $entryType, 'pricing', [$siteId], $about->id);
+    DB::table(Table::ELEMENTS)->where('id', $about->id)->update(['enabled' => $parentEnabled]);
+    ProjectConfig::rebuild();
+    $config = ProjectConfig::get("sections.$section->uid");
+
+    $this->sections->deleteSectionById($section->id);
+    ProjectConfig::set("sections.$section->uid", $config);
+
+    $restored = EntryElement::find()->sectionId($section->id)->status(null)->all();
+
+    expect(array_map(fn (EntryElement $entry) => [$entry->id, $entry->level], $restored))
+        ->toBe([[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]]);
+})->with([
+    'enabled parent' => true,
+    'disabled parent' => false,
+]);
 
 it('deletes site sections belonging to a deleted site', function () {
     $siteSettings = SectionSiteSettings::factory()->create();

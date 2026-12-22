@@ -46,7 +46,7 @@ abstract class ElementArguments extends \CraftCms\Cms\Gql\Arguments\ElementArgum
     {
         $params = array_filter(
             ElementQueryParam::all(ElementQuery::class),
-            fn(ElementQueryParam $param): bool => $param->requires === $capability && Gql::of($param) !== null,
+            fn (ElementQueryParam $param): bool => $param->requires === $capability && Gql::of($param) !== null,
         );
 
         return static::queryParamArguments(Element::class, array_keys($params));

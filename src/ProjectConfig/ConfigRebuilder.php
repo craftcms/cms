@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\ElementSources as ElementSourceTypes;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Shared\Models\Info;
@@ -73,9 +74,10 @@ class ConfigRebuilder
         unset($config[ProjectConfig::PATH_USERS]['fieldLayouts']);
         $config[ProjectConfig::PATH_USERS] = array_replace($config[ProjectConfig::PATH_USERS], $this->fieldLayout(User::class));
 
-        // The public token's settings only live in the project config, so keep them as they are.
+        // The API's settings and the public token's settings only live in the project config, so keep them as they are.
         $publicToken = $config[ProjectConfig::PATH_GRAPHQL]['publicToken'] ?? [];
         $config[ProjectConfig::PATH_GRAPHQL] = [
+            ...array_intersect_key($config[ProjectConfig::PATH_GRAPHQL] ?? [], array_flip(GqlSettings::CONFIG_KEYS)),
             'schemas' => $this->components($this->gql->getSchemas()),
             'publicToken' => [
                 'enabled' => (bool) ($publicToken['enabled'] ?? false),

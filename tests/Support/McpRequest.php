@@ -64,6 +64,8 @@ class McpRequest
             'method' => $method,
             'params' => [
                 ...$params,
+                // An empty PHP array encodes as a JSON list, but tool arguments must be an object.
+                ...(($params['arguments'] ?? null) === [] ? ['arguments' => (object) []] : []),
                 '_meta' => [
                     'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
                     'io.modelcontextprotocol/clientCapabilities' => (object) [],

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp;
 
+use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Mcp\Enums\McpScope;
 use CraftCms\Cms\Mcp\Validation\EndpointRule;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Env;
@@ -16,6 +19,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Validator;
 
@@ -120,6 +124,31 @@ class Settings extends Component
         $this->validateHandles($this->publicVolumeHandles, 'publicVolumeHandles', Volumes::getVolumeByHandle(...));
         $this->validateHandles($this->publicUserGroupHandles, 'publicUserGroupHandles', static fn (string $handle): mixed => UserGroups::getGroupByHandle($handle));
         $this->validateHandles($this->publicElementTypes, 'publicElementTypes', $this->elementTypeByName(...));
+
+        if (! $this->errors()->has('authorizationRoute')) {
+            $conflict = app(OAuthResources::class)->conflict($this->oauthResource(), 'mcp');
+
+            if ($conflict !== null) {
+                $this->errors()->add('authorizationRoute', $conflict);
+            }
+        }
+    }
+
+    /** Returns the OAuth resource for the authenticated server. */
+    public function oauthResource(): OAuthResource
+    {
+        return new OAuthResource(
+            handle: 'mcp',
+            levels: collect(McpScope::cases())
+                ->mapWithKeys(fn (McpScope $scope): array => [$scope->value => ['label' => $scope->label(), 'description' => $scope->description()]])
+                ->all(),
+            resourceUrl: $this->url($this->authorizationRoute),
+            authorizationRoute: $this->authorizationRoute,
+            baseUrl: $this->baseUrl($this->authorizationRoute),
+            userLevels: fn (CraftUser $user): array => $user->isAdmin() ? McpScope::values() : [McpScope::Read->value, McpScope::Write->value],
+            routeName: 'craft.mcp.oauth',
+            permissions: ['accessMcp'],
+        );
     }
 
     /** @return array<string, string> */
@@ -166,7 +195,8 @@ class Settings extends Component
         if (
             $this->enabled &&
             app(ProjectConfig::class)->get('users.allowPublicRegistration') &&
-            $this->isDiscoverable($this->authorizationRoute)
+            $this->isDiscoverable($this->authorizationRoute) &&
+            app(OAuthResources::class)->conflict($this->oauthResource(), 'mcp') === null
         ) {
             $servers[trim($this->authorizationRoute, '/')] ??= false;
         }

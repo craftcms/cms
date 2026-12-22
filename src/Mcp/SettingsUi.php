@@ -30,10 +30,10 @@ use CraftCms\Cms\User\UserGroups;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use LogicException;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ResourceReference;
-use Mcp\Capability\Registry\ResourceTemplateReference;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ResourceReference;
+use Mcp\Server\Capability\Registry\ResourceTemplateReference;
+use Mcp\Server\Capability\Registry\ToolReference;
 
 use function CraftCms\Cms\t;
 

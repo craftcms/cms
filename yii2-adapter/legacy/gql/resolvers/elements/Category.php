@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,9 +25,6 @@ use yii\base\UnknownMethodException;
  */
 class Category extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh
@@ -59,7 +57,7 @@ class Category extends ElementResolver
         }
 
         $categoriesService = Craft::$app->getCategories();
-        $groupIds = array_filter(array_map(function(string $uid) use ($categoriesService) {
+        $groupIds = array_filter(array_map(function (string $uid) use ($categoriesService) {
             $group = $categoriesService->getGroupByUid($uid);
             return $group->id ?? null;
         }, $pairs['categorygroups']));

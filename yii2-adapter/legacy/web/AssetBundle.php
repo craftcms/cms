@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,14 +10,8 @@ namespace craft\web;
 
 use Craft;
 
-/**
- * @inheritdoc
- */
 class AssetBundle extends \yii\web\AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

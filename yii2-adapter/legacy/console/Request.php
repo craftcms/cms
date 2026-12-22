@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,7 +12,6 @@ use craft\base\RequestTrait;
 use CraftCms\Aliases\Aliases;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -19,9 +19,6 @@ class Request extends \yii\console\Request
 {
     use RequestTrait;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -72,18 +73,12 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::prepareAssetName($name, $isFilename, $preventPluginModifications));
     }
 
-    /**
-     *
-     */
     public function testPrepareAssetNameAsciiRemove(): void
     {
         Cms::config()->assets->convertFilenamesToAscii = true;
         self::assertSame('tesSSt.text', Assets::prepareAssetName('tes§t.text'));
     }
 
-    /**
-     *
-     */
     public function testConfigSeparator(): void
     {
         Cms::config()->assets->filenameWordSeparator = '||';
@@ -126,25 +121,19 @@ class AssetsHelperTest extends TestCase
         self::assertSame($expected, Assets::parseFileLocation($location));
     }
 
-    /**
-     *
-     */
     public function testParseFileLocationException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('!@#$%^&*()_');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             Assets::parseFileLocation('{folder:string}.');
         });
     }
 
-    /**
-     *
-     */
     public function testMaxUploadSize(): void
     {
         Cms::config()->assets->maxUploadFileSize = 1;
@@ -159,7 +148,7 @@ class AssetsHelperTest extends TestCase
         if (is_array($expected)) {
             self::assertSame($expected, Assets::parseSrcsetSize($size));
         } else {
-            $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($size): void {
+            $this->tester->expectThrowable(InvalidArgumentException::class, function () use ($size): void {
                 Assets::parseSrcsetSize($size);
             });
         }

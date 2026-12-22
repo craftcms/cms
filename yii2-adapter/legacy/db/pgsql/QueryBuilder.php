@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,7 +12,6 @@ use craft\db\Connection;
 use CraftCms\Cms\Support\Json;
 
 /**
- * @inheritdoc
  * @property Connection $db Connection the DB connection that this command is associated with.
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -135,7 +135,7 @@ class QueryBuilder extends \yii\db\pgsql\QueryBuilder
     {
         $column = $this->db->quoteColumnName($column);
         $path = $this->db->quoteValue(
-            sprintf('{%s}', implode(',', array_map(fn(string $seg) => sprintf('"%s"', $seg), $path)))
+            sprintf('{%s}', implode(',', array_map(fn (string $seg) => sprintf('"%s"', $seg), $path)))
         );
 
         return "($column#>>$path)";

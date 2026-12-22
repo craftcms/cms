@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Ui;
 
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -30,6 +31,9 @@ readonly class NodePayload implements JsonSerializable
         public ?ControlPayload $control = null,
         #[Optional]
         public ?array $children = null,
+        /** Whether the node lays out in rows with fields. See {@see FieldGridItem}. */
+        #[Optional]
+        public bool $gridItem = false,
     ) {}
 
     /** @return array<string, mixed> */
@@ -47,6 +51,10 @@ readonly class NodePayload implements JsonSerializable
 
         if ($this->control !== null) {
             $payload['control'] = $this->control->jsonSerialize();
+        }
+
+        if ($this->gridItem) {
+            $payload['gridItem'] = true;
         }
 
         if ($this->children !== null) {

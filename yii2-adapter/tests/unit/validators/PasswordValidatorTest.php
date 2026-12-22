@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -87,7 +88,7 @@ class PasswordValidatorTest extends TestCase
     {
         $passVal = $this->passwordValidator;
 
-        $this->tester->expectThrowable(TypeError::class, function() use ($passVal): void {
+        $this->tester->expectThrowable(TypeError::class, function () use ($passVal): void {
             /** @phpstan-ignore-next-line */
             $passVal->isEmpty = 'craft_increment';
             $passVal->isEmpty(1);
@@ -131,9 +132,6 @@ class PasswordValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         $this->passwordValidator = new UserPasswordValidator();

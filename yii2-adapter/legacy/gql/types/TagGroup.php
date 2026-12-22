@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,20 +23,14 @@ use GraphQL\Type\Definition\Type;
  */
 class TagGroup extends ObjectType implements SingularTypeInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'TagGroup';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self([
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn () => new self([
             'name' => self::getName(),
             'fields' => self::class . '::getFieldDefinitions',
             'description' => 'This is the type for tag groups.',

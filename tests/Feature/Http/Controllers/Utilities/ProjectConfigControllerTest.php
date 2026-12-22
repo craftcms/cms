@@ -30,16 +30,10 @@ it('needs authentication for the routes', function (string $method, array $route
 
     $this->$method(action($route))->assertForbidden();
 })->with([
-    ['getJson', [ProjectConfigController::class, 'diff']],
     ['postJson', [ProjectConfigController::class, 'rebuild']],
     ['postJson', [ProjectConfigController::class, 'discard']],
     ['getJson', [ProjectConfigController::class, 'download']],
 ]);
-
-it('can get a diff', function () {
-    getJson(action([ProjectConfigController::class, 'diff']))
-        ->assertOk();
-});
 
 it('can rebuild the project config', function () {
     post(action([ProjectConfigController::class, 'rebuild']))

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,7 +17,6 @@ use Throwable;
 use yii\db\ColumnSchemaBuilder;
 
 /**
- * @inheritdoc
  * @property Connection $db the DB connection that this command is associated with
  * @method Connection getDb() returns the connection the DB connection that this command is associated with
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -41,7 +41,6 @@ abstract class Migration extends \yii\db\Migration
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
      * @param bool $throwExceptions Whether exceptions should be thrown
      * @return bool Whether the operation was successful
      * @throws Throwable
@@ -85,7 +84,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param bool $throwExceptions Whether exceptions should be thrown
      * @return bool Whether the operation was successful
      * @throws Throwable
@@ -210,8 +208,6 @@ abstract class Migration extends \yii\db\Migration
     // -------------------------------------------------------------------------
 
     /**
-     * @inheritdoc
-     *
      * If the table contains `dateCreated`, `dateUpdated`, and/or `uid` columns, those values will be included
      * automatically, if not already set.
      */
@@ -221,8 +217,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
-     *
      * If the table contains `dateCreated`, `dateUpdated`, and/or `uid` columns, those values will be included
      * automatically, if not already set.
      */
@@ -232,8 +226,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
-     *
      * If the table contains `dateCreated`, `dateUpdated`, and/or `uid` columns, those values will be included
      * for new rows automatically, if not already set.
      *
@@ -432,7 +424,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the primary key constraint. If null, a name will be automatically generated.
      * @param string $table the table that the primary key constraint will be added to.
      * @param string|array $columns comma separated string or array of columns that the primary key will consist of.
@@ -443,7 +434,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the foreign key constraint. If null, a name will be automatically generated.
      * @param string $table the table that the foreign key constraint will be added to.
      * @param string|array $columns the name of the column to that the constraint will be added on. If there are multiple columns, separate them with commas or use an array.
@@ -470,7 +460,7 @@ abstract class Migration extends \yii\db\Migration
         $refColumns = is_string($refColumns) ? preg_split('/\s*,\s*/', $refColumns, -1, PREG_SPLIT_NO_EMPTY) : $refColumns;
 
         $this->db->getLaravelConnection()->withoutTablePrefix(
-            fn(IlluminateConnection $connection) => $connection->getSchemaBuilder()->table($rawTable, function(Blueprint $blueprint) use ($name, $columns, $refColumns, $rawRefTable, $delete, $update) {
+            fn (IlluminateConnection $connection) => $connection->getSchemaBuilder()->table($rawTable, function (Blueprint $blueprint) use ($name, $columns, $refColumns, $rawRefTable, $delete, $update) {
                 $foreignKey = $blueprint->foreign($columns, $name)->references($refColumns)->on($rawRefTable);
 
                 if ($delete !== null) {
@@ -488,7 +478,6 @@ abstract class Migration extends \yii\db\Migration
     }
 
     /**
-     * @inheritdoc
      * @param string|null $name the name of the index. The name will be properly quoted by the method. If null, a name will be automatically generated.
      * @param string $table the table that the new index will be created for. The table name will be properly quoted by the method.
      * @param string|array $columns the column(s) that should be included in the index. If there are multiple columns, please separate them

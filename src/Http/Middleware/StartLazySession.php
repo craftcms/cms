@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Http\BufferedSessionHandler;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
-use CraftCms\Cms\Http\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Cookie\QueueingFactory;
 use Illuminate\Http\Request;
@@ -96,11 +96,31 @@ readonly class StartLazySession
 
     /**
      * Adds this middleware to a matched route if it was tagged by `withLazySession()`.
+     *
+     * `withoutMiddleware(StartSession::class)` only excludes {@see StartSession} and its subclasses when they have no
+     * parameters, so this excludes the route's parameterized ones, such as `HostStartSession:custom`, by name.
      */
     public static function applyTo(Route $route): void
     {
-        if (self::isAppliedTo($route)) {
-            $route->middleware(self::class);
+        if (! self::isAppliedTo($route)) {
+            return;
+        }
+
+        $route->middleware(self::class);
+
+        $parameterized = array_filter(
+            app(Router::class)->resolveMiddleware($route->gatherMiddleware()),
+            fn (mixed $middleware): bool => is_string($middleware)
+                && str_contains($middleware, ':')
+                && is_a(explode(':', $middleware, 2)[0], StartSession::class, true)
+                && ! in_array($middleware, $route->excludedMiddleware(), true),
+        );
+
+        // `gatherMiddleware()` caches its result, which would leave out middleware added to the route after this.
+        $route->computedMiddleware = null;
+
+        if ($parameterized !== []) {
+            $route->withoutMiddleware(array_values($parameterized));
         }
     }
 
@@ -123,13 +143,13 @@ readonly class StartLazySession
         }
 
         // Responses that save or refresh the session get no-cache headers. This sets them on the response instead
-        // of queueing them, because SetHeaders has already applied the queue. It also covers routes without
+        // of through ResponseHeaders, because SetHeaders has already applied its pending headers. It also covers routes without
         // SetHeaders.
         if ($request->cookies->get($config['cookie']) !== null) {
             $response = $startSession->handle($request, $next, ...$parameters);
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::preventCaching($response);
             }
 
             return $response;
@@ -166,7 +186,7 @@ readonly class StartLazySession
             $bufferedHandler->flush();
 
             if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
+                ResponseHeaders::preventCaching($response);
             }
 
             $this->report($request, $keys, $regenerated, $tokenLocation);

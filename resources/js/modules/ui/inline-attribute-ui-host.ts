@@ -49,6 +49,7 @@ export function defineInlineAttributeUiHost(
         this.#errors.value = payload.errors;
         this.#mount = mountUiHost(this, components, () =>
           h(UiRenderer, {
+            layout: 'none',
             payload,
             ref: this.#renderer,
             errors: this.#errors.value,

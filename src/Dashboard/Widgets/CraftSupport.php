@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Dashboard\Widgets;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Image\Enums\ImageDriver;
 use CraftCms\Cms\Image\Images;
@@ -20,7 +21,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class CraftSupport extends Widget
+class CraftSupport extends Widget implements ProjectConfigCompatible
 {
     /** @param array<string, mixed> $config */
     public function __construct(

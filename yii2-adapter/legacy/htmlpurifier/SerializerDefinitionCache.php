@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use HTMLPurifier_DefinitionCache_Serializer;
  */
 class SerializerDefinitionCache extends HTMLPurifier_DefinitionCache_Serializer
 {
-    /**
-     * @inheritdoc
-     */
     public function add($def, $config)
     {
         if (!$this->checkDefType($def)) {
@@ -58,9 +56,6 @@ class SerializerDefinitionCache extends HTMLPurifier_DefinitionCache_Serializer
         return $result;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function cleanup($config)
     {
         // HTML Purifier runs this on every cache miss. Its warnings, such as when another request already
@@ -68,9 +63,6 @@ class SerializerDefinitionCache extends HTMLPurifier_DefinitionCache_Serializer
         return @parent::cleanup($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function get($config)
     {
         $file = $this->generateFilePath($config);

@@ -19,7 +19,7 @@ import '../spinner/spinner.js';
 import {
   type ActionFeedback,
   type BaseAction,
-  type FeedbackData,
+  type ActionStateData,
   normalizeAction,
   runAction,
 } from '@src/actions';
@@ -103,7 +103,8 @@ function renderWaitingItems(deadline?: IdleDeadline): void {
  *
  * @fires {CustomEvent} craft-state-change - Emitted whenever the item's
  *   action moves between idle, loading, success, and error. `detail` carries
- *   the new `state`, the action's `actionType`, and any feedback data.
+ *   the new `state`, the action's `actionType`, and any feedback data. On
+ *   success, an `http` action's response body is in `data`.
  */
 export default class CraftActionItem extends HasShortcut(LitElement) {
   static override styles = [
@@ -338,7 +339,7 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
 
    */
 
-  setState(state: AsyncState, detail: FeedbackData = {}) {
+  setState(state: AsyncState, detail: ActionStateData = {}) {
     this.state = state;
     this.feedbackMessage = detail.message ?? null;
 
@@ -371,14 +372,18 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
     const action = normalizeAction(this.action);
 
     if (event.type === 'click' && action) {
-      // Only show loading spinner for http requests
-      if (action.type === 'http') {
-        this.setState(AsyncStates.Loading);
-      }
-
       try {
-        await runAction(action, {trigger: this, sourceEvent: event});
-        this.setState(AsyncStates.Success, this.feedback?.success);
+        // Loading lasts only while a request is in flight, not while a
+        // confirm dialog waits for an answer.
+        const data = await runAction(action, {
+          trigger: this,
+          sourceEvent: event,
+          onRequest: () => this.setState(AsyncStates.Loading),
+        });
+        this.setState(AsyncStates.Success, {
+          ...this.feedback?.success,
+          ...(data ? {data} : {}),
+        });
       } catch (error: any) {
         this.setState(AsyncStates.Error, {
           message: error.message,
@@ -405,7 +410,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   protected renderIcon() {
     switch (this.state) {
       case AsyncStates.Loading:
-        return html`<craft-spinner style="--size: 0.8em"></craft-spinner>`;
+        // Inert, so a click on it focuses the item's button, not the spinner.
+        return html`<craft-spinner
+          style="--size: 0.8em"
+          inert
+        ></craft-spinner>`;
       case AsyncStates.Success:
         return html`<craft-icon
           name="circle-check"

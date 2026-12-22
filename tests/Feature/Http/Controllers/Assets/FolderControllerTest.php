@@ -114,6 +114,37 @@ it('can rename a folder', function () {
         ->assertJsonPath('folderUrl', fn (string $url): bool => str_ends_with($url, '/Renamed-Folder'));
 });
 
+it('returns a failure response when a folder can’t be renamed', function (string $folder, string $newName, string $error) {
+    $folders = [
+        'root' => $this->folder,
+        'subfolder' => VolumeFolderModel::factory()->create([
+            'volumeId' => $this->volume->id,
+            'parentId' => $this->folder->id,
+            'path' => 'subfolder/',
+            'name' => 'subfolder',
+        ]),
+    ];
+
+    VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $this->folder->id,
+        'path' => 'sibling/',
+        'name' => 'sibling',
+    ]);
+
+    postJson(action([FolderController::class, 'rename']), [
+        'folderId' => $folders[$folder]->id,
+        'newName' => $newName,
+    ])
+        ->assertBadRequest()
+        ->assertJsonPath('message', $error);
+
+    expect(VolumeFolderModel::find($folders[$folder]->id)->name)->toBe($folders[$folder]->name);
+})->with([
+    'sibling name' => ['subfolder', 'sibling', 'A folder with the name “sibling” already exists in the folder.'],
+    'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
+]);
+
 it('validates move folder input', function () {
     postJson(action([FolderController::class, 'move']))
         ->assertJsonValidationErrors(['folderId', 'parentId']);

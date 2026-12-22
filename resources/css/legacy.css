@@ -672,6 +672,8 @@ Message pages
   grid-template-columns: min(100%, 36rem);
 }
 
-.modal {
-  box-shadow: var(--c-shadow-overlay);
+/* The `basecp` layout's no-JavaScript and unsupported-browser card. Only this
+   one: Garnish modals keep their ring from modal.css. */
+.message-container > .modal {
+  box-shadow: var(--c-modal-ring), var(--c-shadow-overlay);
 }

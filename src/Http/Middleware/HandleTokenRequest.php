@@ -7,9 +7,9 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\PreviewRequestPreparer;
-use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\RouteTokens;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response;
@@ -81,7 +81,7 @@ readonly class HandleTokenRequest
         // such as when the token came in a header. SetHeaders can't set them, as token routes can be outside the
         // `craft` group.
         if ($response instanceof Response) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::preventCaching($response);
         }
 
         return $response;

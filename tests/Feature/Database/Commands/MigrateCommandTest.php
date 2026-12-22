@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Prompts\Prompt;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\artisan;
@@ -117,6 +118,23 @@ it('only prints the SQL when pretending', function () {
         ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
 });
 
+it('keeps a site that is already down in maintenance mode after migrating', function () {
+    DB::table(Table::MIGRATIONS)->delete();
+    app()->maintenanceMode()->activate(['secret' => 'admin']);
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'craft', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0)
+            ->and(app()->isDownForMaintenance())->toBeTrue()
+            ->and(app()->maintenanceMode()->data())->toMatchArray(['secret' => 'admin']);
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
 it('keeps a site that is already down in maintenance mode when pretending', function () {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
@@ -211,6 +229,8 @@ it('leaves a Yii-era migration table alone when pretending', function () {
 
 it('fails without running migrations when production confirmation is declined', function () {
     app()->detectEnvironment(fn () => 'production');
+    // Commands only route prompts to the test's expectations when the environment is `testing`.
+    Prompt::fallbackWhen(true);
     DB::table(Table::MIGRATIONS)->delete();
 
     artisan('craft:migrate:all', ['--no-backup' => true])
