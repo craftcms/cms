@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21979](https://github.com/craftcms/cms/pull/21979))
+
 ## 5.12.7 - 2026-12-21
 
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
@@ -237,10 +241,10 @@
 - Fixed a bug where renaming an asset folder didn’t update the paths of subfolders whose paths differed in case. ([#20773](https://github.com/craftcms/cms/issues/20773))
 - Fixed a bug where MCP tools returned root-relative asset URLs.
 - Fixed a bug where applying an outdated draft could delete other sites’ nested entries in required Matrix fields. ([#20838](https://github.com/craftcms/cms/issues/20838))
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-24vg-rp56-rf5c)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-53c3-ggrg-m3hg)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-r4pw-6wr6-6rm8)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-2xwp-6jjc-hfmm)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-24vg-rp56-rf5c](https://github.com/craftcms/cms/security/advisories/GHSA-24vg-rp56-rf5c))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. ([GHSA-53c3-ggrg-m3hg](https://github.com/craftcms/cms/security/advisories/GHSA-53c3-ggrg-m3hg))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-r4pw-6wr6-6rm8](https://github.com/craftcms/cms/security/advisories/GHSA-r4pw-6wr6-6rm8))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. ([GHSA-2xwp-6jjc-hfmm](https://github.com/craftcms/cms/security/advisories/GHSA-2xwp-6jjc-hfmm))
 
 ## 5.12.1 - 2026-11-10
 
@@ -254,10 +258,10 @@
 - MCP tools now return users’ addresses when `addresses` is included in `fields`.
 - The `asset_folders_list` MCP tool now accepts `null` for `criteria.parentId`, which lists volumes’ root folders.
 - The **My Account** → **Tokens** screen is now only shown to admins until OAuth signing keys are set up, and explains how to set them up. Token creation requests now return a 400 error rather than a server error until then. ([#20357](https://github.com/craftcms/cms/issues/20357))
-- The web-based installer is now only available when Dev Mode is enabled. Otherwise, Craft must be installed with the `install` CLI command. (GHSA-pcf5-h66c-9wxw)
-- The web-based installer’s actions are no longer available once Craft is installed, even when Dev Mode is enabled. (GHSA-pcf5-h66c-9wxw)
-- The web-based installer now responds with a 503 error when Craft can’t connect to the configured database, rather than offering to change the database connection settings. (GHSA-pcf5-h66c-9wxw)
-- The web-based installer now only saves database connection settings to the `.env` file once Craft has been installed with them, and no longer accepts them if the `.env` file isn’t writable. (GHSA-pcf5-h66c-9wxw)
+- The web-based installer is now only available when Dev Mode is enabled. Otherwise, Craft must be installed with the `install` CLI command. ([GHSA-pcf5-h66c-9wxw](https://github.com/craftcms/cms/security/advisories/GHSA-pcf5-h66c-9wxw))
+- The web-based installer’s actions are no longer available once Craft is installed, even when Dev Mode is enabled.
+- The web-based installer now responds with a 503 error when Craft can’t connect to the configured database, rather than offering to change the database connection settings.
+- The web-based installer now only saves database connection settings to the `.env` file once Craft has been installed with them, and no longer accepts them if the `.env` file isn’t writable.
 - Added `craft\config\McpConfig::filters()`. ([#20558](https://github.com/craftcms/cms/pull/20558))
 - Added `craft\base\McpOutputFieldInterface`, which fields can implement to control how their values are returned by MCP tools.
 - Added `craft\mcp\McpOutputContext`.
