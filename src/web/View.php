@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,7 +51,6 @@ use yii\base\NotSupportedException;
 use yii\web\AssetBundle as YiiAssetBundle;
 
 /**
- * @inheritdoc
  * @property string $templateMode the current template mode (either `site` or `cp`)
  * @property string $templatesPath the base path that templates should be found in
  * @property string|null $namespace the active namespace
@@ -337,9 +337,6 @@ class View extends \yii\web\View
      */
     private array $_registeredJsFiles = [];
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -361,7 +358,6 @@ class View extends \yii\web\View
 
     /**
      * Returns the Twig environment.
-     *
      */
     public function getTwig(?string $templateMode = null): Environment
     {
@@ -578,7 +574,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        return $this->sandbox(fn(): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -704,7 +700,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedString(string $template, array $variables = [], string $templateMode = self::TEMPLATE_MODE_SITE, bool $escapeHtml = false): string
     {
-        return $this->sandbox(fn(): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
@@ -846,12 +842,11 @@ class View extends \yii\web\View
         array $variables = [],
         string $templateMode = self::TEMPLATE_MODE_SITE,
     ): string {
-        return $this->sandbox(fn(): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
-     *
      */
     public function normalizeObjectTemplate(string $template): string
     {
@@ -859,7 +854,7 @@ class View extends \yii\web\View
 
         // Tokenize {% verbatim %} ... {% endverbatim %} tags in their entirety
         $template = preg_replace_callback('/\{%-?\s*verbatim\s*-?%\}.*?{%-?\s*endverbatim\s*-?%\}/s',
-            function(array $matches) use (&$tokens): string {
+            function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -869,7 +864,7 @@ class View extends \yii\web\View
 
         // Tokenize any remaining Twig tags (including print tags)
         $template = preg_replace_callback('/\{%-?\s*\w+.*?%\}|(?<!\{)\{\{(?!\{).+?(?<!\})\}\}(?!\})/s',
-            function(array $matches) use (&$tokens): string {
+            function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -878,7 +873,7 @@ class View extends \yii\web\View
         );
 
         // Tokenize inline code and code blocks
-        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens): string {
+        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function (array $matches) use (&$tokens): string {
             $token = 'tok_' . StringHelper::randomString(10);
             $tokens[$token] = '{% verbatim %}' . $matches[0] . '{% endverbatim %}';
             return $token;
@@ -886,7 +881,7 @@ class View extends \yii\web\View
 
         // Tokenize objects (call preg_replace_callback() multiple times in case there are nested objects)
         while (true) {
-            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens): string {
+            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -897,7 +892,7 @@ class View extends \yii\web\View
         }
 
         // Swap out the remaining {xyz} tags with {{object.xyz}}
-        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match): string {
+        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function (array $match): string {
             // Is this a function call like `clone()`?
             if (!empty($match[2]) && $match[2][0] === '(') {
                 $replace = $match[1] . $match[2];
@@ -1109,9 +1104,6 @@ class View extends \yii\web\View
         return $this->_getTemplateRoots('site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
     {
         // Trim any whitespace and ensure it ends with a semicolon.
@@ -1472,9 +1464,6 @@ class View extends \yii\web\View
         return $bufferedJsImports;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerJsFile($url, $options = [], $key = null): void
     {
         // If the file lives within cpresources/, ignore it because it came from an asset bundle
@@ -1527,7 +1516,7 @@ class View extends \yii\web\View
      */
     public function registerScriptWithVars(callable $scriptFn, array $vars, int $position = self::POS_END, array $options = [], ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
 
         $script = call_user_func($scriptFn, ...array_values($jsVars));
         $this->registerScript($script, $position, $options);
@@ -1563,9 +1552,6 @@ class View extends \yii\web\View
         $this->_jsImports[$key] = $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function endBody(): void
     {
         $this->registerAssetFlashes();
@@ -2141,9 +2127,6 @@ JS;
         $this->_registeredAssetBundles = array_flip($names);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function endPage($ajaxMode = false): void
     {
         if (!$ajaxMode && $this->_templateMode === static::TEMPLATE_MODE_CP) {
@@ -2155,7 +2138,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws NotSupportedException unless [[allowEval]] has been set to `true`.
      */
     public function evaluateDynamicContent($statements)
@@ -2276,25 +2258,17 @@ JS;
             return $callback();
         }
 
-        $extension = $this->getTwig($templateMode)->getExtension(SandboxExtension::class);
-
-        if ($extension->isSandboxed()) {
-            return $callback();
-        }
-
-        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
-        $checker = $extension->getChecker();
-        $checker->setSandboxed(true);
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29. Sandboxed sections are counted, so leaving
+        // one doesn't disable the sandbox for other sandboxed renders that are still running.
+        $checker = $this->getTwig($templateMode)->getExtension(SandboxExtension::class)->getChecker();
+        $checker->enterSandbox();
         try {
             return $callback();
         } finally {
-            $checker->setSandboxed(false);
+            $checker->leaveSandbox();
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderHeadHtml(): string
     {
         $lines = [];
@@ -2317,9 +2291,6 @@ JS;
         return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderBodyBeginHtml(): string
     {
         $lines = [];
@@ -2335,9 +2306,6 @@ JS;
         return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renderBodyEndHtml($ajaxMode): string
     {
         $lines = [];
@@ -2397,7 +2365,6 @@ JS;
      * Registers all files provided by all registered asset bundles, including depending bundles files.
      *
      * Removes a bundle from [[assetBundles]] once files are registered.
-     *
      */
     protected function registerAllAssetFiles(): void
     {
@@ -2406,9 +2373,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function registerAssetFiles($name): void
     {
         // Don't re-register bundles
@@ -2420,9 +2384,6 @@ JS;
         parent::registerAssetFiles($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetBundle($name, $position = null)
     {
         $bundle = parent::registerAssetBundle($name, $position);
@@ -2681,7 +2642,7 @@ JS;
 
         if ($context['isTopLevel']) {
             $context['baseSortOptions'] ??= Collection::make($elementType::sortOptions())
-                ->map(fn($option, $key): array => [
+                ->map(fn ($option, $key): array => [
                     'label' => $option['label'] ?? $option,
                     'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                     'defaultDir' => $option['defaultDir'] ?? 'asc',

@@ -1400,7 +1400,7 @@ return [
     'Pruning extra revisions' => 'Hreinsa umfram vistaðar útgáfur',
     'Public MCP can’t be available within the control panel.' => 'Opinbert MCP getur ekki verið aðgengilegt innan stjórnborðsins.',
     'Public Registration' => 'Almenn skráning',
-    'Public Schema' => 'Opinber áætlun',
+    'Public Schema' => 'Opinbert skema',
     'Public' => 'Opinbert',
     'Purple' => 'Fjólublátt',
     'Pushing announcement to control panel users' => 'Þrýstir tilkynningu til notenda stjórnborðs',

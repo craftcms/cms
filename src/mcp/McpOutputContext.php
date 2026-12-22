@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ namespace craft\mcp;
  */
 final readonly class McpOutputContext
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         public bool $public = false,
         public bool $requested = false,

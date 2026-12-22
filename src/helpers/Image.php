@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use TypeError;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class Image
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -130,7 +129,6 @@ class Image
 
     /**
      * Returns whether an image extension is considered manipulatable.
-     *
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -560,7 +558,7 @@ class Image
         } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
             // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
             [$width, $height] = array_map(
-                fn(int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                fn (int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
                 array_values(unpack('V2', substr($buffer, 16, 8))),
             );
             $height = abs($height);
@@ -664,7 +662,7 @@ class Image
 
         // Bits are packed least-significant-bit first
         $position = 16;
-        $read = function(int $bits) use ($codestream, &$position): int {
+        $read = function (int $bits) use ($codestream, &$position): int {
             $value = 0;
             for ($i = 0; $i < $bits; $i++, $position++) {
                 $bit = (ord($codestream[$position >> 3]) >> ($position & 7)) & 1;
@@ -672,7 +670,7 @@ class Image
             }
             return $value;
         };
-        $readSize = fn(): int => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();

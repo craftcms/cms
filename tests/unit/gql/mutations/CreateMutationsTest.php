@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,7 +120,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateAssetSaveMutation(): void
     {
         $volume = $this->make(Volume::class, [
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new Number(['handle' => 'someNumberField']),
                 ],
@@ -162,7 +163,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateCategorySaveMutation(): void
     {
         $categoryGroup = $this->make(CategoryGroup::class, [
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -205,7 +206,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateTagSaveMutation(): void
     {
         $tagGroup = $this->make(TagGroup::class, [
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -247,7 +248,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateGlobalSetSaveMutation(): void
     {
         $globalSet = $this->make(GlobalSet::class, [
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -291,7 +292,7 @@ class CreateMutationsTest extends TestCase
     {
         $typeA = $this->make(EntryType::class, [
             'handle' => 'typeA',
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -306,7 +307,7 @@ class CreateMutationsTest extends TestCase
 
         $typeB = $this->make(EntryType::class, [
             'handle' => 'typeB',
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -321,7 +322,7 @@ class CreateMutationsTest extends TestCase
 
         $typeC = $this->make(EntryType::class, [
             'handle' => 'typeC',
-            '__call' => fn($name): array => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],

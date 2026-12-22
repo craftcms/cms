@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -166,9 +167,6 @@ class UsersController extends Controller
      */
     public const EVENT_INVALID_USER_TOKEN = 'invalidUserToken';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'get-remaining-session-time' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'session-info' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
@@ -185,9 +183,6 @@ class UsersController extends Controller
         'verify-email' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -195,21 +190,18 @@ class UsersController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['send-password-reset-email'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
             ],
             'loginRateLimiter' => [
                 'class' => RateLimiter::class,
                 'only' => ['login'],
                 'enableRateLimitHeaders' => false,
                 // only count login attempts, not login page requests
-                'user' => fn(): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
+                'user' => fn (): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
             ],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Don't enable CSRF validation for login requests if the user is already logged-in.
@@ -252,8 +244,8 @@ class UsersController extends Controller
             return $this->_rerouteWithFallbackTemplate('login.twig');
         }
 
-        $loginName = $this->request->getRequiredBodyParam('loginName');
-        $password = $this->request->getRequiredBodyParam('password');
+        $loginName = $this->_stringParam('loginName', $this->request->getRequiredBodyParam('loginName'));
+        $password = $this->_stringParam('password', $this->request->getRequiredBodyParam('password'));
         $rememberMe = (bool)$this->request->getBodyParam('rememberMe');
 
         $user = $this->_findLoginUser($loginName);
@@ -694,6 +686,7 @@ class UsersController extends Controller
                 return $this->_handleSendPasswordResetError($errors);
             }
 
+            $loginName = $this->_stringParam('loginName', $loginName);
             $user = Craft::$app->getUsers()->getUserByUsernameOrEmail($loginName);
 
             if (
@@ -723,7 +716,7 @@ class UsersController extends Controller
             $this->_randomlyDelayResponse(microtime(true) - $time);
 
             if ($errors !== []) {
-                $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn (string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
@@ -883,8 +876,8 @@ class UsersController extends Controller
         }
 
         // POST request. They've just set the password.
-        $code = $this->request->getRequiredBodyParam('code');
-        $uid = $this->request->getRequiredParam('id');
+        $code = $this->_stringParam('code', $this->request->getRequiredBodyParam('code'));
+        $uid = $this->_stringParam('id', $this->request->getRequiredParam('id'));
         $user = User::find()
             ->uid($uid)
             ->status(null)
@@ -980,8 +973,8 @@ class UsersController extends Controller
         }
 
         // POST request
-        $code = $this->request->getRequiredBodyParam('code');
-        $uid = $this->request->getRequiredParam('uid');
+        $code = $this->_stringParam('code', $this->request->getRequiredBodyParam('code'));
+        $uid = $this->_stringParam('uid', $this->request->getRequiredParam('uid'));
         $user = Craft::$app->getUsers()->getUserByUid($uid);
 
         if (!$user) {
@@ -1063,7 +1056,6 @@ class UsersController extends Controller
     /**
      * Manually activates a user account. Only admins have access.
      *
-     * @return Response
      */
     public function actionActivateUser(): ?Response
     {
@@ -1206,7 +1198,7 @@ class UsersController extends Controller
          */
         $response = $this->asEditUserScreen($user, self::SCREEN_ADDRESSES);
 
-        $response->contentHtml(function() use ($user): string {
+        $response->contentHtml(function () use ($user): string {
             $canEditUsers = Craft::$app->getUser()->checkPermission('editUsers');
             $config = [
                 'showInGrid' => true,
@@ -1245,7 +1237,7 @@ class UsersController extends Controller
         $response->action('users/save-permissions');
         $response->contentTemplate('users/_permissions', [
             'user' => $user,
-            'currentGroupIds' => array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups()),
+            'currentGroupIds' => array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups()),
         ]);
 
         if (!$user->getIsCredentialed() && $user->username && static::currentUser()->can('moderateUsers')) {
@@ -1354,7 +1346,7 @@ class UsersController extends Controller
 
         if (
             !$userLanguage ||
-            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
+            !ArrayHelper::contains($i18n->getAppLocales(), fn (Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
         ) {
             $userLanguage = Craft::$app->language;
         }
@@ -1364,7 +1356,7 @@ class UsersController extends Controller
 
         if (
             !$userLocale ||
-            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
+            !ArrayHelper::contains($i18n->getAllLocales(), fn (Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
         ) {
             $userLocale = $generalConfig->defaultCpLocale;
         }
@@ -1546,7 +1538,7 @@ JS);
 
         $tokens = Craft::$app->getPersonalAccessTokens();
 
-        $this->getView()->registerJsWithVars(fn($action): string => <<<JS
+        $this->getView()->registerJsWithVars(fn ($action): string => <<<JS
 $('#new-token-btn').on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(
     () => {
@@ -1595,7 +1587,7 @@ JS, ['users/token-modal']);
         $grant = null;
 
         if ($clientId) {
-            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
+            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn (array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
             if (!$grant) {
                 throw new NotFoundHttpException('Token not found.');
             }
@@ -2348,7 +2340,7 @@ JS, ['users/token-modal']);
         $userId = $this->request->getRequiredBodyParam('userId');
 
         if (is_array($userId)) {
-            $userId = array_map(fn($id): int => (int)$id, $userId);
+            $userId = array_map(fn ($id): int => (int)$id, $userId);
         } else {
             $userId = (int)$userId;
         }
@@ -2728,15 +2720,16 @@ JS, ['users/token-modal']);
         $methodClass = $this->request->getParam('method');
 
         if ($methodClass) {
+            $methodClass = $this->_stringParam('method', $methodClass);
             /** @var AuthMethodInterface|null $method */
             $method = ArrayHelper::firstWhere(
                 $activeMethods,
-                fn(AuthMethodInterface $method): bool => $method::class === $methodClass,
+                fn (AuthMethodInterface $method): bool => $method::class === $methodClass,
             );
             if (!$method) {
                 throw new BadRequestHttpException("Invalid method class: $methodClass");
             }
-            $activeMethods = array_values(array_filter($activeMethods, fn($m): bool => $m !== $method));
+            $activeMethods = array_values(array_filter($activeMethods, fn ($m): bool => $m !== $method));
         } else {
             if (empty($activeMethods)) {
                 throw new BadRequestHttpException('User has no active two-step verification methods.');
@@ -2756,7 +2749,7 @@ JS, ['users/token-modal']);
         $returnUrl = $this->request->getQueryParam('returnUrl');
 
         if ($returnUrl) {
-            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($returnUrl));
+            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($this->_stringParam('returnUrl', $returnUrl)));
             if (StringHelper::startsWith($returnUrl, 'javascript:', false)) {
                 $returnUrl = null;
             }
@@ -2774,7 +2767,7 @@ JS, ['users/token-modal']);
 
         $authFormData = [
             'authMethod' => $method::class,
-            'otherMethods' => array_map(fn(AuthMethodInterface $method): array => [
+            'otherMethods' => array_map(fn (AuthMethodInterface $method): array => [
                 'name' => $method::displayName(),
                 'class' => $method::class,
             ], $activeMethods),
@@ -2796,7 +2789,6 @@ JS, ['users/token-modal']);
     /**
      * Redirects the user after a successful login attempt, or if they visited the Login page while they were already
      * logged in.
-     *
      */
     private function _handleSuccessfulLogin(User $user): Response
     {
@@ -2825,7 +2817,6 @@ JS, ['users/token-modal']);
 
     /**
      * Renders the Set Password template for a given user.
-     *
      */
     private function _renderSetPasswordTemplate(array $variables): Response
     {
@@ -2976,7 +2967,6 @@ JS, ['users/token-modal']);
 
     /**
      * Returns a user model for a public registration response, populated solely from the submitted values.
-     *
      */
     private function _publicRegistrationResponseModel(?string $email, string $fieldsLocation): User
     {
@@ -3062,7 +3052,7 @@ JS, ['users/token-modal']);
         $allGroups = ArrayHelper::index(Craft::$app->getUserGroups()->getAllGroups(), 'id');
 
         // See if there are any new groups in here
-        $oldGroupIds = array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups());
+        $oldGroupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
         $hasNewGroups = false;
         $newGroups = [];
 
@@ -3089,8 +3079,8 @@ JS, ['users/token-modal']);
 
     private function _processTokenRequest(): Response|array
     {
-        $uid = $this->request->getRequiredParam('id');
-        $code = $this->request->getRequiredParam('code');
+        $uid = $this->_stringParam('id', $this->request->getRequiredParam('id'));
+        $code = $this->_stringParam('code', $this->request->getRequiredParam('code'));
 
         /** @var User|null $user */
         $user = User::find()
@@ -3259,7 +3249,6 @@ JS, ['users/token-modal']);
 
     /**
      * Renders the user photo template.
-     *
      */
     private function _renderPhotoTemplate(User $user): Response
     {
@@ -3281,6 +3270,18 @@ JS, ['users/token-modal']);
         }
 
         return $this->asJson($data);
+    }
+
+    /**
+     * @throws BadRequestHttpException
+     */
+    private function _stringParam(string $name, mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw new BadRequestHttpException("Invalid $name param");
+        }
+
+        return $value;
     }
 
     private function _hashCheck(): void

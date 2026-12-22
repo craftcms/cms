@@ -86,7 +86,7 @@ class AdminInstructions extends Component
             MARKDOWN;
 
         $types = array_map(
-            static fn(string $type): string => sprintf('- %s: `%s`', $type::refHandle() ?? '[class name only]', $type),
+            static fn (string $type): string => sprintf('- %s: `%s`', $type::refHandle() ?? '[class name only]', $type),
             $this->elementQueries->registeredTypes(),
         );
 
@@ -107,13 +107,13 @@ class AdminInstructions extends Component
     /** @param list<string> $sections */
     private function join(array $sections): string
     {
-        return implode("\n\n", array_filter(array_map(trim(...), $sections), static fn(string $section): bool => $section !== ''));
+        return implode("\n\n", array_filter(array_map(trim(...), $sections), static fn (string $section): bool => $section !== ''));
     }
 
     private function editionInstructions(): string
     {
         $features = array_map(
-            static fn(array $feature): string => "- {$feature['feature']} ({$feature['requiredEdition']}): {$feature['tools']}",
+            static fn (array $feature): string => "- {$feature['feature']} ({$feature['requiredEdition']}): {$feature['tools']}",
             $this->editionFeatures->unavailable(),
         );
 

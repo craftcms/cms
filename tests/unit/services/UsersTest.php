@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -63,9 +64,6 @@ class UsersTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testUserCreation(): void
     {
         self::assertSame(User::STATUS_ACTIVE, $this->lockedUser->getStatus());
@@ -190,9 +188,6 @@ class UsersTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUserGroupAssignment(): void
     {
         Craft::$app->edition = CmsEdition::Pro;
@@ -267,9 +262,6 @@ class UsersTest extends TestCase
         $this->tester->assertEqualDates($this, $user['lastInvalidLoginDate'], $dateTime->format('Y-m-d H:i:s'));
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginUserIpStore(): void
     {
         Craft::$app->getConfig()->getGeneral()->storeUserIps = true;
@@ -283,9 +275,6 @@ class UsersTest extends TestCase
         self::assertSame('127.0.0.1', $user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginWithoutLimit(): void
     {
         Craft::$app->getConfig()->getGeneral()->maxInvalidLogins = false;
@@ -353,7 +342,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime): void {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function () use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -389,9 +378,6 @@ class UsersTest extends TestCase
         self::assertNotNull($user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleValidLoginIpCollection(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -580,8 +566,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn(): bool => true,
-            'get' => fn(string $key): string => 'token-current',
+            'getHasSessionId' => fn (): bool => true,
+            'get' => fn (string $key): string => 'token-current',
         ]);
 
         try {
@@ -593,7 +579,7 @@ class UsersTest extends TestCase
                 ->where(['userId' => $this->activeUser->id])
                 ->column();
 
-            self::assertSame(['token-current'], array_map('trim', $tokens));
+            self::assertSame(['token-current'], array_map(trim(...), $tokens));
         } finally {
             $userSession->setIdentity(null);
             Session::reset();
@@ -661,9 +647,6 @@ class UsersTest extends TestCase
             ->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -721,9 +704,6 @@ class UsersTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

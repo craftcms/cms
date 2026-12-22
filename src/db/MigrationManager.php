@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -70,7 +71,6 @@ class MigrationManager extends Component
     public string $migrationTable = Table::MIGRATIONS;
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -445,7 +445,7 @@ class MigrationManager extends Component
     /**
      * Returns a Query object prepped for retrieving migrations.
      *
-     * @return Query The query
+     * @return Query<array-key, array<string, mixed>> The query
      */
     private function _createMigrationQuery(): Query
     {

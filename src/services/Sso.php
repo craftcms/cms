@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -86,9 +87,6 @@ class Sso extends Component
      */
     private ?MemoizableArray $_providers = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(array $config = [])
     {
         Craft::$app->requireEdition(CmsEdition::Enterprise);
@@ -131,7 +129,7 @@ class Sso extends Component
      */
     private function initProviders(array $configs = []): MemoizableArray
     {
-        $providers = array_map(function(string $handle, array $config): ProviderInterface {
+        $providers = array_map(function (string $handle, array $config): ProviderInterface {
             $config['handle'] = $handle;
             return $this->createAuthProvider($config);
         }, array_keys($configs), $configs);
@@ -176,7 +174,6 @@ class Sso extends Component
 
     /**
      * Returns an auth provider by its handle.
-     *
      */
     public function findProviderByHandle(string $handle): ?ProviderInterface
     {
@@ -200,7 +197,6 @@ class Sso extends Component
 
     /**
      * Find a user based on the identity provider and identity id
-     *
      */
     public function findUser(ProviderInterface $provider, string $idpIdentifier): ?User
     {
@@ -220,7 +216,6 @@ class Sso extends Component
 
     /**
      * Assigns a user to an identity
-     *
      */
     public function linkUserToIdentity(User $user, ProviderInterface $provider, string $idpIdentifier): bool
     {

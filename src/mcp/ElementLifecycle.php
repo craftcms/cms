@@ -111,7 +111,7 @@ readonly class ElementLifecycle
 
         try {
             $duplicate = Craft::$app->getDb()->transaction(
-                fn(): ElementInterface => $this->elements->duplicateElement($element, $attributes, asUnpublishedDraft: $asUnpublishedDraft),
+                fn (): ElementInterface => $this->elements->duplicateElement($element, $attributes, asUnpublishedDraft: $asUnpublishedDraft),
             );
         } catch (InvalidElementException $exception) {
             throw new ToolCallException(

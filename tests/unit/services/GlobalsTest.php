@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,7 +49,7 @@ class GlobalsTest extends TestCase
 
         $this->tester->mockMethods(Craft::$app, 'elements', ['saveElement' => false]);
 
-        $this->tester->expectThrowable(ElementNotFoundException::class, function() use ($configEvent): void {
+        $this->tester->expectThrowable(ElementNotFoundException::class, function () use ($configEvent): void {
             Craft::$app->getGlobals()->handleChangedGlobalSet($configEvent);
         });
     }

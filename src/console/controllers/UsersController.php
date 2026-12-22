@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -103,9 +104,6 @@ class UsersController extends Controller
      */
     public ?string $method = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -256,7 +254,7 @@ class UsersController extends Controller
 
         $this->stdout('done' . PHP_EOL, Console::FG_GREEN);
 
-        $groupIds = array_merge($this->groupIds, array_map(fn($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
+        $groupIds = array_merge($this->groupIds, array_map(fn ($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
 
         if ($groupIds !== []) {
             $this->stdout('Assigning user to groups ... ');
@@ -538,7 +536,7 @@ class UsersController extends Controller
 
         $authService = Craft::$app->getAuth();
         $activeMethods = Collection::make($authService->getActiveMethods($user))
-            ->keyBy(fn(AuthMethodInterface $method): string => $method::displayName())
+            ->keyBy(fn (AuthMethodInterface $method): string => $method::displayName())
             ->all();
 
         // if user doesn't have any, say so, and we're done
@@ -607,7 +605,6 @@ class UsersController extends Controller
 
     /**
      * Removes auth method for a specific user.
-     *
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

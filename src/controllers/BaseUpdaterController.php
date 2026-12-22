@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ abstract class BaseUpdaterController extends Controller
      */
     public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**
@@ -60,7 +58,6 @@ abstract class BaseUpdaterController extends Controller
     protected bool $legacyData = false;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if it’s not a control panel request
      * @throws BadRequestHttpException if there’s invalid data in the request
      */
@@ -203,7 +200,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['requirements'], function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -234,7 +231,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->uninstall($packages, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -401,7 +398,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
      */
     protected function sendFinished(array $state = []): Response
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,13 +19,12 @@ use Craft;
 class DeleteAssets extends Delete
 {
     /**
-     * @inheritdoc
      * @since 3.5.15
      */
     public function getTriggerHtml(): ?string
     {
         // Only enable for deletable elements, per canDelete()
-        Craft::$app->getView()->registerJsWithVars(fn(
+        Craft::$app->getView()->registerJsWithVars(fn (
             $triggerId,
             $elementType,
             $hardDelete,

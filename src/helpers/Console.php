@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,9 +67,6 @@ class Console extends \yii\helpers\Console
         return str_repeat('   ', self::$indent);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function output($string = null): int|bool
     {
         self::$outputCount++;
@@ -81,7 +79,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line): string => static::indentStr() . $line, $lines);
+                $lines = array_map(fn (string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -134,9 +132,6 @@ class Console extends \yii\helpers\Console
         return $controller instanceof Controller && $controller->isColorEnabled();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function markdownToAnsi($markdown)
     {
         $parser = new MarkdownParser();
@@ -258,7 +253,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -57,6 +58,11 @@ class ProjectConfigTest extends TestCase
         'f' => 'g',
     ];
 
+    /**
+     * Whether `scandir()` calls in `craft\services` should omit `.` and `..`, as some file systems do
+     */
+    public static bool $hideDotEntries = false;
+
     private YiiMutex $_originalMutex;
 
     protected function _before(): void
@@ -83,7 +89,7 @@ class ProjectConfigTest extends TestCase
         $external ??= static::$external;
 
         $mockConfig = [
-            'getExternalConfig' => fn(): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
+            'getExternalConfig' => fn (): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
             'getInternalConfig' => new ReadOnlyProjectConfigData($internal),
             'persistInternalConfigValues' => null,
             'removeInternalConfigValuesByPaths' => null,
@@ -104,7 +110,7 @@ class ProjectConfigTest extends TestCase
         $readOnly = $projectConfig->readOnly;
         $projectConfig->readOnly = true;
 
-        $failToSet = function() use ($projectConfig): void {
+        $failToSet = function () use ($projectConfig): void {
             $projectConfig->set('oops', true);
         };
 
@@ -213,7 +219,7 @@ class ProjectConfigTest extends TestCase
     {
         $persisted = [];
         $pc = $this->getProjectConfig(null, null, [
-            'persistInternalConfigValues' => function(array $values) use (&$persisted): void {
+            'persistInternalConfigValues' => function (array $values) use (&$persisted): void {
                 $persisted[] = array_keys($values);
             },
             'storeYamlHistory' => null,
@@ -259,12 +265,12 @@ class ProjectConfigTest extends TestCase
             'fields' => [$fieldUid => ['handle' => 'body']],
         ];
         $pc = $this->make(ProjectConfig::class, [
-            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
+            'getCurrentWorkingConfig' => function () use (&$config): ProjectConfigData {
                 return new ProjectConfigData($config);
             },
         ]);
-        $listFiles = fn(): array => array_map(
-            fn($file): string => substr($file, strlen($basePath) + 1),
+        $listFiles = fn (): array => array_map(
+            fn ($file): string => substr($file, strlen($basePath) + 1),
             FileHelper::findFiles($basePath, ['except' => ['.gitignore']]),
         );
 
@@ -307,6 +313,44 @@ class ProjectConfigTest extends TestCase
             }
             FileHelper::removeDirectory($basePath);
             Craft::$app->getCache()->delete(ProjectConfig::FILE_ISSUES_CACHE_KEY);
+            $globalProjectConfig->folderName = $originalFolderName;
+        }
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/21934
+     */
+    public function testWritingYamlFilesKeepsFoldersWhenDirectoryListingsOmitDotEntries(): void
+    {
+        $globalProjectConfig = Craft::$app->getProjectConfig();
+        $originalFolderName = $globalProjectConfig->folderName;
+        $globalProjectConfig->folderName = 'project-' . StringHelper::randomString(8);
+        $basePath = Craft::$app->getPath()->getProjectConfigPath();
+
+        $siteUid1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $siteUid2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $pc = $this->make(ProjectConfig::class, [
+            'getCurrentWorkingConfig' => new ProjectConfigData([
+                'dateModified' => 1,
+                'sites' => [
+                    $siteUid1 => ['handle' => 'en'],
+                    $siteUid2 => ['handle' => 'de'],
+                ],
+            ]),
+        ]);
+
+        try {
+            FileHelper::writeToFile("$basePath/sections/old--cccccccc-cccc-4ccc-8ccc-cccccccccccc.yaml", "handle: old\n");
+            self::$hideDotEntries = true;
+            $pc->writeYamlFiles(true);
+            self::$hideDotEntries = false;
+
+            self::assertFileExists("$basePath/sites/en--$siteUid1.yaml");
+            self::assertFileExists("$basePath/sites/de--$siteUid2.yaml");
+            self::assertDirectoryDoesNotExist("$basePath/sections");
+        } finally {
+            self::$hideDotEntries = false;
+            FileHelper::removeDirectory($basePath);
             $globalProjectConfig->folderName = $originalFolderName;
         }
     }
@@ -359,7 +403,7 @@ class ProjectConfigTest extends TestCase
         Craft::$app->set('projectConfig', $projectConfig);
         Craft::$app->set('elementSources', new \craft\services\ElementSources());
 
-        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled): void {
+        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function () use (&$handlerWasCalled): void {
             $handlerWasCalled = true;
             Craft::$app->getElementSources()->getSources(Category::class);
         });
@@ -374,6 +418,65 @@ class ProjectConfigTest extends TestCase
         self::assertTrue($handlerWasCalled);
     }
 
+    public function testApplyingConfigChangesRemovesDependentPluginConfigBeforeFields(): void
+    {
+        $fieldUid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $blockTypeUid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $currentConfig = [
+            'fields' => [
+                $fieldUid => [
+                    'name' => 'Blocks',
+                    'handle' => 'blocks',
+                    'type' => 'myplugin\\Field',
+                    'settings' => ['minBlocks' => 0],
+                ],
+            ],
+            'myPlugin' => [
+                'blockTypes' => [
+                    $blockTypeUid => [
+                        'field' => $fieldUid,
+                        'name' => 'Text',
+                        'fieldLayouts' => [
+                            'cccccccc-cccc-4ccc-8ccc-cccccccccccc' => [
+                                'tabs' => [[
+                                    'name' => 'Content',
+                                    'elements' => [['type' => 'craft\\fieldlayoutelements\\CustomField']],
+                                ]],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $projectConfig = new ProjectConfig();
+        (new \ReflectionProperty(ProjectConfig::class, '_internalConfig'))
+            ->setValue($projectConfig, new ReadOnlyProjectConfigData($currentConfig, $projectConfig));
+        (new \ReflectionProperty(ProjectConfig::class, '_currentWorkingConfig'))
+            ->setValue($projectConfig, new ProjectConfigData($currentConfig, $projectConfig));
+        (new \ReflectionProperty(ProjectConfig::class, '_externalConfig'))
+            ->setValue($projectConfig, new ReadOnlyProjectConfigData([], $projectConfig));
+
+        $removed = [];
+        $projectConfig->onRemove(ProjectConfig::PATH_FIELDS . '.{uid}', function (ConfigEvent $event) use (&$removed): void {
+            $removed[] = $event->path;
+        });
+        $projectConfig->onRemove('myPlugin.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed): void {
+            $removed[] = $event->path;
+        });
+
+        $originalProjectConfig = Craft::$app->getProjectConfig();
+        Craft::$app->set('projectConfig', $projectConfig);
+
+        try {
+            $projectConfig->applyConfigChanges([]);
+        } finally {
+            Craft::$app->set('projectConfig', $originalProjectConfig);
+        }
+
+        self::assertSame(["myPlugin.blockTypes.$blockTypeUid", "fields.$fieldUid"], $removed);
+    }
+
     public function testParentHandlersFireWhenNestedValueCreatesParent(): void
     {
         $projectConfig = new ProjectConfig();
@@ -381,7 +484,7 @@ class ProjectConfigTest extends TestCase
         $internalConfigProperty->setValue($projectConfig, new ReadOnlyProjectConfigData($this->internal, $projectConfig));
 
         $handled = [];
-        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled): void {
+        $projectConfig->onAdd('demo', function (ConfigEvent $event) use (&$handled): void {
             $handled[] = [$event->oldValue, $event->newValue];
         });
 
@@ -466,4 +569,20 @@ class ProjectConfigTest extends TestCase
             ['f', null],
         ];
     }
+}
+
+namespace craft\services;
+
+use crafttests\unit\services\ProjectConfigTest;
+
+/**
+ * Overrides `scandir()` for `craft\services` so tests can simulate file systems that don't list `.` and `..`.
+ */
+function scandir(string $directory): array|false
+{
+    $entries = \scandir($directory);
+    if ($entries !== false && ProjectConfigTest::$hideDotEntries) {
+        return array_values(array_diff($entries, ['.', '..']));
+    }
+    return $entries;
 }

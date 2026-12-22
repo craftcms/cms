@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use craft\web\View;
  */
 class D3Asset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
     /**
@@ -35,9 +33,6 @@ class D3Asset extends AssetBundle
         'fr' => 'fr-FR',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);
@@ -116,7 +111,6 @@ class D3Asset extends AssetBundle
 
     /**
      * Returns a D3 format definition if it exists.
-     *
      */
     private function _def(string $dir, string $file): ?string
     {

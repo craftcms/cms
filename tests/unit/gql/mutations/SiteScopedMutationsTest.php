@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -79,7 +80,7 @@ class SiteScopedMutationsTest extends TestCase
         $siteCount = $this->siteCount($element);
 
         $this->setSchema([$this->siteA], $type, 'delete');
-        $this->expectError(fn(): bool => $this->delete($type, $element->id));
+        $this->expectError(fn (): bool => $this->delete($type, $element->id));
         self::assertSame($siteCount, $this->siteCount($element), 'The element still exists in all its sites.');
 
         $this->setSchema(Craft::$app->getSites()->getAllSites(), $type, 'delete');
@@ -102,7 +103,7 @@ class SiteScopedMutationsTest extends TestCase
         $entry = $this->createElement('entry');
 
         $this->setSchema([$this->siteA], 'entry', 'delete');
-        $this->expectError(fn(): bool => (new EntryMutationResolver())->deleteEntry(null, [
+        $this->expectError(fn (): bool => (new EntryMutationResolver())->deleteEntry(null, [
             'id' => $entry->id,
             'siteId' => $this->siteA->id,
         ], null, $this->make(ResolveInfo::class)));
@@ -120,7 +121,7 @@ class SiteScopedMutationsTest extends TestCase
         self::assertTrue(Craft::$app->getElements()->saveElement($siteADraft));
 
         $this->setSchema([$this->siteB], 'entry', 'save', ['elements.drafts:read']);
-        $this->expectError(fn(): int => (new EntryMutationResolver())->publishDraft(null, [
+        $this->expectError(fn (): int => (new EntryMutationResolver())->publishDraft(null, [
             'id' => $draft->draftId,
         ], null, $this->make(ResolveInfo::class)));
         self::assertSame('Original', $this->entryTitle($entry, $this->siteA));
@@ -137,7 +138,7 @@ class SiteScopedMutationsTest extends TestCase
         $entry = $this->createElement('entry');
 
         $this->setSchema([$this->siteC], 'entry', 'save');
-        $this->expectError(fn(): mixed => (new EntryMutationResolver())->createDraft(null, [
+        $this->expectError(fn (): mixed => (new EntryMutationResolver())->createDraft(null, [
             'id' => $entry->id,
         ], null, $this->make(ResolveInfo::class)));
         self::assertFalse(Entry::find()->draftOf($entry)->site('*')->status(null)->exists());

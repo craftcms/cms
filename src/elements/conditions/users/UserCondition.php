@@ -13,9 +13,6 @@ use craft\elements\conditions\ElementCondition;
  */
 class UserCondition extends ElementCondition
 {
-    /**
-     * @inheritdoc
-     */
     protected function selectableConditionRules(): array
     {
         $types = array_merge(parent::selectableConditionRules(), [

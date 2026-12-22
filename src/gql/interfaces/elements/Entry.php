@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,24 +24,16 @@ use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends Structure
 {
-    /**
-     * @inheritdoc
-     */
     public static function getTypeGenerator(): string
     {
         return EntryType::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getType(): Type
     {
         if ($type = GqlEntityRegistry::getEntity(self::getName())) {
@@ -59,17 +52,11 @@ class Entry extends Structure
         return $type;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'EntryInterface';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         $gqlService = Craft::$app->getGql();
@@ -215,7 +202,7 @@ class Entry extends Structure
                     ...$allFieldArguments,
                 ],
                 'description' => 'Returns the previous element relative to this one, from a given set of criteria.',
-                'complexity' => fn($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
+                'complexity' => fn ($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
             ],
             'next' => [
                 'name' => 'next',
@@ -225,7 +212,7 @@ class Entry extends Structure
                     ...$allFieldArguments,
                 ],
                 'description' => 'Returns the next element relative to this one, from a given set of criteria.',
-                'complexity' => fn($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
+                'complexity' => fn ($childrenComplexity, $args): int|float => $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1 * (int)!empty($args),
             ],
             'enabledForSite' => [
                 'name' => 'enabledForSite',
@@ -235,9 +222,6 @@ class Entry extends Structure
         ]), self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     private static function getConditionalFields(array $sectionFieldArguments): array
     {
         $fields = [];

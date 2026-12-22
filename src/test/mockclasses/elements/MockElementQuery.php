@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,6 +17,7 @@ use craft\helpers\StringHelper;
 /**
  * MockElementQuery is used to mimic element queries and mock their results
  *
+ * @extends ElementQuery<array-key, ExampleElement>
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5
  */
@@ -33,9 +35,6 @@ class MockElementQuery extends ElementQuery
      */
     protected array $properties = [];
 
-    /**
-     * MockElementQuery constructor.
-     */
     public function __construct()
     {
         parent::__construct(ExampleElement::class);
@@ -45,6 +44,7 @@ class MockElementQuery extends ElementQuery
      * Generate a more specific query class for the provided element type class.
      *
      * @param class-string<ElementInterface> $elementClass
+     * @return ElementQuery<array-key, ElementInterface>
      */
     public static function generateSpecificQueryClass(string $elementClass): ElementQuery
     {
@@ -130,9 +130,6 @@ class MockElementQuery extends ElementQuery
         return $this->returnValues;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function one($db = null): mixed
     {
         return $this->returnValues !== [] ? reset($this->returnValues) : null;

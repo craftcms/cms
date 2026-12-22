@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -172,7 +173,7 @@ class ElementPrevNextTest extends TestCase
             $this->_makeEntry($section, 'Entry C2', $primarySite->id);
 
             $query = '{ entries(section: "prevNextTestSectionC") { id next { id localized { id siteId prev { siteId } next { siteId } } } } }';
-            $siteIds = fn(array $localized): array => array_map(fn(array $element): string => (string)$element['siteId'], $localized);
+            $siteIds = fn (array $localized): array => array_map(fn (array $element): string => (string)$element['siteId'], $localized);
 
             // Control: with every site in scope, `localized` returns the other two sites' copies.
             $localized = $this->_queryNextLocalized($query, [
@@ -260,7 +261,7 @@ class ElementPrevNextTest extends TestCase
         $section->enableVersioning = false;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$this->entryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,

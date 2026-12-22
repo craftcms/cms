@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -83,7 +84,7 @@ class ElementRelationParamParser extends BaseObject
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
+            fn ($relatedToParam): array => static::normalizeRelatedToCriteria($relatedToParam, $siteId)
         )->all();
 
         if ($glue === 'or') {
@@ -135,7 +136,7 @@ class ElementRelationParamParser extends BaseObject
 
         // Normalize the sourceSite param (should be an ID or list of IDs)
         if ($relCriteria['sourceSite']) {
-            $sourceSiteIds = array_map(function(mixed $site) {
+            $sourceSiteIds = array_map(function (mixed $site) {
                 if ($site instanceof Site) {
                     return $site->id;
                 }
@@ -235,7 +236,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Parses a part of a relatedTo element query param and returns the condition or `false` if there's an issue.
-     *
      */
     private function _subparse(mixed $relCriteria): mixed
     {
@@ -488,7 +488,6 @@ class ElementRelationParamParser extends BaseObject
 
     /**
      * Returns a field model based on its handle or ID.
-     *
      */
     private function _getField(mixed $field, ?array &$fieldHandleParts, bool $useElementQueryFields): ?FieldInterface
     {

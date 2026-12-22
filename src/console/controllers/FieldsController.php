@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -46,12 +47,12 @@ class FieldsController extends Controller
         $fieldsService = Craft::$app->getFields();
 
         $handles = Collection::make($handles)
-            ->map(function(string $handle) use ($fieldsService) {
+            ->map(function (string $handle) use ($fieldsService) {
                 if (str_ends_with($handle, '#')) {
                     $pattern = preg_quote(substr($handle, 0, -1), '/');
                     return Collection::make($fieldsService->getAllFields())
-                        ->filter(fn(FieldInterface $field): int|false => preg_match("/^$pattern\d*$/", $field->handle))
-                        ->map(fn(FieldInterface $field): ?string => $field->handle)
+                        ->filter(fn (FieldInterface $field): int|false => preg_match("/^$pattern\d*$/", $field->handle))
+                        ->map(fn (FieldInterface $field): ?string => $field->handle)
                         ->all();
                 }
                 return $handle;
@@ -68,7 +69,7 @@ class FieldsController extends Controller
         try {
             /** @var Collection<string,FieldInterface> $fields */
             $fields = Collection::make($handles)
-                ->map(function(string $handle) use ($fieldsService): MergeableFieldInterface {
+                ->map(function (string $handle) use ($fieldsService): MergeableFieldInterface {
                     $field = $fieldsService->getFieldByHandle($handle);
                     if (!$field instanceof MergeableFieldInterface) {
                         $message = $field ? sprintf("%s fields don’t support merging.\n", $field::displayName()) : null;
@@ -76,19 +77,19 @@ class FieldsController extends Controller
                     }
                     return $field;
                 })
-                ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
+                ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
         } catch (InvalidFieldException $e) {
             $this->stderr(sprintf("%s\n", $e->getMessage()), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
         /** @var Collection<string,FieldLayout[]> $layoutsByField */
-        $layoutsByField = $fields->map(fn(FieldInterface $field) => $fieldsService->findFieldUsages($field));
+        $layoutsByField = $fields->map(fn (FieldInterface $field) => $fieldsService->findFieldUsages($field));
         /** @var Collection<FieldLayout> $layouts */
         $layouts = $layoutsByField->values()->flatten(1)->unique();
 
         // Make sure all the layouts either have an ID or UUID; otherwise we wouldn't know what to do with it
-        $unsavableLayouts = $layouts->filter(fn(FieldLayout $layout): bool => !$layout->id && !$layout->uid);
+        $unsavableLayouts = $layouts->filter(fn (FieldLayout $layout): bool => !$layout->id && !$layout->uid);
         if ($unsavableLayouts->isNotEmpty()) {
             $this->output(<<<EOD
 These fields can’t be merged because they’re used in field layouts that don’t
@@ -102,11 +103,11 @@ EOD, Console::FG_RED);
         }
 
         // If any of them are single-instance fields, make sure there are no layouts that already 2+ of them
-        if ($fields->contains(fn(FieldInterface $field): bool => !$field::isMultiInstance())) {
+        if ($fields->contains(fn (FieldInterface $field): bool => !$field::isMultiInstance())) {
             foreach ($layouts as $layout) {
                 $includedFieldCount = 0;
                 foreach ($layout->getCustomFields() as $layoutField) {
-                    if ($fields->contains(fn(FieldInterface $field): bool => $field->id === $layoutField->id)) {
+                    if ($fields->contains(fn (FieldInterface $field): bool => $field->id === $layoutField->id)) {
                         $includedFieldCount++;
                         if ($includedFieldCount > 1) {
                             break;
@@ -115,8 +116,8 @@ EOD, Console::FG_RED);
                 }
                 if ($includedFieldCount > 1) {
                     $singleInstanceFields = $fields
-                        ->filter(fn(FieldInterface $field): bool => !$field::isMultiInstance())
-                        ->map(fn(FieldInterface $field): string => sprintf('%s (%s)', $field->name, $field::displayName()))
+                        ->filter(fn (FieldInterface $field): bool => !$field::isMultiInstance())
+                        ->map(fn (FieldInterface $field): string => sprintf('%s (%s)', $field->name, $field::displayName()))
                         ->all();
                     $this->output($this->markdownToAnsi(sprintf(<<<EOD
 These fields can’t be merged because %s %s support multiple instances,
@@ -132,7 +133,7 @@ EOD,
         }
 
         /** @var Collection<string,bool> $canMergeByField */
-        $canMergeByField = $fields->map(fn(): bool => true);
+        $canMergeByField = $fields->map(fn (): bool => true);
         $reasons = [];
 
         foreach ($fields as $fieldA) {
@@ -148,13 +149,13 @@ EOD,
         }
 
         /** @var Collection<string,string> $mergeableFields */
-        $mergeableFields = $canMergeByField->filter()->map(fn(bool $value, string $handle): string => $handle);
+        $mergeableFields = $canMergeByField->filter()->map(fn (bool $value, string $handle): string => $handle);
 
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
                 $reasons !== []
-                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
+                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn (string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
@@ -165,7 +166,7 @@ EOD,
             $this->warning('Merging relation fields should only be done after all elements using them have been resaved.');
             if ($this->confirm('Resave them now?', true)) {
                 $description = sprintf('Running `resave/all --with-fields=%s`', implode(',', $handles));
-                $this->do($description, function() use ($handles): void {
+                $this->do($description, function () use ($handles): void {
                     $this->output();
                     Console::indent();
                     try {
@@ -180,7 +181,7 @@ EOD,
         }
 
         $persistingField = $this->choosePersistingField($fields, $layoutsByField, $mergeableFields);
-        $outgoingFields = $fields->filter(fn(FieldInterface $field): bool => $field->handle !== $persistingField->handle);
+        $outgoingFields = $fields->filter(fn (FieldInterface $field): bool => $field->handle !== $persistingField->handle);
 
         $this->output();
 
@@ -221,15 +222,15 @@ MD, $fields->keys()->join(',')));
 
         /** @var Collection<Collection<FieldInterface>> $groups */
         $groups = Collection::make($fieldsService->getAllFields())
-            ->filter(fn($field): bool => $field instanceof MergeableFieldInterface)
-            ->groupBy(fn(FieldInterface $field): string => implode(',', [
+            ->filter(fn ($field): bool => $field instanceof MergeableFieldInterface)
+            ->groupBy(fn (FieldInterface $field): string => implode(',', [
                 $field::class,
                 (int)$field->searchable,
                 $field->translationMethod,
                 $field->translationKeyFormat ?? '-',
                 md5(Json::encode($field->getSettings())),
             ]))
-            ->filter(function(Collection $group) {
+            ->filter(function (Collection $group) {
                 if ($group->count() === 1) {
                     return false;
                 }
@@ -238,7 +239,7 @@ MD, $fields->keys()->join(',')));
                 /** @var MergeableFieldInterface $first */
                 $first = $others->shift();
                 $reason = null;
-                return $others->doesntContain(fn(MergeableFieldInterface $other): bool => (
+                return $others->doesntContain(fn (MergeableFieldInterface $other): bool => (
                     !$other->canMergeInto($first, $reason) ||
                     !$first->canMergeFrom($other, $reason)
                 ));
@@ -267,13 +268,13 @@ MD, $fields->keys()->join(',')));
             $this->output();
             $usagesByField = [];
             $group = $group
-                ->each(function(FieldInterface $field) use ($fieldsService, &$usagesByField): void {
+                ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
-                ->sortBy(fn(FieldInterface $field): ?string => $field->handle)
-                ->sortBy(fn(FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
-                ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
-                ->each(function(FieldInterface $field) use (&$usagesByField): void {
+                ->sortBy(fn (FieldInterface $field): ?string => $field->handle)
+                ->sortBy(fn (FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
+                ->keyBy(fn (FieldInterface $field): ?string => $field->handle)
+                ->each(function (FieldInterface $field) use (&$usagesByField): void {
                     $this->output($this->markdownToAnsi(sprintf(
                         " - `%s` (%s)",
                         $field->handle,
@@ -291,13 +292,13 @@ MD, $fields->keys()->join(',')));
 
             $mergingRelationFields = $group->first() instanceof BaseRelationField;
             if ($mergingRelationFields) {
-                $handles = $group->map(fn(FieldInterface $field): ?string => $field->handle)->values()->all();
+                $handles = $group->map(fn (FieldInterface $field): ?string => $field->handle)->values()->all();
                 array_push($relationFieldHandles, ...$handles);
                 $this->warning('Merging relation fields should only be done after all elements using them have been resaved.');
                 if ($this->confirm('Resave them now?', true)) {
                     $this->do(
                         sprintf('Running `resave/all --with-fields=%s`', implode(',', $handles)),
-                        function() use ($handles): void {
+                        function () use ($handles): void {
                             $this->output();
                             Console::indent();
                             try {
@@ -317,8 +318,8 @@ MD, $fields->keys()->join(',')));
             $choice = $this->select(
                 'Choose:',
                 $group
-                    ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
-                    ->map(fn(FieldInterface $field): string => $field->getUiLabel())
+                    ->keyBy(fn (FieldInterface $field): ?string => $field->handle)
+                    ->map(fn (FieldInterface $field): string => $field->getUiLabel())
                     ->all(),
                 $group->first()->handle,
             );
@@ -329,7 +330,7 @@ MD, $fields->keys()->join(',')));
 
             $group
                 ->except($choice)
-                ->each(function(FieldInterface $outgoingField) use ($persistentField, $usagesByField, &$migrationPaths): void {
+                ->each(function (FieldInterface $outgoingField) use ($persistentField, $usagesByField, &$migrationPaths): void {
                     $this->output($this->markdownToAnsi("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`"));
                     $this->mergeFields($persistentField, $outgoingField, $usagesByField[$outgoingField->id], $migrationPaths);
                     $this->output();
@@ -374,7 +375,7 @@ MD, implode(',', $relationFieldHandles)));
     ): FieldInterface {
         if ($mergeableFields->count() > 1) {
             /** @var Collection<string,string> $infoByField */
-            $infoByField = $mergeableFields->map(fn(string $handle): string => sprintf(
+            $infoByField = $mergeableFields->map(fn (string $handle): string => sprintf(
                 ' - `%s` (%s)',
                 $handle,
                 $this->usagesDescriptor($layoutsByField[$handle]),
@@ -389,12 +390,12 @@ MD, $infoByField->join("\n"))));
             $this->output();
 
             $layoutsByField = $layoutsByField
-                ->sortBy(fn(array $layouts): int => count($layouts), SORT_NUMERIC, true);
+                ->sortBy(fn (array $layouts): int => count($layouts), SORT_NUMERIC, true);
 
             $choice = $this->select(
                 'Choose:',
                 $layoutsByField
-                    ->map(fn(array $layouts, string $handle) => $fields[$handle]->name)
+                    ->map(fn (array $layouts, string $handle) => $fields[$handle]->name)
                     ->all(),
                 $layoutsByField->keys()->first());
 
@@ -433,7 +434,7 @@ MD, $infoByField->join("\n"))));
     ): void {
         $fieldsService = Craft::$app->getFields();
 
-        $this->do("Updating usages for `$outgoingField->handle`", function() use (
+        $this->do("Updating usages for `$outgoingField->handle`", function () use (
             $persistingField,
             $outgoingField,
             $outgoingLayouts,
@@ -441,7 +442,7 @@ MD, $infoByField->join("\n"))));
             $this->updateFieldUsages($persistingField, $outgoingField, $outgoingLayouts);
         });
 
-        $this->do("Removing `$outgoingField->handle`", function() use ($fieldsService, $outgoingField): void {
+        $this->do("Removing `$outgoingField->handle`", function () use ($fieldsService, $outgoingField): void {
             $fieldsService->deleteField($outgoingField);
         });
 
@@ -449,7 +450,7 @@ MD, $infoByField->join("\n"))));
         $migrationName = sprintf('m%s_merge_%s_into_%s', gmdate('ymd_His'), $outgoingField->handle, $persistingField->handle);
         $migrationPath = $migrationPaths[] = "$contentMigrator->migrationPath/$migrationName.php";
 
-        $this->do("Generating content migration for `$outgoingField->handle`", function() use (
+        $this->do("Generating content migration for `$outgoingField->handle`", function () use (
             $persistingField,
             $outgoingField,
             $migrationName,
@@ -508,7 +509,7 @@ MD, $infoByField->join("\n"))));
                     $fieldsService->saveLayout($layout);
                 }
                 if ($layout->uid) {
-                    $projectConfigOccurrences = $projectConfigService->find(fn(array $item): bool => (
+                    $projectConfigOccurrences = $projectConfigService->find(fn (array $item): bool => (
                         isset($item[$layout->uid]) ||
                         in_array($layout->uid, array_column($item[ProjectConfig::ASSOC_KEY] ?? [], 0), true)
                     ));
@@ -564,7 +565,7 @@ MD, $infoByField->join("\n"))));
         }
 
         foreach ($fields as $field) {
-            $this->do("Deleting `$field->name`", function() use ($fieldsService, $field): void {
+            $this->do("Deleting `$field->name`", function () use ($fieldsService, $field): void {
                 $fieldsService->deleteField($field);
             });
         }

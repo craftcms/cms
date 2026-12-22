@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -68,9 +69,6 @@ class AssetLocationValidator extends Validator
      */
     public bool $avoidFilenameConflicts;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -82,9 +80,6 @@ class AssetLocationValidator extends Validator
         $this->filenameConflict ??= Craft::t('app', 'A file with the name “{filename}” already exists.');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         /** @var Asset $model */

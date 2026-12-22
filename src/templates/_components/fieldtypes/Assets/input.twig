@@ -9,7 +9,7 @@
     name: name|namespaceInputName,
     elementType: elementType,
     sources: sources,
-    condition: condition ? condition.getConfig() : null,
+    condition: condition ? craft.app.security.hashData(condition.getConfig()|json_encode) : null,
     referenceElementId: referenceElement.id ?? null,
     referenceElementOwnerId: (referenceElement ?? null) is instance of('craft\\base\\NestedElementInterface')
         ? referenceElement.getOwnerId()

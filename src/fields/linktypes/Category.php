@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Category as CategoryElement;
+use craft\gql\resolvers\elements\Category as CategoryResolver;
 
 /**
  * Category link type.
@@ -21,6 +23,11 @@ class Category extends BaseElementLinkType
     protected static function elementType(): string
     {
         return CategoryElement::class;
+    }
+
+    public static function elementResolverClass(): ?string
+    {
+        return CategoryResolver::class;
     }
 
     protected function availableSourceKeys(): array

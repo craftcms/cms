@@ -7,18 +7,20 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\auth\methods\TOTP;
 use craft\controllers\AuthController;
 use craft\elements\User;
 use craft\test\TestCase;
 use UnitTester;
+use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 
 /**
  * Unit tests for AuthController
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 5.12.8
  */
 class AuthControllerTest extends TestCase
 {
@@ -50,6 +52,7 @@ class AuthControllerTest extends TestCase
 
     protected function _after(): void
     {
+        Craft::$app->getAuth()->setUser(null);
         Craft::$app->getUser()->setImpersonatorId(null);
         Craft::$app->getConfig()->getGeneral()->elevatedSessionDuration = $this->originalElevatedSessionDuration;
         if ($this->impersonator) {
@@ -104,6 +107,33 @@ class AuthControllerTest extends TestCase
         $this->prepareRequest(['credentials' => '{}']);
         $this->expectException(ForbiddenHttpException::class);
         $this->controller()->actionVerifyPasskeyCreation();
+    }
+
+    #[DataProvider('arrayCodeDataProvider')]
+    public function testArrayCode(string $action): void
+    {
+        $user = User::find()->admin()->one();
+        self::assertNotNull($user);
+        $authService = Craft::$app->getAuth();
+        $authService->setUser($user);
+        Craft::$app->getSession()->set($authService->getMethod(TOTP::class, $user)->secretParam, 'JBSWY3DPEHPK3PXP');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams(['code' => ['x']]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new AuthController('auth', Craft::$app);
+        $this->expectException(BadRequestHttpException::class);
+        $controller->$action();
+    }
+
+    public static function arrayCodeDataProvider(): array
+    {
+        return [
+            'verify-totp' => ['actionVerifyTotp'],
+            'verify-recovery-code' => ['actionVerifyRecoveryCode'],
+        ];
     }
 
     private function impersonate(): void

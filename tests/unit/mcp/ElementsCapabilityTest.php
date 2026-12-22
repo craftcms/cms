@@ -205,7 +205,7 @@ class ElementsCapabilityTest extends TestCase
             'fields' => ['nemMatrix' => ['sortOrder' => [$c, $a, $b]]],
         ], write: true);
 
-        $list = fn(array $criteria): array => array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'], 'id');
+        $list = fn (array $criteria): array => array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'], 'id');
 
         self::assertSame([$c, $a, $b], $list(['ownerId' => $owner['id']]));
         self::assertSame([$c, $b, $a], $list(['ownerId' => $owner['id'], 'orderBy' => 'elements.id desc']));
@@ -230,8 +230,8 @@ class ElementsCapabilityTest extends TestCase
         ], write: true)['element'];
         [$a, $b] = array_column($owner['nemMatrix'], 'id');
         $ownerId = $owner['id'];
-        $texts = fn(int $ownerId, string $field): array => array_map(
-            fn(Entry $entry): mixed => $entry->getFieldValue('nemText'),
+        $texts = fn (int $ownerId, string $field): array => array_map(
+            fn (Entry $entry): mixed => $entry->getFieldValue('nemText'),
             Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
         );
         [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();
@@ -391,7 +391,7 @@ class ElementsCapabilityTest extends TestCase
         // Nested permissions are only saved with their parents
         $permissions = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
         // Each MCP request runs in its own process, so drop the permissions this one has cached
-        $has = function(string $permission) use ($target): bool {
+        $has = function (string $permission) use ($target): bool {
             Craft::$app->getUserPermissions()->reset();
             return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
         };

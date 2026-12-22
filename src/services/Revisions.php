@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -95,7 +96,7 @@ class Revisions extends Component
 
         try {
             if (!$force || !$num) {
-                $lastRevisionInfo = Craft::$app->getDb()->usePrimary(fn() => (new Query())
+                $lastRevisionInfo = Craft::$app->getDb()->usePrimary(fn () => (new Query())
                     ->select(['e.id', 'r.num', 'e.dateCreated'])
                     ->from(['e' => Table::ELEMENTS])
                     ->innerJoin(['r' => Table::REVISIONS], '[[r.id]] = [[e.revisionId]]')

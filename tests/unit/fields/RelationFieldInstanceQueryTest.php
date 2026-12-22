@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -153,7 +154,7 @@ class RelationFieldInstanceQueryTest extends TestCase
         Craft::configure($query, [$handle => $value($this->targetA, $this->targetB)]);
 
         self::assertSame(
-            array_map(fn(int $i): int => $this->sourceIds[$i], $expected),
+            array_map(fn (int $i): int => $this->sourceIds[$i], $expected),
             $query->ids(),
         );
     }
@@ -200,18 +201,18 @@ class RelationFieldInstanceQueryTest extends TestCase
     public static function queryDataProvider(): array
     {
         return [
-            'first, ID' => ['firstEntries', fn(int $a, int $b): array => [$b], [1]],
-            'second, ID' => ['secondEntries', fn(int $a, int $b): array => [$a], [2]],
-            'first, ID in a single-instance layout' => ['firstEntries', fn(int $a, int $b): array => [$a], [0, 3]],
-            'first, any of' => ['firstEntries', fn(int $a, int $b): array => [$a, $b], [0, 1, 3]],
-            'first, all of' => ['firstEntries', fn(int $a, int $b): array => ['and', $a, $b], []],
-            'third, ID' => ['thirdEntries', fn(int $a, int $b): array => [$a], [4]],
-            'second, all of' => ['secondEntries', fn(int $a, int $b): array => ['and', $a, $b], [2]],
-            'first, element' => ['firstEntries', fn(int $a, int $b): array => [Entry::find()->id($b)->status(null)->one()], [1]],
-            'second, element query' => ['secondEntries', fn(int $a, int $b): EntryQuery => Entry::find()->id($b)->status(null), [0, 2]],
-            'first, unsaved element' => ['firstEntries', fn(int $a, int $b): array => [new Entry()], []],
-            'first, any of with an unsaved element' => ['firstEntries', fn(int $a, int $b): array => [$b, new Entry()], [1]],
-            'first, all of with an unsaved element' => ['firstEntries', fn(int $a, int $b): array => ['and', $b, new Entry()], []],
+            'first, ID' => ['firstEntries', fn (int $a, int $b): array => [$b], [1]],
+            'second, ID' => ['secondEntries', fn (int $a, int $b): array => [$a], [2]],
+            'first, ID in a single-instance layout' => ['firstEntries', fn (int $a, int $b): array => [$a], [0, 3]],
+            'first, any of' => ['firstEntries', fn (int $a, int $b): array => [$a, $b], [0, 1, 3]],
+            'first, all of' => ['firstEntries', fn (int $a, int $b): array => ['and', $a, $b], []],
+            'third, ID' => ['thirdEntries', fn (int $a, int $b): array => [$a], [4]],
+            'second, all of' => ['secondEntries', fn (int $a, int $b): array => ['and', $a, $b], [2]],
+            'first, element' => ['firstEntries', fn (int $a, int $b): array => [Entry::find()->id($b)->status(null)->one()], [1]],
+            'second, element query' => ['secondEntries', fn (int $a, int $b): EntryQuery => Entry::find()->id($b)->status(null), [0, 2]],
+            'first, unsaved element' => ['firstEntries', fn (int $a, int $b): array => [new Entry()], []],
+            'first, any of with an unsaved element' => ['firstEntries', fn (int $a, int $b): array => [$b, new Entry()], [1]],
+            'first, all of with an unsaved element' => ['firstEntries', fn (int $a, int $b): array => ['and', $b, new Entry()], []],
         ];
     }
 

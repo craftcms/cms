@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class DateTimeHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -238,7 +237,6 @@ class DateTimeHelper
 
     /**
      * Returns the timezone abbreviation for a given timezone name.
-     *
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
@@ -715,7 +713,6 @@ class DateTimeHelper
 
     /**
      * Returns the number of seconds that a given DateInterval object spans.
-     *
      */
     public static function intervalToSeconds(DateInterval $dateInterval): int
     {
@@ -727,7 +724,6 @@ class DateTimeHelper
 
     /**
      * Returns true if interval string is a valid interval.
-     *
      */
     public static function isValidIntervalString(string $intervalString): bool
     {
@@ -894,7 +890,6 @@ class DateTimeHelper
 
     /**
      * Normalizes and returns a date string along with the format it was set in.
-     *
      */
     private static function _parseDate(string $value, Locale $locale): array
     {
@@ -941,7 +936,6 @@ class DateTimeHelper
 
     /**
      * Normalizes and returns a time string along with the format it was set in
-     *
      */
     private static function _parseTime(string $value, Locale $locale): array
     {
@@ -971,7 +965,7 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v): string => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn ($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];

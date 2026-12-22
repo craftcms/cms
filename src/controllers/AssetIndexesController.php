@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,9 +33,6 @@ use yii\web\Response;
  */
 class AssetIndexesController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -45,9 +43,6 @@ class AssetIndexesController extends Controller
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -72,8 +67,8 @@ class AssetIndexesController extends Controller
         $listEmptyFolders = (bool)$request->getBodyParam('listEmptyFolders', false);
 
         // Typecast volume IDs and filter out any disallowed volumes
-        $volumeIds = array_map(fn($volumeId): int => (int)$volumeId, $volumeIds);
-        $allowedVolumeIds = array_map(fn(Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
+        $volumeIds = array_map(fn ($volumeId): int => (int)$volumeId, $volumeIds);
+        $allowedVolumeIds = array_map(fn (Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
 
         if ($volumeIds === []) {
@@ -256,7 +251,6 @@ class AssetIndexesController extends Controller
 
     /**
      * Prepare session data for transport.
-     *
      */
     private function prepareSessionData(AssetIndexingSession $indexingSession): array
     {

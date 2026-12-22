@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -149,7 +150,7 @@ class App
 
     private static function parseNestedEnv(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m): mixed => static::env($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m): mixed => static::env($m[1]), $value);
     }
 
     /**
@@ -254,7 +255,7 @@ class App
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function (array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -380,7 +381,7 @@ class App
      */
     public static function editions(): array
     {
-        return array_map(fn(CmsEdition $edition) => $edition->value, CmsEdition::cases());
+        return array_map(fn (CmsEdition $edition) => $edition->value, CmsEdition::cases());
     }
 
     /**
@@ -527,7 +528,6 @@ class App
 
     /**
      * Removes distribution info from a version string, and returns the highest version number found in the remainder.
-     *
      */
     public static function normalizeVersion(string $version): string
     {
@@ -540,8 +540,8 @@ class App
 
         // Return the highest version
         preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
-        $versions = array_map(fn(array $match): string => $match[0], $matches);
-        usort($versions, fn($a, $b): int => match (true) {
+        $versions = array_map(fn (array $match): string => $match[0], $matches);
+        usort($versions, fn ($a, $b): int => match (true) {
             version_compare($a, $b, '<') => 1,
             version_compare($a, $b, '>') => -1,
             default => 0,
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function (array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();
@@ -736,7 +736,7 @@ class App
 
         $testValue = sprintf('%sM', ceil($testBytes / (1024 * 1024)));
         /** @phpstan-ignore-next-line */
-        set_error_handler(function(): void {
+        set_error_handler(function (): void {
         });
         $result = ini_set('memory_limit', $testValue);
         $newValue = ini_get('memory_limit');
@@ -1029,7 +1029,7 @@ class App
         ];
 
         if ($driver === Connection::DRIVER_PGSQL && $dbConfig->setSchemaOnConnect && $dbConfig->schema) {
-            $config['on afterOpen'] = function(Event $event) use ($dbConfig): void {
+            $config['on afterOpen'] = function (Event $event) use ($dbConfig): void {
                 /** @var Connection $db */
                 $db = $event->sender;
                 $db->createCommand("SET search_path TO $dbConfig->schema;")->execute();
@@ -1372,7 +1372,7 @@ class App
             $isCraft = $handle === 'craft';
             if ($isCraft) {
                 $name = 'Craft';
-                $editions = array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
+                $editions = array_map(fn (CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
                 $currentEdition = Craft::$app->edition->handle();
                 $currentEditionName = Craft::$app->edition->name;
                 $licensedEdition = isset($licenseInfo['edition']) ? CmsEdition::fromHandle($licenseInfo['edition']) : CmsEdition::Solo;
@@ -1546,7 +1546,7 @@ class App
      */
     public static function licensingIssuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn(array $issue) => Json::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn (array $issue) => Json::encode($issue[2]), $issues);
         sort($resolveItems);
         return md5(implode('', $resolveItems));
     }
@@ -1627,5 +1627,215 @@ class App
             // Craft isn't installed yet. See if it's cached as a fallback.
             return Craft::$app->getCache()->get($assetManager->getCacheKeyForPathHash($hash));
         }
+    }
+
+    /**
+     * Normalizes an action or controller ID that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore, such as `step-2`, to the ID Yii accepts now, such as `step2`. IDs that Yii never accepted, such as
+     * `-2fa`, are returned unchanged.
+     *
+     * @internal
+     */
+    public static function normalizeActionId(string $id): string
+    {
+        if (!preg_match('/^(?:[a-z0-9_]+-)*[a-z0-9_]+$/', $id)) {
+            return $id;
+        }
+
+        return preg_replace('/-(?=[0-9_])/', '', $id);
+    }
+
+    /**
+     * Creates a controller action, resolving IDs that Yii 2.0.55 and earlier accepted with a hyphen before a digit or
+     * underscore. The action gets the normalized ID, so access checks see the same ID for either form, and the old
+     * form is logged as deprecated.
+     *
+     * @param callable(string):(\yii\base\Action|null) $create The controller’s parent `createAction()` method
+     * @internal
+     */
+    public static function createAction(\yii\base\Controller $controller, string $id, callable $create): ?\yii\base\Action
+    {
+        if ($id === '') {
+            $id = $controller->defaultAction;
+        }
+
+        $action = $create($id);
+        if ($action !== null) {
+            return $action;
+        }
+
+        $normalizedId = static::normalizeActionId($id);
+        if ($normalizedId === $id) {
+            return null;
+        }
+
+        // Only restore inline actions, so the alias never runs an action from actions() that it didn't run before
+        if (isset($controller->actions()[$normalizedId])) {
+            return null;
+        }
+
+        $action = $create($normalizedId);
+        if ($action === null) {
+            return null;
+        }
+
+        // Yii's action filters match the action ID, so resolving the alias must not change which of them apply.
+        // runAction() sets the requested and current actions before it attaches behaviors, so behaviors() sees them here too.
+        $previousRequestedAction = Craft::$app->requestedAction;
+        $previousAction = $controller->action;
+        Craft::$app->requestedAction ??= $action;
+        $controller->action = $action;
+        try {
+            $filtersMatch = self::actionFiltersMatchAlike($controller, $id, $normalizedId);
+        } finally {
+            Craft::$app->requestedAction = $previousRequestedAction;
+            $controller->action = $previousAction;
+        }
+        if (!$filtersMatch) {
+            return null;
+        }
+
+        $route = $controller->getUniqueId() . "/$id";
+        Craft::$app->getDeprecator()->log("action:$route", "The `$route` route is deprecated. Use `{$action->getUniqueId()}` instead.");
+
+        return $action;
+    }
+
+    /**
+     * Returns whether the action filters attached to a controller and its modules treat two of its action IDs alike. Filters
+     * with their own action ID or activation logic count as different, unless they're Craft's conditional filters and
+     * neither ID activates them.
+     */
+    private static function actionFiltersMatchAlike(\yii\base\Controller $controller, string $id1, string $id2): bool
+    {
+        $owners = [$controller];
+        for ($module = $controller->module; $module !== null; $module = $module->module) {
+            $owners[] = $module;
+        }
+
+        // Getting behaviors attaches them, which a request normally does later, after beforeAction() setup. When they
+        // aren't attached yet, inspect a clone's, so the owner still attaches its own at the usual point.
+        $behaviorsProperty = new \ReflectionProperty(\yii\base\Component::class, '_behaviors');
+
+        foreach ($owners as $owner) {
+            if ($behaviorsProperty->getValue($owner) !== null) {
+                $behaviors = $owner->getBehaviors();
+            } elseif ($owner === $controller && $controller->action !== null) {
+                // Give the clone its own copy of the action, as the current and requested action, so behaviors() sees
+                // the same action-controller relationship it does during the request
+                $inspected = clone $controller;
+                $inspected->action = clone $controller->action;
+                $inspected->action->controller = $inspected; // @phpstan-ignore assign.propertyType (Action's controller template is covariant)
+                $requestedAction = Craft::$app->requestedAction;
+                if ($requestedAction === $controller->action) {
+                    Craft::$app->requestedAction = $inspected->action;
+                }
+                try {
+                    $behaviors = $inspected->getBehaviors();
+                } finally {
+                    Craft::$app->requestedAction = $requestedAction;
+                }
+            } else {
+                $behaviors = (clone $owner)->getBehaviors();
+            }
+            foreach ($behaviors as $behavior) {
+                // VerbFilter isn't an ActionFilter, but it looks up the action ID too
+                if ($behavior instanceof \yii\filters\VerbFilter) {
+                    // Compare the verbs the way VerbFilter checks them: uppercased, in any order
+                    $verbs = function (string $id) use ($behavior): ?array {
+                        $verbs = $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
+                        if ($verbs === null) {
+                            return null;
+                        }
+                        $verbs = array_unique(array_map(strtoupper(...), $verbs));
+                        sort($verbs);
+                        return $verbs;
+                    };
+                    if ($verbs($id1) !== $verbs($id2)) {
+                        return false;
+                    }
+                    continue;
+                }
+
+                if (!$behavior instanceof \yii\base\ActionFilter) {
+                    continue;
+                }
+
+                // A custom getActionId() changes the IDs that only/except see
+                if ((new \ReflectionMethod($behavior, 'getActionId'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class) {
+                    return false;
+                }
+
+                // A custom isActive() may ignore only/except. Craft's conditional filters check them first, through
+                // the parent's isActive(), so they're only safe when the parent is ActionFilter's.
+                $isActive = new \ReflectionMethod($behavior, 'isActive');
+                $customIsActive = $isActive->getDeclaringClass()->name !== \yii\base\ActionFilter::class;
+                if ($customIsActive && (
+                    !in_array($isActive->getFileName(), [
+                        (new \ReflectionClass(\craft\filters\ConditionalFilterTrait::class))->getFileName(),
+                        (new \ReflectionClass(\craft\filters\SiteFilterTrait::class))->getFileName(),
+                    ], true) ||
+                    (new \ReflectionMethod(get_parent_class($isActive->class), 'isActive'))->getDeclaringClass()->name !== \yii\base\ActionFilter::class
+                )) {
+                    return false;
+                }
+
+                // Mirror ActionFilter::getActionId() and its wildcard matching
+                $matchesAny = function (array $patterns, string $id) use ($controller, $owner): bool {
+                    if ($owner instanceof \yii\base\Module) {
+                        $mid = $owner->getUniqueId();
+                        $id = $controller->getUniqueId() . "/$id";
+                        if ($mid !== '') {
+                            $id = substr($id, strlen($mid) + 1);
+                        }
+                    }
+                    foreach ($patterns as $pattern) {
+                        if (\yii\helpers\StringHelper::matchWildcard($pattern, $id)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                $applies = fn (string $id): bool => (empty($behavior->only) || $matchesAny($behavior->only, $id)) && !$matchesAny($behavior->except, $id);
+
+                $active = $applies($id1);
+                if ($active !== $applies($id2)) {
+                    return false;
+                }
+                if (!$active) {
+                    continue;
+                }
+
+                // Conditional filters' `when` callbacks may check the action ID
+                if ($customIsActive) {
+                    return false;
+                }
+
+                // Auth methods skip authentication for the actions in `optional`, and composite ones check each of
+                // their auth methods' own selectors
+                if ($behavior instanceof \yii\filters\auth\AuthMethod && (
+                    ($behavior instanceof \yii\filters\auth\CompositeAuth && !empty($behavior->authMethods)) ||
+                    (new \ReflectionMethod($behavior, 'isOptional'))->getDeclaringClass()->name !== \yii\filters\auth\AuthMethod::class ||
+                    $matchesAny($behavior->optional, $id1) !== $matchesAny($behavior->optional, $id2)
+                )) {
+                    return false;
+                }
+
+                // Access rules match the action ID too
+                if ($behavior instanceof \yii\filters\AccessControl) {
+                    foreach ($behavior->rules as $rule) {
+                        // Custom rule objects, custom rule classes, and match callbacks may check the action ID
+                        if (!$rule instanceof \yii\filters\AccessRule || $rule::class !== \yii\filters\AccessRule::class || isset($rule->matchCallback)) {
+                            return false;
+                        }
+                        if (in_array($id1, $rule->actions ?? [], true) !== in_array($id2, $rule->actions ?? [], true)) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        return true;
     }
 }

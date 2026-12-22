@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\fields\data;
 
+use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\Serializable;
@@ -117,9 +119,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         return $this->getUrl();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = $this->traitFields();
@@ -131,11 +130,11 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         $fields['filename'] = 'filename';
         $fields['link'] = 'link';
         $fields['attributes'] = 'attributes';
-        $fields['defaultLabel'] = fn(): ?string => $this->getLabel(false);
-        $fields['elementType'] = fn(): ?string => $this->getElement() ? $this->getElement()::class : null;
-        $fields['elementId'] = fn(): ?int => $this->getElement()?->id;
-        $fields['elementSiteId'] = fn(): ?int => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn(): ?string => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['defaultLabel'] = fn (): ?string => $this->getLabel(false);
+        $fields['elementType'] = fn (): ?string => $this->getElement() ? $this->getElement()::class : null;
+        $fields['elementId'] = fn (): ?int => $this->getElement()?->id;
+        $fields['elementSiteId'] = fn (): ?int => $this->getElement()?->siteId;
+        $fields['elementTitle'] = fn (): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }
@@ -150,6 +149,16 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     }
 
     /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
+    }
+
+    /**
      * Returns the link value.
      */
     #[AllowedInSandbox]
@@ -157,6 +166,9 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     {
         if (!isset($this->renderedValue)) {
             $this->renderedValue = $this->linkType->renderValue($this->value);
+        } elseif ($this->linkType instanceof BaseElementLinkType && Craft::$app->getElements()->getIsCollectingCacheInfo()) {
+            // Rendering the value added the linked element to the active caches, so add it to any started since
+            $this->getElement();
         }
         return $this->renderedValue;
     }

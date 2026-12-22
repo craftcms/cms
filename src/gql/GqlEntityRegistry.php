@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,8 +11,6 @@ namespace craft\gql;
 use Craft;
 
 /**
- * Class GqlEntityRegistry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -23,7 +22,6 @@ class GqlEntityRegistry
 
     /**
      * Prefix GQL type name with the configured prefix.
-     *
      */
     public static function prefixTypeName(string $typeName): string
     {
@@ -68,7 +66,6 @@ class GqlEntityRegistry
 
     /**
      * Return a registered entity.
-     *
      */
     public static function getEntity(string $entityName): mixed
     {
@@ -78,7 +75,6 @@ class GqlEntityRegistry
 
     /**
      * Create an entity registry entry.
-     *
      */
     public static function createEntity(string $entityName, mixed $entity): mixed
     {
@@ -86,7 +82,7 @@ class GqlEntityRegistry
         $entity->name = self::prefixTypeName($entity->name);
 
         self::$_entities[$entityName] = $entity;
-        TypeLoader::registerType($entityName, fn(): mixed => $entity);
+        TypeLoader::registerType($entityName, fn (): mixed => $entity);
 
         return $entity;
     }

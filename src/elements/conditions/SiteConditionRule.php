@@ -16,45 +16,30 @@ use craft\models\Site;
  */
 class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Site');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['site', 'siteId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
-        return array_map(fn(Site $site): array => [
+        return array_map(fn (Site $site): array => [
             'label' => $site->getUiLabel(),
             'value' => $site->uid,
         ], Craft::$app->getSites()->getEditableSites());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $sites = Craft::$app->getSites();
-        $query->siteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
+        $query->siteId($this->paramValue(fn ($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         return $this->matchValue($element->getSite()->uid);

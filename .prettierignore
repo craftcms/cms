@@ -10,3 +10,4 @@ tests/_craft/*
 vendor/*
 .ddev/*
 tests-playwright/.authentication.json
+docs/*

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -10,16 +11,11 @@ namespace craft\gql\arguments\mutations;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Draft
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Draft extends Entry
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         $parentArguments = parent::getArguments();

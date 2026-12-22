@@ -1,0 +1,89 @@
+name: Docs
+
+# Builds docs/ inside craftcms/docs for pull requests that change it, so a broken page fails its own pull request
+# instead of the release's docs sync. Also fails merges that bring another major's docs into a branch.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - '[0-9]+.x'
+      - '[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  merges:
+    name: Cross-major merges
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # For pull requests, github.sha is the merge GitHub would create, so merging another major's branch directly is
+      # checked too
+      - name: Check merges
+        env:
+          RANGE: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}..{1}', github.event.pull_request.base.sha, github.sha)
+            || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          if [ "${RANGE%%..*}" = 0000000000000000000000000000000000000000 ]; then
+            exit 0
+          fi
+          scripts/docs/check-merges.sh "$RANGE"
+
+  build:
+    name: Build docs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check for docs changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Before the docset is imported, docs/ holds nothing craftcms/docs can build. Checking the base too means a pull
+          # request that deletes the sidebar still gets built, and fails.
+          if { [ -f docs/sidebar.js ] || git cat-file -e "$BASE:docs/sidebar.js" 2>/dev/null; } &&
+            ! git diff --quiet "$BASE" HEAD -- docs; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Only images this pull request adds or changes, so images that craftcms/docs already publishes don't fail every
+      # docs pull request
+      - name: Check image sizes
+        if: steps.changes.outputs.changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          large=$(git diff --name-only -z --no-renames --diff-filter=AM "$BASE" HEAD -- docs |
+            xargs -0 -r sh -c 'find "$@" -size +1M \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.gif" -o -iname "*.webp" \)' sh)
+          if [ -n "$large" ]; then
+            echo "Images must be 1 MB or smaller:"
+            echo "$large"
+            exit 1
+          fi
+
+      - name: Setup Node
+        if: steps.changes.outputs.changed
+        uses: actions/setup-node@v6
+        with:
+          # craftcms/docs runs VuePress 1
+          node-version: '16'
+
+      - name: Build
+        if: steps.changes.outputs.changed
+        run: scripts/docs/preview.sh build

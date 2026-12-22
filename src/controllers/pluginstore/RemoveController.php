@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use yii\web\NotFoundHttpException;
  */
 class RemoveController extends BaseUpdaterController
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Plugin removals never install Composer packages
@@ -40,17 +38,11 @@ class RemoveController extends BaseUpdaterController
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function pageTitle(): string
     {
         return Craft::t('app', 'Plugin Uninstaller');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialData(): array
     {
         return [
@@ -58,9 +50,6 @@ class RemoveController extends BaseUpdaterController
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function initialState(bool $force = false): array
     {
         // Make sure we can find composer.json
@@ -71,9 +60,6 @@ class RemoveController extends BaseUpdaterController
         return $this->actionState(self::ACTION_COMPOSER_REMOVE);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function postComposerInstallState(): array
     {
         return $this->actionState(self::ACTION_FINISH, [
@@ -81,9 +67,6 @@ class RemoveController extends BaseUpdaterController
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function returnUrl(): string
     {
         return 'settings/plugins';

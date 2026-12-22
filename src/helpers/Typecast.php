@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -178,7 +179,7 @@ final class Typecast
 
     private static function resolveUnionType(ReflectionUnionType $type): array|false
     {
-        $names = array_map(fn(ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
+        $names = array_map(fn (ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
 
         sort($names);
 

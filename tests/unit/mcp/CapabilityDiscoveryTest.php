@@ -132,7 +132,7 @@ class CapabilityDiscoveryTest extends TestCase
     {
         $this->app->identity->allowed = ['editContent'];
         $users = [];
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users): void {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function (DiscoveringCapability $event) use (&$users): void {
             $users[] = $event->user;
             if ($event->reference instanceof ToolReference && $event->reference->tool->name === 'plugin_edit' && !$event->user?->can('accessCp')) {
                 $event->allowed = false;
@@ -150,7 +150,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     public function testPluginsCannotHideApprovedPublicCapabilities(): void
     {
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event): void {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function (DiscoveringCapability $event): void {
             $event->allowed = false;
         });
         $settings = new Settings(['publicEnabled' => true, 'publicTools' => ['plugin_public']]);
@@ -165,7 +165,7 @@ class CapabilityDiscoveryTest extends TestCase
             new ElementQueryFactory(new Elements(['bulkOpDb' => new Connection()])),
             new EditionFeatures(new Users()),
         );
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function (CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 
@@ -181,7 +181,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     private function toolNames(DiscoveryState $state): array
     {
-        $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));
+        $names = array_map(static fn ($reference): string => $reference->tool->name, array_values($state->getTools()));
         sort($names);
         return $names;
     }

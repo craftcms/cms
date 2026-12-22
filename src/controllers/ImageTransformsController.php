@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -29,9 +30,6 @@ class ImageTransformsController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -60,7 +58,7 @@ class ImageTransformsController extends Controller
         $variables = [];
 
         $variables['transforms'] = Craft::$app->getImageTransforms()->getAllTransforms();
-        usort($variables['transforms'], fn(ImageTransform $a, ImageTransform $b): int => Craft::t('site', $a->name) <=> Craft::t('site', $b->name));
+        usort($variables['transforms'], fn (ImageTransform $a, ImageTransform $b): int => Craft::t('site', $a->name) <=> Craft::t('site', $b->name));
         $variables['modes'] = ImageTransform::modes();
         $variables['readOnly'] = $this->readOnly;
 

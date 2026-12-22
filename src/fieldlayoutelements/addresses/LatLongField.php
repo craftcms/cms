@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,19 +24,10 @@ use yii\base\InvalidArgumentException;
  */
 class LatLongField extends BaseNativeField
 {
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'latLong';
 
-    /**
-     * @inheritdoc
-     */
     public bool $requirable = true;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         unset(
@@ -48,9 +40,6 @@ class LatLongField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -63,25 +52,16 @@ class LatLongField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasCustomWidth(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewable(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewHtml(ElementInterface $element): string
     {
         /** @var Address $element */
@@ -92,34 +72,22 @@ class LatLongField extends BaseNativeField
         return sprintf('%s, %s', $element->latitude ?? '0', $element->longitude ?? '0');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function showLabel(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         // we need it for the card view designer
         return Craft::t('app', 'Latitude/Longitude');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectorLabel(): ?string
     {
         return Craft::t('app', 'Latitude/Longitude');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
@@ -161,9 +129,6 @@ class LatLongField extends BaseNativeField
             Html::endTag('div');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function errors(?ElementInterface $element = null): array
     {
         if (!$element) {
@@ -172,9 +137,6 @@ class LatLongField extends BaseNativeField
         return array_merge($element->getErrors('latitude'), $element->getErrors('longitude'));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if ($element) {

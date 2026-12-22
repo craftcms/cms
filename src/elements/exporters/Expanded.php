@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,17 +26,11 @@ use craft\helpers\Db;
  */
 class Expanded extends ElementExporter
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Expanded');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function export(ElementQueryInterface $query): mixed
     {
         // Eager-load as much as we can
@@ -53,7 +48,7 @@ class Expanded extends ElementExporter
 
         $data = [];
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query->with($eagerLoadableFields);
 
         foreach (Db::each($query) as $element) {
@@ -84,7 +79,7 @@ class Expanded extends ElementExporter
             }
 
             // sort the $elementArr so the keys are in the same order as the values in the $attributes table
-            uksort($elementArr, fn($a, $b): int => $attributes[$a] <=> $attributes[$b]);
+            uksort($elementArr, fn ($a, $b): int => $attributes[$a] <=> $attributes[$b]);
 
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {

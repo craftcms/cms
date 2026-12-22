@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,8 +20,6 @@ use craft\base\FsInterface;
 class FsEvent extends Event
 {
     /**
-     * Constructor
-     *
      * @param FsInterface $fs The filesystem
      */
     public function __construct(public FsInterface $fs, array $config = [])

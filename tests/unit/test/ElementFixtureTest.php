@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -106,7 +107,7 @@ class ElementFixtureTest extends TestCase
          * @param ModelEvent $event
          * @return void
          */
-        $handler = static function(ModelEvent $event) use ($throw, $exception, $section): void {
+        $handler = static function (ModelEvent $event) use ($throw, $exception, $section): void {
             self::assertFalse($section->enableVersioning);
             if ($throw) {
                 throw $exception;

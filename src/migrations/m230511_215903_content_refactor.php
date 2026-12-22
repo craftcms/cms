@@ -16,9 +16,6 @@ use yii\console\Exception;
  */
 class m230511_215903_content_refactor extends BaseContentRefactorMigration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // Before anything else, be absolutely certain that all custom fields' layout elements have unique UUIDs
@@ -26,8 +23,8 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
 
         $projectConfigService = Craft::$app->getProjectConfig();
         $layoutConfigs = array_merge(
-            array_values($projectConfigService->find(fn(array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayout'))),
-            ...array_values($projectConfigService->find(fn(array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayouts'))),
+            array_values($projectConfigService->find(fn (array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayout'))),
+            ...array_values($projectConfigService->find(fn (array $item, string $itemPath): bool => str_ends_with($itemPath, '.fieldLayouts'))),
         );
 
         foreach ($layoutConfigs as $layoutConfig) {
@@ -99,7 +96,7 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
             ->all();
         $indexedMatrixFieldConfigs = [];
         $matrixFieldConfigs = $projectConfig->find(
-            fn(array $config): bool => ($config['type'] ?? null) === Matrix::class,
+            fn (array $config): bool => ($config['type'] ?? null) === Matrix::class,
         );
         foreach ($matrixFieldConfigs as $matrixFieldPath => $matrixFieldConfig) {
             $matrixFieldUid = ArrayHelper::lastValue(explode('.', $matrixFieldPath));
@@ -145,9 +142,6 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230511_215903_content_refactor cannot be reverted.\n";

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,8 +27,6 @@ use Throwable;
 use yii\base\InvalidConfigException;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
@@ -35,7 +34,6 @@ class Entry extends ElementMutationResolver
 {
     use StructureMutationTrait;
 
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'draftId'];
 
     /**
@@ -162,7 +160,7 @@ class Entry extends ElementMutationResolver
     public function createDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $entryId = $arguments['id'];
-        $siteIds = array_map(fn(Site $site): ?int => $site->id, Gql::getAllowedSites());
+        $siteIds = array_map(fn (Site $site): ?int => $site->id, Gql::getAllowedSites());
 
         if ($siteIds === []) {
             throw new Error('Unable to perform the action.');
@@ -284,7 +282,7 @@ class Entry extends ElementMutationResolver
             if (isset($arguments['siteId'])) {
                 $siteId = $arguments['siteId'];
             } else {
-                $siteId = array_map(fn(Site $site): ?int => $site->id, Gql::getAllowedSites());
+                $siteId = array_map(fn (Site $site): ?int => $site->id, Gql::getAllowedSites());
                 $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
                 if (in_array($primarySiteId, $siteId)) {
                     $siteId = $primarySiteId;

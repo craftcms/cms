@@ -19,8 +19,6 @@ use craft\web\twig\AllowedInSandbox;
 use yii\base\InvalidConfigException;
 
 /**
- * NestedElementTrait
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID
@@ -32,16 +30,13 @@ use yii\base\InvalidConfigException;
  */
 trait NestedElementTrait
 {
-    /**
-     * @inheritdoc
-     */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         return match ($handle) {
             /** @phpstan-ignore-next-line */
             'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle): ?array {
+                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle): ?array {
                     $ownerId = match ($handle) {
                         'owner' => $element->getOwnerId(),
                         'primaryOwner' => $element->getPrimaryOwnerId(),
@@ -149,9 +144,6 @@ trait NestedElementTrait
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = parent::attributes();
@@ -160,9 +152,6 @@ trait NestedElementTrait
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -171,17 +160,11 @@ trait NestedElementTrait
         return $names;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPrimaryOwnerId(): ?int
     {
         return $this->primaryOwnerId ?? $this->ownerId;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setPrimaryOwnerId(?int $id): void
     {
         $this->primaryOwnerId = $id;
@@ -191,9 +174,6 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPrimaryOwner(): ?ElementInterface
     {
         if (!isset($this->_primaryOwner)) {
@@ -203,7 +183,7 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
             if (in_array($this, $sameSiteElements, true)) {
@@ -238,26 +218,17 @@ trait NestedElementTrait
         return $this->_primaryOwner ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setPrimaryOwner(?ElementInterface $owner): void
     {
         $this->_primaryOwner = $owner ?? false;
         $this->primaryOwnerId = $owner->id ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwnerId(): ?int
     {
         return $this->ownerId ?? $this->primaryOwnerId;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setOwnerId(?int $id): void
     {
         $this->ownerId = $id;
@@ -267,9 +238,6 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwner(): ?ElementInterface
     {
         if (!isset($this->_owner)) {
@@ -284,7 +252,7 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
             if (in_array($this, $sameSiteElements, true)) {
@@ -319,9 +287,6 @@ trait NestedElementTrait
         return $this->_owner ?: null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getOwners(array $criteria = []): array
     {
         if (!isset($this->_owners)) {
@@ -360,18 +325,12 @@ trait NestedElementTrait
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setOwner(?ElementInterface $owner): void
     {
         $this->_owner = $owner ?? false;
         $this->ownerId = $owner->id ?? null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getField(): ?ElementContainerFieldInterface
     {
         if (!isset($this->fieldId)) {
@@ -397,33 +356,21 @@ trait NestedElementTrait
         return $field;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSortOrder(): ?int
     {
         return $this->sortOrder;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSortOrder(?int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setSaveOwnership(bool $saveOwnership): void
     {
         $this->saveOwnership = $saveOwnership;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addInvalidNestedElementIds(array $ids): void
     {
         parent::addInvalidNestedElementIds($ids);
@@ -433,9 +380,6 @@ trait NestedElementTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
         match ($plan->handle) {

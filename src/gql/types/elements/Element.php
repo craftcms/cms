@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,16 +25,11 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 
 /**
- * Class Element
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Element extends ObjectType
 {
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config)
     {
         if (!array_key_exists('interfaces', $config)) {
@@ -45,9 +41,6 @@ class Element extends ObjectType
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         /** @var BaseElementInterface $source */
@@ -89,7 +82,7 @@ class Element extends ObjectType
 
         if ($fieldName === 'localized') {
             // Only return the elements for sites the schema can read, whether they were eager-loaded or not
-            $allowedSiteIds = array_map(fn(Site $site): int => $site->id, GqlHelper::getAllowedSites());
+            $allowedSiteIds = array_map(fn (Site $site): int => $site->id, GqlHelper::getAllowedSites());
             $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
 
             // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
@@ -101,7 +94,7 @@ class Element extends ObjectType
 
             $allowedSiteIds = array_flip($allowedSiteIds);
             return Collection::make($localized)
-                ->filter(fn(BaseElementInterface $element): bool => isset($allowedSiteIds[$element->siteId]))
+                ->filter(fn (BaseElementInterface $element): bool => isset($allowedSiteIds[$element->siteId]))
                 ->values()
                 ->all();
         }

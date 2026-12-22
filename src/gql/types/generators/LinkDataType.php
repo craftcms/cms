@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,16 +22,11 @@ use craft\gql\types\LinkData;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class LinkDataType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.6.0
  */
 class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         return [static::generateType($context)];
@@ -44,16 +40,13 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
         return 'LinkData';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         // @TODO at next breaking change name space the types per field as they can have different settings
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): LinkData => new LinkData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): LinkData => new LinkData([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $fields = [
                     'type' => Type::string(),
                     'value' => Type::string(),
@@ -86,7 +79,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                             $fields[$linkType::id()] = [
                                 'name' => $linkType::id(),
                                 'type' => $linkType::elementGqlType(),
-                                'resolve' => function(LinkFieldData $value) use ($linkType): ?ElementInterface {
+                                'resolve' => function (LinkFieldData $value) use ($linkType): ?ElementInterface {
                                     if ($value->getType() === $linkType::id()) {
                                         return $value->getElement();
                                     }
@@ -100,7 +93,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                         $fields['element'] = [
                             'name' => 'element',
                             'type' => Element::getType(),
-                            'resolve' => fn(LinkFieldData $value): ?ElementInterface => $value->getElement(),
+                            'resolve' => fn (LinkFieldData $value): ?ElementInterface => $value->getElement(),
                         ];
                     }
                 }

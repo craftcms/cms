@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,12 +59,8 @@ class InstallController extends Controller
      */
     public ?string $language = null;
 
-    /** @inheritdoc */
     public $defaultAction = 'craft';
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -172,7 +169,7 @@ class InstallController extends Controller
         }
 
         if ($errors !== []) {
-            $errorSummary = implode('', array_map(function($error): string {
+            $errorSummary = implode('', array_map(function ($error): string {
                 [$option, $error] = $error;
                 return "    --$option: $error\n";
             }, $errors));

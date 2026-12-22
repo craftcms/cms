@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,59 +50,35 @@ class Entries extends BaseRelationField
      */
     public bool $showUnpermittedEntries = false;
 
-    /**
-     * @inheritdoc
-     */
     protected string $settingsTemplate = '_components/fieldtypes/Entries/settings.twig';
 
-    /**
-     * @inheritdoc
-     */
     protected ?string $inputJsClass = 'Craft.EntrySelectInput';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Entries');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'newspaper';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function elementType(): string
     {
         return Entry::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function defaultSelectionLabel(): string
     {
         return Craft::t('app', 'Add an entry');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Default showUnpermittedSections and showUnpermittedEntries to true for existing Entries fields
@@ -113,9 +90,6 @@ class Entries extends BaseRelationField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
@@ -134,16 +108,12 @@ class Entries extends BaseRelationField
         return $variables;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function includeInGqlSchema(GqlSchema $schema): bool
     {
         return Gql::canQueryEntries($schema);
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getContentGqlType(): Type|array
@@ -161,7 +131,6 @@ class Entries extends BaseRelationField
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingGqlConditions(): ?array
@@ -181,7 +150,7 @@ class Entries extends BaseRelationField
                 $sectionIds[] = $section->id;
                 array_push(
                     $entryTypeIds,
-                    ...array_map(fn(EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes()),
+                    ...array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes()),
                 );
             }
         }
@@ -199,9 +168,6 @@ class Entries extends BaseRelationField
         return $conditions;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputSelectionCriteria(): array
     {
         $criteria = parent::getInputSelectionCriteria();
@@ -213,9 +179,6 @@ class Entries extends BaseRelationField
         return $criteria;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createSelectionCondition(): ?ElementCondition
     {
         $condition = Entry::createCondition();
@@ -223,9 +186,6 @@ class Entries extends BaseRelationField
         return $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         $mockup = new Entry();
@@ -246,9 +206,6 @@ class Entries extends BaseRelationField
         return Cp::chipHtml($mockup);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         if ($this->sources === null) {
@@ -259,7 +216,7 @@ class Entries extends BaseRelationField
         if (!$this->showUnpermittedSections) {
             // get all the native & custom sources that user has permissions to view
             $permittedSources = Collection::make(Craft::$app->getElementSources()->getSources(Entry::class))
-                ->filter(fn($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
+                ->filter(fn ($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
                 ->pluck('key')
                 ->flip()
                 ->all();
@@ -272,7 +229,7 @@ class Entries extends BaseRelationField
 
             // otherwise, go through all the selected sources and return ones that user has permissions to view
             return ArrayHelper::where((array)$this->sources,
-                fn(string $sourceKey): bool => isset($permittedSources[$sourceKey]),
+                fn (string $sourceKey): bool => isset($permittedSources[$sourceKey]),
                 true, true, false);
         }
 

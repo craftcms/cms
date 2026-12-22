@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -67,14 +68,11 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     *
-     */
     public function testGetAllPermissions(): void
     {
         $permissions = [];
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function() use (&$permissions): void {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function () use (&$permissions): void {
             $permissions = $this->userPermissions->getAllPermissions();
         }, RegisterUserPermissionsEvent::class);
 
@@ -144,7 +142,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'invalidPermission')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user): void {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function () use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers']);
         }, UserPermissionsEvent::class);
 
@@ -155,7 +153,7 @@ class UserPermissionsTest extends TestCase
             $this->userPermissions->doesUserHavePermission($user->id, 'editUsers')
         );
 
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function() use ($user): void {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_USER_PERMISSIONS, function () use ($user): void {
             $this->userPermissions->saveUserPermissions($user->id, ['viewUsers', 'editUsers']);
         }, UserPermissionsEvent::class);
 
@@ -216,7 +214,7 @@ class UserPermissionsTest extends TestCase
     public function testChangedGroupPermissions(): void
     {
         // Setup user and craft
-        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function(): void {
+        $this->tester->expectEvent(UserPermissions::class, UserPermissions::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, function (): void {
             $this->userPermissions->saveGroupPermissions(1000, ['accessCp']);
         }, UserGroupPermissionsEvent::class);
 
@@ -261,9 +259,6 @@ class UserPermissionsTest extends TestCase
     }
 
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         Craft::$app->edition = CmsEdition::Pro;

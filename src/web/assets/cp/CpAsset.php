@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -52,14 +53,8 @@ use yii\web\JqueryAsset;
  */
 class CpAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         TailwindResetAsset::class,
         AnimationBlockerAsset::class,
@@ -81,23 +76,14 @@ class CpAsset extends AssetBundle
         ThemeAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/cp.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'cp.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);
@@ -392,6 +378,7 @@ JS;
             'Sites',
             'Skip to card view designer',
             'Skip to top of preview',
+            'Some files couldn’t be moved, so their original folders were kept.',
             'Sort ascending',
             'Sort attribute',
             'Sort by',
@@ -626,7 +613,7 @@ JS;
             'edition' => Craft::$app->edition->value,
             'elementTypeNames' => $elementTypeNames,
             'elevatedSessionDuration' => $generalConfig->elevatedSessionDuration,
-            'fieldsWithoutContent' => array_map(fn(FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
+            'fieldsWithoutContent' => array_map(fn (FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
             'handleCasing' => $generalConfig->handleCasing,
             'httpProxy' => $this->_httpProxy($generalConfig),
             'isImagick' => Craft::$app->getImages()->getIsImagick(),
@@ -751,7 +738,7 @@ JS;
             if ($section->type !== Section::TYPE_SINGLE && $currentUser->can("createEntries:$section->uid")) {
                 // Only include the sites where some entry types are available
                 $entryTypesBySite = array_filter(array_map(
-                    fn(int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
+                    fn (int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
                     array_combine($section->getSiteIds(), $section->getSiteIds()),
                 ));
                 if ($entryTypesBySite === []) {

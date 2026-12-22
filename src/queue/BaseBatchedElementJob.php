@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,25 +22,16 @@ abstract class BaseBatchedElementJob extends BaseBatchedJob
     /** @internal */
     public string $bulkOpKey;
 
-    /**
-     * @inheritdoc
-     */
     protected function before(): void
     {
         $this->bulkOpKey = Craft::$app->getElements()->beginBulkOp();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeBatch(): void
     {
         Craft::$app->getElements()->resumeBulkOp($this->bulkOpKey);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function after(): void
     {
         Craft::$app->getElements()->endBulkOp($this->bulkOpKey);
