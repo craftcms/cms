@@ -1,13 +1,16 @@
 import {actionClient} from '@craftcms/ui';
 import {useDocumentVisibility, useIntervalFn} from '@vueuse/core';
 import {readonly, ref, watch} from 'vue';
+import type {UserAvatarData} from '@/common/types';
 
 /** One person currently working on the element. */
 export interface ElementActivityEntry {
   userId: number;
   userName: string;
-  /** Server-rendered avatar. */
+  /** Server-rendered thumbnail. */
   userThumb: string;
+  /** The `<craft-avatar>` attributes that show the user. */
+  userAvatar: UserAvatarData;
   type: string;
   message: string;
 }
