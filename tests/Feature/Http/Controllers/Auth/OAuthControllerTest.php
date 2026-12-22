@@ -43,16 +43,14 @@ beforeEach(function () {
     app(GeneralConfig::class)->users->oauthProviders([]);
 });
 
-function configureOAuthControllerProvider(array $config = []): void
+function configureOAuthControllerProvider(array $config = [], array $handles = ['test']): void
 {
-    app(GeneralConfig::class)->users->oauthProviders([
-        'test' => array_merge([
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-            'label' => 'Continue with Test OAuth',
-        ], $config),
-    ]);
+    app(GeneralConfig::class)->users->oauthProviders(array_fill_keys($handles, array_merge([
+        'driver' => FakeOAuthProvider::class,
+        'clientId' => 'client-id',
+        'clientSecret' => 'client-secret',
+        'label' => 'Continue with Test OAuth',
+    ], $config)));
 }
 
 function oauthControllerRedirectUrl(bool $isCpRequest = false, string $provider = 'test'): string
@@ -172,13 +170,9 @@ describe('callback flow', function () {
             ->withPermissions(['accessCp'])
             ->createElement();
         actingAs($user);
-        configureOAuthControllerProvider();
+        configureOAuthControllerProvider(handles: ['test', 'other']);
 
         if ($abandonedCpSignIn) {
-            app(GeneralConfig::class)->users->oauthProviders([
-                'test' => ['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => 'client-secret'],
-                'other' => ['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => 'client-secret'],
-            ]);
             get(oauthControllerRedirectUrl(true, 'other'));
         }
 
@@ -435,25 +429,22 @@ describe('callback flow', function () {
         'site' => [false, true, false],
     ]);
 
-    test('callback ignores a cp context that the sign-in did not start with', function (?string $startedFrom) {
-        $provider = [
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-        ];
-        app(GeneralConfig::class)->users->oauthProviders(['test' => $provider, 'other' => $provider]);
+    test('callback only honors a cp context that this session started with the provider', function (array $signIns, bool $isCpRequest) {
+        configureOAuthControllerProvider(handles: ['test', 'other']);
         FakeOAuthProvider::$exception = new InvalidStateException;
 
-        if ($startedFrom !== null) {
-            get(oauthControllerRedirectUrl($startedFrom === 'cp', 'other'));
+        foreach ($signIns as [$fromCp, $provider]) {
+            get(oauthControllerRedirectUrl($fromCp, $provider));
         }
 
         get(oauthControllerCallbackUrl(true))
-            ->assertRedirect(oauthControllerLoginUrl(false));
+            ->assertRedirect(oauthControllerLoginUrl($isCpRequest));
     })->with([
-        'no sign-in' => null,
-        'site sign-in' => 'site',
-        'cp sign-in with another provider' => 'cp',
+        'no sign-in' => [[], false],
+        'cp sign-in with another provider' => [[[true, 'other']], false],
+        'site sign-in after a cp sign-in' => [[[true, 'test'], [false, 'test']], false],
+        'cp sign-in' => [[[true, 'test']], true],
+        'cp sign-in, then a sign-in with another provider' => [[[true, 'test'], [false, 'other']], true],
     ]);
 
     test('callback skips the existing 2fa flow and completes login directly', function () {

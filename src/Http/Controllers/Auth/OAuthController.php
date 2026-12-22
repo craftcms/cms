@@ -40,11 +40,15 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $request->isCpRequest();
 
+        $cpContexts = $this->cpContexts($request);
+
         if ($isCpRequest) {
-            $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $definition->handle);
+            $cpContexts[$definition->handle] = true;
         } else {
-            $request->session()->forget(self::CP_CONTEXT_SESSION_KEY);
+            unset($cpContexts[$definition->handle]);
         }
+
+        $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $cpContexts);
 
         $redirector->setIntendedUrl(URL::returnUrl(
             $this->defaultReturnUrl($isCpRequest),
@@ -289,17 +293,29 @@ readonly class OAuthController extends AuthenticationController
      * sign-in or identity connection from the control panel. A control panel
      * sign-in already needs the session to carry over from `redirect()`, even
      * across domains: Socialite checks its state there, and the login has to
-     * reach the control panel.
+     * reach the control panel. Each provider keeps its own record, so starting
+     * a sign-in with one provider doesn't affect another's.
      */
     private function isCpRequest(Request $request, ProviderDefinition $definition): bool
     {
-        $cpContextProviders = [
-            $request->session()->pull(self::CP_CONTEXT_SESSION_KEY),
-            $request->session()->get(OAuth::CONNECT_SESSION_KEY.'.provider'),
-        ];
+        $cpContexts = $this->cpContexts($request);
+        $startedFromCp = isset($cpContexts[$definition->handle])
+            || $request->session()->get(OAuth::CONNECT_SESSION_KEY.'.provider') === $definition->handle;
 
-        return $request->query('context') === self::CP_CONTEXT_VALUE
-            && in_array($definition->handle, $cpContextProviders, true);
+        unset($cpContexts[$definition->handle]);
+        $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $cpContexts);
+
+        return $startedFromCp && $request->query('context') === self::CP_CONTEXT_VALUE;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function cpContexts(Request $request): array
+    {
+        $cpContexts = $request->session()->get(self::CP_CONTEXT_SESSION_KEY);
+
+        return is_array($cpContexts) ? $cpContexts : [];
     }
 
     private function defaultReturnUrl(bool $isCpRequest): string
