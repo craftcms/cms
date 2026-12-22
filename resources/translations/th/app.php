@@ -2548,7 +2548,7 @@ return [
     'Open PRs' => 'เปิด PR',
     'Open in Image Editor' => 'เปิดในตัวแก้ไขภาพ',
     'Open in a new tab' => 'เปิดในแท็บใหม่',
-    'Opens in a new window' => 'เปิดในหน้าต่างไหม',
+    'Opens in a new window' => 'เปิดในหน้าต่างใหม่',
     'Operator' => 'ผู้ปฏิบัติการ',
     'Optgroup?' => 'Optgroup?',
     'Option Label' => 'ป้ายตัวเลือก',
