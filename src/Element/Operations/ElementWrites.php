@@ -1301,7 +1301,8 @@ readonly class ElementWrites
             // Record who made the change before it becomes visible to activity checks
             $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
-                Cache::put($key, $userId, 3600);
+                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                Cache::put($key, $userId, 86400);
             } else {
                 Cache::forget($key);
             }
