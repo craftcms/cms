@@ -379,9 +379,13 @@ export class TabSort {
   }
 
   #drop(location: DragLocationHistory): void {
+    // Escape, or letting go outside the designer, ends over no target.
+    if (location.current.dropTargets.length) {
+      // From where it was let go, which `onDrag` may not have caught up with.
+      this.#follow(location);
+    }
     const tab = this.#source;
     const slot = this.#slot;
-    // Escape, or letting go outside the designer, ends over no target.
     if (!tab || !slot || location.current.dropTargets.length === 0) {
       this.#reset();
       return;

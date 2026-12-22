@@ -73,3 +73,45 @@ it('drops a tab into an empty sidebar column', async () => {
 
   expect(sidebar.querySelector('.fld-tab')).toBe(tab('Two'));
 });
+
+it('drops a tab where it’s let go, even before a frame shows it there', async () => {
+  const {content} = mount();
+  const label = tab('One').querySelector<HTMLElement>('.tab')!;
+  const target = tab('Two');
+  const fire = (el: Element, type: string, x: number, y: number) =>
+    el.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clientX: x,
+        clientY: y,
+        dataTransfer: new DataTransfer(),
+      })
+    );
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const y = target.getBoundingClientRect().top + 10;
+
+  label.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+  fire(label, 'dragstart', label.getBoundingClientRect().left + 5, y);
+  await frame();
+  await frame();
+  // Over Two's left half, which puts the slot before it…
+  let rect = target.getBoundingClientRect();
+  fire(target, 'dragenter', rect.left + 5, y);
+  fire(target, 'dragover', rect.left + 5, y);
+  await frame();
+  await frame();
+  // …then let go over its right half within the same frame.
+  rect = target.getBoundingClientRect();
+  fire(target, 'dragover', rect.right - 5, y);
+  fire(target, 'drop', rect.right - 5, y);
+  await frame();
+
+  expect(
+    Array.from(
+      content.children as HTMLCollectionOf<HTMLElement>,
+      (el) => el.dataset.name
+    )
+  ).toEqual(['Two', 'One']);
+});
