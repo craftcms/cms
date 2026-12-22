@@ -232,7 +232,8 @@ test('front-end users can confirm their password through the site action URL, wi
     postJson('/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password')
         ->assertOk()
         ->assertJsonPath('confirmed', false)
-        ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, site_url('oauth/test/redirect')) &&
+        // Craft's own password prompt loads the control panel's web components, even on the front end
+        ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, '<craft-button href="'.site_url('oauth/test/redirect').'"') &&
             ! str_contains($html, Cms::config()->routing->cpTrigger) &&
             ! str_contains($html, 'Control panel login'));
 });
