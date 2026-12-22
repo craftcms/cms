@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 5
 
-## Unreleased
+## 5.12.8 - 2026-12-22
 
 - Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))
 - Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
