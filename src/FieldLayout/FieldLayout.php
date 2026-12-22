@@ -35,6 +35,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Validation\Rules\HandleRule;
 use Generator;
 use Illuminate\Support\Collection;
@@ -175,6 +176,7 @@ class FieldLayout extends Component
     public function __construct(
         array $config = [],
     ) {
+        Typecast::properties(static::class, $config);
         $tabs = Arr::pull($config, 'tabs');
 
         parent::__construct($config);
