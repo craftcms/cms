@@ -98,9 +98,16 @@
   const emit = defineEmits<{
     /**
      * The items starting at `startIndex` (see `span`) moved, so that the
-     * first of them now sits at `finishIndex`.
+     * first of them now sits at `finishIndex`. `withDraggees` is false for a
+     * keyboard Move, which previews and moves only the item, not the
+     * `draggees` a pointer drag carries.
      */
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
   }>();
 
   defineSlots<{
@@ -166,7 +173,7 @@
    * Moves the items starting at `from` into `gap`. A gap inside or at either
    * end of the items being moved leaves them where they are.
    */
-  function moveTo(from: number, gap: number): void {
+  function moveTo(from: number, gap: number, withDraggees = true): void {
     const span = spanOf(from);
 
     if (
@@ -177,7 +184,7 @@
       return;
     }
 
-    emit('reorder', from, gap > from ? gap - span : gap);
+    emit('reorder', from, gap > from ? gap - span : gap, withDraggees);
   }
 
   /** The item's place in the list, counting the items it carries. */
@@ -399,7 +406,7 @@
       span: spanOf(index),
       label:
         props.itemLabel?.(item) ?? element.innerText.split('\n')[0]!.trim(),
-      onCommit: (gap) => moveTo(index, gap),
+      onCommit: (gap) => moveTo(index, gap, false),
     });
   }
 

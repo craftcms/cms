@@ -202,11 +202,12 @@
    * Moves the block at `from` to `to`, keeping `entries` untouched.
    *
    * The whole selection travels when the block being moved is part of one, the
-   * way Craft 5's drag-sort did — the drag engine only ever reports the one
+   * way Craft 5's drag-sort did. The drag engine only ever reports the one
    * block, so the rest are gathered here and land together, in the order they
-   * were already in.
+   * were already in. A keyboard Move (`withDraggees` false) moves only the
+   * block, as it previews.
    */
-  function move(from: number, to: number): void {
+  function move(from: number, to: number, withDraggees = true): void {
     if (from === to || from < 0 || to < 0) {
       return;
     }
@@ -218,7 +219,7 @@
       return;
     }
 
-    const group = actionTargets(uid);
+    const group = withDraggees ? actionTargets(uid) : [uid];
     let index = to;
 
     // Each block pulled out from before the landing point drags it back one.

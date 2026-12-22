@@ -61,7 +61,12 @@
 
   const emit = defineEmits<{
     (event: 'edit', element: ListElement): void;
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
   }>();
 
   type ElementSlotProps = {element: ListElement; index: number};
@@ -106,7 +111,8 @@
     :drag-selection="dragSelection"
     @edit="(element) => edit(element.id)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #actions="{index}"
@@ -129,7 +135,8 @@
     :fallback-color="null"
     @edit="(element) => edit(element.id)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #actions="{index}"
@@ -150,7 +157,8 @@
     :drag-selection="dragSelection"
     @edit="$emit('edit', $event)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #prefix="{element, index}"

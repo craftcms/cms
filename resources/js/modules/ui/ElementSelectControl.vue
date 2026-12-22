@@ -270,10 +270,15 @@
 
   /**
    * Moves the element at `startIndex` to `finishIndex`. A selected element
-   * brings the rest of the selection, which is dragged with it, and they land
-   * together in the order they were in.
+   * brings the rest of the selection, which is dragged with it, and they
+   * land together in the order they were in. A keyboard Move
+   * (`withDraggees` false) moves only the one element, as it previews.
    */
-  function reorder(startIndex: number, finishIndex: number): void {
+  function reorder(
+    startIndex: number,
+    finishIndex: number,
+    withDraggees = true
+  ): void {
     const next = [...ids.value];
     const [moved] = next.splice(startIndex, 1);
 
@@ -282,7 +287,7 @@
     }
 
     const group =
-      selectedIds.value.length > 1 && isSelected(moved)
+      withDraggees && selectedIds.value.length > 1 && isSelected(moved)
         ? ids.value.filter((id) => isSelected(id))
         : [moved];
     let index = finishIndex;

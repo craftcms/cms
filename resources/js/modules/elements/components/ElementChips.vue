@@ -57,7 +57,12 @@
   const emit = defineEmits<{
     /** A chip was double-clicked somewhere that isn't one of its controls. */
     (event: 'edit', element: ChipElement): void;
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
   }>();
 
   type SlotProps = {element: ChipElement; index: number};
@@ -103,12 +108,16 @@
   }
 
   /** Reports a move between top-level chips by the elements' own indexes. */
-  function onReorder(fromBranch: number, toBranch: number): void {
+  function onReorder(
+    fromBranch: number,
+    toBranch: number,
+    withDraggees: boolean
+  ): void {
     const from = branches.value[fromBranch];
     const to = branches.value[toBranch];
 
     if (from && to) {
-      emit('reorder', from.index, to.index);
+      emit('reorder', from.index, to.index, withDraggees);
     }
   }
 
@@ -119,7 +128,7 @@
       return;
     }
 
-    onReorder(branchIndex, target);
+    onReorder(branchIndex, target, true);
   }
 
   const ownSelection = useSelectable({

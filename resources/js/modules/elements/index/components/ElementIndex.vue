@@ -491,7 +491,9 @@
           drag-selection
           :interactions-disabled="processing"
           :render-server-actions="!$slots['card-actions']"
-          @reorder="(from, to) => rowReorder?.move(from, to)"
+          @reorder="
+            (from, to, withDraggees) => rowReorder?.move(from, to, withDraggees)
+          "
         >
           <template v-if="selectAllOffer" #header-after>
             <SelectAllBanner

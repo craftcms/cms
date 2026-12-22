@@ -80,7 +80,12 @@
   // field, or a third-party list.
 
   const emit = defineEmits<{
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
     (event: 'edit', element: CardElement): void;
   }>();
 
@@ -293,7 +298,9 @@
       :item-label="(id) => data.find((candidate) => candidate.id === id)?.label"
       :draggees="dragSelection ? selectedDraggees : undefined"
       :aria-busy="loading ? 'true' : undefined"
-      @reorder="(from, to) => emit('reorder', from, to)"
+      @reorder="
+        (from, to, withDraggees) => emit('reorder', from, to, withDraggees)
+      "
       @item-click="onCardClick"
       @item-dblclick="onCardDblclick"
       @item-keydown="onCardKeydown"

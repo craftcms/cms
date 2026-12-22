@@ -82,7 +82,12 @@
   );
 
   const emit = defineEmits<{
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
     (event: 'item-click', id: Id, mouseEvent: MouseEvent): void;
     (event: 'item-dblclick', id: Id, mouseEvent: MouseEvent): void;
     (event: 'header-dblclick', id: Id, mouseEvent: MouseEvent): void;
@@ -102,7 +107,7 @@
       return;
     }
 
-    emit('reorder', index, target);
+    emit('reorder', index, target, true);
   }
 
   /**
@@ -215,7 +220,9 @@
       })
     "
     @click.capture="rememberShift"
-    @reorder="(from, to) => emit('reorder', from, to)"
+    @reorder="
+      (from, to, withDraggees) => emit('reorder', from, to, withDraggees)
+    "
   >
     <template #item="{item: id, index, setHandleRef, position, orientation}">
       <craft-card

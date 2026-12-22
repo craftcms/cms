@@ -106,9 +106,15 @@ export interface ElementIndexView {
     enabled: ComputedRef<boolean>;
     /**
      * Moves the row at `from` to `to`, along with the rest of the selection
-     * when it's part of one: cards are dragged with the selection.
+     * when it's part of one: cards are dragged with the selection. A keyboard
+     * Move (`withDraggees` false) moves only the one card.
      */
-    move(this: void, from: number, to: number): void | Promise<void>;
+    move(
+      this: void,
+      from: number,
+      to: number,
+      withDraggees?: boolean
+    ): void | Promise<void>;
   };
 }
 

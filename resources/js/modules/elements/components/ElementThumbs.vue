@@ -84,7 +84,12 @@
   // for anything with an ordered list of ids.
 
   const emit = defineEmits<{
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
     (event: 'edit', element: ThumbElement): void;
   }>();
 
@@ -95,7 +100,7 @@
       return;
     }
 
-    emit('reorder', index, target);
+    emit('reorder', index, target, true);
   }
 
   function onSelectionChange(id: string | number, event: Event) {
@@ -275,7 +280,9 @@
           onDblclick: (event: MouseEvent) => onTileDblclick(element, event),
         })
       "
-      @reorder="(from, to) => emit('reorder', from, to)"
+      @reorder="
+        (from, to, withDraggees) => emit('reorder', from, to, withDraggees)
+      "
     >
       <template
         #item="{
