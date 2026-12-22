@@ -46,6 +46,18 @@ it.each([['ltr'], ['rtl']])(
   }
 );
 
+it('doesn’t clip the focus ring of a field at the edge of its content', async () => {
+  document.body.innerHTML = `
+    <craft-disclosure label="Details" open>
+      <div slot="content"><input /></div>
+    </craft-disclosure>`;
+  await settle();
+
+  const content = document.querySelector<HTMLElement>('[slot="content"]')!;
+
+  expect(getComputedStyle(content).overflow).toBe('visible');
+});
+
 it('puts the chevron after the label', async () => {
   document.body.innerHTML = `<craft-disclosure label="Details"></craft-disclosure>`;
   const disclosure =
