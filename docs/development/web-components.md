@@ -97,7 +97,18 @@ Components also have properties of their own, such as `--c-button-radius` or `--
 }
 ```
 
-`--c-button-height` and `--c-button-spacing-inline` only apply to buttons of the default size.
+`--c-button-height` and `--c-button-spacing-inline` set the height and inline padding of a default-size button. The other sizes scale with them:
+
+`size` | Height | Inline padding
+------ | ------ | --------------
+`xsmall` | 0.5× | 0.25×
+`small` | 0.75× | 0.5×
+`medium` (default) | 1× | 1×
+`large` | 1.375× | 2×
+
+In the example above, a small button is `2.25rem` tall, and a large one is `4.125rem`. Keep `--c-button-height` at `2rem` or more if you use small buttons, so they’re at least 24 pixels tall and easy to tap.
+
+To change the height of one size only, set `--c-size-control-sm`, `--c-size-control-md`, or `--c-size-control-lg` instead. `--c-button-height` wins if you set both.
 
 Use these rather than `padding` and `border` on the component itself, which Craft keeps your site’s CSS reset from removing.
 

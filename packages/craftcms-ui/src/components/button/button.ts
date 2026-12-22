@@ -154,11 +154,14 @@ function unwatchFieldsets(root: Node, sync: () => void): void {
  *
  * @cssproperty [--c-button-radius=var(--c-form-control-radius)] - Corner radius.
  * @cssproperty [--c-button-height=var(--c-size-control-md)] - Minimum height of
- *   a button without a `size`.
+ *   a button without a `size`. When it's set, the other sizes use a multiple of
+ *   it: 0.5 for `xsmall`, 0.75 for `small`, 1.375 for `large`. Otherwise they
+ *   use their own `--c-size-control-*` token.
  * @cssproperty [--c-button-width=var(--c-size-control-md)] - Minimum width of a
  *   button without a `size`.
  * @cssproperty [--c-button-spacing-inline=var(--c-form-control-spacing-inline)] -
- *   Inline (horizontal) padding of a button without a `size`.
+ *   Inline (horizontal) padding of a button without a `size`. The other sizes
+ *   use a multiple of it: 0.25 for `xsmall`, 0.5 for `small`, 2 for `large`.
  * @cssproperty [--c-button-border-width=1px] - Border width.
  * @cssproperty [--c-button-border-style=solid] - Border style.
  *

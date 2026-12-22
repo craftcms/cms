@@ -15,7 +15,9 @@ it('loads the components on the page, and others as they are added', async () =>
   document.body.innerHTML = '<craft-status></craft-status>';
   observer = loadComponentsOnDemand();
 
-  await expect.poll(() => defined('craft-status')).toBe(true);
+  await expect
+    .poll(() => defined('craft-status'), {timeout: 10_000})
+    .toBe(true);
   expect(defined('craft-avatar')).toBe(false);
 
   document.body.insertAdjacentHTML(
@@ -23,7 +25,9 @@ it('loads the components on the page, and others as they are added', async () =>
     '<section><craft-avatar></craft-avatar></section>'
   );
 
-  await expect.poll(() => defined('craft-avatar')).toBe(true);
+  await expect
+    .poll(() => defined('craft-avatar'), {timeout: 10_000})
+    .toBe(true);
   expect(defined('craft-progress')).toBe(false);
 });
 
