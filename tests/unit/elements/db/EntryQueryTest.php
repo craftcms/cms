@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,9 +9,15 @@
 namespace crafttests\unit\elements\db;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
+use craft\elements\User;
+use craft\enums\CmsEdition;
+use craft\helpers\Db;
+use craft\helpers\StringHelper;
 use craft\models\UserGroup;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryFixture;
 
 /**
  * Unit tests for entry queries.
@@ -21,6 +28,15 @@ use craft\test\TestCase;
  */
 class EntryQueryTest extends TestCase
 {
+    public function _fixtures(): array
+    {
+        return [
+            'entries' => [
+                'class' => EntryFixture::class,
+            ],
+        ];
+    }
+
     public function testAuthorIds(): void
     {
         $query = Entry::find();
@@ -45,6 +61,73 @@ class EntryQueryTest extends TestCase
 
         $query->authorGroup([$group1, $group2, $group3]);
         self::assertSame([1, 2, 3], $query->authorGroupId);
+    }
+
+    /**
+     * @dataProvider ownDraftsDataProvider
+     * @param string[] $permissions
+     */
+    public function testEditableAndSavableMatchOwnDraftsOfPeerEntries(string $param, string $ability, array $permissions): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+
+        $section = Craft::$app->getEntries()->getSectionByHandle('withUri1');
+        $user = $this->createUser(array_map(fn (string $permission): string => "$permission:$section->uid", $permissions));
+        $peer = $this->createUser([]);
+
+        $canonical = Entry::find()->section('withUri1')->status(null)->one();
+        $ownDraft = Craft::$app->getDrafts()->createDraft($canonical, $user->id);
+        $peerDraft = Craft::$app->getDrafts()->createDraft($canonical, $peer->id);
+
+        // Deleting a draft’s creator sets its creatorId to null
+        $orphanDraft = Craft::$app->getDrafts()->createDraft($canonical, $peer->id);
+        Db::update(Table::DRAFTS, ['creatorId' => null], ['id' => $orphanDraft->draftId]);
+
+        Craft::$app->getUser()->setIdentity($user);
+
+        try {
+            $elements = Craft::$app->getElements();
+            self::assertTrue($elements->$ability($ownDraft, $user));
+            self::assertFalse($elements->$ability($peerDraft, $user));
+            self::assertFalse($elements->$ability($canonical, $user));
+
+            $query = fn (bool $value) => Entry::find()
+                ->section('withUri1')
+                ->id([$canonical->id, $ownDraft->id, $peerDraft->id, $orphanDraft->id])
+                ->drafts(null)
+                ->status(null)
+                ->$param($value)
+                ->ids();
+
+            self::assertSame([$ownDraft->id], $query(true));
+            self::assertEqualsCanonicalizing([$canonical->id, $peerDraft->id, $orphanDraft->id], $query(false));
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+        }
+    }
+
+    public static function ownDraftsDataProvider(): array
+    {
+        return [
+            'editable' => ['editable', 'canView', ['viewEntries']],
+            'savable' => ['savable', 'canSave', ['viewEntries', 'createEntries']],
+        ];
+    }
+
+    private function createUser(array $permissions): User
+    {
+        $user = new User([
+            'username' => 'user-' . StringHelper::randomString(6),
+            'email' => 'user-' . StringHelper::randomString(6) . '@example.com',
+            'active' => true,
+        ]);
+        Craft::$app->getElements()->saveElement($user, false);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            ...$permissions,
+        ]);
+
+        return Craft::$app->getUsers()->getUserById($user->id);
     }
 
     /**

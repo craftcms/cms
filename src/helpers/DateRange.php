@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,8 +13,6 @@ use DateTime;
 use yii\base\InvalidArgumentException;
 
 /**
- * Class DateRange
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.3.0
  */
@@ -109,8 +108,9 @@ class DateRange
             throw new InvalidArgumentException("Invalid period type: $periodType");
         }
 
-        if (in_array($periodType, [DateRange::PERIOD_SECONDS_AGO, DateRange::PERIOD_SECONDS_FROM_NOW])) {
-            $length = $intLength = round($length);
+        if (in_array($periodType, [DateRange::PERIOD_SECONDS_AGO, DateRange::PERIOD_SECONDS_FROM_NOW], true)) {
+            $length = round($length);
+            $intLength = $length;
         } else {
             $intLength = floor($length);
         }
@@ -121,7 +121,7 @@ class DateRange
             DateRange::PERIOD_HOURS_FROM_NOW,
             DateRange::PERIOD_MINUTES_FROM_NOW,
             DateRange::PERIOD_SECONDS_FROM_NOW,
-        ]);
+        ], true);
 
         $str = sprintf('%s%s %s', $pos ? '' : '-', $intLength, match ($periodType) {
             DateRange::PERIOD_WEEKS_AGO, DateRange::PERIOD_WEEKS_FROM_NOW => 'weeks',

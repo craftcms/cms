@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 use craft\elements\Entry;
 use craft\fieldlayoutelements\entries\EntryTitleField;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\fields\Time;
@@ -59,6 +61,16 @@ return [
                         'name' => 'NEM Time',
                         'handle' => 'nemTime',
                         'type' => Time::class,
+                        'required' => false,
+                    ],
+                    [
+                        'uid' => 'nem-field-link-------------------uid',
+                        'name' => 'NEM Link',
+                        'handle' => 'nemLink',
+                        'type' => Link::class,
+                        'showLabelField' => true,
+                        'advancedFields' => ['target', 'title'],
+                        'fullGraphqlData' => false,
                         'required' => false,
                     ],
                     // A Matrix field nested inside a Matrix block, so 2-level-nested regression

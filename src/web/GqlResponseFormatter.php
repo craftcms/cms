@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,8 +16,5 @@ use yii\web\JsonResponseFormatter;
  */
 class GqlResponseFormatter extends JsonResponseFormatter
 {
-    /**
-     * @inheritdoc
-     */
     public $contentType = 'application/graphql-response+json';
 }

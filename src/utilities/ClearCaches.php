@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -55,33 +56,21 @@ class ClearCaches extends Utility
      */
     public const EVENT_REGISTER_TAG_OPTIONS = 'registerTagOptions';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Caches');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return 'clear-caches';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return 'trash';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         $cacheOptions = [];
@@ -106,7 +95,7 @@ class ClearCaches extends Utility
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(ClearCachesAsset::class);
-        $view->registerJs('new Craft.ClearCachesUtility(\'clear-caches\');');
+        $view->registerJs("new Craft.ClearCachesUtility('clear-caches');");
 
         return $view->renderTemplate('_components/utilities/ClearCaches.twig', [
             'cacheOptions' => $cacheOptions,
@@ -134,7 +123,7 @@ class ClearCaches extends Utility
                 'key' => 'asset',
                 'label' => Craft::t('app', 'Asset caches'),
                 'info' => Craft::t('app', 'Local copies of remote images, generated thumbnails'),
-                'action' => function() use ($pathService): void {
+                'action' => function () use ($pathService): void {
                     $dirs = [
                         $pathService->getAssetSourcesPath(false),
                         $pathService->getAssetsIconsPath(false),
@@ -171,7 +160,7 @@ class ClearCaches extends Utility
                 'info' => Craft::t('app', 'Contents of {path}', [
                     'path' => sprintf('`%s/`', Craft::$app->getConfig()->getGeneral()->resourceBasePath),
                 ]),
-                'action' => function(): void {
+                'action' => function (): void {
                     $assetManager = Craft::$app->getAssetManager();
                     $request = Craft::$app->getRequest();
 
@@ -233,7 +222,7 @@ class ClearCaches extends Utility
                 'key' => 'transform-indexes',
                 'label' => Craft::t('app', 'Asset transform index'),
                 'info' => Craft::t('app', 'Record of generated image transforms'),
-                'action' => function(): void {
+                'action' => function (): void {
                     Craft::$app->getDb()->createCommand()
                         ->truncateTable(Table::IMAGETRANSFORMINDEX)
                         ->execute();
@@ -242,7 +231,7 @@ class ClearCaches extends Utility
             [
                 'key' => 'asset-indexing-data',
                 'label' => Craft::t('app', 'Asset indexing data'),
-                'action' => function(): void {
+                'action' => function (): void {
                     Craft::$app->getDb()->createCommand()
                         ->truncateTable(Table::ASSETINDEXDATA)
                         ->execute();

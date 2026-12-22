@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,9 +50,6 @@ class EntryType extends Model implements
     Describable,
     Stringable
 {
-    /**
-     * @inheritdoc
-     */
     public static function get(int|string $id): ?static
     {
         /** @phpstan-ignore-next-line */
@@ -177,9 +175,6 @@ class EntryType extends Model implements
      */
     public ?self $original = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -197,9 +192,6 @@ class EntryType extends Model implements
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = array_flip(parent::attributes());
@@ -208,9 +200,6 @@ class EntryType extends Model implements
         return array_keys($names);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -221,41 +210,26 @@ class EntryType extends Model implements
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getUiLabel(): string
     {
         return Craft::t('site', $this->name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIcon(): ?string
     {
         return $this->icon;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIndicators(): array
     {
         $indicators = [];
@@ -281,17 +255,11 @@ class EntryType extends Model implements
         return $indicators;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getColor(): ?Color
     {
         return $this->color;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionMenuItems(): array
     {
         $items = [];
@@ -309,7 +277,7 @@ class EntryType extends Model implements
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('entry-types/edit', {
     params: $params,
@@ -324,9 +292,6 @@ JS, [
         return $items;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -338,9 +303,6 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -399,17 +361,11 @@ JS, [
         return (string)$this->handle ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
@@ -418,7 +374,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getFieldContext(): string
@@ -427,7 +382,6 @@ JS, [
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getEagerLoadingPrefix(): string
@@ -435,9 +389,6 @@ JS, [
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpEditUrl(): ?string
     {
         if (!$this->id || !Craft::$app->getUser()->getIsAdmin()) {

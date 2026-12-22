@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,9 +51,6 @@ class FsListing extends Model
      */
     private ?int $dateModified = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         foreach ($config as $property => $value) {

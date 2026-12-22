@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,12 +59,8 @@ class InstallController extends Controller
      */
     public ?string $language = null;
 
-    /** @inheritdoc */
     public $defaultAction = 'craft';
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -172,7 +169,7 @@ class InstallController extends Controller
         }
 
         if ($errors !== []) {
-            $errorSummary = implode('', array_map(function($error): string {
+            $errorSummary = implode('', array_map(function ($error): string {
                 [$option, $error] = $error;
                 return "    --$option: $error\n";
             }, $errors));
@@ -181,7 +178,8 @@ class InstallController extends Controller
         }
 
         if ($generalConfig->useEmailAsUsername) {
-            $username = $email = $this->email ?: $this->prompt('Email:', ['required' => true, 'validator' => $this->createAttributeValidator($user, 'email')]);
+            $email = $this->email ?: $this->prompt('Email:', ['required' => true, 'validator' => $this->createAttributeValidator($user, 'email')]);
+            $username = $email;
         } else {
             $username = $this->username ?: $this->prompt('Username:', ['validator' => $this->createAttributeValidator($user, 'username'), 'default' => 'admin']);
             $email = $this->email ?: $this->prompt('Email:', ['required' => true, 'validator' => $this->createAttributeValidator($user, 'email')]);
@@ -193,7 +191,7 @@ class InstallController extends Controller
 
         // Try to save the site URL to a PRIMARY_SITE_URL environment variable
         // if it’s not already set to an alias or environment variable
-        if (!in_array($site->getBaseUrl(false)[0], ['@', '$'])) {
+        if (!in_array($site->getBaseUrl(false)[0], ['@', '$'], true)) {
             try {
                 $configService->setDotEnvVar('PRIMARY_SITE_URL', $site->baseUrl);
                 $site->baseUrl = '$PRIMARY_SITE_URL';

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -7,6 +8,7 @@
 
 namespace craft\cache;
 
+use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
 use yii\caching\TagDependency;
 
@@ -19,7 +21,7 @@ use yii\caching\TagDependency;
 class ElementQueryTagDependency extends TagDependency
 {
     /**
-     * Constructor
+     * @param ElementQuery<covariant array-key, covariant ElementInterface>|null $elementQuery
      */
     public function __construct(public ?ElementQuery $elementQuery, array $config = [])
     {
@@ -31,9 +33,6 @@ class ElementQueryTagDependency extends TagDependency
         return ['tags', 'data', 'reusable'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function generateDependencyData($cache)
     {
         if ($this->elementQuery) {

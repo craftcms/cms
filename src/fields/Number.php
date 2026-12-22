@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -56,33 +57,21 @@ class Number extends Field implements
      */
     public const FORMAT_NONE = 'none';
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return Craft::t('app', 'Number');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): string
     {
         return 'input-numeric';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function phpType(): string
     {
         return 'int|float|null';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function dbType(): string
     {
         if (Craft::$app->getDb()->getIsMysql()) {
@@ -92,9 +81,6 @@ class Number extends Field implements
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function queryCondition(array $instances, mixed $value, array &$params): ?array
     {
         $valueSql = static::valueSql($instances);
@@ -155,7 +141,6 @@ class Number extends Field implements
     public ?string $previewCurrency = null;
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function __construct($config = [])
@@ -170,9 +155,6 @@ class Number extends Field implements
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -192,24 +174,18 @@ class Number extends Field implements
 
         $rules[] = [['previewFormat'], 'in', 'range' => [self::FORMAT_DECIMAL, self::FORMAT_CURRENCY, self::FORMAT_NONE]];
         $rules[] = [
-            ['previewCurrency'], 'required', 'when' => fn(): bool => $this->previewFormat === self::FORMAT_CURRENCY,
+            ['previewCurrency'], 'required', 'when' => fn (): bool => $this->previewFormat === self::FORMAT_CURRENCY,
         ];
         $rules[] = [['previewCurrency'], 'string', 'min' => 3, 'max' => 3, 'encoding' => '8bit'];
 
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSettingsHtml(): ?string
     {
         return $this->settingsHtml(false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getReadOnlySettingsHtml(): ?string
     {
         return $this->settingsHtml(true);
@@ -223,17 +199,11 @@ class Number extends Field implements
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getDefaultValue(): int|null|float
     {
         return $this->defaultValue;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -241,6 +211,16 @@ class Number extends Field implements
                 return $this->defaultValue;
             }
             return null;
+        }
+
+        // Was this submitted with a locale ID?
+        if (isset($value['locale'], $value['value'])) {
+            $value = Localization::normalizeNumber($value['value'], $value['locale']);
+        }
+
+        // Keep input that isn't a number as is, so validation rejects it instead of saving what a cast makes of it
+        if (is_string($value) && $value !== '' && !is_numeric($value)) {
+            return $value;
         }
 
         return $this->_normalizeNumber($value);
@@ -262,9 +242,6 @@ class Number extends Field implements
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
         if ($value === null) {
@@ -277,9 +254,6 @@ class Number extends Field implements
         return $this->decimals === 0 ? (int)$value : $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = Craft::$app->getView();
@@ -349,9 +323,6 @@ JS;
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementValidationRules(): array
     {
         return [
@@ -359,9 +330,6 @@ JS;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getElementConditionRuleType(): array|string|null
     {
         if ($this->decimals) {
@@ -374,9 +342,6 @@ JS;
         return NumberFieldConditionRule::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function dbTypeForValueSql(): array|string|null
     {
         if (!$this->decimals) {
@@ -390,18 +355,17 @@ JS;
         return Schema::TYPE_DECIMAL;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
         if ($value === null) {
             return '';
         }
 
-        $formatted = match ($this->previewFormat) {
-            self::FORMAT_DECIMAL => Craft::$app->getFormatter()->asDecimal($value, $this->decimals),
-            self::FORMAT_CURRENCY => Craft::$app->getFormatter()->asCurrency($value, $this->previewCurrency, [], [], !$this->decimals),
+        $formatted = match (true) {
+            // Input that isn't a number is kept as entered until it fails validation, so show it as text
+            !is_numeric($value) => Html::encode((string)$value),
+            $this->previewFormat === self::FORMAT_DECIMAL => Craft::$app->getFormatter()->asDecimal($value, $this->decimals),
+            $this->previewFormat === self::FORMAT_CURRENCY => Craft::$app->getFormatter()->asCurrency($value, $this->previewCurrency, [], [], !$this->decimals),
             default => $value,
         };
 
@@ -416,9 +380,6 @@ JS;
         return $formatted;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
@@ -439,16 +400,12 @@ JS;
         return $this->getPreviewHtml($value, $element ?? new Entry());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getContentGqlType(): Type|array
     {
         return NumberType::getType();
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function getContentGqlMutationArgumentType(): Type|array
@@ -461,7 +418,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getInputSchema(): array

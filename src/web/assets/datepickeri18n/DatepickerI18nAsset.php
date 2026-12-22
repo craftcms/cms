@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,9 +17,6 @@ use craft\web\assets\jqueryui\JqueryUiAsset;
  */
 class DatepickerI18nAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         // Figure out which Datepicker i18n script to load

@@ -19,44 +19,29 @@ use craft\helpers\ArrayHelper;
  */
 class GroupConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Category Group');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['group', 'groupId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         $groups = Craft::$app->getCategories()->getAllGroups();
         return ArrayHelper::map($groups, 'uid', 'name');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var CategoryQuery $query */
         $categories = Craft::$app->getCategories();
-        $query->groupId($this->paramValue(fn(string $uid) => $categories->getGroupByUid($uid)->id ?? null));
+        $query->groupId($this->paramValue(fn (string $uid) => $categories->getGroupByUid($uid)->id ?? null));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Category $element */

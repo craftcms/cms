@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,14 +19,11 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Throwable;
 
 /**
- * Class SaveTag
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */
 class Tag extends ElementMutationResolver
 {
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

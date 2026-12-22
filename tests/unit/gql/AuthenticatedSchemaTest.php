@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -222,6 +223,13 @@ class AuthenticatedSchemaTest extends TestCase
         /** @var DraftBehavior $behavior */
         $behavior = $draft->getBehavior('draft');
         self::assertSame($this->user->id, $behavior->creatorId);
+
+        // Drafts can't be created for entries the user can't view, even in sections they can save entries in
+        $otherEntry = Entry::find()->sectionId(1000)->title('Theories of life')->one();
+        self::assertFalse(Craft::$app->getElements()->canCreateDrafts($otherEntry, $this->user));
+        $result = $this->execute($schema, "mutation { createDraft(id: $otherEntry->id, name: \"Other\") }");
+        self::assertSame('Unable to perform the action.', $result['errors'][0]['message']);
+        self::assertNull(Entry::find()->draftOf($otherEntry)->draftCreator($this->user)->status(null)->one());
     }
 
     public function testCachedResultsAreLimitedToTheUsersPermissions(): void
@@ -233,7 +241,7 @@ class AuthenticatedSchemaTest extends TestCase
 
         try {
             $gql = Craft::$app->getGql();
-            $titles = fn(array $result): array => array_column($result['data']['entries'], 'title');
+            $titles = fn (array $result): array => array_column($result['data']['entries'], 'title');
 
             self::assertSame(['Mine'], $titles($gql->executeQuery($gql->getSchemaForUser($this->user), $query)));
 

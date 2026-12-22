@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -388,9 +389,6 @@ class ProjectConfig extends Component
      */
     private bool $_locked = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (isset($config['maxBackups'])) {
@@ -401,9 +399,6 @@ class ProjectConfig extends Component
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         Craft::$app->on(Application::EVENT_AFTER_REQUEST, [$this, 'flush'], append: false);
@@ -776,7 +771,7 @@ class ProjectConfig extends Component
         }
 
         $this->_waitingToUpdateParsedConfigTimes = true;
-        Craft::$app->onAfterRequest(function(): void {
+        Craft::$app->onAfterRequest(function (): void {
             $this->updateParsedConfigTimes();
         });
     }
@@ -818,7 +813,7 @@ class ProjectConfig extends Component
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
-            $db->transaction(function() use ($db, $changeSets, &$deltaChanges): void {
+            $db->transaction(function () use ($db, $changeSets, &$deltaChanges): void {
                 foreach ($changeSets as $changeSet) {
                     // Allow modification of the array being looped over.
                     $currentSet = $changeSet;
@@ -1310,7 +1305,7 @@ class ProjectConfig extends Component
     {
         Craft::info('Looking for pending changes', __METHOD__);
 
-        $processChanges = function($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
+        $processChanges = function ($path, $triggerUpdate = false) use ($existingConfig, $incomingConfig): void {
             $oldValue = $existingConfig->get($path);
             $newValue = $incomingConfig->get($path);
             $this->getCurrentWorkingConfig()->commitChanges($oldValue, $newValue, $path, $triggerUpdate, null, true);
@@ -1500,7 +1495,7 @@ class ProjectConfig extends Component
         // - foo1.bar
         // - foo2.bar.baz
         // - foo2.bar
-        $sorter = function($a, $b): int {
+        $sorter = function ($a, $b): int {
             if (str_starts_with($a, "$b.")) {
                 // a is a subpath of b
                 return -1;
@@ -1529,8 +1524,12 @@ class ProjectConfig extends Component
         $changedItems = array_unique($changedItems);
 
         uasort($newItems, $sorter);
-        uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
+
+        // Remove the deepest paths first, regardless of their group, so config nested
+        // deeper than a component it depends on (e.g. a plugin’s block types that
+        // belong to a field) is removed while that component still exists
+        uasort($removedItems, fn (string $a, string $b): int => ProjectConfigHelper::pathDepth($b) <=> ProjectConfigHelper::pathDepth($a));
 
         return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
@@ -1602,6 +1601,8 @@ class ProjectConfig extends Component
 
     /**
      * Create a Query object ready to retrieve internal project config values.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createProjectConfigQuery(): Query
     {
@@ -1694,8 +1695,9 @@ class ProjectConfig extends Component
             $dirs = FileHelper::findDirectories($basePath, ['except' => ['.*/']]);
             rsort($dirs);
             foreach ($dirs as $dir) {
-                // Only remove folders with nothing left in them, including hidden files/folders
-                if (count(scandir($dir)) === 2) {
+                // Only remove folders with nothing left in them, including hidden files/folders.
+                // Some file systems don't list . and .., so check the entries themselves.
+                if (array_diff(scandir($dir), ['.', '..']) === []) {
                     FileHelper::removeDirectory($dir);
                 }
             }
@@ -1875,7 +1877,7 @@ class ProjectConfig extends Component
         }
 
         // See if we can get away with using the cached data
-        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function(): array {
+        $data = Craft::$app->getCache()->getOrSet(self::STORED_CACHE_KEY, function (): array {
             $data = [];
             // Load the project config data
             // Paths only need parent-before-child ordering, not locale-aware sorting.
@@ -1966,7 +1968,6 @@ class ProjectConfig extends Component
 
     /**
      * Returns element source data.
-     *
      */
     private function _getElementSourceData(array $sourceConfigs): array
     {
@@ -2121,7 +2122,6 @@ class ProjectConfig extends Component
 
     /**
      * Return plugin data config array
-     *
      */
     private function _getPluginData(array $currentPluginData): array
     {

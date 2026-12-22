@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,9 +24,6 @@ use Twig\Template;
 #[YieldReady]
 class NavItem_Node extends Node
 {
-    /**
-     * NavItem_Node constructor.
-     */
     public function __construct(AssignContextVariable $valueTarget, ?Node $indent, ?Node $outdent, ?Node $lowerBody, int $lineno)
     {
         parent::__construct([
@@ -36,22 +34,19 @@ class NavItem_Node extends Node
         ], [], $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         $compiler
             // Get this item's level
             ->write('$_thisItemLevel = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'level\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'level', [], " . Template::class . "::ANY_CALL, false, true);\n")
             ->write('$_thisItemLft = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'lft\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'lft', [], " . Template::class . "::ANY_CALL, false, true);\n")
             ->write('$_thisItemRgt = (int)' . TemplateHelper::class . '::attribute($this->env, $this->getSourceContext(), ')
             ->subcompile($this->getNode('value_target'))
-            ->raw(', \'rgt\', [], ' . Template::class . "::ANY_CALL, false, true);\n")
+            ->raw(", 'rgt', [], " . Template::class . "::ANY_CALL, false, true);\n")
             // Was there a previous item?
             ->write("if (isset(\$_contextsByLevel)) {\n")
             ->indent()

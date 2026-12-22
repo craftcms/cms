@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,6 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Entry as EntryElement;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\helpers\Cp;
 use craft\models\Section;
 use craft\services\ElementSources;
@@ -38,6 +40,11 @@ class Entry extends BaseElementLinkType
     protected static function elementType(): string
     {
         return EntryElement::class;
+    }
+
+    public static function elementResolverClass(): ?string
+    {
+        return EntryResolver::class;
     }
 
     public function __construct(array $config = [])
@@ -93,7 +100,7 @@ class Entry extends BaseElementLinkType
 
         // Get all the native source keys, excluding URL-less sections
         $sources = Collection::make(Craft::$app->getElementSources()->getSources(static::elementType(), ElementSources::CONTEXT_FIELD))
-            ->filter(fn($s): bool => (
+            ->filter(fn ($s): bool => (
                 $s['type'] === ElementSources::TYPE_NATIVE &&
                 !isset($excludeKeys[$s['key']])
             ))
@@ -119,9 +126,6 @@ class Entry extends BaseElementLinkType
         return $criteria;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementSelectConfig(): array
     {
         $config = parent::elementSelectConfig();
@@ -129,17 +133,17 @@ class Entry extends BaseElementLinkType
         if (!$this->showUnpermittedSections) {
             // get all the native & custom sources that user has permissions to view
             $permittedSources = Collection::make(Craft::$app->getElementSources()->getSources(EntryElement::class))
-                ->filter(fn($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
+                ->filter(fn ($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
                 ->pluck('key')
                 ->flip()
                 ->all();
 
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn(array $source) => $source['key'])
+                ->map(fn (array $source) => $source['key'])
                 ->all();
 
             $config['sources'] = Collection::make((array)$sourceKeys)
-                ->filter(fn(string $sourceKey): bool => isset($permittedSources[$sourceKey]))
+                ->filter(fn (string $sourceKey): bool => isset($permittedSources[$sourceKey]))
                 ->all();
         }
 

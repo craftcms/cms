@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -109,9 +110,6 @@ class ImageTransforms extends Component
         return $vars;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -137,7 +135,7 @@ class ImageTransforms extends Component
     {
         $this->_transforms ??= new MemoizableArray(
             $this->_createTransformQuery()->all(),
-            fn(array $result) => Craft::createObject([
+            fn (array $result) => Craft::createObject([
                 'class' => ImageTransform::class,
                 ...$result,
             ]),
@@ -158,7 +156,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its handle.
-     *
      */
     public function getTransformByHandle(string $handle): ?ImageTransform
     {
@@ -167,7 +164,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its ID.
-     *
      */
     public function getTransformById(int $id): ?ImageTransform
     {
@@ -176,7 +172,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns an asset transform by its UID.
-     *
      */
     public function getTransformByUid(string $uid): ?ImageTransform
     {
@@ -404,7 +399,8 @@ class ImageTransforms extends Component
                 [$sizeValue, $sizeUnit] = AssetsHelper::parseSrcsetSize($transform);
             } catch (InvalidArgumentException) {
                 // All good.
-                $sizeValue = $sizeUnit = null;
+                $sizeValue = null;
+                $sizeUnit = null;
             }
 
             if (isset($sizeValue, $sizeUnit)) {
@@ -555,6 +551,8 @@ class ImageTransforms extends Component
 
     /**
      * Returns a Query object prepped for retrieving transforms.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createTransformQuery(): Query
     {
@@ -581,7 +579,6 @@ class ImageTransforms extends Component
 
     /**
      * Gets a transform's record by uid.
-     *
      */
     private function _getTransformRecord(string $uid): ImageTransformRecord
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -105,7 +106,7 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
                     // Guard against CSV injection attacks
                     // https://github.com/thephpleague/csv/issues/268
-                    if ($field && in_array($field[0], $suspectCharacters)) {
+                    if ($field && in_array($field[0], $suspectCharacters, true)) {
                         $field = "\t$field";
                     }
                 } else {
@@ -127,7 +128,6 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
     /**
      * Returns the writer object that should save out the spreadsheet file.
-     *
      */
     abstract protected function createWriter(Spreadsheet $spreadsheet): BaseWriter;
 }

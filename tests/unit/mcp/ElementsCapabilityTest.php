@@ -129,6 +129,40 @@ class ElementsCapabilityTest extends TestCase
         ];
     }
 
+    public function testOnlyAdminsCanSetUserPhotoIds(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        $admin = Craft::$app->getUser()->getIdentity();
+        $manager = new User(['username' => 'mcp-user-manager', 'email' => 'mcp-user-manager@example.com']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($manager, false));
+        Craft::$app->getUserPermissions()->saveUserPermissions($manager->id, ['accessCp', 'viewUsers', 'editUsers', 'registerUsers']);
+        Craft::$app->getUser()->setIdentity(Craft::$app->getUsers()->getUserById($manager->id));
+
+        // Saving a user moves their photo into the user photo volume, so the asset must not be chosen freely
+        $error = $this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-create', 'email' => 'mcp-photo-create@example.com', 'photoId' => 1],
+        ], write: true, error: true)['error'];
+        self::assertStringContainsString('photoId', (string) $error);
+        self::assertNull(User::find()->username('mcp-photo-create')->status(null)->one());
+
+        self::assertSame('Bob', $this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-none', 'email' => 'mcp-photo-none@example.com', 'firstName' => 'Bob'],
+            // The test user field layout has a required field
+            'fields' => ['shortBio' => 'Bio'],
+        ], write: true)['element']['firstName']);
+        $this->assertInstanceOf(\yii\web\IdentityInterface::class, $admin);
+
+        Craft::$app->getUser()->setIdentity($admin);
+        self::assertNull($this->call('elements_create', [
+            'type' => 'users',
+            'attributes' => ['username' => 'mcp-photo-admin', 'email' => 'mcp-photo-admin@example.com', 'photoId' => null],
+            // The test user field layout has a required field
+            'fields' => ['shortBio' => 'Bio'],
+        ], scopes: [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN])['element']['photoId']);
+    }
+
     public function testSavesReturnTheNestedEntriesOfSavedFields(): void
     {
         $owner = $this->call('elements_create', [
@@ -171,7 +205,7 @@ class ElementsCapabilityTest extends TestCase
             'fields' => ['nemMatrix' => ['sortOrder' => [$c, $a, $b]]],
         ], write: true);
 
-        $list = fn(array $criteria): array => array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'], 'id');
+        $list = fn (array $criteria): array => array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'], 'id');
 
         self::assertSame([$c, $a, $b], $list(['ownerId' => $owner['id']]));
         self::assertSame([$c, $b, $a], $list(['ownerId' => $owner['id'], 'orderBy' => 'elements.id desc']));
@@ -196,8 +230,8 @@ class ElementsCapabilityTest extends TestCase
         ], write: true)['element'];
         [$a, $b] = array_column($owner['nemMatrix'], 'id');
         $ownerId = $owner['id'];
-        $texts = fn(int $ownerId, string $field): array => array_map(
-            fn(Entry $entry): mixed => $entry->getFieldValue('nemText'),
+        $texts = fn (int $ownerId, string $field): array => array_map(
+            fn (Entry $entry): mixed => $entry->getFieldValue('nemText'),
             Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
         );
         [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();
@@ -357,7 +391,7 @@ class ElementsCapabilityTest extends TestCase
         // Nested permissions are only saved with their parents
         $permissions = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
         // Each MCP request runs in its own process, so drop the permissions this one has cached
-        $has = function(string $permission) use ($target): bool {
+        $has = function (string $permission) use ($target): bool {
             Craft::$app->getUserPermissions()->reset();
             return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
         };

@@ -35,8 +35,8 @@ class AssetUploadsTest extends TestCase
         $this->expectExceptionMessage($message);
 
         // Every hostname resolves to a private address, as a DNS rebinding attacker would arrange
-        $uploads = new AssetUploads(new UrlValidator(static fn(): array => ['10.0.0.1']));
-        $uploads->consumeFile($file, $filename, static function(): void {
+        $uploads = new AssetUploads(new UrlValidator(static fn (): array => ['10.0.0.1']));
+        $uploads->consumeFile($file, $filename, static function (): void {
             self::fail('Rejected file references must not be handed to asset persistence.');
         });
     }
@@ -65,7 +65,7 @@ class AssetUploadsTest extends TestCase
 
     public function testDecodesBase64DataUrls(): void
     {
-        $contents = (new AssetUploads())->consumeFile(['data' => 'data:image/jpeg;base64,' . base64_encode('hello')], 'file.jpg', static function(string $path, string $filename): string {
+        $contents = (new AssetUploads())->consumeFile(['data' => 'data:image/jpeg;base64,' . base64_encode('hello')], 'file.jpg', static function (string $path, string $filename): string {
             self::assertSame('file.jpg', $filename);
             return file_get_contents($path);
         });

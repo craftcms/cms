@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -119,9 +120,6 @@ class MigrateController extends BaseMigrateController
      */
     private array $_migrators;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->traitInit();
@@ -161,9 +159,6 @@ class MigrateController extends BaseMigrateController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function optionAliases(): array
     {
         $aliases = parent::optionAliases();
@@ -172,9 +167,6 @@ class MigrateController extends BaseMigrateController
         return $aliases;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function runAction($id, $params = []): ?int
     {
         // Make sure that the project config YAML exists in case any migrations need to check incoming YAML values
@@ -190,9 +182,6 @@ class MigrateController extends BaseMigrateController
         return parent::runAction($id, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if ($action->id !== 'all') {
@@ -495,44 +484,29 @@ class MigrateController extends BaseMigrateController
         return $this->_migrators[$track];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function createMigration($class): MigrationInterface
     {
         return $this->getMigrator()->createMigration($class);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getNewMigrations(): array
     {
         return $this->getMigrator()->getNewMigrations();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function getMigrationHistory($limit): array
     {
         $history = $this->getMigrator()->getMigrationHistory((int)$limit);
 
         // Convert values to unix timestamps
-        return array_map('strtotime', $history);
+        return array_map(strtotime(...), $history);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function addMigrationHistory($version): void
     {
         $this->getMigrator()->addMigrationHistory($version);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function removeMigrationHistory($version): void
     {
         $this->getMigrator()->removeMigrationHistory($version);
@@ -547,17 +521,11 @@ class MigrateController extends BaseMigrateController
         return ExitCode::OK;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function truncateDatabase(): void
     {
         throw new NotSupportedException('This command is not implemented in ' . static::class);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stdout($string): bool|int
     {
         if (str_starts_with($string, 'Yii Migration Tool')) {

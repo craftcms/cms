@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,8 +32,6 @@ use yii\db\QueryInterface;
 use yii\db\Schema;
 
 /**
- * Class Db
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -137,7 +136,7 @@ class Db
 
         // If this isn’t a JSON column and the value is an object or array, JSON-encode it
         if (is_object($value) || is_array($value)) {
-            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB])) {
+            if (in_array($columnType, [Schema::TYPE_JSON, YiiPgqslSchema::TYPE_JSONB], true)) {
                 return ArrayHelper::toArray($value);
             }
             return Json::encode($value);
@@ -306,7 +305,7 @@ class Db
         }
 
         // Postgres doesn't impose a limit for text/binary fields
-        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY])) {
+        if (in_array($shortColumnType, [Schema::TYPE_TEXT, Schema::TYPE_BINARY], true)) {
             return null;
         }
 
@@ -346,7 +345,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column type, if it can be determined.
-     *
      */
     public static function parseColumnType(string $columnType): ?string
     {
@@ -359,7 +357,6 @@ class Db
 
     /**
      * Parses a column type definition and returns just the column length/size.
-     *
      */
     public static function parseColumnLength(string $columnType): ?int
     {
@@ -387,7 +384,6 @@ class Db
 
     /**
      * Returns a simplified version of a given column type.
-     *
      */
     public static function getSimplifiedColumnType(string $columnType): string
     {
@@ -410,7 +406,6 @@ class Db
 
     /**
      * Returns whether two column type definitions are relatively compatible with each other.
-     *
      */
     public static function areColumnTypesCompatible(string $typeA, string $typeB): bool
     {
@@ -419,7 +414,6 @@ class Db
 
     /**
      * Returns whether the given column type is numeric.
-     *
      */
     public static function isNumericColumnType(string $columnType): bool
     {
@@ -428,7 +422,6 @@ class Db
 
     /**
      * Returns whether the given column type is textual.
-     *
      */
     public static function isTextualColumnType(string $columnType): bool
     {
@@ -446,7 +439,7 @@ class Db
      * - an array of column names (optionally prefixed with a table name) set to `SORT_ASC` or `SORT_DESC`, and/or
      *   [[ExpressionInterface]] objects
      *
-     * @since 5.11.6
+     * @since 5.12.0
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
     {
@@ -491,7 +484,7 @@ class Db
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 
@@ -670,15 +663,14 @@ class Db
                 $val = trim($val);
 
                 // This could be a LIKE condition
-                if ($operator === '=' || $operator === '!=') {
-                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', $val, -1, $count);
-                    $like = (bool)$count;
-                } else {
-                    $like = false;
+                $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $val);
+                if ($like) {
+                    // Treat % as a literal character, like _
+                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\)%/', '\\\%', $val));
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
-                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                if (in_array(strtolower($val), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                     $val = ltrim($val, '\\');
                 } else {
                     $val = str_replace('\*', '*', $val);
@@ -867,7 +859,7 @@ class Db
         if (is_array($value)) {
             return [
                 'or',
-                ...array_map(fn($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
+                ...array_map(fn ($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
             ];
         }
 
@@ -1731,7 +1723,6 @@ class Db
 
     /**
      * Starts a new batch query for batch() and each().
-     *
      */
     private static function _batch(QueryInterface $query, int $batchSize, bool $each): BatchQueryResult
     {
@@ -1743,7 +1734,7 @@ class Db
             if (!is_object($db) || is_callable($db)) {
                 $db = Craft::createObject($db);
             }
-            $db->on(Connection::EVENT_AFTER_OPEN, function() use ($db): void {
+            $db->on(Connection::EVENT_AFTER_OPEN, function () use ($db): void {
                 $db->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             });
         }
@@ -1759,10 +1750,10 @@ class Db
         ]);
 
         if ($unbuffered) {
-            $result->on(BatchQueryResult::EVENT_FINISH, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_FINISH, function () use ($db): void {
                 $db->close();
             });
-            $result->on(BatchQueryResult::EVENT_RESET, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_RESET, function () use ($db): void {
                 $db->close();
             });
         }

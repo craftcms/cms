@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use yii\base\NotSupportedException;
  */
 class Video extends AssetPreviewHandler
 {
-    /**
-     * @inheritdoc
-     */
     public function getPreviewHtml(array $variables = []): string
     {
         $url = $this->asset->getUrl();

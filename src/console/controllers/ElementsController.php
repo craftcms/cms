@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -41,9 +42,6 @@ class ElementsController extends Controller
      */
     public bool $dryRun = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -131,7 +129,7 @@ class ElementsController extends Controller
             $singleSections = Craft::$app->getEntries()->getSectionsByType(Section::TYPE_SINGLE);
             if (!empty($singleSections)) {
                 $singleEntryIds = Entry::find()
-                    ->sectionId(array_map(fn(Section $section): ?int => $section->id, $singleSections))
+                    ->sectionId(array_map(fn (Section $section): ?int => $section->id, $singleSections))
                     ->status(null)
                     ->site('*')
                     ->unique()
@@ -173,7 +171,7 @@ class ElementsController extends Controller
             $canonicalId = $element['canonicalId'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
             try {
-                $this->do($message, function() use ($elementId, $archived, $type, $isValid, $elementsService, $failedCanonicalIds): void {
+                $this->do($message, function () use ($elementId, $archived, $type, $isValid, $elementsService, $failedCanonicalIds): void {
                     if ($this->dryRun) {
                         return;
                     }

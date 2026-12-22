@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,16 +12,11 @@ use Craft;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Structure
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 abstract class Structure extends Element
 {
-    /**
-     * @inheritdoc
-     */
     public static function getFieldDefinitions(): array
     {
         return Craft::$app->getGql()->prepareFieldDefinitions(array_merge(parent::getFieldDefinitions(), [
@@ -52,9 +48,6 @@ abstract class Structure extends Element
         ]), self::getName());
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getName(): string
     {
         return 'StructureInterface';

@@ -54,7 +54,7 @@
     "monolog/monolog": "^3.0",
     "phpdocumentor/reflection-docblock": "^5.3",
     "phpoffice/phpspreadsheet": "^5.3",
-    "pixelandtonic/graphql-php": "~14.11.10.1",
+    "pixelandtonic/graphql-php": "~14.11.10.4",
     "pixelandtonic/imagine": "~1.5.2.1",
     "pragmarx/google2fa": "^8.0",
     "pragmarx/recovery": "^0.2.1",
@@ -67,14 +67,14 @@
     "symfony/http-client": "^6.0.3|^7.0",
     "symfony/property-access": "^7.0",
     "symfony/property-info": "^7.0",
-    "symfony/serializer": "^6.4|^7.0",
+    "symfony/serializer": "^6.4.53|^7.0",
     "symfony/var-dumper": "^5.0|^6.0|^7.0",
     "symfony/yaml": "^5.2.3|^6.0|^7.0",
     "theiconic/name-parser": "^1.2",
-    "twig/twig": "~3.31.1",
+    "twig/twig": "~3.32.1",
     "voku/portable-ascii": "^2.0",
     "web-auth/webauthn-lib": "~5.3.18",
-    "yiisoft/yii2": "~2.0.55.0",
+    "yiisoft/yii2": "~2.0.56.0",
     "yiisoft/yii2-debug": "~2.1.28.0",
     "yiisoft/yii2-queue": "~2.3.2",
     "yiisoft/yii2-symfonymailer": "^4.0.0"
@@ -90,15 +90,18 @@
     "craftcms/ecs": "dev-main",
     "fakerphp/faker": "^1.19.0",
     "league/factory-muffin": "^3.3.0",
-    "mspirkov/yii2-phpstan": "^0.21",
-    "phpstan/phpstan": "^2.1",
+    "mspirkov/yii2-phpstan": "^1.0",
+    "phpstan/phpstan": "^2.4",
     "rector/rector": "^2.0",
     "vlucas/phpdotenv": "^5.4.1",
-    "yiisoft/yii2-redis": "^2.0"
+    "yiisoft/yii2-redis": "^2.0.20"
   },
   "conflict": {
+    "lcobucci/jwt": "<5.6.2",
     "spomky-labs/cbor-php": "<3.4.3",
     "spomky-labs/pki-framework": "<1.6.4",
+    "symfony/mailer": "<6.4.53",
+    "symfony/mime": "<6.4.53",
     "web-auth/cose-lib": "<4.9.0"
   },
   "provide": {

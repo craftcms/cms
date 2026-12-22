@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,8 +14,6 @@ use craft\base\ElementInterface;
 use GraphQL\Error\Error;
 
 /**
- * Trait StructureMutationTrait
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.5.0
  */

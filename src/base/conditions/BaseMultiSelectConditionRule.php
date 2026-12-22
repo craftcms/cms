@@ -16,9 +16,6 @@ use yii\base\InvalidConfigException;
  */
 abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 {
-    /**
-     * @inheritdoc
-     */
     public string $operator = self::OPERATOR_IN;
 
     /**
@@ -32,9 +29,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected bool $includeEmptyOperators = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -82,9 +76,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -101,12 +92,9 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     abstract protected function options(): array;
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
-        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (!in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return '';
         }
 
@@ -124,9 +112,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
@@ -141,7 +126,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected function paramValue(?callable $normalizeValue = null): string|array|null
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_NOT_EMPTY => ':notempty:',
                 self::OPERATOR_EMPTY => ':empty:',
@@ -177,7 +162,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      */
     protected function matchValue(array|string|null $value): bool
     {
-        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY])) {
+        if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             return match ($this->operator) {
                 self::OPERATOR_EMPTY => empty($value),
                 self::OPERATOR_NOT_EMPTY => !empty($value),

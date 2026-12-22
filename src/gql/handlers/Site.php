@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use craft\gql\base\ArgumentHandler;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class Site
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.2
  */
@@ -20,9 +19,6 @@ class Site extends ArgumentHandler
 {
     protected string $argumentName = 'site';
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         $allowedSites = GqlHelper::getAllowedSites();

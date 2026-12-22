@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,6 +14,7 @@ use craft\errors\GqlException;
 use craft\events\RegisterGqlArgumentHandlersEvent;
 use craft\gql\base\ArgumentHandlerInterface;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\handlers\Language;
 use craft\gql\handlers\RelatedAssets;
 use craft\gql\handlers\RelatedCategories;
 use craft\gql\handlers\RelatedEntries;
@@ -24,8 +26,6 @@ use craft\helpers\Db;
 use yii\base\InvalidConfigException;
 
 /**
- * Class ArgumentManager
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -69,6 +69,7 @@ class ArgumentManager extends Component
             'relatedToUsers' => RelatedUsers::class,
             'site' => Site::class,
             'siteId' => SiteId::class,
+            'language' => Language::class,
         ];
 
         // Fire a 'defineGqlArgumentHandlers' event
@@ -136,7 +137,7 @@ class ArgumentManager extends Component
         if (isset($arguments['relatedToAll'])) {
             Craft::$app->getDeprecator()->log('graphql.arguments.relatedToAll', 'The `relatedToAll` argument has been deprecated. Use the `relatedTo` argument with the `["and", ...ids]` syntax instead.');
             $ids = (array)$arguments['relatedToAll'];
-            $ids = array_map(fn($value): array => ['element' => $value], $ids);
+            $ids = array_map(fn ($value): array => ['element' => $value], $ids);
             $arguments['relatedTo'] = array_merge(['and'], $ids);
             unset($arguments['relatedToAll']);
         }

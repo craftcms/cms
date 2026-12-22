@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,9 +46,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     /** @internal */
     public array $duplicatedElementIds = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -66,9 +64,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         // Skip revisions
@@ -87,7 +82,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         // See what sites the element should exist in going forward
         /** @var ElementInterface $item */
         $newSiteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($item),
         );
 
@@ -125,7 +120,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         Db::update(Table::ELEMENTS_SITES, [
             'uri' => null,
         ], [
-            'id' => array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
+            'id' => array_map(fn (ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
         ], [], false);
 
         // Duplicate those elements so their content can live on
@@ -185,7 +180,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
             // This may support more than just the site it was saved in
             $newElementSiteIds = array_map(
-                fn(array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo) => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($newElement),
             );
             foreach ($newElementSiteIds as $newElementSiteId) {
@@ -197,9 +192,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         $this->resaveItem($item);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Applying new propagation method to elements');
@@ -207,7 +199,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
     /**
      * Resave item that's being processed.
-     *
      */
     private function resaveItem(mixed $item): void
     {

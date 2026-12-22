@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -71,9 +72,6 @@ abstract class BaseField extends FieldLayoutElement
      */
     public bool $includeInCards = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (ArrayHelper::remove($config, 'labelHidden')) {
@@ -83,9 +81,6 @@ abstract class BaseField extends FieldLayoutElement
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -122,7 +117,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the field’s value.
-     *
      */
     protected function value(?ElementInterface $element = null): mixed
     {
@@ -216,9 +210,6 @@ abstract class BaseField extends FieldLayoutElement
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function selectorHtml(): string
     {
         return Html::tag('div', $this->selectorInnerHtml(), $this->selectorAttributes());
@@ -234,7 +225,7 @@ abstract class BaseField extends FieldLayoutElement
         $label = $this->selectorLabel();
         $icon = $this->selectorIcon();
 
-        $indicatorHtml = implode('', array_map(fn(array $indicator) => Html::tag('div', Cp::iconSvg($indicator['icon'], altText: $indicator['label']), [
+        $indicatorHtml = implode('', array_map(fn (array $indicator) => Html::tag('div', Cp::iconSvg($indicator['icon'], altText: $indicator['label']), [
             'class' => array_filter(['cp-icon', 'puny', $indicator['iconColor'] ?? null]),
             'title' => $indicator['label'],
         ]), $this->selectorIndicators()));
@@ -365,25 +356,16 @@ abstract class BaseField extends FieldLayoutElement
         return $indicators;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasCustomWidth(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function hasSettings()
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function settingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('_includes/forms/fld/field-settings.twig', [
@@ -396,9 +378,6 @@ abstract class BaseField extends FieldLayoutElement
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         $inputHtml = $this->inputHtml($element, $static);
@@ -625,9 +604,6 @@ abstract class BaseField extends FieldLayoutElement
         return $ids !== [] ? implode(' ', $ids) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function containerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
         return ArrayHelper::merge(parent::containerAttributes($element, $static), [
@@ -874,7 +850,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns whether field supports copying its value across sites.
-     *
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
@@ -913,7 +888,7 @@ abstract class BaseField extends FieldLayoutElement
 
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id, $promptLabel, $attribute): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $promptLabel, $attribute): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.ui.createCopyTextPrompt({

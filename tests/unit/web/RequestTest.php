@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -59,9 +60,6 @@ class RequestTest extends TestCase
         $_SERVER = $oldServer;
     }
 
-    /**
-     *
-     */
     public function testInit(): void
     {
         $oldServer = $_SERVER;
@@ -230,32 +228,23 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
 
-    /**
-     *
-     */
     public function testGetParamWithBody(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('bodyTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamWithQuery(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('queryTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamDefault(): void
     {
         self::assertSame('default', $this->request->getParam('not-a-param', 'default'));
@@ -267,7 +256,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -281,7 +270,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -319,9 +308,6 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->request->getUserIP());
     }
 
-    /**
-     *
-     */
     public function testGetCsrfToken(): void
     {
         $token = $this->request->getCsrfToken();
@@ -332,9 +318,6 @@ class RequestTest extends TestCase
         self::assertNotSame($token, $this->request->getCsrfToken(true));
     }
 
-    /**
-     *
-     */
     public function testGenerateCsrfToken(): void
     {
         $token = $this->_generateCsrfToken();
@@ -351,9 +334,6 @@ class RequestTest extends TestCase
         self::assertSame(40, strlen($tokenComponents[0]));
     }
 
-    /**
-     *
-     */
     public function testCsrfTokenValidForCurrentUser(): void
     {
         $this->_setMockUser();
@@ -362,9 +342,6 @@ class RequestTest extends TestCase
         self::assertTrue($this->_isCsrfValidForUser($token));
     }
 
-    /**
-     *
-     */
     public function testCsrfTokenValidFailure(): void
     {
         $token = $this->_generateCsrfToken();
@@ -382,9 +359,6 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
     }
 
-    /**
-     *
-     */
     public function testCheckRequestTypeWithTokenParam(): void
     {
         $this->request->setBodyParams([Craft::$app->getConfig()->getGeneral()->tokenParam => 'something']);
@@ -572,9 +546,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -608,9 +579,6 @@ class RequestTest extends TestCase
         return $this->invokeMethod($this->request, 'generateCsrfToken');
     }
 
-    /**
-     *
-     */
     private function _setMockUser(): void
     {
         Craft::$app->getUser()->setIdentity(

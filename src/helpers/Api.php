@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -151,7 +152,7 @@ abstract class Api
 
         // loosely based on Composer\Repository\PlatformRepository::initialize()
         foreach (get_loaded_extensions() as $name) {
-            if (in_array($name, ['standard', 'Core'])) {
+            if (in_array($name, ['standard', 'Core'], true)) {
                 continue;
             }
 
@@ -266,7 +267,9 @@ abstract class Api
                 if ($combinedValues === LicenseKeyStatus::Invalid->value) {
                     // invalid license
                     $licenseStatus = LicenseKeyStatus::Invalid->value;
-                    $licenseId = $licenseEdition = $timestamp = null;
+                    $licenseId = null;
+                    $licenseEdition = null;
+                    $timestamp = null;
                 } else {
                     $values = explode(';', $combinedValues, 3);
                     if (count($values) !== 3) {

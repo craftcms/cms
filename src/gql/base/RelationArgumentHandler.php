@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use craft\helpers\ElementHelper;
 use craft\helpers\StringHelper;
 
 /**
- * Class RelationArgumentHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.6.0
  */
@@ -35,6 +34,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
+        $resolverClass = $this->elementResolverClass();
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -63,7 +63,13 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 $criteria['orderBy'] = $orderBy;
             }
 
-            /** @var ElementQuery $elementQuery */
+            if ($resolverClass !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery($criteria);
+                $idSets[] = $elementQuery instanceof ElementQuery ? $elementQuery->ids() : [];
+                continue;
+            }
+
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = Craft::configure(Craft::$app->getElements()->createElementQuery($elementType), $criteria);
             $idSets[] = $elementQuery->ids();
         }
@@ -72,8 +78,20 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     }
 
     /**
-     * @inheritdoc
+     * Returns the [[ElementResolver]] class whose top-level query each relation criterion
+     * should run through, so criteria only match elements the active schema can read.
+     *
+     * Handlers that don’t override this (the default) query the element type without the
+     * schema’s restrictions, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     * @since 5.12.7
      */
+    protected function elementResolverClass(): ?string
+    {
+        return null;
+    }
+
     public function handleArgumentCollection(array $argumentList = []): array
     {
         if (!array_key_exists($this->argumentName, $argumentList)) {
@@ -121,9 +139,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         return $argumentList;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function handleArgument($argumentValue): mixed
     {
         // Recursively parse nested arguments.

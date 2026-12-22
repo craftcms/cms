@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class UniqueValidator extends YiiUniqueValidator
      */
     public bool $caseInsensitive = false;
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         if ($targetClass = $this->targetClass) {
@@ -83,7 +81,7 @@ class UniqueValidator extends YiiUniqueValidator
                         $currentFilter = $this->filter;
 
                         // Wrap the closure in another closure that will add the PK filter
-                        $this->filter = function(ActiveQueryInterface $query) use ($currentFilter, $pkFilter): void {
+                        $this->filter = function (ActiveQueryInterface $query) use ($currentFilter, $pkFilter): void {
                             $currentFilter($query);
                             $query->andWhere($pkFilter);
                         };
@@ -122,9 +120,6 @@ class UniqueValidator extends YiiUniqueValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function addError($model, $attribute, $message, $params = []): void
     {
         // Use the original model if there is one

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ use yii\web\NotFoundHttpException;
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
 
 /**
- * @inheritdoc
  * @property string $fullPath The full requested path, including the control panel trigger and pagination info.
  * @property array $segments The segments of the requested path.
  * @property int $pageNum The requested page number.
@@ -58,9 +58,6 @@ class Request extends \yii\web\Request
     public const CP_PATH_VERIFY_EMAIL = 'verify-email';
     public const CP_PATH_UPDATE = 'update';
 
-    /**
-     * @inheritdoc
-     */
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -179,9 +176,6 @@ class Request extends \yii\web\Request
      */
     public ?array $_tokenRoute = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -837,9 +831,6 @@ class Request extends \yii\web\Request
         return $property;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getBodyParams(): array
     {
         if ($this->_setBodyParams === false) {
@@ -858,9 +849,6 @@ class Request extends \yii\web\Request
         return parent::getBodyParams();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setBodyParams($values)
     {
         parent::setBodyParams($values);
@@ -978,9 +966,6 @@ class Request extends \yii\web\Request
         return $value;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getQueryParams(): array
     {
         if ($this->_encodedQueryParams === false) {
@@ -1182,7 +1167,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1225,7 +1209,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @param int $filterOptions bitwise disjunction of flags that should be
      * passed to [filter_var()](https://php.net/manual/en/function.filter-var.php)
      * when validating the IP address. Options include `FILTER_FLAG_IPV4`,
@@ -1303,7 +1286,7 @@ class Request extends \yii\web\Request
             ?? [];
 
         foreach ($authHeaders as $authHeader) {
-            $authValues = array_map('trim', explode(',', $authHeader));
+            $authValues = array_map(trim(...), explode(',', $authHeader));
 
             foreach ($authValues as $authValue) {
                 if (preg_match('/^Bearer\s+(.+)$/i', $authValue, $matches)) {
@@ -1315,9 +1298,6 @@ class Request extends \yii\web\Request
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function resolveRequestUri()
     {
         // Ignore the `X-Rewrite-Url` header. Only ISAPI_Rewrite sent it, and only for PHP's ISAPI module,
@@ -1460,7 +1440,7 @@ class Request extends \yii\web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part): string => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1525,7 +1505,6 @@ class Request extends \yii\web\Request
     }
 
     /**
-     * @inheritdoc
      * @internal Based on \yii\web\Request::resolve(), but we don't modify $_GET/$this->_queryParams in the process.
      */
     public function resolve(): array
@@ -1590,7 +1569,6 @@ class Request extends \yii\web\Request
 
     /**
      * Gets whether the CSRF token is valid for the current user or not
-     *
      */
     protected function csrfTokenValidForCurrentUser(string $token): bool
     {
@@ -1636,7 +1614,6 @@ class Request extends \yii\web\Request
 
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
-     *
      */
     private function _normalizePath(string $path): string
     {
@@ -1711,7 +1688,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a site to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreSite(Site $site): int
     {
@@ -1731,7 +1707,6 @@ class Request extends \yii\web\Request
 
     /**
      * Scores a URL to determine how close of a match it is for the current request.
-     *
      */
     private function _scoreUrl(string $url): int
     {
@@ -1869,26 +1844,26 @@ class Request extends \yii\web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->getLoginPath(),
-                    function(): array {
+                    function (): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->getLogoutPath(),
-                    fn(): array => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->getSetPasswordPath(),
-                    fn(): array => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->getVerifyEmailPath(),
-                    fn(): array => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn(): array => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 
@@ -1929,7 +1904,6 @@ class Request extends \yii\web\Request
      * Returns the named parameter value.
      *
      * The name may include dots, to specify the path to a nested param.
-     *
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {
@@ -1964,7 +1938,7 @@ class Request extends \yii\web\Request
             }
             $validator->setRanges($cidr);
             if ($validator->validate($ip)) {
-                return $headers === null || in_array(strtolower($header), array_map('strtolower', $headers), true);
+                return $headers === null || in_array(strtolower($header), array_map(strtolower(...), $headers), true);
             }
         }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ abstract class BaseUpdaterController extends Controller
      */
     public const ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE;
 
     /**
@@ -60,7 +58,6 @@ abstract class BaseUpdaterController extends Controller
     protected bool $legacyData = false;
 
     /**
-     * @inheritdoc
      * @throws NotFoundHttpException if it’s not a control panel request
      * @throws BadRequestHttpException if there’s invalid data in the request
      */
@@ -203,7 +200,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['requirements'], function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -234,7 +231,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->uninstall($packages, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -368,7 +365,7 @@ abstract class BaseUpdaterController extends Controller
     {
         return [
             'error' => Craft::t('app', 'Your composer.json file could not be located. Try setting the CRAFT_COMPOSER_PATH constant in index.php to its location on the server.'),
-            'errorDetails' => 'define(\'CRAFT_COMPOSER_PATH\', \'path/to/composer.json\');',
+            'errorDetails' => "define('CRAFT_COMPOSER_PATH', 'path/to/composer.json');",
             'options' => [
                 $this->actionOption(Craft::t('app', 'Try again'), self::ACTION_RECHECK_COMPOSER, ['submit' => true]),
             ],
@@ -401,7 +398,6 @@ abstract class BaseUpdaterController extends Controller
 
     /**
      * Sends a "finished" state response.
-     *
      */
     protected function sendFinished(array $state = []): Response
     {
@@ -537,7 +533,8 @@ abstract class BaseUpdaterController extends Controller
                 $error = $migration::class . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
                 $e = $previous ?? $e;
             } else {
-                $migration = $output = null;
+                $migration = null;
+                $output = null;
                 $error = 'Migration failed: ' . $e->getMessage();
             }
 
@@ -597,7 +594,8 @@ abstract class BaseUpdaterController extends Controller
             $success = false;
             Craft::$app->set('response', $response);
             $this->response = $response;
-            $migration = $output = null;
+            $migration = null;
+            $output = null;
 
             if ($e instanceof MigrateException) {
                 /** @var Throwable $e */

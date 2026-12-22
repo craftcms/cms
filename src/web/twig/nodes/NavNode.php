@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ class NavNode extends ForNode
 {
     protected ?NavItem_Node $navItemNode = null;
 
-    /**
-     * NavNode constructor.
-     */
     public function __construct(AssignContextVariable $keyTarget, AssignContextVariable $valueTarget, AbstractExpression $seq, Node $upperBody, ?Node $lowerBody, ?Node $indent, ?Node $outdent, int $lineno)
     {
         $this->navItemNode = new NavItem_Node($valueTarget, $indent, $outdent, $lowerBody, $lineno);
@@ -36,9 +34,6 @@ class NavNode extends ForNode
         parent::__construct($keyTarget, $valueTarget, $seq, null, $body, null, $lineno);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function compile(Compiler $compiler): void
     {
         // Remember what 'nav' was set to before

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,7 +41,7 @@ class EventBehavior extends Behavior
     public function events(): array
     {
         return array_map(
-            fn(callable $handler): Closure => fn(Event $event) => $this->handleEvent($event, $handler),
+            fn (callable $handler): Closure => fn (Event $event) => $this->handleEvent($event, $handler),
             $this->events,
         );
     }

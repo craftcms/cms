@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -55,9 +56,6 @@ class ViewTest extends TestCase
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
     }
 
-    /**
-     *
-     */
     public function testDoesTemplateExistWithCustomSite(): void
     {
         // Ensure that the current site is the one with the testSite3 handle
@@ -228,19 +226,13 @@ class ViewTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             $this->view->setTemplateMode('i dont exist');
         });
     }
 
-    /**
-     *
-     */
     public function testRegisterTranslations(): void
     {
         Craft::$app->language = 'nl';
@@ -251,15 +243,12 @@ class ViewTest extends TestCase
         $this->view->registerTranslations('app', ['Save', 'Cancel']);
     }
 
-    /**
-     *
-     */
     public function testHookInvocation(): void
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [
             'demoHook' => [
-                fn(): string => '22',
-                fn($val) => $val[0],
+                fn (): string => '22',
+                fn ($val) => $val[0],
             ],
         ]);
 
@@ -292,7 +281,7 @@ class ViewTest extends TestCase
     #[DataProvider('getTemplateRootsDataProvider')]
     public function testGetTemplateRoots(array $expected, string $which, array $roots): void
     {
-        Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $event) use ($roots): void {
+        Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $event) use ($roots): void {
             $event->roots = $roots;
         });
 
@@ -304,10 +293,10 @@ class ViewTest extends TestCase
      */
     public function testGetTemplateRootsEvents(): void
     {
-        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(): void {
+        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (): void {
             $this->_getTemplateRoots('cp');
         });
-        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function(): void {
+        $this->tester->expectEvent(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (): void {
             $this->_getTemplateRoots('doesnt-matter-what-this-is');
         });
     }
@@ -332,8 +321,8 @@ class ViewTest extends TestCase
         $view->registerJs('var foo = true;', View::POS_END);
         $view->registerJs('var bar = true', View::POS_BEGIN);
         self::assertSame([
-            View::POS_END => "<script type=\"text/javascript\">var foo = true;</script>",
-            View::POS_BEGIN => "<script type=\"text/javascript\">var bar = true;</script>",
+            View::POS_END => '<script type="text/javascript">var foo = true;</script>',
+            View::POS_BEGIN => '<script type="text/javascript">var bar = true;</script>',
         ], $view->clearJsBuffer(true, false));
 
         $view->startJsBuffer();
@@ -402,16 +391,16 @@ TWIG;
     public static function normalizeObjectTemplateDataProvider(): array
     {
         return [
-            ['{{ object.titleWithHyphens|replace({\'-\': \'!\'}) }}', '{{ object.titleWithHyphens|replace({\'-\': \'!\'}) }}'],
+            ["{{ object.titleWithHyphens|replace({'-': '!'}) }}", "{{ object.titleWithHyphens|replace({'-': '!'}) }}"],
             ['{{ (_variables.foo ?? object.foo) }}', '{foo}'],
             ['{{ (_variables.foo ?? object.foo).bar }}', '{foo.bar}'],
-            ['{foo : \'bar\'}', '{foo : \'bar\'}'],
+            ["{foo : 'bar'}", "{foo : 'bar'}"],
             ['{{foo}}', '{{foo}}'],
             ['{% foo %}', '{% foo %}'],
             ['{{ (_variables.foo ?? object.foo).fn({bar: baz}) }}', '{foo.fn({bar: baz})}'],
             ['{{ (_variables.foo ?? object.foo).fn({bar: {baz: 1}}) }}', '{foo.fn({bar: {baz: 1}})}'],
-            ['{{ (_variables.foo ?? object.foo).fn(\'bar:baz\') }}', '{foo.fn(\'bar:baz\')}'],
-            ['{{ (_variables.foo ?? object.foo).fn({\'bar\': baz}) }}', '{foo.fn({\'bar\': baz})}'],
+            ["{{ (_variables.foo ?? object.foo).fn('bar:baz') }}", "{foo.fn('bar:baz')}"],
+            ["{{ (_variables.foo ?? object.foo).fn({'bar': baz}) }}", "{foo.fn({'bar': baz})}"],
             ['{% verbatim %}`{foo}`{% endverbatim %}', '`{foo}`'],
             ["{% verbatim %}`{foo}\n{bar}`{% endverbatim %}", "`{foo}\n{bar}`"],
             ["{% verbatim %}```\n{% exit %}\n```{% endverbatim %}", "```\n{% exit %}\n```"],
@@ -563,9 +552,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -601,7 +587,7 @@ TWIG;
             View::class,
             [],
             [
-                'registerJs' => function($inputJs, $inputPosition) use ($desiredJs, $desiredPosition): void {
+                'registerJs' => function ($inputJs, $inputPosition) use ($desiredJs, $desiredPosition): void {
                     self::assertSame($desiredJs, $inputJs);
                     self::assertSame($desiredPosition, $inputPosition);
                 },

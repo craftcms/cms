@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -78,9 +79,6 @@ class SetupController extends Controller
      */
     private bool $_useEnvDefaults = true;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -242,7 +240,7 @@ EOD;
         $this->driver = $this->prompt('Which database driver are you using? (mysql or pgsql)', [
             'required' => true,
             'default' => $this->driver ?? $envDriver ?: 'mysql',
-            'validator' => fn(string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL]),
+            'validator' => fn (string $input): bool => in_array($input, [Connection::DRIVER_MYSQL, Connection::DRIVER_PGSQL], true),
         ]);
         $this->_useEnvDefaults = !$envDriver || $envDriver === $this->driver;
 
@@ -257,7 +255,7 @@ EOD;
         $this->port = (int)$this->prompt('Database port:', [
             'required' => true,
             'default' => $this->port ?? $this->_envDefault('CRAFT_DB_PORT') ?? ($this->driver === Connection::DRIVER_MYSQL ? 3306 : 5432),
-            'validator' => fn(string $input): bool => is_numeric($input),
+            'validator' => fn (string $input): bool => is_numeric($input),
         ]);
 
         userCredentials:
@@ -295,7 +293,7 @@ EOD;
         // tablePrefix
         $this->tablePrefix = $this->prompt('Database table prefix' . ($this->tablePrefix ? ' (type "none" for none)' : '') . ':', [
             'default' => $this->tablePrefix ?? $this->_envDefault('CRAFT_DB_TABLE_PREFIX') ?? null,
-            'validator' => function(string $input): bool {
+            'validator' => function (string $input): bool {
                 if (strlen(StringHelper::ensureRight($input, '_')) > 6) {
                     $this->stderr('The table prefix must be 5 or less characters long.' . PHP_EOL, Console::FG_RED);
                     return false;
@@ -398,7 +396,7 @@ EOD;
             } elseif ($this->schema === null) {
                 // Make sure that the DB is actually configured to use the provided schema by default
                 $searchPath = $db->createCommand('SHOW search_path')->queryScalar();
-                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $searchPath))) ?: ['public'];
+                $defaultSchemas = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $searchPath))) ?: ['public'];
 
                 // Get the available schemas (h/t https://dba.stackexchange.com/a/40051/205387)
                 try {
@@ -593,7 +591,7 @@ EOD;
 
         Craft::$app->getComposer()->install([
             'craftcms/cloud' => '^3',
-        ], function($type, $buffer): void {
+        ], function ($type, $buffer): void {
             if ($type === Process::ERR) {
                 $this->stderr($buffer);
             } else {
@@ -645,7 +643,6 @@ EOD;
 
     /**
      * Sets an environment variable value in the project’s `.env` file.
-     *
      */
     private function _setEnvVar(string $name, mixed $value): bool
     {
@@ -680,7 +677,6 @@ EOD;
 
     /**
      * Returns an environment variable value, if we are using them for defaults.
-     *
      */
     private function _envDefault(string $name): ?string
     {

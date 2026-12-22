@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -21,17 +22,11 @@ use craft\helpers\Html;
  */
 abstract class BaseUiElement extends FieldLayoutElement
 {
-    /**
-     * @inheritdoc
-     */
     public function isMultiInstance(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function selectorHtml(): string
     {
         $icon = $this->selectorIcon();

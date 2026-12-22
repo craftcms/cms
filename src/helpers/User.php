@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,8 +12,6 @@ use Craft;
 use craft\elements\User as UserElement;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.7
  */
@@ -103,7 +102,7 @@ class User
         // set the $authError to a value that will trigger the generic, default message
         if (
             Craft::$app->getConfig()->getGeneral()->preventUserEnumeration &&
-            in_array($authError, [UserElement::AUTH_ACCOUNT_LOCKED, UserElement::AUTH_ACCOUNT_COOLDOWN])
+            in_array($authError, [UserElement::AUTH_ACCOUNT_LOCKED, UserElement::AUTH_ACCOUNT_COOLDOWN], true)
         ) {
             $authError = UserElement::AUTH_INVALID_CREDENTIALS;
         }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,8 +40,6 @@ use GraphQL\Utils\AST;
 use WeakMap;
 
 /**
- * Class Gql
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -176,7 +175,6 @@ class Gql
     /**
      * Returns whether the current user meets a field layout component’s user condition, like
      * [[FieldLayoutComponent::showInForm()]] checks.
-     *
      */
     private static function _meetsUserCondition(FieldLayoutComponent $component): bool
     {
@@ -230,7 +228,7 @@ class Gql
             return $fields;
         }
 
-        return array_values(array_filter($fields, fn(FieldInterface $field): bool => self::isFieldEditableByUser($field)));
+        return array_values(array_filter($fields, self::isFieldEditableByUser(...)));
     }
 
     /**
@@ -264,7 +262,7 @@ class Gql
         $handle = $field->handle;
         $resolve = $definition['resolve'] ?? null;
 
-        $definition['resolve'] = function(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo) use ($handle, $resolve) {
+        $definition['resolve'] = function (mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo) use ($handle, $resolve) {
             if ($source instanceof ElementInterface && !self::_isFieldVisibleForElement($source, $handle)) {
                 return null;
             }
@@ -300,7 +298,6 @@ class Gql
 
     /**
      * Returns the tab that contains a layout element, if it can be conditional.
-     *
      */
     private static function _layoutElementTab(FieldLayoutElement $layoutElement): ?FieldLayoutTab
     {
@@ -324,7 +321,6 @@ class Gql
 
     /**
      * Returns whether a custom field’s visibility can vary by element.
-     *
      */
     private static function _visibilityVariesByElement(FieldInterface $field): bool
     {
@@ -349,7 +345,6 @@ class Gql
 
     /**
      * Returns whether a custom field is visible for an element.
-     *
      */
     private static function _isFieldVisibleForElement(ElementInterface $element, string $handle): bool
     {
@@ -537,9 +532,9 @@ class Gql
      */
     public static function getUnionType(string $typeName, array $includedTypes, ?callable $resolveFunction = null): mixed
     {
-        $resolveFunction ??= fn(ElementInterface $value): string => $value->getGqlTypeName();
+        $resolveFunction ??= fn (ElementInterface $value): string => $value->getGqlTypeName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): UnionType => new UnionType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): UnionType => new UnionType([
             'name' => $typeName,
             'types' => $includedTypes,
             'resolveType' => $resolveFunction,
@@ -548,7 +543,6 @@ class Gql
 
     /**
      * Wrap a GQL object type in a NonNull type.
-     *
      */
     public static function wrapInNonNull(mixed $type): mixed
     {
@@ -576,7 +570,7 @@ class Gql
         $schema = new GqlSchema(['name' => 'Full Schema', 'uid' => '*']);
 
         // Fetch all nested components
-        $traverser = function($group) use ($schema, &$traverser): void {
+        $traverser = function ($group) use ($schema, &$traverser): void {
             foreach ($group as $component => $config) {
                 $schema->scope[] = $component;
 
@@ -602,7 +596,6 @@ class Gql
 
     /**
      * Apply directives (if any) to a resolved value according to source and resolve info.
-     *
      */
     public static function applyDirectives(mixed $source, ResolveInfo $resolveInfo, mixed $value): mixed
     {
@@ -697,7 +690,7 @@ class Gql
 
         $sites = Craft::$app->getSites()->getAllSites(true);
 
-        return array_filter($sites, static fn(Site $site): bool => in_array($site->uid, $allowedSiteUids, true));
+        return array_filter($sites, static fn (Site $site): bool => in_array($site->uid, $allowedSiteUids, true));
     }
 
     /**
@@ -710,7 +703,7 @@ class Gql
         }
 
         if ($value instanceof ListValueNode) {
-            return array_map(fn($node): mixed => self::_convertArgumentValue($node), iterator_to_array($value->values));
+            return array_map(fn ($node): mixed => self::_convertArgumentValue($node), iterator_to_array($value->values));
         }
 
         return $value->value;
@@ -718,7 +711,6 @@ class Gql
 
     /**
      * Looking at the resolve information and the source queried, return the field name or it's alias, if used.
-     *
      */
     public static function getFieldNameWithAlias(ResolveInfo $resolveInfo, mixed $source, ?array $context): string
     {
@@ -747,7 +739,7 @@ class Gql
      */
     public static function eagerLoadComplexity(): callable
     {
-        return static fn($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
     }
 
     /**
@@ -757,7 +749,7 @@ class Gql
      */
     public static function singleQueryComplexity(): callable
     {
-        return static fn($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
     }
 
     /**
@@ -768,7 +760,7 @@ class Gql
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function($childComplexity, array $args) use ($baseComplexity): float|int {
+        return static function ($childComplexity, array $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
             $relatedArguments = ['relatedToAssets', 'relatedToEntries', 'relatedToUsers', 'relatedToCategories', 'relatedToTags'];
 
@@ -796,7 +788,7 @@ class Gql
      */
     public static function nPlus1Complexity(): callable
     {
-        return static fn($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
     }
 
     /**
@@ -835,7 +827,7 @@ class Gql
     {
         return array_filter(
             Craft::$app->getEntries()->getAllSections(),
-            fn(Section $section): bool => static::isSchemaAwareOf("sections.$section->uid", $schema),
+            fn (Section $section): bool => static::isSchemaAwareOf("sections.$section->uid", $schema),
         );
     }
 
@@ -850,10 +842,10 @@ class Gql
         $fieldsService = Craft::$app->getFields();
         /** @var ElementContainerFieldInterface[] $fields */
         $fields = array_merge(...array_map(
-            fn(string $type) => $fieldsService->getFieldsByType($type),
+            fn (string $type) => $fieldsService->getFieldsByType($type),
             $fieldsService->getNestedEntryFieldTypes()
         ));
-        return array_filter($fields, fn(ElementContainerFieldInterface $field): bool =>
+        return array_filter($fields, fn (ElementContainerFieldInterface $field): bool =>
             static::isSchemaAwareOf("nestedentryfields.$field->uid", $schema));
     }
 
@@ -892,7 +884,7 @@ class Gql
             return false;
         }
         $tok = trim($tok);
-        return in_array($tok, ['__schema', '__type']);
+        return in_array($tok, ['__schema', '__type'], true);
     }
 
     /**

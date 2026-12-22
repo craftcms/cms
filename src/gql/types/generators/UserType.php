@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,16 +19,11 @@ use craft\gql\interfaces\elements\User as UserInterface;
 use craft\gql\types\elements\User;
 
 /**
- * Class UserType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class UserType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         // Users have no context
@@ -35,14 +31,11 @@ class UserType extends Generator implements GeneratorInterface, SingleGeneratorI
         return [$type->name => $type];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
-        return GqlEntityRegistry::getOrCreate(UserElement::GQL_TYPE_NAME, fn(): User => new User([
+        return GqlEntityRegistry::getOrCreate(UserElement::GQL_TYPE_NAME, fn (): User => new User([
             'name' => UserElement::GQL_TYPE_NAME,
-            'fields' => function() use ($context) {
+            'fields' => function () use ($context) {
                 // Users don't have different types, so the context for a user will be the same every time.
                 $context ??= Craft::$app->getFields()->getLayoutByType(UserElement::class);
                 $contentFieldGqlTypes = self::getContentFields($context);

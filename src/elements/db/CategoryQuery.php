@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,9 +59,6 @@ class CategoryQuery extends ElementQuery
      */
     public mixed $groupId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         if ($name === 'group') {
@@ -70,9 +68,6 @@ class CategoryQuery extends ElementQuery
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -132,7 +127,7 @@ class CategoryQuery extends ElementQuery
             // Special case for a single category group, since we also want to capture the structure ID
             $this->structureId = ($value->structureId ?: false);
             $this->groupId = [$value->id];
-        } elseif (Db::normalizeParam($value, function($item): ?int {
+        } elseif (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getCategories()->getGroupByHandle($item);
             }
@@ -188,9 +183,6 @@ class CategoryQuery extends ElementQuery
         return $this;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -312,7 +304,6 @@ class CategoryQuery extends ElementQuery
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      * @return string[]
      */
@@ -327,9 +318,6 @@ class CategoryQuery extends ElementQuery
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeGroupId();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -70,9 +71,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     protected array $imageEditorData = [];
 
-    /**
-     * @inheritdoc
-     */
     public function getTransformUrl(Asset $asset, ImageTransform $imageTransform, bool $immediately): string
     {
         $fs = $asset->getVolume()->getTransformFs();
@@ -190,9 +188,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $url;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function invalidateAssetTransforms(Asset $asset): void
     {
         $transformIndexes = $this->getAllCreatedTransformsForAsset($asset);
@@ -226,9 +221,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function eagerLoadTransforms(array $transforms, array $assets): void
     {
         // Index the assets by ID
@@ -237,7 +229,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $transformsByFingerprint = [];
 
         foreach ($transforms as $transform) {
-            $transformString = $fingerprint = TransformHelper::getTransformString($transform);
+            $transformString = TransformHelper::getTransformString($transform);
+            $fingerprint = $transformString;
 
             if ($transform->format !== null) {
                 $fingerprint .= ':' . $transform->format;
@@ -338,7 +331,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns the URI for a transform, relative to the asset's folder.
-     *
      */
     protected function getTransformUri(Asset $asset, ImageTransformIndex $index): string
     {
@@ -377,7 +369,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             }
         }
 
-        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function() use ($index): void {
+        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index): void {
             $this->storeTransformIndexData($index);
         }, $image);
 
@@ -592,7 +584,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Store a transform index data by it's model.
-     *
      */
     public function storeTransformIndexData(ImageTransformIndex $index): ImageTransformIndex
     {
@@ -638,7 +629,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Get a transform index model by a row id.
-     *
      */
     public function getTransformIndexModelById(int $transformId): ?ImageTransformIndex
     {
@@ -649,9 +639,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $result ? new ImageTransformIndex($result) : null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function startImageEditing(Asset $asset): void
     {
         $imageCopy = $asset->getCopyOfFile();
@@ -677,9 +664,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $this->imageEditorData['tempLocation'] = $imageCopy;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function flipImage(bool $flipX, bool $flipY): void
     {
         if ($flipX) {
@@ -690,49 +674,31 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scaleImage(int $width, int $height): void
     {
         $this->imageEditorData['image']->scaleToFit($width, $height);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function rotateImage(float $degrees): void
     {
         $this->imageEditorData['image']->rotate($degrees);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEditedImageWidth(): int
     {
         return $this->imageEditorData['image']->getWidth();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getEditedImageHeight(): int
     {
         return $this->imageEditorData['image']->getHeight();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function crop(int $x, int $y, int $width, int $height): void
     {
         $this->imageEditorData['image']->crop($x, $x + $width, $y, $y + $height);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function finishImageEditing(): string
     {
         $tempLocation = $this->imageEditorData['tempLocation'];
@@ -742,9 +708,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         return $tempLocation;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function cancelImageEditing(): string
     {
         $tempLocation = $this->imageEditorData['tempLocation'];
@@ -831,6 +794,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a Query object prepped for retrieving transform indexes.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createTransformIndexQuery(): Query
     {

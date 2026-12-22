@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m240926_202248_track_entries_deleted_with_section extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRIES, 'deletedWithSection', $this->boolean()->null()->after('deletedWithEntryType'));
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         if ($this->db->columnExists(Table::ENTRIES, 'deletedWithSection')) {

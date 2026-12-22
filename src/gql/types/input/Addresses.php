@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,8 +17,6 @@ use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Addresses
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.0.0
  */
@@ -30,9 +29,9 @@ class Addresses extends InputObjectType
     {
         $typeName = 'AddressesInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => function(): array {
+            'fields' => function (): array {
                 $fields = [
                     'id' => [
                         'name' => 'id',
@@ -139,7 +138,6 @@ class Addresses extends InputObjectType
 
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
-     *
      */
     public static function normalizeValue(mixed $value): mixed
     {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,9 +61,6 @@ class GqlSchema extends Model implements Stringable
      */
     private array $_cachedPairs = [];
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -86,7 +84,6 @@ class GqlSchema extends Model implements Stringable
 
     /**
      * Return whether this schema can perform an action
-     *
      */
     public function has(string $name): bool
     {

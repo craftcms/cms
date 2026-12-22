@@ -58,7 +58,7 @@ class AssetUploads
      */
     public function consumeFile(array $file, ?string $filename, Closure $callback): mixed
     {
-        $sources = array_values(array_intersect(['download_url', 'data', 'path', 'upload_id'], array_keys(array_filter($file, static fn($value): bool => $value !== null))));
+        $sources = array_values(array_intersect(['download_url', 'data', 'path', 'upload_id'], array_keys(array_filter($file, static fn ($value): bool => $value !== null))));
 
         if (count($sources) !== 1 || !is_string($file[$sources[0]]) || $file[$sources[0]] === '') {
             throw new ToolCallException('Provide a file reference with exactly one of: download_url, data, path, upload_id.');
@@ -289,19 +289,19 @@ class AssetUploads
                 'proxy' => '',
                 // Pin the connection to the validated IPs so the hostname can't be re-resolved to an internal address.
                 'curl' => [CURLOPT_RESOLVE => ["{$parts['host']}:443:" . implode(',', $ips)]],
-                'on_stats' => function(TransferStats $stats): void {
+                'on_stats' => function (TransferStats $stats): void {
                     $ip = $stats->getHandlerStat('primary_ip');
 
                     if ($ip && !$this->urlValidator->validateIp($ip)) {
                         throw new ToolCallException('File references must resolve to public IP addresses.');
                     }
                 },
-                'on_headers' => static function($response) use ($maxSize): void {
+                'on_headers' => static function ($response) use ($maxSize): void {
                     if ((int)$response->getHeaderLine('Content-Length') > $maxSize) {
                         throw new ToolCallException('The file exceeds the maximum upload size.');
                     }
                 },
-                'progress' => static function($downloadSize, $downloaded) use ($maxSize): void {
+                'progress' => static function ($downloadSize, $downloaded) use ($maxSize): void {
                     if ($downloaded > $maxSize || $downloadSize > $maxSize) {
                         throw new ToolCallException('The file exceeds the maximum upload size.');
                     }

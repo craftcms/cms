@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,16 +18,11 @@ use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
 /**
- * Class Asset
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Asset extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // If this is the beginning of a resolver chain, start fresh
@@ -59,7 +55,7 @@ class Asset extends ElementResolver
         }
 
         $volumesService = Craft::$app->getVolumes();
-        $volumeIds = array_filter(array_map(function(string $uid) use ($volumesService) {
+        $volumeIds = array_filter(array_map(function (string $uid) use ($volumesService) {
             $volume = $volumesService->getVolumeByUid($uid);
             return $volume->id ?? null;
         }, $pairs['volumes']));

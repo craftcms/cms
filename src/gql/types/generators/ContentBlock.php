@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,16 +20,11 @@ use craft\gql\interfaces\elements\ContentBlock as ContentBlockInterface;
 use craft\gql\types\elements\ContentBlock as ContentBlockType;
 
 /**
- * Class ContentBlock
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
 class ContentBlock extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         if ($context instanceof ContentBlockField) {
@@ -47,17 +43,14 @@ class ContentBlock extends Generator implements GeneratorInterface, SingleGenera
         return $gqlTypes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
         /** @var ContentBlockField $context */
         $typeName = ContentBlockElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): ContentBlockType => new ContentBlockType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ContentBlockType => new ContentBlockType([
             'name' => $typeName,
-            'fields' => function() use ($context, $typeName) {
+            'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context->getFieldLayout());
                 $contentBlockFields = array_merge(ContentBlockInterface::getFieldDefinitions(), $contentFieldGqlTypes);
                 return Craft::$app->getGql()->prepareFieldDefinitions($contentBlockFields, $typeName);

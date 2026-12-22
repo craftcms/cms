@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\ResolveInfo;
 
 /**
- * Class ElementResolver
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -29,7 +28,6 @@ abstract class ElementResolver extends Resolver
 {
     /**
      * Resolve an element query to a single result.
-     *
      */
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -38,9 +36,6 @@ abstract class ElementResolver extends Resolver
         return GqlHelper::applyDirectives($source, $resolveInfo, $value);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function resolve(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $query = self::prepareElementQuery($source, $arguments, $context, $resolveInfo);
@@ -50,7 +45,6 @@ abstract class ElementResolver extends Resolver
 
     /**
      * Resolve an element query to a total count of elements.
-     *
      */
     public static function resolveCount(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): mixed
     {
@@ -62,6 +56,7 @@ abstract class ElementResolver extends Resolver
      * Prepare an element query for given resolution argument set.
      *
      * @param array<string, mixed> $arguments
+     * @return ElementQuery<array-key, ElementInterface>|ElementCollection
      */
     protected static function prepareElementQuery(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): ElementQuery|ElementCollection
     {
@@ -78,7 +73,7 @@ abstract class ElementResolver extends Resolver
             $arguments['search'] = $searchTermOptions;
         }
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query = static::prepareQuery($source, $arguments, $fieldName);
 
         // If that's already preloaded, then, uhh, skip the preloading?

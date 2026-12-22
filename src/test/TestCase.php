@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,8 +16,6 @@ use ReflectionObject;
 use yii\test\Fixture;
 
 /**
- * Class TestCase
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0
@@ -38,7 +37,7 @@ class TestCase extends Unit
      */
     public function assertObjectIsInstanceOfClassCallback(string $class): callable
     {
-        return function($object) use ($class): void {
+        return function ($object) use ($class): void {
             $this->assertSame($object::class, $class);
         };
     }

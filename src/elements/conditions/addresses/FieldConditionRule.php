@@ -23,44 +23,29 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 {
     use HintableConditionRuleTrait;
 
-    /**
-     * @inheritdoc
-     */
     protected bool $includeEmptyOperators = true;
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Field');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['field', 'fieldId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         return Collection::make($this->addressFields())
-            ->keyBy(fn(Addresses $field): ?string => $field->uid)
+            ->keyBy(fn (Addresses $field): ?string => $field->uid)
             ->map(
-                fn(Addresses $field): string =>
+                fn (Addresses $field): string =>
                 $field->getUiLabel() . ($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var AddressQuery $query */
@@ -70,13 +55,10 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
             $query->field(false);
         } else {
             $fieldsService = Craft::$app->getFields();
-            $query->fieldId($this->paramValue(fn($uid) => $fieldsService->getFieldByUid($uid)->id ?? null));
+            $query->fieldId($this->paramValue(fn ($uid) => $fieldsService->getFieldByUid($uid)->id ?? null));
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Address $element */

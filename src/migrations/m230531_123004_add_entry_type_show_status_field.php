@@ -10,18 +10,12 @@ use craft\db\Table;
  */
 class m230531_123004_add_entry_type_show_status_field extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->addColumn(Table::ENTRYTYPES, 'showStatusField', $this->boolean()->defaultValue(true)->after('titleFormat'));
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         $this->dropColumn(Table::ENTRYTYPES, 'showStatusField');

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -15,8 +16,6 @@ use Throwable;
 use yii\db\Exception;
 
 /**
- * Class Sequence
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.31
  */
@@ -78,7 +77,6 @@ class Sequence
 
     /**
      * Returns the next value in the given sequence, without incrementing it.
-     *
      */
     private static function _next(string $name): int
     {
@@ -91,7 +89,6 @@ class Sequence
 
     /**
      * Possibly formats a number based on the given length.
-     *
      */
     private static function _format(int $num, ?int $length = null): int|string
     {

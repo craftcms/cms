@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,8 +18,6 @@ use yii\caching\ChainedDependency;
 use yii\caching\ExpressionDependency;
 
 /**
- * Class ProjectConfig
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  */
@@ -255,7 +254,6 @@ class ProjectConfig
 
     /**
      * Resets the static memoization variables.
-     *
      */
     public static function reset(): void
     {
@@ -595,7 +593,6 @@ class ProjectConfig
 
     /**
      * Returns whether the given project config item is an array of component configs, where each key is a UUID, and each item is a sub-array.
-     *
      */
     private static function isComponentArray(array $item): bool
     {
@@ -623,7 +620,7 @@ class ProjectConfig
         $projectConfig = Craft::$app->getProjectConfig();
         $cacheKey = ProjectConfigService::DIFF_CACHE_KEY . ($invert ? ':reverse' : '');
 
-        return Craft::$app->getCache()->getOrSet($cacheKey, function() use ($projectConfig, $invert): string {
+        return Craft::$app->getCache()->getOrSet($cacheKey, function () use ($projectConfig, $invert): string {
             $currentConfig = static::cleanupConfig($projectConfig->get());
             $pendingConfig = static::cleanupConfig($projectConfig->get(null, true));
 
@@ -660,9 +657,14 @@ class ProjectConfig
         $foundTimestamp = false;
 
         // Conflict stuff. "bt" = "before timestamp"; "at" = "after timestamp"
-        $inMine = $inTheirs = $foundTimestampInConflict = false;
+        $inMine = false;
+        $inTheirs = false;
+        $foundTimestampInConflict = false;
         $mineMarker = null;
-        $btMine = $atMine = $btTheirs = $atTheirs = null;
+        $btMine = null;
+        $atMine = null;
+        $btTheirs = null;
+        $atTheirs = null;
         $conflictDl = "=======\n";
 
         $newContents = '';
@@ -706,8 +708,12 @@ class ProjectConfig
                         }
                         $foundTimestamp = true;
                     }
-                    $inMine = $inTheirs = false;
-                    $btMine = $atMine = $btTheirs = $atTheirs = null;
+                    $inMine = false;
+                    $inTheirs = false;
+                    $btMine = null;
+                    $atMine = null;
+                    $btTheirs = null;
+                    $atTheirs = null;
                     continue;
                 }
             }
@@ -766,7 +772,7 @@ class ProjectConfig
 
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
-            return array_map(fn(string $segment): string => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -811,7 +817,7 @@ class ProjectConfig
         if ($segments === []) {
             return null;
         }
-        $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
         return implode('.', $segments);
     }
 }

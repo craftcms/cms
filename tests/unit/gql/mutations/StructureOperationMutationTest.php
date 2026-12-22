@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -49,7 +50,7 @@ class StructureOperationMutationTest extends TestCase
 
         $this->tester->mockCraftMethods('structures', $methods);
         $this->tester->mockCraftMethods('elements', [
-            'getElementById' => fn($elementId): ?Category => $elementId > 0 ? new Category() : null,
+            'getElementById' => fn ($elementId): ?Category => $elementId > 0 ? new Category() : null,
         ]);
 
         if ($exception) {

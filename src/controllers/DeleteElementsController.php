@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -43,9 +44,6 @@ class DeleteElementsController extends Controller
     protected ElementCollection $elements;
     protected bool $hardDelete;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -68,7 +66,7 @@ class DeleteElementsController extends Controller
 
     private function elements(): ElementCollection
     {
-        $elementIds = array_map(fn($id): int => (int)$id, $this->request->getRequiredParam('elementIds'));
+        $elementIds = array_map(fn ($id): int => (int)$id, $this->request->getRequiredParam('elementIds'));
         $siteId = $this->request->getParam('siteId');
 
         $query = $this->elementType::find()
@@ -159,12 +157,12 @@ class DeleteElementsController extends Controller
             // filter out elements that primarily belong to a different element,
             // as they won't actually be getting deleted
             /** @phpstan-ignore-next-line */
-            $elements = $elements->filter(fn(NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
+            $elements = $elements->filter(fn (NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
         }
 
         $blockers = Collection::make($this->elementType::deletionBlockers($elements, $this->hardDelete))
-            ->filter(fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive())
-            ->map(fn(DeletionBlockerInterface $blocker): array => [
+            ->filter(fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive())
+            ->map(fn (DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),
                 'actions' => $blocker->getActions(),
@@ -262,7 +260,7 @@ class DeleteElementsController extends Controller
 
         return $this->asCpModal()
             ->action('delete-elements/replace-relations')
-            ->contentHtml(fn(): string =>
+            ->contentHtml(fn (): string =>
                 Cp::elementSelectFieldHtml([
                     'label' => Craft::t('app', 'Choose a new {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -271,13 +269,13 @@ class DeleteElementsController extends Controller
                     'elementType' => $this->elementType,
                     'context' => ElementSources::CONTEXT_RESTRICTED_MODAL,
                     'criteria' => array_filter([
-                        'id' => $targetElementIds->map(fn(int $id): string => "not $id")->all(),
+                        'id' => $targetElementIds->map(fn (int $id): string => "not $id")->all(),
                         'editable' => $supportsEditable ?: null,
                     ]),
                     'single' => true,
                 ]) .
                 Html::hiddenInput('elementType', $this->elementType) .
-                $targetElementIds->map(fn(int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
+                $targetElementIds->map(fn (int $id) => Html::hiddenInput('elementIds[]', (string)$id))->join('') .
                 Html::hiddenInput('hardDelete', $this->hardDelete ? '1' : '0') .
                 Html::hiddenInput('sourceElementType', $sourceElementType)
             )

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,6 +12,7 @@ use Craft;
 use craft\elements\Asset as AssetElement;
 use craft\fields\Link;
 use craft\fs\Temp;
+use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\helpers\Assets as AssetsHelper;
 use craft\helpers\Cp;
 use craft\models\Volume;
@@ -57,6 +59,11 @@ class Asset extends BaseElementLinkType
         return AssetElement::class;
     }
 
+    public static function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
+    }
+
     public function getSettingsHtml(): ?string
     {
         return
@@ -65,7 +72,7 @@ class Asset extends BaseElementLinkType
                 'label' => Craft::t('app', 'Allowed File Types'),
                 'name' => 'allowedKinds',
                 'options' => Collection::make(AssetsHelper::getAllowedFileKinds())
-                    ->map(fn(array $kind, string $value): array => [
+                    ->map(fn (array $kind, string $value): array => [
                         'value' => $value,
                         'label' => $kind['label'],
                     ])
@@ -90,15 +97,15 @@ class Asset extends BaseElementLinkType
     protected function availableSourceKeys(): array
     {
         $volumes = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-            ->filter(fn(Volume $volume): bool => $volume->getFs()->hasUrls);
+            ->filter(fn (Volume $volume): bool => $volume->getFs()->hasUrls);
 
         if (!$this->showUnpermittedVolumes) {
             $userService = Craft::$app->getUser();
-            $volumes = $volumes->filter(fn(Volume $volume) => $userService->checkPermission("viewAssets:$volume->uid"));
+            $volumes = $volumes->filter(fn (Volume $volume) => $userService->checkPermission("viewAssets:$volume->uid"));
         }
 
         return $volumes
-            ->map(fn(Volume $volume): string => "volume:$volume->uid")
+            ->map(fn (Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 
@@ -124,11 +131,11 @@ class Asset extends BaseElementLinkType
 
         if (!$this->showUnpermittedVolumes) {
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn(array $source) => $source['key'])
+                ->map(fn (array $source) => $source['key'])
                 ->all();
             $userService = Craft::$app->getUser();
             $config['sources'] = Collection::make($sourceKeys)
-                ->filter(function(string $source) use ($userService) {
+                ->filter(function (string $source) use ($userService) {
                     // If it’s not a volume folder, let it through
                     if (!str_starts_with($source, 'volume:')) {
                         return true;

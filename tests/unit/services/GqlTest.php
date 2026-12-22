@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -96,7 +97,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringQuery(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['mockQuery'] = [
                 'type' => [],
                 'args' => [],
@@ -113,7 +114,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringMutation(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_MUTATIONS, function(RegisterGqlMutationsEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_MUTATIONS, function (RegisterGqlMutationsEvent $event): void {
             $event->mutations['mockMutation'] = [
                 'type' => [],
                 'args' => [],
@@ -130,7 +131,7 @@ class GqlTest extends TestCase
      */
     public function testValidatingSchema(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['mockQuery'] = [
                 'type' => 'no bueno',
             ];
@@ -161,14 +162,14 @@ class GqlTest extends TestCase
         $gql = Craft::$app->getGql();
         $schema = $gql->getPublicSchema();
 
-        Event::on(Gql::class, Gql::EVENT_BEFORE_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_BEFORE_EXECUTE_GQL_QUERY, function (ExecuteGqlQueryEvent $event): void {
             $event->result = ['data' => 'override'];
         });
 
         $result = $gql->executeQuery($schema, '{ping}');
         self::assertEquals(['data' => 'override'], $result);
 
-        Event::on(Gql::class, Gql::EVENT_AFTER_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_AFTER_EXECUTE_GQL_QUERY, function (ExecuteGqlQueryEvent $event): void {
             $event->result = ['data' => 'different override'];
         });
 
@@ -187,7 +188,7 @@ class GqlTest extends TestCase
         $cacheKey = 'testKey';
 
         $gql = $this->make(Craft::$app->getGql(), [
-            'setCachedResult' => function($key, $value) use (&$cache, $cacheKey): void {
+            'setCachedResult' => function ($key, $value) use (&$cache, $cacheKey): void {
                 $cache[$cacheKey] = $value;
             },
         ]);
@@ -206,7 +207,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringDirective(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_DIRECTIVES, function(RegisterGqlDirectivesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_DIRECTIVES, function (RegisterGqlDirectivesEvent $event): void {
             $event->directives[] = MockDirective::class;
         });
 
@@ -219,7 +220,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringType(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function(RegisterGqlTypesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function (RegisterGqlTypesEvent $event): void {
             $event->types[] = MockType::class;
         });
 
@@ -245,7 +246,7 @@ class GqlTest extends TestCase
         Craft::$app->getGql()->flushCaches();
 
         self::assertFalse(GqlEntityRegistry::getEntity($typeName));
-        $this->tester->expectThrowable(GqlException::class, function() use ($typeName): void {
+        $this->tester->expectThrowable(GqlException::class, function () use ($typeName): void {
             TypeLoader::loadType($typeName);
         });
     }

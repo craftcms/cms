@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -215,9 +216,6 @@ class Asset extends Element
 
     private static string $_displayName;
 
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         if (!isset(self::$_displayName)) {
@@ -231,64 +229,42 @@ class Asset extends Element
         return self::$_displayName;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function lowerDisplayName(): string
     {
         return Craft::t('app', 'asset');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralDisplayName(): string
     {
         return Craft::t('app', 'Assets');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function pluralLowerDisplayName(): string
     {
         return Craft::t('app', 'assets');
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function refHandle(): ?string
     {
         return 'asset';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasTitles(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function hasThumbs(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function isLocalized(): bool
     {
         return true;
     }
 
     /**
-     * @inheritdoc
      * @return AssetQuery The newly created [[AssetQuery]] instance.
      */
     public static function find(): AssetQuery
@@ -297,7 +273,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @return AssetCondition
      */
     public static function createCondition(): ElementConditionInterface
@@ -306,7 +281,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      * @param \craft\base\ElementInterface[] $sourceElements
      */
@@ -314,7 +288,7 @@ class Asset extends Element
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = (new Query())
                 ->select(['id as source', 'uploaderId as target'])
@@ -332,7 +306,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
@@ -358,16 +331,12 @@ class Asset extends Element
         return sprintf('%s_Asset', $volume->handle);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function baseGqlType(): Type
     {
         return AssetInterface::getType();
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public static function gqlScopesByContext(mixed $context): array
@@ -375,14 +344,11 @@ class Asset extends Element
         return ['volumes.' . $context->uid];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSources(string $context): array
     {
         $sources = [];
 
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $volumeIds = Craft::$app->getVolumes()->getViewableVolumeIds();
         } else {
             $volumeIds = Craft::$app->getVolumes()->getAllVolumeIds();
@@ -423,9 +389,6 @@ class Asset extends Element
         return $sources;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function findSource(string $sourceKey, ?string $context): ?array
     {
         if (preg_match('/^volume:[\w\-]+(?:\/.+)?\/folder:([\w\-]+)$/', $sourceKey, $match)) {
@@ -462,9 +425,6 @@ class Asset extends Element
         return $path;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineFieldLayouts(?string $source): array
     {
         if ($source !== null && preg_match('/^volume:(.+)$/', $source, $matches)) {
@@ -475,12 +435,9 @@ class Asset extends Element
             $volumes = Craft::$app->getVolumes()->getAllVolumes();
         }
 
-        return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
+        return array_map(fn (Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineActions(string $source): array
     {
         $actions = [];
@@ -564,17 +521,11 @@ class Asset extends Element
         return $actions;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSearchableAttributes(): array
     {
         return ['filename', 'extension', 'kind', 'alt'];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function sortOptions(): array
     {
         if (self::isFolderIndex()) {
@@ -586,9 +537,6 @@ class Asset extends Element
         return parent::sortOptions();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineSortOptions(): array
     {
         return [
@@ -616,9 +564,6 @@ class Asset extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableAttributes(): array
     {
         if (self::isFolderIndex()) {
@@ -628,9 +573,6 @@ class Asset extends Element
         return parent::tableAttributes();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineTableAttributes(): array
     {
         $attributes = array_merge(parent::defineTableAttributes(), [
@@ -656,9 +598,6 @@ class Asset extends Element
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineDefaultTableAttributes(string $source): array
     {
         return [
@@ -670,9 +609,6 @@ class Asset extends Element
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
         if ($attribute === 'uploader') {
@@ -682,9 +618,6 @@ class Asset extends Element
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function defineCardAttributes(): array
     {
         $attributes = array_merge($parentAttributes = parent::defineCardAttributes(), [
@@ -694,44 +627,44 @@ class Asset extends Element
             ],
             'filename' => [
                 'label' => Craft::t('app', 'Filename'),
-                'placeholder' => fn(): string => Craft::t('app', 'placeholder') . '.png',
+                'placeholder' => fn (): string => Craft::t('app', 'placeholder') . '.png',
             ],
             'size' => [
                 'label' => Craft::t('app', 'File Size'),
-                'placeholder' => fn(): string => '2KB',
+                'placeholder' => fn (): string => '2KB',
             ],
             'kind' => [
                 'label' => Craft::t('app', 'File Kind'),
-                'placeholder' => fn() => Craft::t('app', 'Image'),
+                'placeholder' => fn () => Craft::t('app', 'Image'),
 
             ],
             'imageSize' => [
                 'label' => Craft::t('app', 'Dimensions'),
-                'placeholder' => fn(): string => '700x500',
+                'placeholder' => fn (): string => '700x500',
             ],
             'width' => [
                 'label' => Craft::t('app', 'Image Width'),
-                'placeholder' => fn(): string => '700px',
+                'placeholder' => fn (): string => '700px',
             ],
             'height' => [
                 'label' => Craft::t('app', 'Image Height'),
-                'placeholder' => fn(): string => '500px',
+                'placeholder' => fn (): string => '500px',
             ],
             'location' => [
                 'label' => Craft::t('app', 'Location'),
-                'placeholder' => fn() => Craft::t('app', 'Volume'),
+                'placeholder' => fn () => Craft::t('app', 'Volume'),
             ],
             'link' => [
                 'label' => Craft::t('app', 'Link'),
-                'placeholder' => fn(): string => ElementHelper::linkAttributeHtml(null),
+                'placeholder' => fn (): string => ElementHelper::linkAttributeHtml(null),
             ],
             'dateModified' => [
                 'label' => Craft::t('app', 'File Modified Date'),
-                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn (): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'uploader' => [
                 'label' => Craft::t('app', 'Uploaded By'),
-                'placeholder' => fn(): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
+                'placeholder' => fn (): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
             ],
         ]);
 
@@ -743,9 +676,6 @@ class Asset extends Element
         return $attributes;
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function attributePreviewHtml(array $attribute): mixed
     {
         return match ($attribute['value']) {
@@ -754,9 +684,6 @@ class Asset extends Element
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected static function indexElements(ElementQueryInterface $elementQuery, ?string $sourceKey): array
     {
         $assets = [];
@@ -782,9 +709,9 @@ class Asset extends Element
                     ->offset($elementQuery->offset)
                     ->limit($elementQuery->limit);
 
-                $folders = array_map(fn(array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
+                $folders = array_map(fn (array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
 
-                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder): string => rtrim($folder->path, '/'));
+                $foldersByPath = ArrayHelper::index($folders, fn (VolumeFolder $folder): string => rtrim($folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -848,9 +775,6 @@ class Asset extends Element
         return array_merge($assets, $elementQuery->all());
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function indexElementCount(ElementQueryInterface $elementQuery, ?string $sourceKey): int
     {
         $count = 0;
@@ -894,7 +818,8 @@ class Asset extends Element
         }
 
         if ($assetQuery->search) {
-            $assetQuery->search = $searchQuery = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $assetQuery->search = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $searchQuery = $assetQuery->search;
             $tokens = $searchQuery->getTokens();
             if (count($tokens) !== 1 || !self::_validateSearchTermForIndex(reset($tokens))) {
                 return false;
@@ -920,6 +845,7 @@ class Asset extends Element
     }
 
     /**
+     * @return Query<array-key, array<string, mixed>>
      * @throws QueryAbortedException
      */
     private static function _createFolderQueryForIndex(AssetQuery $assetQuery, ?VolumeFolder $queryFolder = null): Query
@@ -927,7 +853,7 @@ class Asset extends Element
         if (
             is_array($assetQuery->orderBy) &&
             is_string($firstOrderByCol = array_key_first($assetQuery->orderBy)) &&
-            in_array($firstOrderByCol, ['title', 'filename'])
+            in_array($firstOrderByCol, ['title', 'filename'], true)
         ) {
             $sortDir = $assetQuery->orderBy[$firstOrderByCol];
         } else {
@@ -996,7 +922,6 @@ class Asset extends Element
 
     /**
      * Transforms an VolumeFolderModel into a source info array.
-     *
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
     {
@@ -1225,9 +1150,6 @@ class Asset extends Element
      */
     private bool $_fileDeletedWithTrash = false;
 
-    /**
-     * @inheritdoc
-     */
     public function __toString(): string
     {
         if (isset($this->_transform)) {
@@ -1290,7 +1212,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     public function init(): void
@@ -1325,9 +1246,6 @@ class Asset extends Element
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -1345,7 +1263,7 @@ class Asset extends Element
             ['alt'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
+            'when' => fn (): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
         ];
 
         // Validate the extension unless all we're doing is moving the file
@@ -1366,9 +1284,6 @@ class Asset extends Element
         return $rules;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
@@ -1377,9 +1292,6 @@ class Asset extends Element
         return $scenarios;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setAttributesFromRequest(array $values): void
     {
         // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
@@ -1389,7 +1301,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1406,9 +1317,6 @@ class Asset extends Element
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function crumbs(): array
     {
         $volume = $this->getVolume();
@@ -1427,10 +1335,10 @@ class Asset extends Element
 
             // Filter out any volumes that don’t have an enabled source
             $sources = $elementSourcesService->getSources(Asset::class);
-            $sourceKeys = array_flip(array_filter(array_map(fn(array $source) => $source['key'] ?? null, $sources)));
-            $volumes = $volumes->filter(fn(Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
+            $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
+            $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
-            $volumeOptions = $volumes->map(fn(Volume $v): array => [
+            $volumeOptions = $volumes->map(fn (Volume $v): array => [
                 'label' => $v->getUiLabel(),
                 'url' => "assets/$v->handle",
                 'selected' => $v->id === $volume->id,
@@ -1469,9 +1377,6 @@ class Asset extends Element
         return $crumbs;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canView(User $user): bool
     {
         if ($this->isFolder) {
@@ -1495,9 +1400,6 @@ class Asset extends Element
         return $user->can("viewAssets:$volume->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canSave(User $user): bool
     {
         if (parent::canSave($user)) {
@@ -1593,9 +1495,6 @@ class Asset extends Element
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDelete(User $user): bool
     {
         if ($this->isFolder) {
@@ -1619,9 +1518,6 @@ class Asset extends Element
         return $user->can("deleteAssets:$volume->uid");
     }
 
-    /**
-     * @inheritdoc
-     */
     public function canDeleteForSite(User $user): bool
     {
         if ($this->isFolder || $this->getVolume()->propagationMethod !== PropagationMethod::Custom) {
@@ -1633,7 +1529,6 @@ class Asset extends Element
     }
 
     /**
-     * @inheritdoc
      * @since 5.12.0
      */
     public function getSupportedSites(): array
@@ -1657,7 +1552,7 @@ class Asset extends Element
                 ->column());
         }
 
-        return array_map(fn(int $siteId): array => [
+        return array_map(fn (int $siteId): array => [
             'siteId' => $siteId,
             // Only actually propagate to this site if it's the current site, or the asset has been assigned
             // a status for this site, or the asset already exists for this site
@@ -1699,17 +1594,11 @@ class Asset extends Element
         return UrlHelper::cpUrl($path);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPostEditUrl(): ?string
     {
         return UrlHelper::cpUrl('assets');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function safeActionMenuItems(): array
     {
         $items = parent::safeActionMenuItems();
@@ -1732,7 +1621,7 @@ class Asset extends Element
                 'label' => Craft::t('app', 'Preview file'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId, $settings): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $assetId, $settings): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.PreviewFileModal($assetId, $settings);
 });
@@ -1755,7 +1644,7 @@ JS, [
             'label' => Craft::t('app', 'Download'),
         ];
 
-        $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   const form = Craft.createForm().appendTo(Garnish.\$bod);
   form.append(Craft.getCsrfInput());
@@ -1782,7 +1671,7 @@ JS, [
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn(array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn (array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -1801,7 +1690,7 @@ JS, [
                 'showInChips' => false,
             ];
 
-            $view->registerJsWithVars(fn($id, $namespace, $assetId, $fsType, $dimensionsLabel): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $namespace, $assetId, $fsType, $dimensionsLabel): string => <<<JS
 $('#' + $id).on('activate', () => {
   const fileInput = $('<input/>', {type: 'file', name: 'replaceFile', class: 'replaceFile hidden'}).appendTo(Garnish.\$bod);
   const uploader = Craft.createUploader($fsType, fileInput, {
@@ -1944,7 +1833,7 @@ JS, [
                 'label' => Craft::t('app', 'Open in Image Editor'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.AssetImageEditor($assetId, {
     allowDegreeFractions: Craft.isImagick,
@@ -1982,7 +1871,7 @@ JS,[
                 'label' => Craft::t('app', 'Volume settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -2002,7 +1891,7 @@ JS, [
                 'label' => Craft::t('app', 'Filesystem settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -2192,25 +2081,16 @@ JS, [
         return $urls;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getIsTitleTranslatable(): bool
     {
         return ($this->getVolume()->titleTranslationMethod !== Field::TRANSLATION_METHOD_NONE);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitleTranslationDescription(): ?string
     {
         return ElementHelper::translationDescription($this->getVolume()->titleTranslationMethod);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTitleTranslationKey(): string
     {
         $type = $this->getVolume();
@@ -2228,9 +2108,6 @@ JS, [
         return ElementHelper::translationKey($this, $volume->altTranslationMethod, $volume->altTranslationKeyFormat);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): ?FieldLayout
     {
         try {
@@ -2462,9 +2339,6 @@ JS, [
         return Html::encodeSpaces(Assets::generateUrl($this));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbUrl(int $size): ?string
     {
         if ($this->isFolder) {
@@ -2476,15 +2350,13 @@ JS, [
         if (!$forCard && $this->getWidth() && $this->getHeight()) {
             [$width, $height] = Assets::scaledDimensions((int)$this->getWidth(), (int)$this->getHeight(), $size, $size);
         } else {
-            $width = $height = $size;
+            $width = $size;
+            $height = $size;
         }
 
         return Craft::$app->getAssets()->getThumbUrl($this, $width, $height, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbSvg(): ?string
     {
         if ($this->isFolder) {
@@ -2494,9 +2366,6 @@ JS, [
         return Assets::iconSvg($this->getExtension());
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function thumbAlt(): ?string
     {
         if ($this->isFolder) {
@@ -2511,9 +2380,6 @@ JS, [
         return $this->alt;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function hasCheckeredThumb(): bool
     {
         if ($this->isFolder) {
@@ -2553,9 +2419,6 @@ JS, [
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getPreviewTargets(): array
     {
         return [];
@@ -2603,9 +2466,6 @@ JS, [
         return pathinfo($this->_filename, PATHINFO_EXTENSION);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function couldHaveAnimatedThumb(): bool
     {
         return $this->getExtension() === 'gif' || $this->getExtension() === 'webp';
@@ -2923,9 +2783,6 @@ JS, [
     // Indexes, etc.
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function getAttributeHtml(string $attribute): string
     {
         if ($this->isFolder) {
@@ -2935,9 +2792,6 @@ JS, [
         return parent::getAttributeHtml($attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function attributeHtml(string $attribute): string
     {
         switch ($attribute) {
@@ -2976,9 +2830,6 @@ JS, [
         return parent::attributeHtml($attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getInlineAttributeInputHtml(string $attribute): string
     {
         if ($this->isFolder) {
@@ -2988,9 +2839,6 @@ JS, [
         return parent::getInlineAttributeInputHtml($attribute);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
         return match ($attribute) {
@@ -3177,9 +3025,6 @@ Craft.sendActionRequest('POST', 'assets/preview-thumb', {
 JS;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSidebarHtml(bool $static): string
     {
         return implode("\n", [
@@ -3189,9 +3034,6 @@ JS;
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function metaFieldsHtml(bool $static): string
     {
         return implode("\n", [
@@ -3211,14 +3053,11 @@ JS;
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function metadata(): array
     {
         return [
-            Craft::t('app', 'Location') => fn(): string => $this->locationHtml(),
-            Craft::t('app', 'File size') => function() {
+            Craft::t('app', 'Location') => $this->locationHtml(...),
+            Craft::t('app', 'File size') => function () {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {
                     return false;
@@ -3229,11 +3068,11 @@ JS;
                     'title' => $inBytes,
                 ]);
             },
-            Craft::t('app', 'Uploaded by') => function(): string|false {
+            Craft::t('app', 'Uploaded by') => function (): string|false {
                 $uploader = $this->getUploader();
                 return $uploader ? Cp::elementChipHtml($uploader) : false;
             },
-            Craft::t('app', 'Dimensions') => function() {
+            Craft::t('app', 'Dimensions') => function () {
                 $dimensions = $this->getDimensions();
                 if (!$dimensions) {
                     return false;
@@ -3279,7 +3118,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @since 3.3.0
      */
     public function getGqlTypeName(): string
@@ -3287,9 +3125,6 @@ JS;
         return static::gqlTypeName($this->getVolume());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributes(): array
     {
         $names = array_flip(parent::attributes());
@@ -3313,9 +3148,6 @@ JS;
         return array_keys($names);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function extraFields(): array
     {
         $names = parent::extraFields();
@@ -3342,9 +3174,6 @@ JS;
     // Events
     // -------------------------------------------------------------------------
 
-    /**
-     * @inheritdoc
-     */
     public function beforeSave(bool $isNew): bool
     {
         if (!isset($this->_filename)) {
@@ -3378,7 +3207,8 @@ JS;
             $folderId = $this->newFolderId ?: $this->folderId;
             $filename = $this->newFilename ?? $this->_filename;
             $this->newLocation = "{folder:$folderId}$filename";
-            $this->newFolderId = $this->newFilename = null;
+            $this->newFolderId = null;
+            $this->newFilename = null;
         }
 
         // Get the (new?) folder ID
@@ -3428,7 +3258,6 @@ JS;
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function afterSave(bool $isNew): void
@@ -3554,9 +3383,6 @@ JS;
         parent::afterSave($isNew);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeDelete(): bool
     {
         if (!parent::beforeDelete()) {
@@ -3587,9 +3413,6 @@ JS;
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterDelete(): void
     {
         if (!$this->keepFileOnDelete && !$this->_fileDeletedWithTrash) {
@@ -3604,9 +3427,6 @@ JS;
         parent::afterDelete();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function afterDeleteForSite(): void
     {
         // Delete the site-specific asset data
@@ -3618,18 +3438,12 @@ JS;
         parent::afterDeleteForSite();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function beforeRestore(): bool
     {
         // Only allow the asset to be restored if the file was kept on delete
         return $this->keptFile && parent::beforeRestore();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHtmlAttributes(string $context): array
     {
         if ($this->isFolder) {
@@ -3659,9 +3473,6 @@ JS;
         return parent::getHtmlAttributes($context);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function htmlAttributes(string $context): array
     {
         $attributes = [
@@ -3684,7 +3495,8 @@ JS;
 
         if (Assets::isTempUploadFs($volume->getFs()) || $userSession->getId() == $this->uploaderId) {
             $attributes['data']['own-file'] = true;
-            $movable = $replaceable = true;
+            $movable = true;
+            $replaceable = true;
         } else {
             $attributes['data']['peer-file'] = true;
             $movable = (
@@ -3929,7 +3741,7 @@ JS;
         // Make sure it's *not* within a system directory though
         $systemDirs = $pathService->getSystemPaths();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
 
         foreach ($systemDirs as $dir) {
             if (str_starts_with($tempFilePath, $dir)) {
@@ -3942,7 +3754,6 @@ JS;
 
     /**
      * Returns a normalized temp path or false, if realpath fails.
-     *
      */
     private function _normalizeTempPath(string|false $path): string|false
     {
@@ -3971,7 +3782,6 @@ JS;
     /**
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
-     *
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
     {
@@ -4067,7 +3877,6 @@ JS;
 
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
-     *
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string
     {

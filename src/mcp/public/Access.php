@@ -90,7 +90,7 @@ readonly class Access
     public function models(string $scope): array
     {
         return collect($this->handles($scope))
-            ->map(fn(string $handle): ElementContainerFieldInterface|Section|Site|UserGroup|Volume => $this->resolveHandle($scope, $handle))
+            ->map(fn (string $handle): ElementContainerFieldInterface|Section|Site|UserGroup|Volume => $this->resolveHandle($scope, $handle))
             ->all();
     }
 
@@ -98,7 +98,7 @@ readonly class Access
     public function ids(string $scope): array
     {
         return collect($this->models($scope))
-            ->map(static fn(object $model): int => $model->id)
+            ->map(static fn (object $model): int => $model->id)
             ->all();
     }
 

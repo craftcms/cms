@@ -24,9 +24,6 @@ use yii\helpers\Inflector;
  */
 class m230617_070415_entrify_matrix_blocks extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         // update the schema
@@ -79,7 +76,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
 
         // find all the Matrix field configs
         $fieldConfigs = $projectConfig->find(
-            fn(array $config): bool => ($config['type'] ?? null) === Matrix::class,
+            fn (array $config): bool => ($config['type'] ?? null) === Matrix::class,
         );
 
         $newEntryTypes = [];
@@ -90,7 +87,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
             $blockTypeConfigsByField[$fieldUid] ??= [];
             $blockTypeConfigsByField[$fieldUid] = Arr::sort(
                 $blockTypeConfigsByField[$fieldUid],
-                fn(array $config) => $config['sortOrder'] ?? 0,
+                fn (array $config) => $config['sortOrder'] ?? 0,
             );
 
             foreach ($blockTypeConfigsByField[$fieldUid] as $blockTypeUid => $blockTypeConfig) {
@@ -157,7 +154,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
             $fieldConfig['settings'] += [
                 'maxEntries' => ArrayHelper::remove($fieldConfig['settings'], 'maxBlocks'),
                 'minEntries' => ArrayHelper::remove($fieldConfig['settings'], 'minBlocks'),
-                'entryTypes' => array_map(function(EntryType $entryType) use ($fieldUid, $blockTypeConfigsByField): array {
+                'entryTypes' => array_map(function (EntryType $entryType) use ($fieldUid, $blockTypeConfigsByField): array {
                     $config = ['uid' => $entryType->uid];
                     $blockTypeConfig = $blockTypeConfigsByField[$fieldUid][$entryType->uid];
                     if ($blockTypeConfig['handle'] !== $entryType->handle) {
@@ -200,7 +197,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
         if ($typeIdMap !== []) {
             // disable FK checks for all of this
             try {
-                $this->db->transaction(function(): void {
+                $this->db->transaction(function (): void {
                     $this->db->createCommand()->checkIntegrity(false)->execute();
                 });
                 $disabledFkChecks = true;
@@ -306,9 +303,6 @@ SQL,
         } while (true);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230617_070415_entrify_matrix_blocks cannot be reverted.\n";

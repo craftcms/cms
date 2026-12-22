@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -114,9 +115,6 @@ class Search extends Component
      */
     public int $maxPostgresKeywordLength = 2450;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -175,7 +173,7 @@ class Search extends Component
             'siteId' => $element->siteId,
         ];
         if ($ignoreFieldIds !== []) {
-            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
+            $ignoreFieldIds = array_map(fn (int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -277,13 +275,13 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db): void {
+        $db->transaction(function () use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn (string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }
@@ -382,6 +380,7 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -392,7 +391,7 @@ class Search extends Component
     /**
      * Searches for elements that match the given element query.
      *
-     * @param ElementQuery $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
      * @return array<string,int> The element scores (descending) indexed by element ID and site ID (e.g. `'100-1'`).
      * @since 3.7.14
      */
@@ -464,7 +463,8 @@ class Search extends Component
      * Returns a database query which will fetch results for a given search query.
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
-     * @param ElementQuery $elementQuery The element query being executed
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery The element query being executed
+     * @return Query<array-key, array<string, mixed>>|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false
@@ -508,6 +508,9 @@ class Search extends Component
         return $query;
     }
 
+    /**
+     * @param ElementQuery<covariant array-key, covariant ElementInterface> $elementQuery
+     */
     private function _scoreResults(array $results, SearchQuery $searchQuery, ElementQuery $elementQuery): array
     {
         // Fire a 'beforeScoreResults' event
@@ -718,7 +721,7 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row): array => array_values($row), $rows);
+        $values = array_map(array_values(...), $rows);
 
         for ($try = 0; $try < 3; $try++) {
             try {
@@ -794,6 +797,11 @@ SQL;
         // Get haystack and safe word count
         $haystack = $row['keywords'];
         $wordCount = count(array_filter(explode(' ', $haystack)));
+
+        // array_filter() drops `0` words, so a row made only of them has no word count to divide by
+        if (!$wordCount) {
+            return 0;
+        }
 
         // Get number of matches
         $score = StringHelper::countSubstrings($haystack, $keywords);
@@ -1063,7 +1071,7 @@ SQL;
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field): int|string|null => $field->id,
+                fn (FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }
@@ -1156,7 +1164,6 @@ SQL;
 
     /**
      * Whether or not to do a full text search or not.
-     *
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {
@@ -1203,11 +1210,11 @@ SQL;
             $keywords = mb_strcut($keywords, 0, $maxSize);
 
             // Make sure we don't cut off a word in the middle.
-            if ($keywords[mb_strlen($keywords) - 1] !== ' ') {
-                $position = mb_strrpos($keywords, ' ');
+            if (!str_ends_with($keywords, ' ')) {
+                $position = strrpos($keywords, ' ');
 
                 if ($position) {
-                    $keywords = mb_substr($keywords, 0, $position + 1);
+                    $keywords = substr($keywords, 0, $position + 1);
                 }
             }
         }

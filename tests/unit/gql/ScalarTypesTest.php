@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,7 +9,7 @@
 namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
-use Craft as Craft;
+use Craft;
 use craft\elements\Entry;
 use craft\errors\GqlException;
 use craft\fields\Date;
@@ -112,7 +113,7 @@ class ScalarTypesTest extends TestCase
         ]);
         $resolver = $dateField->getContentGqlType()['resolve'];
         $element = $this->make(Entry::class, [
-            'getFieldValue' => fn(): \DateTime => clone $dateTime,
+            'getFieldValue' => fn (): \DateTime => clone $dateTime,
         ]);
 
         $settingValue = Craft::$app->getConfig()->getGeneral()->setGraphqlDatesToSystemTimeZone;

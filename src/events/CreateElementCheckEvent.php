@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,8 +19,6 @@ use craft\elements\User;
 class CreateElementCheckEvent extends AuthorizationCheckEvent
 {
     /**
-     * Constructor
-     *
      * @param array $attributes The attributes the new element would be created with.
      */
     public function __construct(User $user, public array $attributes, array $config = [])

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,33 +41,21 @@ trait FieldConditionRuleTrait
      */
     private array $_fieldInstances;
 
-    /**
-     * @inheritdoc
-     */
     public function getGroupLabel(): ?string
     {
         return Craft::t('app', 'Fields');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldUid(): string
     {
         return $this->_fieldUid;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setFieldUid(string $uid): void
     {
         $this->_fieldUid = $uid;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setLayoutElementUid(?string $uid): void
     {
         $this->_layoutElementUid = $uid;
@@ -181,9 +170,6 @@ trait FieldConditionRuleTrait
         return $this->fieldInstances()[0];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), array_filter([
@@ -192,9 +178,6 @@ trait FieldConditionRuleTrait
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         $instances = $this->fieldInstances();
@@ -204,25 +187,16 @@ trait FieldConditionRuleTrait
         return $instances[0]->layoutElement->label();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLabelHint(): ?string
     {
         return $this->field()->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function showLabelHint(): bool
     {
         return Craft::$app->getUser()->getIdentity()?->getPreference('showFieldHandles') ?? false;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         try {
@@ -238,9 +212,6 @@ trait FieldConditionRuleTrait
         return array_values(array_unique($params));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(QueryInterface $query): void
     {
         $value = $this->elementQueryParam();
@@ -260,9 +231,6 @@ trait FieldConditionRuleTrait
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         try {
@@ -274,7 +242,7 @@ trait FieldConditionRuleTrait
 
         // index the field instance UUIDs
         $instanceUids = array_flip(
-            array_map(fn(FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
+            array_map(fn (FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
         );
 
         foreach ($element->getFieldLayout()->getCustomFields() as $field) {
@@ -293,9 +261,6 @@ trait FieldConditionRuleTrait
 
     abstract protected function matchFieldValue($value): bool;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,6 +19,8 @@ use craft\web\Controller;
 use craft\web\View;
 use yii\base\InvalidConfigException;
 use yii\filters\RateLimiter;
+use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
@@ -30,18 +33,12 @@ use yii\web\Response;
  */
 class AuthController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = [
         'passkey-request-options' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-recovery-code' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'verify-totp' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function behaviors(): array
     {
         return parent::behaviors() + [
@@ -49,7 +46,7 @@ class AuthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['verify-totp', 'verify-recovery-code'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
             ],
         ];
     }
@@ -57,7 +54,6 @@ class AuthController extends Controller
     /**
      * Returns the HTML for an authentication method’s setup slideout.
      *
-     * @return Response
      */
     public function actionMethodSetupHtml(): ?Response
     {
@@ -77,7 +73,7 @@ class AuthController extends Controller
                     'name' => $displayName,
                 ])) .
                 $view->namespaceInputs(
-                    fn() => $method->getSetupHtml($containerId),
+                    fn () => $method->getSetupHtml($containerId),
                     $containerId,
                 );
         } finally {
@@ -96,7 +92,6 @@ class AuthController extends Controller
     /**
      * Returns the HTML for an authentication method’s listing.
      *
-     * @return Response
      */
     public function actionMethodListingHtml(): ?Response
     {
@@ -151,6 +146,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(TOTP::class, $code)) {
@@ -169,6 +167,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(RecoveryCodes::class, $code)) {
@@ -187,6 +188,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $authService = Craft::$app->getAuth();
         $options = $authService->getPasskeyCreationOptions(static::currentUser());
@@ -228,6 +230,7 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $this->requireElevatedSession();
+        $this->requireNotImpersonating();
 
         $credentials = $this->request->getRequiredBodyParam('credentials');
         $credentialName = $this->request->getBodyParam('credentialName');
@@ -259,6 +262,23 @@ class AuthController extends Controller
         return $this->asSuccess(Craft::t('app', 'Passkey deleted.'), [
             'tableHtml' => $this->passkeyTableHtml(),
         ]);
+    }
+
+    /**
+     * Throws a 403 error if the current user is being impersonated, so an impersonator
+     * can’t add a passkey that would let them sign in as the user later.
+     *
+     * This checks the session directly rather than calling `getImpersonator()`, which returns
+     * `null` once the impersonator loses the `impersonateUsers` permission, even though the
+     * session is still signed in as the impersonated user.
+     *
+     * @throws ForbiddenHttpException
+     */
+    private function requireNotImpersonating(): void
+    {
+        if (SessionHelper::get(Craft::$app->getUser()->impersonatorIdParam)) {
+            throw new ForbiddenHttpException('Passkeys can’t be added while impersonating another user.');
+        }
     }
 
     private function passkeyTableHtml(): string
@@ -317,7 +337,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn (string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

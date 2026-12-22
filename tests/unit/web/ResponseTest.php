@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class ResponseTest extends TestCase
         self::assertSame($expected, $this->response->getContentType());
     }
 
-    /**
-     *
-     */
     public function testSetCacheHeaders(): void
     {
         DateTimeHelper::pause();
@@ -52,9 +50,6 @@ class ResponseTest extends TestCase
         DateTimeHelper::resume();
     }
 
-    /**
-     *
-     */
     public function testSetLastModifiedHeader(): void
     {
         // Use the current file
@@ -85,9 +80,6 @@ class ResponseTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
