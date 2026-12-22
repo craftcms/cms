@@ -25,7 +25,7 @@
 - Added `craft\services\Conditions::requireNoElementIdTemplates()`.
 - Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
 - Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
-- Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and applying a draft no longer changes its entry’s section. (GHSA-qq43-jgrw-3p3j)
+- Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied. (GHSA-qq43-jgrw-3p3j)
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.

@@ -58,6 +58,7 @@ use RuntimeException;
 use yii\base\Behavior;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\log\Logger;
 
 /**
@@ -1605,11 +1606,14 @@ class ElementsTest extends TestCase
             $draft->setAttributesFromRequest(['sectionId' => $otherSection->id]);
             self::assertSame($this->section->id, $draft->sectionId);
 
-            // Applying a draft that's in another section anyway doesn't move the entry
+            // A draft that's in another section anyway can't be applied
             $draft->sectionId = $otherSection->id;
             self::assertTrue($this->elements->saveElement($draft, false));
-            $applied = Craft::$app->getDrafts()->applyDraft($draft);
-            self::assertSame($this->section->id, $applied->sectionId);
+            try {
+                Craft::$app->getDrafts()->applyDraft($draft);
+                self::fail('Applying a draft in another section should fail.');
+            } catch (InvalidArgumentException) {
+            }
             self::assertSame(
                 $this->section->id,
                 (int)Entry::find()->id($entry->id)->status(null)->select(['entries.sectionId'])->scalar(),

@@ -1577,14 +1577,18 @@ class Elements extends Component
             throw new InvalidArgumentException('Element was already canonical');
         }
 
+        $canonical = $element->getCanonical();
+
+        // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts and revisions too
+        if ($canonical instanceof Entry && $element instanceof Entry && $element->sectionId !== $canonical->sectionId) {
+            throw new InvalidArgumentException('Entry drafts and revisions can’t change the entry’s section.');
+        }
+
         // we need to check if the entry type is still available for this element's section
         /** @phpstan-ignore-next-line */
         if ($element->hasMethod('isEntryTypeCompatible') && !$element->isEntryTypeCompatible()) {
             throw new InvalidArgumentException('Entry Type is no longer allowed in this section.');
         }
-
-        // "Duplicate" the derivative element with the canonical element’s ID and UID
-        $canonical = $element->getCanonical();
 
         $changedAttributes = (new Query())
             ->select(['siteId', 'attribute', 'propagated', 'userId'])
@@ -1598,6 +1602,7 @@ class Elements extends Component
             ->where(['elementId' => $element->id])
             ->all();
 
+        // "Duplicate" the derivative element with the canonical element’s ID and UID
         $newAttributes += [
             'id' => $canonical->id,
             'uid' => $canonical->uid,
@@ -1618,8 +1623,6 @@ class Elements extends Component
 
         if ($canonical instanceof Entry) {
             $newAttributes['oldStatus'] = $canonical->oldStatus;
-            // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts with it
-            $newAttributes['sectionId'] = $canonical->sectionId;
         }
 
         foreach ($changedAttributes as $attribute) {
