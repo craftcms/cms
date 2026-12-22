@@ -9,6 +9,7 @@ use Override;
 
 /**
  * @method static \Illuminate\Support\Collection getAllGroups()
+ * @method static void refreshGroups()
  * @method static \Illuminate\Support\Collection getAssignableGroups(\CraftCms\Cms\User\Elements\User|null $user = null)
  * @method static \CraftCms\Cms\User\Data\UserGroup|null getGroupById(int $groupId)
  * @method static \CraftCms\Cms\User\Data\UserGroup|null getGroupByUid(string $uid)
