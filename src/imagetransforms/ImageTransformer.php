@@ -599,10 +599,6 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $assetsById = [$asset->id => [$asset]];
 
         foreach ($asset->elementQueryResult ?? [] as $element) {
-            if (count($assetsById) === 100) {
-                break;
-            }
-
             if (
                 $element instanceof Asset &&
                 $element !== $asset &&
