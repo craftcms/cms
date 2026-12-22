@@ -25,7 +25,6 @@ use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
-use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\Nodes\TemplateContent;
@@ -136,20 +135,20 @@ class FieldEditViewModel extends ViewModel
         }
 
         $nodes[] = Separator::make('field-privacy-separator');
+        $removeOnly = count($this->field::exportMasks()) === 1;
         $privacyNodes = [
             UiField::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')->reactive())
-                ->instructions(t('Personal or confidential data (e.g. phone numbers, birthdates, or API keys).')),
+                ->instructions(t('Personal or confidential data (e.g. phone numbers, birthdates, or API keys).'))
+                // With only Remove to choose, there's nothing to ask, so say why.
+                ->tip($removeOnly ? t('When this field is sensitive, exports remove its values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
+                    'type' => $this->field::displayName(),
+                ]) : null),
         ];
 
-        if ($this->field->sensitive) {
-            // With only Remove to choose, there's nothing to ask, so say why.
+        if ($this->field->sensitive && ! $removeOnly) {
             $privacyNodes[] = Group::make('field-export-mask', [
-                count($this->field::exportMasks()) > 1
-                    ? UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
-                        ->instructions(t('How should this field’s values be exported?'))
-                    : MarkdownContent::make('field-export-mask-info', t('Exports remove this field’s values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
-                        'type' => $this->field::displayName(),
-                    ]))->displayInPane(false),
+                UiField::make(t('Export Method'), Choice::make('exportMask')->options($this->field::exportMasks())->presentation(ChoicePresentation::Radios))
+                    ->instructions(t('How should this field’s values be exported?')),
             ])->dependsOn('sensitive');
         }
 

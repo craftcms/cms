@@ -26,6 +26,7 @@ use CraftCms\Cms\Field\TableCellTypes;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
+use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Http\Requests\TableRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -822,6 +823,8 @@ class FieldsController
 
             foreach ($tabConfig['elements'] as &$elementConfig) {
                 if (isset($elementConfig['uid']) && $elementConfig['uid'] === $uid) {
+                    $followsSensitiveDefault = ! array_key_exists('sensitive', $elementConfig)
+                        && ! array_key_exists('sensitive', $request->input('config') ?? []);
                     $elementConfig = array_merge($elementConfig, $componentConfig);
 
                     // If fieldId is set, we're replacing the selected field
@@ -856,6 +859,11 @@ class FieldsController
         $element = $layout->getElementByUid($uid);
 
         abort_if(! $element, 400, "Invalid layout element UUID: $uid");
+
+        // The settings always post the sensitive switch, so leaving it as it was keeps following the field's default
+        if ($element instanceof BaseField && ($followsSensitiveDefault ?? false) && $element->sensitive === $element->sensitiveByDefault()) {
+            $element->sensitive = null;
+        }
 
         return $element;
     }
