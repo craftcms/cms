@@ -885,6 +885,7 @@ class ElementSources
     public function getSortOptionsForFieldLayouts(array|Collection $fieldLayouts): Collection
     {
         $sortOptions = [];
+        $fieldInstanceUids = $this->fieldInstanceUids($fieldLayouts);
 
         foreach ($fieldLayouts as $fieldLayout) {
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
@@ -895,6 +896,10 @@ class ElementSources
                 }
 
                 $sortOption = $field->getSortOption();
+                if (($sortOption['attribute'] ?? null) === "fieldInstance:$layoutElement->uid") {
+                    // Match the shared table attribute, so getSourceSortOptions() combines every layout's value
+                    $sortOption['attribute'] = 'fieldInstance:'.$fieldInstanceUids[$layoutElement->uid];
+                }
                 $sortOption['attribute'] ??= $sortOption['orderBy'];
                 $sortOption['defaultDir'] ??= 'asc';
                 $sortOptions[] = $sortOption;
@@ -958,6 +963,7 @@ class ElementSources
         $groupedFieldElements = [];
         /** @var CustomField[] $groupedContentBlocks */
         $groupedContentBlocks = [];
+        $fieldInstanceUids = $this->fieldInstanceUids($fieldLayouts);
 
         foreach ($fieldLayouts as $fieldLayout) {
             foreach ($fieldLayout->getTabs() as $tab) {
@@ -990,8 +996,9 @@ class ElementSources
                                 // where the handle also wasn't overridden
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
-                                // The handle was overridden, so it gets its own table attribute
-                                $attributes["fieldInstance:$layoutElement->uid"] = [
+                                // The handle was overridden, so it shares a table attribute with any instances
+                                // (from other layouts) with the same field, label, and handle
+                                $attributes['fieldInstance:'.$fieldInstanceUids[$layoutElement->uid]] ??= [
                                     'label' => t($layoutElement->label(), category: 'site'),
                                     'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
                                 ];
@@ -1029,6 +1036,36 @@ class ElementSources
         }
 
         return collect($attributes);
+    }
+
+    /**
+     * Maps each custom field instance with an overridden handle to the UID of the first instance, across the given
+     * field layouts, with the same field, label, and handle. Those instances share one `fieldInstance:` table
+     * attribute and sort option.
+     *
+     * Every instance counts, regardless of user conditions, so the table attribute and sort option keys don’t
+     * depend on who’s viewing the index.
+     *
+     * @param  FieldLayout[]|Collection<int,FieldLayout>  $fieldLayouts
+     * @return array<string,string>
+     */
+    private function fieldInstanceUids(array|Collection $fieldLayouts): array
+    {
+        $uids = [];
+        $firstUids = [];
+
+        foreach ($fieldLayouts as $fieldLayout) {
+            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
+                if ($layoutElement->handle === null) {
+                    continue;
+                }
+
+                $key = "{$layoutElement->getField()->uid} - {$layoutElement->label()} - $layoutElement->handle";
+                $uids[$layoutElement->uid] = $firstUids[$key] ??= $layoutElement->uid;
+            }
+        }
+
+        return $uids;
     }
 
     /**

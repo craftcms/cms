@@ -21,6 +21,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
@@ -452,5 +453,58 @@ it('sorts by a field placed in several field layouts using each layout’s value
         ->get("field:$field->uid")['orderBy'];
 
     expect(Entry::find()->id($ids->all())->orderBy($orderBy)->ids())
+        ->toBe([$ids['a'], $ids['b'], $ids['c']]);
+});
+
+it('offers one column for a renamed field instance placed in several field layouts', function () {
+    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
+    Fields::refreshFields();
+
+    $layouts = collect([
+        ['Plain Text 2', true],
+        ['Plain Text 2', true],
+        ['Other Text', false],
+    ])->map(fn (array $config) => FieldLayoutModel::factory()->withContentTab([
+        ...($config[1] ? [new CustomField(config: ['fieldUid' => $field->uid])] : []),
+        new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => $config[0]]),
+    ])->create())->map(fn (FieldLayoutModel $layout) => Fields::getLayoutById($layout->id));
+
+    $attributes = $this->elementSources->getTableAttributesForFieldLayouts($layouts);
+
+    expect($attributes->pluck('label')->all())->toEqualCanonicalizing(['Plain Text', 'Plain Text 2', 'Other Text']);
+});
+
+it('sorts by a renamed field instance placed in several field layouts using each layout’s value', function () {
+    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
+    Fields::refreshFields();
+    $types = collect([1, 2])->map(fn () => EntryType::factory()->withFieldLayout(
+        FieldLayoutModel::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid]),
+            new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => 'Plain Text 2']),
+        ]),
+    )->create());
+    $section = Section::factory()->withEntryTypes(...$types->all())->create(['type' => SectionType::Channel]);
+
+    // The unrenamed instance sorts the other way, so sorting by it instead would fail
+    $ids = collect(['a' => [$types[0], 'z'], 'b' => [$types[1], 'y'], 'c' => [$types[0], 'x']])
+        ->map(function (array $config, string $text) use ($section) {
+            [$type, $otherText] = $config;
+            $entry = EntryModel::factory()->forSection($section)->forEntryType($type)->createElement();
+            $entry->setFieldValue('plainText', $otherText);
+            $entry->setFieldValue('plainText2', $text);
+            expect(Elements::saveElement($entry))->toBeTrue();
+
+            return $entry->id;
+        });
+
+    $columnKey = $this->elementSources
+        ->getTableAttributesForFieldLayouts($this->elementSources->getFieldLayoutsForSource(Entry::class, "section:$section->uid"))
+        ->search(fn (array $attribute) => $attribute['label'] === 'Plain Text 2');
+    $sortOptions = $this->elementSources
+        ->getSourceSortOptions(Entry::class, "section:$section->uid")
+        ->where('label', 'Plain Text 2');
+
+    expect($sortOptions->keys()->all())->toBe([$columnKey])
+        ->and(Entry::find()->id($ids->all())->orderBy($sortOptions->first()['orderBy'])->ids())
         ->toBe([$ids['a'], $ids['b'], $ids['c']]);
 });
