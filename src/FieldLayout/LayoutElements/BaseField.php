@@ -22,6 +22,7 @@ use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Ai;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -66,14 +67,22 @@ abstract class BaseField extends FieldLayoutElement
     public ?string $instructions = null;
 
     /**
-     * @var string|null Whether the instructions go `before` or `after` the input, or `null` for the default position.
+     * @var string Whether the instructions should be displayed before or after the input.
+     *
+     * @deprecated in 6.0.0. Instructions are always displayed before the input. Use a plain [[tipStyle]] for text
+     * after the input.
      */
-    public ?string $instructionsPosition = null;
+    public string $instructionsPosition = 'before';
 
     /**
      * @var string|null The field’s tip text
      */
     public ?string $tip = null;
+
+    /**
+     * @var string|null How the tip is styled (`info` or `plain`), or `null` for the default style.
+     */
+    public ?string $tipStyle = null;
 
     /**
      * @var string|null The field’s warning text
@@ -92,6 +101,12 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         parent::__construct($config);
+    }
+
+    #[Override]
+    public function fields(): array
+    {
+        return Arr::except(parent::fields(), 'instructionsPosition');
     }
 
     /**
@@ -419,44 +434,44 @@ abstract class BaseField extends FieldLayoutElement
     /** @return list<Node> */
     protected function instructionsSettingsNodes(UiContext $context): array
     {
-        $positionLabels = [
-            'before' => t('Before the input'),
-            'after' => t('After the input'),
-        ];
-
         return [
-            Group::make('instructions-settings', [
-                Field::make(t('Text'), MarkdownControl::make('instructions')
-                    ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
-                    ->rows(1)
-                    ->value($this->instructions)
-                    ->placeholder($this->defaultInstructions()))
-                    ->width(FieldWidth::TwoThirds),
-                Field::make(t('Position'), Choice::make('instructionsPosition')
-                    ->options([
-                        ['label' => $positionLabels['before'], 'value' => 'before'],
-                        ['label' => $positionLabels['after'], 'value' => 'after'],
-                    ])
-                    ->placeholder(t('Default ({position})', [
-                        'position' => $positionLabels[$this->defaultInstructionsPosition()],
-                    ]))
-                    ->value($this->instructionsPosition))
-                    ->width(FieldWidth::Third),
-            ])
-                ->asField()
-                ->label(t('Instructions')),
+            Field::make(t('Instructions'), MarkdownControl::make('instructions')
+                ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
+                ->rows(1)
+                ->value($this->instructions)
+                ->placeholder($this->defaultInstructions())),
         ];
     }
 
     /** @return list<Node> */
     protected function noticeSettingsNodes(UiContext $context): array
     {
+        $styleLabels = [
+            'info' => t('Info'),
+            'plain' => t('Plain'),
+        ];
+
         return [
-            Field::make(t('Tip'), MarkdownControl::make('tip')
-                ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
-                ->rows(1)
-                ->value($this->tip)
-                ->placeholder($this->defaultTip())),
+            Group::make('tip-settings', [
+                Field::make(t('Text'), MarkdownControl::make('tip')
+                    ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
+                    ->rows(1)
+                    ->value($this->tip)
+                    ->placeholder($this->defaultTip()))
+                    ->width(FieldWidth::TwoThirds),
+                Field::make(t('Style'), Choice::make('tipStyle')
+                    ->options([
+                        ['label' => $styleLabels['info'], 'value' => 'info'],
+                        ['label' => $styleLabels['plain'], 'value' => 'plain'],
+                    ])
+                    ->placeholder(t('Default ({style})', [
+                        'style' => $styleLabels[$this->defaultTipStyle()],
+                    ]))
+                    ->value($this->tipStyle))
+                    ->width(FieldWidth::Third),
+            ])
+                ->asField()
+                ->label(t('Tip')),
             Field::make(t('Warning'), MarkdownControl::make('warning')
                 ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
                 ->rows(1)
@@ -505,8 +520,8 @@ abstract class BaseField extends FieldLayoutElement
                 $context->element !== null ? $this->translationDescription($context->element, $static) : null,
             )
             ->instructions($this->instructionsText($context->element, $static))
-            ->instructionsPosition($this->instructionsPosition ?: $this->defaultInstructionsPosition())
             ->tip($this->tipText($context->element, $static))
+            ->tipStyle($this->tipStyle ?: $this->defaultTipStyle())
             ->warning($this->warningText($context->element, $static))
             ->required(! $static && $this->required)
             ->status(
@@ -964,15 +979,15 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * Sets whether the instructions are displayed `before` or `after` the input, or `null` to use the default position.
+     * @deprecated in 6.0.0. Instructions are always displayed before the input. Use a plain [[tipStyle()]] for text
+     * after the input.
      */
-    public function instructionsPosition(?string $position): static
+    public function instructionsPosition(string $position): static
     {
-        if ($position !== null && ! in_array($position, ['before', 'after'], true)) {
-            throw new InvalidArgumentException("Invalid instructions position: $position");
-        }
-
-        $this->instructionsPosition = $position;
+        Deprecator::log(
+            'BaseField::instructionsPosition()',
+            '`BaseField::instructionsPosition()` has been deprecated. Instructions are always displayed before the input. Use `tipStyle(\'plain\')` for text after the input.',
+        );
 
         return $this;
     }
@@ -980,6 +995,20 @@ abstract class BaseField extends FieldLayoutElement
     public function tip(?string $tip): static
     {
         $this->tip = $tip;
+
+        return $this;
+    }
+
+    /**
+     * Sets how the tip is styled: `info` (with an icon), `plain` (like instructions), or `null` for the default style.
+     */
+    public function tipStyle(?string $style): static
+    {
+        if ($style !== null && ! in_array($style, ['info', 'plain'], true)) {
+            throw new InvalidArgumentException("Invalid tip style: $style");
+        }
+
+        $this->tipStyle = $style;
 
         return $this;
     }
@@ -1083,15 +1112,6 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * Returns whether the instructions are displayed `before` or `after` the input when [[instructionsPosition]] is
-     * null.
-     */
-    protected function defaultInstructionsPosition(): string
-    {
-        return 'before';
-    }
-
-    /**
      * Returns the field’s input HTML.
      *
      * @param  ElementInterface|null  $element  The element the form is being rendered for
@@ -1117,6 +1137,14 @@ abstract class BaseField extends FieldLayoutElement
     protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns how the tip is styled (`info` or `plain`) when [[tipStyle]] is null.
+     */
+    protected function defaultTipStyle(): string
+    {
+        return 'info';
     }
 
     /**

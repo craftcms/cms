@@ -856,15 +856,15 @@ class CustomField extends BaseField
     }
 
     #[Override]
-    protected function defaultInstructionsPosition(): string
-    {
-        return $this->_field->instructionsPosition ?? parent::defaultInstructionsPosition();
-    }
-
-    #[Override]
     protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->_originalTip ? t($this->_originalTip, category: 'site') : null;
+    }
+
+    #[Override]
+    protected function defaultTipStyle(): string
+    {
+        return $this->_field->tipStyle ?? parent::defaultTipStyle();
     }
 
     #[Override]

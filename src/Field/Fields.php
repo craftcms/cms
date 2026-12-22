@@ -71,8 +71,8 @@ use function CraftCms\Cms\t;
  *     name:string|null,
  *     handle:string|null,
  *     instructions:string|null,
- *     instructionsPosition?:string,
  *     tip?:string|null,
+ *     tipStyle?:string,
  *     warning?:string|null,
  *     searchable?:bool,
  *     translationMethod:string,
@@ -611,8 +611,8 @@ class Fields
             'name' => $field->name,
             'handle' => $field->handle,
             'instructions' => $field->instructions,
-            'instructionsPosition' => $field->instructionsPosition,
             'tip' => $field->tip,
+            'tipStyle' => $field->tipStyle,
             'warning' => $field->warning,
             'searchable' => $field->searchable,
             'translationMethod' => $field->translationMethod,
@@ -948,8 +948,8 @@ class Fields
                     $layoutElement->label = $this->layoutElementOverride($persistingField->name, $outgoingField->name, $layoutElement->label);
                     $layoutElement->handle = $this->layoutElementOverride($persistingField->handle, $outgoingField->handle, $layoutElement->handle);
                     $layoutElement->instructions = $this->layoutElementOverride($persistingField->instructions, $outgoingField->instructions, $layoutElement->instructions);
-                    $layoutElement->instructionsPosition = $this->layoutElementOverride($persistingField->instructionsPosition, $outgoingField->instructionsPosition, $layoutElement->instructionsPosition);
                     $layoutElement->tip = $this->layoutElementOverride($persistingField->tip, $outgoingField->tip, $layoutElement->tip);
+                    $layoutElement->tipStyle = $this->layoutElementOverride($persistingField->tipStyle, $outgoingField->tipStyle, $layoutElement->tipStyle);
                     $layoutElement->warning = $this->layoutElementOverride($persistingField->warning, $outgoingField->warning, $layoutElement->warning);
 
                     // Lets saveLayout() update any condition rules that reference the outgoing field
@@ -1600,12 +1600,12 @@ class Fields
             $fieldRecord->handle = $data['handle'];
             $fieldRecord->context = $context;
             $fieldRecord->instructions = $data['instructions'];
-            if ($this->hasInstructionsPositionColumn()) {
-                $fieldRecord->instructionsPosition = $data['instructionsPosition'] ?? 'before';
-            }
             if ($this->hasTipAndWarningColumns()) {
                 $fieldRecord->tip = $data['tip'] ?? null;
                 $fieldRecord->warning = $data['warning'] ?? null;
+            }
+            if ($this->hasTipStyleColumn()) {
+                $fieldRecord->tipStyle = $data['tipStyle'] ?? 'info';
             }
             $fieldRecord->searchable = (bool) $searchable;
             $fieldRecord->translationMethod = $data['translationMethod'];
@@ -1806,17 +1806,17 @@ class Fields
                 'fields.tip',
                 'fields.warning',
             ]))
-            ->when($this->hasInstructionsPositionColumn(), fn (Builder $query) => $query->addSelect('fields.instructionsPosition'));
+            ->when($this->hasTipStyleColumn(), fn (Builder $query) => $query->addSelect('fields.tipStyle'));
     }
 
     /**
-     * Returns whether the `fields` table has its `instructionsPosition` column yet.
+     * Returns whether the `fields` table has its `tipStyle` column yet.
      *
      * @todo Remove after the next breakpoint.
      */
-    private function hasInstructionsPositionColumn(): bool
+    private function hasTipStyleColumn(): bool
     {
-        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'instructionsPosition');
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tipStyle');
     }
 
     /**

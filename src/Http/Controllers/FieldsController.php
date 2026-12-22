@@ -252,7 +252,7 @@ class FieldsController
             'values.name' => ['nullable', 'string'],
             'values.handle' => ['nullable', 'string'],
             'values.instructions' => ['nullable', 'string'],
-            'values.instructionsPosition' => ['nullable', 'string'],
+            'values.tipStyle' => ['nullable', 'string'],
             'values.searchable' => ['nullable', 'boolean'],
             'values.translationMethod' => ['nullable', 'string'],
             'values.translationKeyFormat' => ['nullable', 'string'],
@@ -282,8 +282,8 @@ class FieldsController
             'name' => $values['name'] ?? null,
             'handle' => $values['handle'] ?? null,
             'instructions' => $values['instructions'] ?? null,
-            'instructionsPosition' => $values['instructionsPosition'] ?? 'before',
             'tip' => $values['tip'] ?? null,
+            'tipStyle' => $values['tipStyle'] ?? 'info',
             'warning' => $values['warning'] ?? null,
             'searchable' => (bool) ($values['searchable'] ?? false),
             'translationMethod' => $values['translationMethod'] ?? TranslationMethod::None,
@@ -432,8 +432,8 @@ class FieldsController
             'name' => ['nullable', 'string'],
             'handle' => ['nullable', 'string'],
             'instructions' => ['nullable', 'string'],
-            'instructionsPosition' => ['nullable', 'string'],
             'tip' => ['nullable', 'string'],
+            'tipStyle' => ['nullable', 'string'],
             'warning' => ['nullable', 'string'],
             'searchable' => ['nullable', 'boolean'],
             'translationMethod' => ['nullable', 'string'],
@@ -462,8 +462,8 @@ class FieldsController
             'name' => $request->input('name'),
             'handle' => $request->input('handle'),
             'instructions' => $request->input('instructions'),
-            'instructionsPosition' => $request->input('instructionsPosition') ?? 'before',
             'tip' => $request->input('tip'),
+            'tipStyle' => $request->input('tipStyle') ?? 'info',
             'warning' => $request->input('warning'),
             'searchable' => (bool) $request->input('searchable', true),
             'translationMethod' => $request->enum('translationMethod', TranslationMethod::class, TranslationMethod::None),
@@ -488,7 +488,7 @@ class FieldsController
             if ($request->has('settings')) {
                 // Errors on anything other than the field's own attributes belong to its settings, including
                 // settings its form groups under a path, such as Markdown's `linkSettings.types`.
-                $fieldAttributes = ['name', 'handle', 'instructions', 'instructionsPosition', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'tipStyle', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
                 $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];

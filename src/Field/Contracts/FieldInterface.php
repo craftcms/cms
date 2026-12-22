@@ -52,11 +52,11 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
     /** @var string|null The field’s instructions */
     public ?string $instructions { get; set; }
 
-    /** @var string Whether the field’s instructions go `before` or `after` the input by default */
-    public string $instructionsPosition { get; set; }
-
     /** @var string|null The field’s default tip text */
     public ?string $tip { get; set; }
+
+    /** @var string How the field’s tip is styled: `info` (with an icon) or `plain` (like instructions) */
+    public string $tipStyle { get; set; }
 
     /** @var string|null The field’s default warning text */
     public ?string $warning { get; set; }

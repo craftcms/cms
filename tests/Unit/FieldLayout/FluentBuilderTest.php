@@ -138,8 +138,8 @@ it('configures field elements fluently', function () {
         ->width(50)
         ->label('Teaser')
         ->instructions('Keep it short.')
-        ->instructionsPosition('after')
         ->tip('Optional tip')
+        ->tipStyle('plain')
         ->warning('Required warning')
         ->required(false)
         ->userCondition($userCondition)
@@ -150,8 +150,8 @@ it('configures field elements fluently', function () {
     expect($field->width)->toBe(50)
         ->and($field->label())->toBe('Teaser')
         ->and($field->instructions)->toBe('Keep it short.')
-        ->and($field->instructionsPosition)->toBe('after')
         ->and($field->tip)->toBe('Optional tip')
+        ->and($field->tipStyle)->toBe('plain')
         ->and($field->warning)->toBe('Required warning')
         ->and($field->required)->toBeFalse()
         ->and($field->getUserCondition())->toBe($userCondition)
@@ -287,7 +287,7 @@ it('defaults the card thumb style by element type, and keeps a chosen one throug
 ]);
 
 it('rejects invalid constrained fluent values', function () {
-    expect(fn () => new TextField(['attribute' => 'title'])->instructionsPosition('middle'))
+    expect(fn () => new TextField(['attribute' => 'title'])->tipStyle('banner'))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn () => new FieldLayout()->cardThumbAlignment('middle'))
         ->toThrow(InvalidArgumentException::class)
@@ -378,7 +378,7 @@ it('removes tabs and rehomes mandatory fields', function () {
 it('round trips config after correcting generated handles', function (string $handle) {
     $layout = new FieldLayout;
     $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(
-        CustomField::make(fluentField())->required()->instructionsPosition('after'),
+        CustomField::make(fluentField())->required()->tipStyle('plain'),
         Heading::make('Metadata'),
     ));
     $layout->reservedFieldHandles = ['title'];

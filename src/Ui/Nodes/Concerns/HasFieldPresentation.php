@@ -50,6 +50,8 @@ trait HasFieldPresentation
 
     private ?string $tip = null;
 
+    private string $tipStyle = 'info';
+
     private ?string $warning = null;
 
     private ?string $layoutUid = null;
@@ -191,6 +193,14 @@ trait HasFieldPresentation
         return $this;
     }
 
+    /** @param 'info'|'plain' $tipStyle `plain` styles the tip like the instructions. */
+    public function tipStyle(string $tipStyle): static
+    {
+        $this->tipStyle = $tipStyle;
+
+        return $this;
+    }
+
     public function warning(?string $warning): static
     {
         $this->warning = $warning;
@@ -232,6 +242,7 @@ trait HasFieldPresentation
      *     instructionsHtml: string|null,
      *     tip: string|null,
      *     tipHtml: string|null,
+     *     tipStyle: string|null,
      *     warning: string|null,
      *     warningHtml: string|null,
      *     layoutUid: string|null,
@@ -257,6 +268,7 @@ trait HasFieldPresentation
             'instructionsHtml' => $this->noticeHtml($this->instructions),
             'tip' => $this->tip,
             'tipHtml' => $this->noticeHtml($this->tip),
+            'tipStyle' => $this->tipStyle !== 'info' ? $this->tipStyle : null,
             'warning' => $this->warning,
             'warningHtml' => $this->noticeHtml($this->warning),
             'layoutUid' => $this->layoutUid,
@@ -283,6 +295,7 @@ trait HasFieldPresentation
             ->instructionsPosition((string) ($props['instructionsPosition'] ?? 'before'))
             ->instructionsSrOnly((bool) ($props['instructionsSrOnly'] ?? false))
             ->tip($props['tip'] ?? null)
+            ->tipStyle((string) ($props['tipStyle'] ?? 'info'))
             ->warning($props['warning'] ?? null)
             ->required((bool) ($props['required'] ?? false))
             ->status(

@@ -82,3 +82,44 @@ it('renders no label or help text wrapper for an unlabeled input', async () => {
     element.shadowRoot!.querySelector('.form-field__help-text')
   ).toBeNull();
 });
+
+it('styles a plain tip like the help text, without an icon', async () => {
+  document.body.innerHTML = `
+    <craft-field label="Price" help-text="Before tax.">
+      <input slot="input">
+      <span slot="tip">An info tip.</span>
+    </craft-field>
+    <craft-field label="Price" help-text="Before tax." tip-style="plain">
+      <input slot="input">
+      <span slot="tip">A plain tip.</span>
+    </craft-field>
+  `;
+  const [info, plain] = await Promise.all(
+    Array.from(document.querySelectorAll<CraftField>('craft-field')).map(
+      async (field) => {
+        await field.updateComplete;
+        const notice = field.shadowRoot!.querySelector<
+          HTMLElement & {updateComplete: Promise<unknown>}
+        >('.field-notice')!;
+        await notice.updateComplete;
+        const help = field.shadowRoot!.querySelector('.form-field__help-text')!;
+        return {
+          icon: notice.shadowRoot!.querySelector('.callout__icon'),
+          color: getComputedStyle(notice.shadowRoot!.querySelector('.callout')!)
+            .color,
+          helpColor: getComputedStyle(help).color,
+          textToHelp:
+            notice
+              .shadowRoot!.querySelector('.callout__description')!
+              .getBoundingClientRect().left - help.getBoundingClientRect().left,
+        };
+      }
+    )
+  );
+
+  expect(info!.icon).not.toBeNull();
+  expect(info!.color).not.toBe(info!.helpColor);
+  expect(plain!.icon).toBeNull();
+  expect(plain!.color).toBe(plain!.helpColor);
+  expect(plain!.textToHelp).toBe(0);
+});

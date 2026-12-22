@@ -75,21 +75,21 @@ class FieldEditViewModel extends ViewModel
             UiField::make(t('Handle'), $handle)
                 ->instructions(t('How you’ll refer to this field in the templates.'))
                 ->required(),
-            Group::make('field-instructions', [
-                UiField::make(t('Text'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
+            UiField::make(t('Default Instructions'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
+                ->instructions(t('Helper text to guide the author.')),
+            Group::make('field-tip', [
+                UiField::make(t('Text'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
                     ->width(FieldWidth::TwoThirds),
-                UiField::make(t('Position'), Choice::make('instructionsPosition')
+                UiField::make(t('Style'), Choice::make('tipStyle')
                     ->options([
-                        ['label' => t('Before the input'), 'value' => 'before'],
-                        ['label' => t('After the input'), 'value' => 'after'],
+                        ['label' => t('Info'), 'value' => 'info'],
+                        ['label' => t('Plain'), 'value' => 'plain'],
                     ])
                     ->withoutPlaceholder())
                     ->width(FieldWidth::Third),
             ])
                 ->asField()
-                ->label(t('Default Instructions'))
-                ->instructions(t('Helper text to guide the author.')),
-            UiField::make(t('Default Tip'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
+                ->label(t('Default Tip')),
             UiField::make(t('Default Warning'), MarkdownControl::make('warning')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Use this field’s values as search keywords'), Lightswitch::make('searchable')),
         ];
@@ -154,8 +154,8 @@ class FieldEditViewModel extends ViewModel
                 'name' => $this->field->name ?? '',
                 'handle' => $this->field->handle ?? '',
                 'instructions' => $this->field->instructions ?? '',
-                'instructionsPosition' => $this->field->instructionsPosition,
                 'tip' => $this->field->tip ?? '',
+                'tipStyle' => $this->field->tipStyle,
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
                 'translationMethod' => $translationMethod,

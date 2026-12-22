@@ -11,9 +11,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasColumn(Table::FIELDS, 'instructionsPosition')) {
+        if (! Schema::hasColumn(Table::FIELDS, 'tipStyle')) {
             Schema::table(Table::FIELDS, function (Blueprint $table): void {
-                $table->string('instructionsPosition')->default('before')->after('instructions');
+                $table->string('tipStyle')->default('info')->after('tip');
             });
         }
     }
