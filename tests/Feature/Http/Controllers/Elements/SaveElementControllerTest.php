@@ -28,6 +28,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\Elements\DeleteElementController;
 use CraftCms\Cms\Http\Controllers\Elements\EditElementController;
+use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
 use CraftCms\Cms\Http\Controllers\Elements\SaveElementController;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
@@ -507,6 +508,44 @@ describe('store', function () {
             ->one();
 
         expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeTrue();
+
+        $liveOwnershipCount = fn (int $elementId): int => DB::table(Table::ELEMENTS_OWNERS)
+            ->where('elementId', $elementId)
+            ->where('ownerId', $owner->id)
+            ->count();
+        $draftBlockParams = [
+            'elementType' => Entry::class,
+            'elementId' => $draftBlock->id,
+            'siteId' => $draftBlock->siteId,
+            'ownerId' => $draft->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        // Posting the live entry as its primary owner is caught after the params are applied
+        postJson(action([SaveElementController::class, 'store']), [
+            ...$draftBlockParams,
+            'primaryOwnerId' => $owner->id,
+            'title' => 'Attached by a viewer',
+        ])->assertForbidden();
+
+        expect($liveOwnershipCount($draftBlock->id))->toBe(0)
+            ->and(Entry::find()->id($draftBlock->id)->status(null)->one()->title)->toBe('Draft block');
+
+        // A draft of the block can be applied within the viewer's draft, but not into the live entry
+        $blockDraft = app(Drafts::class)->createDraft($draftBlock, $viewer->id);
+        expect($viewerGate->check('saveCanonical', $blockDraft))->toBeTrue();
+
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            ...$draftBlockParams,
+            'draftId' => $blockDraft->draftId,
+            'primaryOwnerId' => $owner->id,
+        ])->assertForbidden();
+
+        expect($liveOwnershipCount($draftBlock->id))->toBe(0);
+
+        $blockDraft->setPrimaryOwnerId($owner->id);
+        expect($viewerGate->check('saveCanonical', $blockDraft))->toBeFalse()
+            ->and($adminGate->check('saveCanonical', $blockDraft))->toBeTrue();
 
         $draftBlock->setOwnerId($owner->id);
         expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse()
