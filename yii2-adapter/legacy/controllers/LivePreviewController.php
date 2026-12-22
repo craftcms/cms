@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,14 +29,8 @@ use yii\web\ServerErrorHttpException;
  */
 class LivePreviewController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     protected array|bool|int $allowAnonymous = ['preview'];
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         // Mark this as a Live Preview request

@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   update:
-    # Forks such as craftcms/cms-canary get the docblocks when they merge 6.x
+    # Forks get the docblocks when they merge 6.x
     if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-24.04
 

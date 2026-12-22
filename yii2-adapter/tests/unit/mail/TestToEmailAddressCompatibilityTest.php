@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -66,7 +67,7 @@ class TestToEmailAddressCompatibilityTest extends TestCase
             'safe@example.com' => 'Safe Recipient',
             'other@example.com' => 'Other Recipient',
         ], collect($message->getTo())->mapWithKeys(
-            fn(Address $address) => [$address->getAddress() => $address->getName()],
+            fn (Address $address) => [$address->getAddress() => $address->getName()],
         )->all());
         self::assertSame([], $message->getCc());
         self::assertSame([], $message->getBcc());
@@ -86,17 +87,17 @@ class TestToEmailAddressCompatibilityTest extends TestCase
         self::assertSame([
             'real@example.com' => 'Real Recipient',
         ], collect($message->getTo())->mapWithKeys(
-            fn(Address $address) => [$address->getAddress() => $address->getName()],
+            fn (Address $address) => [$address->getAddress() => $address->getName()],
         )->all());
         self::assertSame([
             'cc@example.com' => 'Copied Recipient',
         ], collect($message->getCc())->mapWithKeys(
-            fn(Address $address) => [$address->getAddress() => $address->getName()],
+            fn (Address $address) => [$address->getAddress() => $address->getName()],
         )->all());
         self::assertSame([
             'bcc@example.com' => 'Blind Recipient',
         ], collect($message->getBcc())->mapWithKeys(
-            fn(Address $address) => [$address->getAddress() => $address->getName()],
+            fn (Address $address) => [$address->getAddress() => $address->getName()],
         )->all());
     }
 }

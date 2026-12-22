@@ -82,11 +82,11 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
      */
     public function eagerLoadTransforms(array $transforms, array $assets): void
     {
-        $rowIds = array_column(array_filter($assets, fn(mixed $asset): bool => !$asset instanceof Asset), 'id');
+        $rowIds = array_column(array_filter($assets, fn (mixed $asset): bool => !$asset instanceof Asset), 'id');
 
         if ($rowIds !== []) {
             $assets = [
-                ...array_filter($assets, fn(mixed $asset): bool => $asset instanceof Asset),
+                ...array_filter($assets, fn (mixed $asset): bool => $asset instanceof Asset),
                 ...Asset::find()->id($rowIds)->site('*')->unique()->status(null)->all(),
             ];
         }
@@ -204,7 +204,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(ImageTransforming::class, function(ImageTransforming $event) {
+        EventFacade::listen(ImageTransforming::class, function (ImageTransforming $event) {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_TRANSFORM_IMAGE)) {
@@ -222,7 +222,7 @@ class ImageTransformer extends Component implements EagerImageTransformerInterfa
             $event->tempPath = $legacyEvent->tempPath;
         });
 
-        EventFacade::listen(DeletingTransformedImage::class, function(DeletingTransformedImage $event) {
+        EventFacade::listen(DeletingTransformedImage::class, function (DeletingTransformedImage $event) {
             $legacyTransformer = Craft::$app->getImageTransforms()->getImageTransformer(self::class);
 
             if (!$legacyTransformer->hasEventHandlers(self::EVENT_DELETE_TRANSFORMED_IMAGE)) {

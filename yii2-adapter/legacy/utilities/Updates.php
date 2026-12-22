@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,41 +19,26 @@ use craft\base\Utility;
  */
 class Updates extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Updates::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Updates::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\Updates::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return \CraftCms\Cms\Utility\Utilities\Updates::badgeCount();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Updates::contentHtml();

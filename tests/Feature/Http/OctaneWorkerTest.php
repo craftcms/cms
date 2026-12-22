@@ -127,7 +127,7 @@ it('includes the legacy asset bundles on every control panel page', function () 
     }
 });
 
-it('drops cache headers queued before an exception on every request', function () {
+it('drops cache headers set before an exception on every request', function () {
     Route::middleware(['web', 'craft'])->get('/octane-error', function () {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-Test', 'value');

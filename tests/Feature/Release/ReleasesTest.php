@@ -813,6 +813,38 @@ it('allows a release publisher without content permissions to publish a saved no
         ->and(DraftableReleaseElement::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
 });
 
+it('records only an approved draft’s changes on the entry and its revision', function () {
+    $field = Field::factory()->create(['handle' => 'summary', 'type' => PlainText::class]);
+    $workflow = Workflow::query()->create([
+        'name' => 'Automatic approval',
+        'uid' => Str::uuid7()->toString(),
+        'stages' => [[
+            'uid' => Str::uuid7()->toString(),
+            'name' => 'Automatic approval',
+            'type' => AutomaticApprovalStage::class,
+            'settings' => [],
+        ]],
+    ]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->forField($field))->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['workflowId' => $workflow->id, 'enableVersioning' => true]);
+    Fields::refreshFields();
+    $canonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Original title']);
+    $this->travel(1)->seconds();
+    $draft = releaseDraft($canonical, 'Approved title', $this->actor);
+    app(Workflows::class)->submitForReview($draft);
+
+    $release = $this->releases->create('Approved release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $this->releases->publish($release, $this->actor);
+
+    $live = EntryElement::find()->id($canonical->id)->status(null)->one();
+    $revisionId = $live->getCurrentRevision()->id;
+
+    expect($live->title)->toBe('Approved title')
+        ->and(DB::table(Table::CHANGEDFIELDS)->whereIn('elementId', [$canonical->id, $revisionId])->exists())->toBeFalse()
+        ->and(DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $canonical->id)->pluck('attribute')->all())->toContain('title');
+});
+
 it('merges live changes into untouched fields while publishing the release draft changes', function () {
     Date::setTestNow('2026-10-01 12:00:00');
 

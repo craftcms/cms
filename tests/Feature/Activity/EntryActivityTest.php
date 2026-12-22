@@ -240,6 +240,33 @@ it('records edits to nested Matrix entries as an entry update', function (bool $
     'provisional draft' => true,
 ]);
 
+it('does not record draft creation for nested Matrix entries forked into a draft', function (bool $provisional) {
+    $fixture = MatrixControllerFixture::create();
+    $owner = MatrixControllerFixture::saveBlocks($fixture, [['title' => 'Block', 'innerText' => 'Old heading']]);
+    $block = $owner->getFieldValue('matrixField')->one();
+    $draft = app(Drafts::class)->createDraft($owner, User::findOne()->id, provisional: $provisional);
+    DB::table(Table::ACTIVITYEVENTS)->delete();
+
+    $draft->setFieldValueFromRequest('matrixField', [
+        'entries' => ["uid:$block->uid" => [
+            'type' => $fixture['entryType']->handle,
+            'title' => 'Block',
+            'fields' => ['innerText' => 'New heading'],
+        ]],
+        'sortOrder' => [$block->uid],
+    ]);
+    expect(Elements::saveElement($draft, updateSearchIndex: false))->toBeTrue();
+
+    $forkedBlock = $draft->getFieldValue('matrixField')->status(null)->one();
+
+    expect($forkedBlock->id)->not->toBe($block->id)
+        ->and($forkedBlock->getCanonicalId())->toBe($block->id)
+        ->and($this->activities->query()->eventTypes(DraftCreated::class)->get())->toBeEmpty();
+})->with([
+    'named draft' => false,
+    'provisional draft' => true,
+]);
+
 it('records a status change instead of a generic update', function () {
     $result = EntryModel::factory()
         ->withField('bodyField', PlainText::class, value: 'Old body')

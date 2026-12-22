@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -48,9 +49,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testInit(): void
     {
         $this->markTestSkipped('Broken with new Sites service');
@@ -63,7 +61,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -83,7 +81,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo',
         ]));
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -101,7 +99,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -118,7 +116,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -136,7 +134,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -153,7 +151,7 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/foo/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
@@ -174,7 +172,7 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo/bar',
         ]));
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -192,7 +190,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -209,7 +207,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -227,7 +225,7 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
@@ -260,32 +258,23 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
             $this->request->getRequiredParam('not-a-param');
         });
     }
 
-    /**
-     *
-     */
     public function testGetParamWithBody(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('bodyTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamWithQuery(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getParam('queryTest'));
     }
 
-    /**
-     *
-     */
     public function testGetParamDefault(): void
     {
         self::assertSame('default', $this->request->getParam('not-a-param', 'default'));
@@ -297,7 +286,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -311,7 +300,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -343,9 +332,6 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
     }
 
-    /**
-     *
-     */
     public function testCheckRequestTypeWithTokenParam(): void
     {
         $this->request->setBodyParams([Cms::config()->routing->tokenParam => 'something']);
@@ -392,7 +378,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumUsesPageQueryParamForSiteRequests(): void
     {
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             query: ['page' => 3],
             server: [
                 'REQUEST_URI' => '/news',
@@ -415,7 +401,7 @@ class RequestTest extends TestCase
     {
         Cms::config()->routing->pageTrigger('p');
 
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             query: ['p' => 4],
             server: [
                 'REQUEST_URI' => '/news',
@@ -433,7 +419,7 @@ class RequestTest extends TestCase
 
     public function testGetPageNumDoesNotParsePathStylePagination(): void
     {
-        app()->bind('request', fn() => new LaravelRequest(
+        app()->bind('request', fn () => new LaravelRequest(
             server: [
                 'REQUEST_URI' => '/news/p2',
                 'SCRIPT_NAME' => '/index.php',
@@ -547,9 +533,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

@@ -151,8 +151,9 @@ class NestedElementManager extends Component
 
         $result = $query->getResultOverride();
 
+        // Widen a clone, so the owner's field value keeps returning only live nested elements (e.g. for search keywords)
         if ($fetchAll && $result === null) {
-            $query
+            $query = (clone $query)
                 ->drafts(null)
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
@@ -1043,6 +1044,7 @@ class NestedElementManager extends Component
                     $handledSiteIds = [];
 
                     if ($value instanceof ElementQueryInterface) {
+                        $originalValue = $this->getValue($owner);
                         $cachedQuery = (clone $value)->status(null);
                         $cachedQuery->setResultOverride($elements);
                         $this->setValue($owner, $cachedQuery);
@@ -1076,8 +1078,8 @@ class NestedElementManager extends Component
                         }
                     }
 
-                    if ($value instanceof ElementQueryInterface) {
-                        $this->setValue($owner, $value);
+                    if (isset($originalValue)) {
+                        $this->setValue($owner, $originalValue);
                     }
                 }
             }

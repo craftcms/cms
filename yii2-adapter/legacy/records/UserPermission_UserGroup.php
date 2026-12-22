@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UserPermission_UserGroup extends ActiveRecord
 {
-    /**
-     * @inheritdoc
-     */
     public function rules(): array
     {
         return [
@@ -35,9 +33,6 @@ class UserPermission_UserGroup extends ActiveRecord
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function tableName(): string
     {
         return Table::USERPERMISSIONS_USERGROUPS;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,6 @@ use mikehaertl\shellcommand\Command as ShellCommand;
 use yii\db\Exception;
 
 /**
- * @inheritdoc
  * @method TableSchema|null getTableSchema($name, $refresh = false) Obtains the schema information for the named table.
  * @property Connection $db
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -121,9 +121,6 @@ class Schema extends \yii\db\pgsql\Schema
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getLastInsertID($sequenceName = ''): string
     {
         if ($sequenceName !== '') {

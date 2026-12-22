@@ -62,18 +62,15 @@ readonly class SettingsController
 
     /**
      * Rebuilds the settings Ui for the submitted form values, so the endpoint's notice follows it.
-     *
-     * The form only holds the values of the fields it shows, so the saved values fill in the fields that turning the API
-     * on reveals.
      */
-    public function renderUi(Request $request, Settings $settings): JsonResponse
+    public function renderUi(Request $request): JsonResponse
     {
         $request->validate([
             'values' => ['required', 'array'],
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
-        $values = [...$this->savedValues($settings), ...$request->array('values')];
+        $values = $request->array('values');
 
         return new JsonResponse([
             'ui' => $this->uiResolver->resolve($this->ui($values), new UiContext(
@@ -193,21 +190,19 @@ readonly class SettingsController
         ];
     }
 
-    /** @param array<string, mixed> $values The form's current values, which decide which notices show. */
+    /**
+     * The settings Ui. Every tab shows whether or not the API is enabled, so the Schemas tab, which has no Save button,
+     * never depends on an unsaved change.
+     *
+     * @param  array<string, mixed>  $values  The form's current values, which decide which notices show.
+     */
     private function ui(array $values): Ui
     {
         $settings = new Settings(['route' => (string) ($values['route'] ?? '')]);
 
-        // The rest of the settings only apply while the API is enabled
-        if (! ($values['enabled'] ?? false)) {
-            return Ui::make([
-                Tab::make('graphql-settings', t('Settings'), [$this->enabledField()]),
-            ])->alwaysShowTabs();
-        }
-
         return Ui::make([
             Tab::make('graphql-settings', t('Settings'), [
-                $this->enabledField(),
+                Field::make(t('Enable the GraphQL API'), Lightswitch::make('enabled')),
                 Field::make(t('Enable authenticated access'), Lightswitch::make('authenticatedEnabled'))
                     ->instructions(t('Let users sign in with OAuth and query the API with their own permissions.')),
                 Field::make(t('Endpoint'), Text::make('route')->monospace()->reactive())
@@ -224,11 +219,6 @@ readonly class SettingsController
                 $this->schemasTable(),
             ])->hideFooter(),
         ]);
-    }
-
-    private function enabledField(): Field
-    {
-        return Field::make(t('Enable the GraphQL API'), Lightswitch::make('enabled')->reactive());
     }
 
     /**

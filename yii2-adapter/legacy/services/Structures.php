@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -347,7 +348,7 @@ class Structures extends Component
             self::EVENT_BEFORE_UPDATE_ELEMENT => StructureElementUpdating::class,
             self::EVENT_AFTER_UPDATE_ELEMENT => ElementUpdated::class,
         ] as $old => $new) {
-            Event::listen($new, function(UpdateElementEvent $event) use ($old) {
+            Event::listen($new, function (UpdateElementEvent $event) use ($old) {
                 if (Craft::$app->getStructures()->hasEventHandlers($old)) {
                     $oldEvent = new MoveElementEvent([
                         'element' => $event->element,

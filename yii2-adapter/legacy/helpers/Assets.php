@@ -80,7 +80,7 @@ class Assets extends AssetsHelper
     public static function sortFolderTree(array &$tree): void
     {
         /** @var VolumeFolder[] $sorted */
-        $sorted = Arr::sort($tree, fn($folder) => $folder->getVolume()->sortOrder);
+        $sorted = Arr::sort($tree, fn ($folder) => $folder->getVolume()->sortOrder);
 
         $tree = $sorted;
     }
@@ -207,7 +207,7 @@ class Assets extends AssetsHelper
 
     public static function registerEvents(): void
     {
-        Event::listen(function(SetAssetFilename $event) {
+        Event::listen(function (SetAssetFilename $event) {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_SET_FILENAME)) {
                 $yiiEvent = new SetAssetFilenameEvent([
                     'filename' => $event->filename,

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,28 +43,28 @@ class EntryMutationResolverTest extends TestCase
 
         $identifyQuery = $this->make(EntryQuery::class, [
             'first' => $entry,
-            'siteId' => function() use (&$identifyQuery) {
+            'siteId' => function () use (&$identifyQuery) {
                 return $identifyQuery;
             },
-            'status' => function() use (&$identifyQuery) {
+            'status' => function () use (&$identifyQuery) {
                 return $identifyQuery;
             },
-            'id' => function() use (&$identifyQuery) {
+            'id' => function () use (&$identifyQuery) {
                 return $identifyQuery;
             },
-            'drafts' => function() use (&$identifyQuery) {
+            'drafts' => function () use (&$identifyQuery) {
                 return $identifyQuery;
             },
-            'draftId' => function() use (&$identifyQuery) {
+            'draftId' => function () use (&$identifyQuery) {
                 return $identifyQuery;
             },
         ]);
 
         $createQuery = $this->make(EntryQuery::class, [
-            'siteId' => function() use (&$createQuery) {
+            'siteId' => function () use (&$createQuery) {
                 return $createQuery;
             },
-            'status' => function() use (&$createQuery) {
+            'status' => function () use (&$createQuery) {
                 return $createQuery;
             },
         ]);
@@ -102,19 +103,19 @@ class EntryMutationResolverTest extends TestCase
 
         $query = $this->make(EntryQuery::class, [
             'first' => $entry,
-            'siteId' => function() use (&$query) {
+            'siteId' => function () use (&$query) {
                 return $query;
             },
-            'status' => function() use (&$query) {
+            'status' => function () use (&$query) {
                 return $query;
             },
-            'id' => function() use (&$query) {
+            'id' => function () use (&$query) {
                 return $query;
             },
-            'drafts' => function() use (&$query) {
+            'drafts' => function () use (&$query) {
                 return $query;
             },
-            'draftId' => function() use (&$query) {
+            'draftId' => function () use (&$query) {
                 return $query;
             },
         ]);

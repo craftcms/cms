@@ -732,7 +732,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::js()} instead.
      */
     public function registerJs($js, $position = self::POS_READY, $key = null): void
@@ -742,15 +741,15 @@ class View extends \yii\web\View
         $key = $key ?: md5($js);
 
         match ($position) {
-            self::POS_HEAD => (function() use ($js, $key, $position) {
+            self::POS_HEAD => (function () use ($js, $key, $position) {
                 $this->registry()->js($js, Position::Head, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_BEGIN => (function() use ($js, $key, $position) {
+            self::POS_BEGIN => (function () use ($js, $key, $position) {
                 $this->registry()->js($js, Position::BodyBegin, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             })(),
-            self::POS_END => (function() use ($js, $key, $position) {
+            self::POS_END => (function () use ($js, $key, $position) {
                 $this->registry()->js($js, Position::BodyEnd, $key);
                 $this->_jsOriginalPositions[$key] = $position;
             }
@@ -783,7 +782,7 @@ class View extends \yii\web\View
      */
     public function registerJsWithVars(callable $jsFn, array $vars, int $position = self::POS_READY, ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
         $js = call_user_func($jsFn, ...array_values($jsVars));
         $this->registerJs($js, $position, $key);
     }
@@ -956,13 +955,13 @@ class View extends \yii\web\View
         // Map registry positions back to Yii2 positions
         $bufferedScripts = [];
         if (!empty($registryState[Position::Head->value])) {
-            $bufferedScripts[self::POS_HEAD] = array_map(fn($v) => (string) $v, $registryState[Position::Head->value]);
+            $bufferedScripts[self::POS_HEAD] = array_map(fn ($v) => (string) $v, $registryState[Position::Head->value]);
         }
         if (!empty($registryState[Position::BodyBegin->value])) {
-            $bufferedScripts[self::POS_BEGIN] = array_map(fn($v) => (string) $v, $registryState[Position::BodyBegin->value]);
+            $bufferedScripts[self::POS_BEGIN] = array_map(fn ($v) => (string) $v, $registryState[Position::BodyBegin->value]);
         }
         if (!empty($registryState[Position::BodyEnd->value])) {
-            $bufferedScripts[self::POS_END] = array_map(fn($v) => (string) $v, $registryState[Position::BodyEnd->value]);
+            $bufferedScripts[self::POS_END] = array_map(fn ($v) => (string) $v, $registryState[Position::BodyEnd->value]);
         }
 
         return $bufferedScripts;
@@ -1002,7 +1001,7 @@ class View extends \yii\web\View
         $registryState = $this->registry()->clearCssBuffer();
         $this->_cssBufferDepth--;
 
-        return array_map(fn($v) => (string) $v, $registryState);
+        return array_map(fn ($v) => (string) $v, $registryState);
     }
 
     /**
@@ -1233,7 +1232,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::clearJsImportBuffer()} instead.
      */
     public function clearJsImportBuffer(): array|false
@@ -1249,7 +1247,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::jsFile()} instead.
      */
     public function registerJsFile($url, $options = [], $key = null): void
@@ -1280,7 +1277,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::metaTag()} instead.
      */
     public function registerMetaTag($options, $key = null): void
@@ -1289,7 +1285,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::linkTag()} instead.
      */
     public function registerLinkTag($options, $key = null): void
@@ -1298,7 +1293,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::css()} instead.
      */
     public function registerCss($css, $options = [], $key = null): void
@@ -1307,7 +1301,6 @@ class View extends \yii\web\View
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\View\HtmlStack::cssFile()} instead.
      */
     public function registerCssFile($url, $options = [], $key = null): void
@@ -1363,7 +1356,7 @@ class View extends \yii\web\View
      */
     public function registerScriptWithVars(callable $scriptFn, array $vars, int $position = self::POS_END, array $options = [], ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
 
         $script = call_user_func($scriptFn, ...array_values($jsVars));
         $this->registerScript($script, $position, $options);
@@ -2161,9 +2154,6 @@ JS;
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function registerAssetFiles($name): void
     {
         // Don't re-register bundles
@@ -2250,7 +2240,7 @@ JS;
 
     public static function registerEvents(): void
     {
-        Event::listen(function(TwigCreated $event) {
+        Event::listen(function (TwigCreated $event) {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_CREATE_TWIG)) {
                 return;
             }
@@ -2261,7 +2251,7 @@ JS;
             ]));
         });
 
-        Event::listen(function(TemplateRendering $event) {
+        Event::listen(function (TemplateRendering $event) {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2280,7 +2270,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function(PageTemplateRendering $event) {
+        Event::listen(function (PageTemplateRendering $event) {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_BEFORE_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2299,7 +2289,7 @@ JS;
             $event->templateMode = TemplateMode::from($yiiEvent->templateMode);
         });
 
-        Event::listen(function(TemplateRendered $event) {
+        Event::listen(function (TemplateRendered $event) {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_TEMPLATE)) {
                 return;
             }
@@ -2316,7 +2306,7 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function(PageTemplateRendered $event) {
+        Event::listen(function (PageTemplateRendered $event) {
             if (!Craft::$app->getView()->hasEventHandlers(self::EVENT_AFTER_RENDER_PAGE_TEMPLATE)) {
                 return;
             }
@@ -2333,11 +2323,11 @@ JS;
             $event->output = $yiiEvent->output;
         });
 
-        Event::listen(function(PageStarting $event) {
+        Event::listen(function (PageStarting $event) {
             Craft::$app->getView()->trigger(self::EVENT_BEGIN_PAGE);
         });
 
-        Event::listen(function(PageEnded $event) {
+        Event::listen(function (PageEnded $event) {
             Craft::$app->getView()->trigger(self::EVENT_END_PAGE);
 
             $html = Craft::$app->getView()->placeholderHtml();
@@ -2346,7 +2336,7 @@ JS;
             $event->bodyEndHtml = $html['bodyEndHtml'];
         });
 
-        Event::listen(function(ViewAssetsRendering $event) {
+        Event::listen(function (ViewAssetsRendering $event) {
             Craft::$app->getView()->flushPendingAssets();
         });
     }

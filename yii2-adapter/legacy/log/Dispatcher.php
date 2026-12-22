@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -47,7 +48,7 @@ class Dispatcher extends \yii\log\Dispatcher
         $defaultTargets = $this->getDefaultTargets();
 
         return $key === null
-            ? $defaultTargets->first(fn(MonologTarget $target) => $target->enabled)
+            ? $defaultTargets->first(fn (MonologTarget $target) => $target->enabled)
             : $defaultTargets->get($key);
     }
 
@@ -71,7 +72,7 @@ class Dispatcher extends \yii\log\Dispatcher
             static::TARGET_WEB,
             static::TARGET_CONSOLE,
             static::TARGET_QUEUE,
-        ])->mapWithKeys(function($name) use ($isConsoleRequest) {
+        ])->mapWithKeys(function ($name) use ($isConsoleRequest) {
             $allowLineBreaks = Env::normalizeBooleanValue(Env::get('CRAFT_LOG_ALLOW_LINE_BREAKS') ?? app()->hasDebugModeEnabled());
             $config = $this->monologTargetConfig + [
                 'class' => MonologTarget::class,

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -150,7 +151,7 @@ class UsersController extends Controller
 
     public static function registerEvents(): void
     {
-        Event::listen(EditUserScreensResolving::class, function(EditUserScreensResolving $event) {
+        Event::listen(EditUserScreensResolving::class, function (EditUserScreensResolving $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_DEFINE_EDIT_SCREENS)) {
                 $currentUser = User::find()->id($event->currentUser->id)->one();
                 $editedUser = User::find()->id($event->editedUser->id)->one();
@@ -166,7 +167,7 @@ class UsersController extends Controller
             }
         });
 
-        Event::listen(UserGroupsAndPermissionsAssigning::class, function(UserGroupsAndPermissionsAssigning $event) {
+        Event::listen(UserGroupsAndPermissionsAssigning::class, function (UserGroupsAndPermissionsAssigning $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_BEFORE_ASSIGN_GROUPS_AND_PERMISSIONS)) {
                 $user = User::find()->id($event->user->id)->one();
 
@@ -178,7 +179,7 @@ class UsersController extends Controller
             }
         });
 
-        Event::listen(GroupsAndPermissionsAssigned::class, function(GroupsAndPermissionsAssigned $event) {
+        Event::listen(GroupsAndPermissionsAssigned::class, function (GroupsAndPermissionsAssigned $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_AFTER_ASSIGN_GROUPS_AND_PERMISSIONS)) {
                 $yiiEvent = new UserEvent([
                     'user' => $event->user,
@@ -188,7 +189,7 @@ class UsersController extends Controller
             }
         });
 
-        Event::listen(LoginUserRetrieving::class, function(LoginUserRetrieving $event) {
+        Event::listen(LoginUserRetrieving::class, function (LoginUserRetrieving $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_BEFORE_FIND_LOGIN_USER)) {
                 $yiiEvent = new FindLoginUserEvent([
                     'loginName' => $event->loginName,
@@ -201,7 +202,7 @@ class UsersController extends Controller
             }
         });
 
-        Event::listen(LoginUserRetrieved::class, function(LoginUserRetrieved $event) {
+        Event::listen(LoginUserRetrieved::class, function (LoginUserRetrieved $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_AFTER_FIND_LOGIN_USER)) {
                 $yiiEvent = new FindLoginUserEvent([
                     'loginName' => $event->loginName,
@@ -212,7 +213,7 @@ class UsersController extends Controller
             }
         });
 
-        Event::listen(Failed::class, function(Failed $event) {
+        Event::listen(Failed::class, function (Failed $event) {
             if (YiiEvent::hasHandlers(UsersController::class, UsersController::EVENT_LOGIN_FAILURE)) {
                 $yiiEvent = new LoginFailureEvent([
                     'user' => $event->user,

@@ -26,6 +26,7 @@ use CraftCms\Cms\Plugin\Events\PluginsLoading;
 use CraftCms\Cms\Plugin\Events\PluginsRegistered;
 use CraftCms\Cms\Plugin\Events\PluginUninstalled;
 use CraftCms\Cms\Plugin\Events\PluginUninstalling;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Events\SavingPluginSettings;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
@@ -1092,28 +1093,7 @@ class Plugins
         // Is it installed?
         if ($info !== null) {
             $config['isInstalled'] = true;
-
-            // Set the edition
-            $config['edition'] = $info['edition'] ?? 'standard';
-            $editions = $class::editions();
-            if (! in_array($config['edition'], $editions, true)) {
-                $config['edition'] = Arr::first($editions);
-            }
-
-            $settingsInput = Config::get("craft.$handle", []);
-
-            if (! is_array($settingsInput)) {
-                throw new InvalidArgumentException("Configuration [craft.$handle] must be an array; got ".get_debug_type($settingsInput).'.');
-            }
-
-            $settings = array_merge(
-                $info['settings'] ?? [],
-                $settingsInput,
-            );
-
-            if ($settings !== []) {
-                $config['settings'] = $settings;
-            }
+            $config = [...$config, ...$this->storedPluginConfig($handle, $class, $info)];
 
             // Merge in the custom config, if there is one
             if (isset($this->pluginConfigs[$handle])) {
@@ -1124,6 +1104,86 @@ class Plugins
         $config['handle'] = $handle;
 
         return $class::create($config);
+    }
+
+    /**
+     * Returns the edition and settings an installed plugin gets from its stored info and `config/craft/<handle>.php`.
+     *
+     * @param  class-string<PluginInterface>  $class
+     * @param  array<string, mixed>  $info  The plugin’s stored info
+     * @return array{edition: string, settings?: array<string, mixed>}
+     */
+    private function storedPluginConfig(string $handle, string $class, array $info): array
+    {
+        $edition = $info['edition'] ?? 'standard';
+        $editions = $class::editions();
+        $config = ['edition' => in_array($edition, $editions, true) ? $edition : Arr::first($editions)];
+
+        $settingsInput = Config::get("craft.$handle", []);
+
+        if (! is_array($settingsInput)) {
+            throw new InvalidArgumentException("Configuration [craft.$handle] must be an array; got ".get_debug_type($settingsInput).'.');
+        }
+
+        $settings = array_merge(
+            $info['settings'] ?? [],
+            $settingsInput,
+        );
+
+        if ($settings !== []) {
+            $config['settings'] = $settings;
+        }
+
+        return $config;
+    }
+
+    /**
+     * Reloads installed plugins’ project config, and gives the loaded plugins their current editions and settings.
+     *
+     * Long-lived processes, such as Octane workers and queue workers, call this before each operation, since another
+     * process may have changed them. Plugins are only loaded once per process, so a plugin enabled, disabled, installed,
+     * or uninstalled since then stays loaded or unloaded until the process restarts.
+     *
+     * @internal
+     */
+    public function refreshPlugins(): void
+    {
+        if (! $this->pluginsLoaded) {
+            return;
+        }
+
+        foreach ($this->storedPluginInfo as $handle => $info) {
+            $info = $this->withPluginConfigData($info);
+
+            if ($info === null) {
+                unset($this->storedPluginInfo[$handle]);
+            } else {
+                $this->storedPluginInfo[$handle] = $info;
+            }
+        }
+
+        foreach ($this->plugins ?? [] as $handle => $plugin) {
+            if (! isset($this->storedPluginInfo[$handle])) {
+                continue;
+            }
+
+            $config = $this->storedPluginConfig($handle, $plugin::class, $this->storedPluginInfo[$handle]);
+
+            if (isset($this->pluginConfigs[$handle])) {
+                $config = Arr::merge($config, $this->pluginConfigs[$handle]);
+            }
+
+            // Plugin classes can add to the config they're created with, such as Yii adapter plugins' config()
+            event($event = new RefreshingPlugin($plugin, $config));
+            $config = $event->config;
+
+            $plugin->edition = $config['edition'];
+
+            // Updated in place, like Plugin::create() sets them, so code that kept the settings model sees the changes
+            if (isset($config['settings']) && $plugin->getSettings() !== null) {
+                $plugin->setSettings($config['settings']);
+            }
+        }
     }
 
     /**
@@ -1156,8 +1216,9 @@ class Plugins
 
         $pluginInfo = $this->getStoredPluginInfo($handle);
 
-        // Get the plugin if it's enabled
-        $plugin = $this->enabledPlugin($handle);
+        // Get the plugin if it's enabled. A plugin disabled or uninstalled
+        // during this request is still loaded, so check its stored state too.
+        $plugin = $this->isPluginEnabled($handle) ? $this->enabledPlugin($handle) : null;
 
         $info = array_merge([
             'developer' => null,
@@ -1582,18 +1643,30 @@ class Plugins
      */
     private function storedInfoFromRow(object $row): ?array
     {
+        $info = (array) $row;
+        $info['installDate'] = DateTimeHelper::toDateTime($info['installDate']);
+
+        return $this->withPluginConfigData($info);
+    }
+
+    /**
+     * Sets the parts of a plugin’s stored info that come from project config.
+     *
+     * @param  array<string, mixed>  $info
+     * @return array<string, mixed>|null null if the plugin has no project config
+     */
+    private function withPluginConfigData(array $info): ?array
+    {
         try {
-            $configData = $this->getPluginConfigData($row->handle);
+            $configData = $this->getPluginConfigData($info['handle']);
         } catch (InvalidPluginException) {
             return null;
         }
 
-        $info = (array) $row;
         $info['edition'] = $configData['edition'] ?? null;
         $info['settings'] = $configData['settings'] ?? [];
         $info['licenseKey'] = $configData['licenseKey'] ?? null;
         $info['enabled'] = ! empty($configData['enabled']);
-        $info['installDate'] = DateTimeHelper::toDateTime($info['installDate']);
 
         return $info;
     }

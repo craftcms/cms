@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,9 +46,6 @@ class ContextProcessor implements ProcessorInterface
     ) {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __invoke(LogRecord $record): LogRecord
     {
         $data['environment'] = Craft::$app->env;
@@ -118,7 +116,7 @@ class ContextProcessor implements ProcessorInterface
     protected function dumpVars(array $vars): string
     {
         return Collection::make($vars)
-            ->map(fn($value, $name) => "\${$name} = " . VarDumper::dumpAsString($value))
+            ->map(fn ($value, $name) => "\${$name} = " . VarDumper::dumpAsString($value))
             ->join("\n\n");
     }
 

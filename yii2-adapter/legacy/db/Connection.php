@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -39,7 +40,6 @@ use yii\db\Exception as DbException;
 use yii\db\Transaction;
 
 /**
- * @inheritdoc
  * @property MysqlQueryBuilder|PgsqlQueryBuilder $queryBuilder The query builder for the current DB connection.
  * @property MysqlSchema|PgsqlSchema $schema The schema information for the database opened by this connection.
  * @property bool $supportsMb4 Whether the database supports 4+ byte characters.
@@ -79,7 +79,7 @@ class Connection extends DatabaseConnection
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(function(BackupCreating $event) {
+        EventFacade::listen(function (BackupCreating $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -96,7 +96,7 @@ class Connection extends DatabaseConnection
             $event->ignoreTables = self::_normalizeLegacyTableNames($yiiEvent->ignoreTables ?? []);
         });
 
-        EventFacade::listen(function(BackupCreated $event) {
+        EventFacade::listen(function (BackupCreated $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -110,7 +110,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestoring $event) {
+        EventFacade::listen(function (BackupRestoring $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -124,7 +124,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestored $event) {
+        EventFacade::listen(function (BackupRestored $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -241,7 +241,6 @@ class Connection extends DatabaseConnection
     }
 
     /**
-     * @inheritdoc
      * @throws DbConnectException if there are any issues
      * @throws Throwable
      */
@@ -281,7 +280,6 @@ class Connection extends DatabaseConnection
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.11
      */
     public function close(): void
@@ -375,7 +373,7 @@ class Connection extends DatabaseConnection
     private static function _normalizeLegacyTableNames(array $tables): array
     {
         return array_map(
-            static fn(string $table) => Table::withoutYiiPlaceholder($table),
+            static fn (string $table) => Table::withoutYiiPlaceholder($table),
             $tables,
         );
     }
@@ -496,9 +494,6 @@ class Connection extends DatabaseConnection
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function trigger($name, ?Event $event = null): void
     {
         if (

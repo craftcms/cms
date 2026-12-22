@@ -161,7 +161,7 @@ jobs:
 
   deploy-cp:
     name: 'Deploy / craftcms-ui'
-    # Forks such as craftcms/cms-canary must not replace the published Storybooks
+    # Forks must not replace the published Storybooks
     if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-latest
     timeout-minutes: 10

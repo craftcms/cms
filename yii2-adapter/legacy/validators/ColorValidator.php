@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,7 +21,6 @@ class ColorValidator extends RegularExpressionValidator
 {
     /**
      * Normalizes a color value.
-     *
      */
     public static function normalizeColor(string $color): string
     {
@@ -39,7 +39,7 @@ class ColorValidator extends RegularExpressionValidator
         // #abc => #aabbcc, #abcd => #aabbccdd
         $length = strlen($color);
         if ($length === 4 || $length === 5) {
-            $color = '#' . implode('', array_map(fn(string $char) => $char . $char, str_split(substr($color, 1))));
+            $color = '#' . implode('', array_map(fn (string $char) => $char . $char, str_split(substr($color, 1))));
         }
 
         // #aabbccff => #aabbcc
@@ -50,9 +50,6 @@ class ColorValidator extends RegularExpressionValidator
         return $color;
     }
 
-    /**
-     * @inheritdoc
-     */
     public $pattern = '/^(?:#[0-9a-f]{6}|transparent)$/';
 
     /**
@@ -61,9 +58,6 @@ class ColorValidator extends RegularExpressionValidator
      */
     public bool $allowAlpha = false;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         if ($this->allowAlpha) {
@@ -73,9 +67,6 @@ class ColorValidator extends RegularExpressionValidator
         parent::init();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         $original = $model->$attribute;

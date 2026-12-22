@@ -49,7 +49,7 @@ it('renders body content alongside setting headers', function () {
     expect(trim((string) $result))->toBe('BeforeAfter');
 });
 
-it('queues cache directives through the ResponseHeaders global', function () {
+it('sets cache directives through the ResponseHeaders global', function () {
     $response = renderAndApplyExpiresHeaders('{% do ResponseHeaders.cacheControl.setPublic().setSharedMaxAge(500).setStaleWhileRevalidate(60) %}');
 
     expect($response->headers->get('Cache-Control'))->toBe('public, s-maxage=500, stale-while-revalidate=60');

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class Application extends \yii\console\Application
 {
     use ApplicationTrait;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->state = self::STATE_INIT;
@@ -55,9 +53,6 @@ class Application extends \yii\console\Application
         $this->_postInit();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap(): void
     {
         // Ensure that the request component has been instantiated
@@ -68,9 +63,6 @@ class Application extends \yii\console\Application
         parent::bootstrap();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function runAction($route, $params = []): int|BaseResponse|null
     {
         if ($this->_requireInfoTable($route, $params) && !Cms::isInstalled(true)) {
@@ -101,9 +93,6 @@ class Application extends \yii\console\Application
         return Cms::timezone();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setTimeZone($value): void
     {
         parent::setTimeZone($value);
@@ -119,9 +108,6 @@ class Application extends \yii\console\Application
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleRequest($request)
     {
         // Disable read/write splitting for all console requests

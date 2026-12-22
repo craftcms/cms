@@ -2,33 +2,61 @@
   import {t} from '@craftcms/ui';
   import {computed, h, shallowReactive} from 'vue';
   import AdminTable from '@/modules/admin-table/components/AdminTable.vue';
-  import type {PluginInfo} from '@/modules/plugin-manager/types/plugins';
+  import type {
+    PluginInfo,
+    PluginLicenseResponseData,
+  } from '@/modules/plugin-manager/types/plugins';
   import {createCraftColumnHelper} from '@/common/table/createCraftColumnHelper';
   import {useCraftTable} from '@/common/table/craftTable';
   import PluginDetails from '@/modules/plugin-manager/components/PluginDetails.vue';
   import PluginStatus from '@/modules/plugin-manager/components/PluginStatus.vue';
   import PluginActionMenu from '@/modules/plugin-manager/components/PluginActionMenu.vue';
-  import {router} from '@inertiajs/vue3';
-  import {index} from '@actions/PluginsController';
+  import {useRowActionUpdates} from '@/modules/admin-table/useRowActionUpdates';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
 
-  const props = defineProps<{
-    pluginInfo: Record<string, PluginInfo>;
-    readOnly?: boolean;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      pluginInfo: Record<string, PluginInfo>;
+      /**
+       * License details from Craft's API, fetched after the page loads. They
+       * add to each plugin's info, and its license key replaces the stored
+       * one, which may be an environment variable.
+       */
+      licenseInfo?: Record<string, PluginLicenseResponseData>;
+      readOnly?: boolean;
+    }>(),
+    {licenseInfo: () => ({})}
+  );
 
   const {announce} = useAnnouncer();
   const errors = shallowReactive<string[]>([]);
   const errorSummary = t('An error occurred.');
 
-  const plugins = computed(() => {
-    return Object.entries(props.pluginInfo).map(([handle, value]) => {
-      return {
-        ...value,
-        handle,
-      };
-    });
+  const pageRows = computed(() =>
+    Object.entries(props.pluginInfo).map(([handle, value]) => ({
+      ...value,
+      handle,
+    }))
+  );
+
+  const {rows, handleStateChange: updateRow} = useRowActionUpdates(pageRows, {
+    key: (plugin) => plugin.handle,
+    fromResponse: (data) => data.plugin as PluginInfo | undefined,
   });
+
+  // License details win over the page's info, but not over an action's
+  // response, which is newer than both. An updated row is a new object.
+  const plugins = computed(() =>
+    rows.value.map((plugin, index) => {
+      const license = props.licenseInfo[plugin.handle];
+      if (!license) {
+        return plugin;
+      }
+      return plugin === pageRows.value[index]
+        ? {...plugin, ...license}
+        : {...license, ...plugin, licenseKey: license.licenseKey};
+    })
+  );
 
   const columnHelper = createCraftColumnHelper<PluginInfo>();
   const table = useCraftTable({
@@ -76,28 +104,20 @@
     },
   });
 
-  /**
-   * Maybe a little heavy-handed, this will reload the inertia pluginInfo whenever
-   * an http action is successful
-   */
   function handleStateChange(event: CustomEvent) {
     if (event.detail?.state === 'loading') {
       errors.length = 0;
     }
 
     if (event.detail?.state === 'error') {
-      errors.push(event.detail.message ?? t('Request failed'));
-      announce(errorSummary);
+      const message: string = event.detail.message ?? t('Request failed');
+      errors.push(message);
+      // Focus stays in the row, so say what failed, not only that something
+      // did. Its first line, since a server error can run to pages.
+      announce(`${errorSummary} ${message.split('\n')[0]}`);
     }
 
-    if (
-      event.detail?.state === 'success' &&
-      event.detail?.actionType === 'http'
-    ) {
-      router.visit(index(), {
-        only: ['pluginInfo'],
-      });
-    }
+    updateRow(event);
   }
 </script>
 

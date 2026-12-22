@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -59,9 +60,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
      */
     public ?DateTime $dateDeleted = null;
 
-    /**
-     * @inheritdoc
-     */
     protected function defineBehaviors(): array
     {
         return [
@@ -72,9 +70,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function attributeLabels(): array
     {
         return [
@@ -83,9 +78,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
@@ -124,17 +116,11 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
         return t($this->name, category: 'site') ?: static::class;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHandle(): ?string
     {
         return $this->handle;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getFieldLayout(): FieldLayout
     {
         /** @var FieldLayoutBehavior $behavior */
