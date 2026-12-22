@@ -113,10 +113,8 @@ class Craft implements ExportFormatInterface
             return null;
         }
 
-        return t('{format} exports only one {layout} at a time, and these {elements} have several. Choose another format, or narrow the source to one {layout}.', [
-            'format' => self::displayName(),
+        return t('Craft exports support one {layout} at a time. Choose a single {layout} or another format.', [
             'layout' => $source::layoutOwnerName(),
-            'elements' => $source->elementType::pluralLowerDisplayName(),
         ]);
     }
 

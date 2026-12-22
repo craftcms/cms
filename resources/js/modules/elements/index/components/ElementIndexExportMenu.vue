@@ -114,7 +114,7 @@
   <craft-popover
     v-if="exporters.length"
     ref="popover"
-    @craft-hide="
+    @craft-hide.self="
       chosen = null;
       includeSensitiveData = false;
     "
@@ -168,11 +168,15 @@
           :aria-labelledby="headingId"
           class="export-menu__list"
         >
-          <li v-for="format in chosen.formats" :key="format.extension">
+          <li
+            v-for="format in chosen.formats"
+            :key="format.extension"
+            class="flex items-center"
+          >
             <craft-button
               type="button"
               align="start"
-              class="w-full"
+              :class="{'w-full': !format.disabledReason}"
               :variant="ButtonVariant.Plain"
               .disabled="disabled || Boolean(format.disabledReason)"
               :focusable-when-disabled="format.disabledReason ? '' : undefined"
@@ -184,13 +188,14 @@
               @click="exportAs(chosen, format.extension)"
               >{{ format.name }}</craft-button
             >
-            <p
+            <craft-info-icon
               v-if="format.disabledReason"
-              :id="`${headingId}-${format.extension}-reason`"
-              class="export-menu__reason"
+              :label="t('More info about {name}', {name: format.name})"
             >
-              {{ format.disabledReason }}
-            </p>
+              <span :id="`${headingId}-${format.extension}-reason`">
+                {{ format.disabledReason }}
+              </span>
+            </craft-info-icon>
           </li>
         </ul>
         <craft-button
@@ -292,14 +297,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .export-menu__reason {
-    margin: 0;
-    max-inline-size: 20rem;
-    padding-inline: var(--c-form-control-spacing-inline);
-    font-size: var(--c-text-sm);
-    color: var(--c-text-quiet);
   }
 
   .export-menu__type::part(label) {
