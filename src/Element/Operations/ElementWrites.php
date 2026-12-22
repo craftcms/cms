@@ -1260,8 +1260,9 @@ readonly class ElementWrites
 
         // This save could land in the same second as a nested element save that touched this element,
         // so the new timestamp isn’t that user’s change. Forget it before the transaction commits, so
-        // activity checks never see the timestamp attributed to them.
-        if (! $isNewElement) {
+        // activity checks never see the timestamp attributed to them. (Resaves that keep the timestamp
+        // leave it alone.)
+        if (! $isNewElement && (! $element->resaving || $forceTouch)) {
             Cache::forget($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
         }
 
@@ -1296,8 +1297,11 @@ readonly class ElementWrites
 
         while ($owner !== null) {
             // Record who made the change before it becomes visible to activity checks
+            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
-                Cache::put($this->ownerTouchKey($owner->id, $date->getTimestamp()), $userId, 3600);
+                Cache::put($key, $userId, 3600);
+            } else {
+                Cache::forget($key);
             }
 
             DB::table(Table::ELEMENTS)
@@ -1334,7 +1338,10 @@ readonly class ElementWrites
             return false;
         }
 
-        return Cache::get($this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp())) === $userId;
+        // Some cache stores return integers as strings
+        $touchedBy = Cache::get($this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp()));
+
+        return $touchedBy !== null && (int) $touchedBy === $userId;
     }
 
     /**
