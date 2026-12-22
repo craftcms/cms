@@ -30,6 +30,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ElementSources as ElementSourcesFacade;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\Support\Facades\SiteGroups;
@@ -329,6 +330,24 @@ it('creates a Single’s entry when project config adds the section', function (
     ProjectConfig::set("sections.$uid", $config);
 
     expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
+});
+
+it('includes a section saved after entry sources were read', function () {
+    ElementSourcesFacade::getSources(EntryElement::class);
+
+    $this->sections->saveSection(new SectionData([
+        'name' => 'Later section',
+        'handle' => 'laterSection',
+        'type' => SectionType::Channel,
+        'entryTypes' => [EntryType::factory()->create()->id],
+        'siteSettings' => [
+            new SectionSiteSettingsData([
+                'siteId' => Sites::getCurrentSite()->id,
+            ]),
+        ],
+    ]));
+
+    expect(ElementSourcesFacade::getSources(EntryElement::class)->pluck('label'))->toContain('Later section');
 });
 
 it('propagates restored entries to a site added through project config', function () {
