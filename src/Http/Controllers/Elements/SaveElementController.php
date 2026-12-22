@@ -187,6 +187,21 @@ readonly class SaveElementController
                 abort(403, 'The nested element’s owner can’t be changed.');
             }
 
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = DB::table(Table::ELEMENTS_OWNERS)
+                ->where('elementId', $element->id)
+                ->where('ownerId', '!=', $owner->id)
+                ->pluck('ownerId');
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $this->elements->getElementById((int) $otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+
+                if ($otherOwner && ! $otherOwner->getIsDraft() && $otherOwner->getIsCanonical()) {
+                    Gate::authorize('saveCanonical', $otherOwner);
+                }
+            }
+
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
             }

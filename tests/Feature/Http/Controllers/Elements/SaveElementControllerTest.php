@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
@@ -521,7 +522,10 @@ describe('store', function () {
             'fieldId' => $fixture['field']->id,
         ];
 
-        // Posting the live entry as its primary owner is caught after the params are applied
+        // Posting the live entry as its primary owner is caught after the params are applied.
+        // (The store route keeps its controller, and the request injected into it, from the first request above.)
+        Route::getRoutes()->getByAction(SaveElementController::class.'@store')->flushController();
+        app()->forgetScopedInstances();
         postJson(action([SaveElementController::class, 'store']), [
             ...$draftBlockParams,
             'primaryOwnerId' => $owner->id,
@@ -535,6 +539,8 @@ describe('store', function () {
         $blockDraft = app(Drafts::class)->createDraft($draftBlock, $viewer->id);
         expect($viewerGate->check('saveCanonical', $blockDraft))->toBeTrue();
 
+        // (The request is scoped, so it'd also carry over without this.)
+        app()->forgetScopedInstances();
         postJson(action([ElementDraftsController::class, 'apply']), [
             ...$draftBlockParams,
             'draftId' => $blockDraft->draftId,
@@ -1178,6 +1184,72 @@ describe('storeForDerivative', function () {
         expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->all())
             ->toBe([$fixture['owner']->id])
             ->and(Entry::find()->id($blockDraft->id)->drafts()->provisionalDrafts()->status(null)->one())->not->toBeNull();
+    });
+
+    it('doesn’t publish a nested draft in a live owner that an earlier draft save gave it', function () {
+        $fixture = createSaveElementMatrixFixture();
+        /** @var Entry $owner */
+        $owner = $fixture['owner'];
+        $section = $owner->getSection();
+        $ownerType = EntryType::find($owner->getType()->id);
+        $otherSection = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'others']);
+        /** @var Entry $otherEntry */
+        $otherEntry = EntryModel::factory()
+            ->forSection($otherSection)
+            ->forEntryType($ownerType)
+            ->createElement(['title' => 'Other Entry']);
+        $editor = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', $owner->getSite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+                sprintf('saveEntries:%s', $section->uid),
+                sprintf('savePeerEntries:%s', $section->uid),
+                sprintf('viewEntries:%s', $otherSection->uid),
+                sprintf('viewPeerEntries:%s', $otherSection->uid),
+            ])
+            ->createElement();
+        expect(Gate::forUser($editor)->check('save', $otherEntry))->toBeFalse();
+
+        $ownerDraft = app(Drafts::class)->createDraft($owner, $editor->id);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], $editor->id);
+        actingAs($editor);
+
+        $blockDraftParams = [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $owner->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        // Saving the draft with another live entry as its primary owner leaves that entry's ownership row behind
+        // once the draft is saved with its own primary owner again
+        postJson(action([ElementDraftsController::class, 'store']), [
+            ...$blockDraftParams,
+            'primaryOwnerId' => $otherEntry->id,
+        ])->assertOk();
+        Route::getRoutes()->getByAction(ElementDraftsController::class.'@store')->flushController();
+        app()->forgetScopedInstances();
+        postJson(action([ElementDraftsController::class, 'store']), [
+            ...$blockDraftParams,
+            'primaryOwnerId' => $owner->id,
+        ])->assertOk();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->sort()->values()->all())
+            ->toBe([$owner->id, $otherEntry->id]);
+
+        app()->forgetScopedInstances();
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            ...$blockDraftParams,
+            'newOwnerId' => $ownerDraft->id,
+            'title' => 'Published in another entry',
+        ])->assertForbidden();
+
+        expect(Entry::find()->id($blockDraft->id)->drafts()->status(null)->one())->not->toBeNull()
+            ->and(Entry::find()->fieldId($fixture['field']->id)->ownerId($otherEntry->id)->status(null)->count())->toBe(0);
     });
 
     it('returns no draft metadata after saving a provisional draft for a derivative', function () {
