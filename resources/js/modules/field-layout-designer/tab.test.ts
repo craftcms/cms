@@ -3,6 +3,11 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import $ from 'jquery';
 import {Tab} from './tab';
 
+const api = vi.hoisted(() => ({post: vi.fn()}));
+vi.mock('@craftcms/ui/utilities/api/actionClient', () => ({
+  actionClient: api,
+}));
+
 // Sidebar tabs' default icons would otherwise fetch their SVGs, after the
 // tests that render them have finished.
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: false}));
@@ -171,4 +176,23 @@ it('takes on the type of the column it was dragged into', () => {
   expect(content!.$container.querySelector('craft-tooltip')).not.toBeNull();
   expect(sidebar!.isSidebar).toBe(false);
   expect(sidebar!.$container.querySelector('craft-tooltip')).toBeNull();
+});
+
+it('keeps its action menu and reorder button when its settings change', async () => {
+  const [tab] = createTabs(['content', 'content']);
+  tab!.designer.settings!.customizableTabs = true;
+  tab!.createMenu();
+  api.post.mockResolvedValue({
+    data: {
+      config: {uid: 'tab0', name: 'Renamed', type: 'content'},
+      labelHtml: '<h3 class="fld-tab__name">Renamed</h3>',
+    },
+  });
+
+  await tab!.applyTabSettings({name: 'Renamed'});
+
+  const label = tab!.$container.querySelector('.tabs .tab')!;
+  expect(label.querySelector('.fld-tab__name')?.textContent).toBe('Renamed');
+  expect(label.querySelector(':scope > craft-action-menu')).not.toBeNull();
+  expect(label.querySelector(':scope > craft-reorder-button')).not.toBeNull();
 });

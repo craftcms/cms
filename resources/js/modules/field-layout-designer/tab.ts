@@ -299,14 +299,13 @@ export class Tab extends Base {
       Object.assign(response.data.config, {elements: config.elements})
     );
 
-    // Preserve the action menu across the label re-render.
+    // Preserve the action menu and reorder button across the label re-render.
     const $label = this.$container.querySelector('.tabs .tab');
-    const $menu = $label.querySelector(':scope > craft-action-menu');
-    $menu?.remove();
+    const controls = $label.querySelectorAll(
+      ':scope > :is(craft-action-menu, craft-reorder-button)'
+    );
     $label.innerHTML = response.data.labelHtml;
-    if ($menu) {
-      $label.appendChild($menu);
-    }
+    $label.append(...controls);
     this.syncTypeUi();
   }
 
