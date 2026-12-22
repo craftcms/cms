@@ -92,7 +92,10 @@ class EmailField extends TextField
             if (
                 !$element->getIsCurrent() &&
                 !$element->getIsDraft() &&
-                !Craft::$app->getUser()->checkPermission('administrateUsers')
+                (
+                    !Craft::$app->getUser()->checkPermission('administrateUsers') ||
+                    ($element->admin && !Craft::$app->getUser()->getIdentity()?->admin)
+                )
             ) {
                 return null;
             }

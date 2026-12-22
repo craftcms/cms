@@ -4361,6 +4361,13 @@ class Elements extends Component
                     $element->dateCreated = $dateCreated;
                     $element->dateUpdated = $dateUpdated;
 
+                    // This save could land in the same second as a nested element save that touched this
+                    // element, so the new timestamp isn’t that user’s change. Forget it before the
+                    // transaction commits, so activity checks never see the timestamp attributed to them.
+                    if (!$isNewElement) {
+                        Craft::$app->getCache()->delete($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
+                    }
+
                     if ($isNewElement) {
                         // Save the element ID on the element model
                         $element->id = $elementRecord->id;
@@ -4778,10 +4785,21 @@ class Elements extends Component
      */
     private function touchOwners(NestedElementInterface $element): void
     {
-        $timestamp = Db::prepareDateForDb($element->dateUpdated ?? DateTimeHelper::now());
+        $date = $element->dateUpdated ?? DateTimeHelper::now();
+        $timestamp = Db::prepareDateForDb($date);
+        $userId = Craft::$app->getUser()->getId();
         $owner = $element->getOwner();
 
         while ($owner !== null) {
+            // Record who made the change before it becomes visible to activity checks
+            if ($userId) {
+                Craft::$app->getCache()->set(
+                    $this->ownerTouchKey($owner->id, $date->getTimestamp()),
+                    $userId,
+                    3600,
+                );
+            }
+
             Db::update(Table::ELEMENTS, [
                 'dateUpdated' => $timestamp,
             ], ['id' => $owner->id]);
@@ -4792,6 +4810,32 @@ class Elements extends Component
 
             $owner = $owner->getOwner();
         }
+    }
+
+    /**
+     * Returns the cache key that records which user bumped an owner’s `dateUpdated` timestamp via
+     * [[touchOwners()]], so element editors don’t report the user’s own nested element saves as someone
+     * else’s changes.
+     */
+    private function ownerTouchKey(int $ownerId, int $timestamp): string
+    {
+        return "ownerTouch:$ownerId:$timestamp";
+    }
+
+    /**
+     * Returns whether an element’s current `dateUpdated` timestamp came from the given user saving one of
+     * its nested elements.
+     *
+     * @internal
+     */
+    public function isTouchedByUser(ElementInterface $element, int $userId): bool
+    {
+        if (!$element->id || !$element->dateUpdated) {
+            return false;
+        }
+
+        $key = $this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp());
+        return Craft::$app->getCache()->get($key) === $userId;
     }
 
     /**
