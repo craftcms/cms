@@ -33,7 +33,7 @@ class AssetMutationDownloadTest extends TestCase
     {
         $requestOptions = null;
         $handler = new MockHandler([
-            function($request, array $options) use (&$requestOptions): Response {
+            function ($request, array $options) use (&$requestOptions): Response {
                 $requestOptions = $options;
                 return new Response(200, [], 'hello');
             },
@@ -48,7 +48,7 @@ class AssetMutationDownloadTest extends TestCase
             'createGuzzleClient' => $client,
         ]);
         $urlValidator = new ReflectionProperty(Asset::class, 'urlValidator');
-        $urlValidator->setValue($resolver, new UrlValidator(static fn(): array => ['93.184.216.34']));
+        $urlValidator->setValue($resolver, new UrlValidator(static fn (): array => ['93.184.216.34']));
 
         $handleUpload = new ReflectionMethod(Asset::class, 'handleUpload');
         $asset = new AssetElement();
@@ -72,7 +72,7 @@ class AssetMutationDownloadTest extends TestCase
         // A non-cURL handler from config/guzzle.php would ignore CURLOPT_RESOLVE
         Craft::$app->set('config', $this->make(Config::class, [
             'getGeneral' => $generalConfig,
-            'getConfigFromFile' => fn(string $filename): array => $filename === 'guzzle'
+            'getConfigFromFile' => fn (string $filename): array => $filename === 'guzzle'
                 ? ['handler' => HandlerStack::create(new MockHandler())]
                 : [],
         ]));
