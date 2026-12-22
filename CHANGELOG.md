@@ -15,7 +15,7 @@
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
-- The `assets/save-asset`, `users/require-password-reset` and `users/remove-password-reset-requirement` actions now require POST requests.
+- The `assets/save-asset`, `users/require-password-reset`, and `users/remove-password-reset-requirement` actions now require POST requests.
 - The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
 - Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
@@ -27,6 +27,7 @@
 - Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
 - Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
 - Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
+- GraphQL asset mutations no longer use the `httpProxy` config setting, proxy environment variables, or custom Guzzle handlers when downloading files from URLs.
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
@@ -36,7 +37,6 @@
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-vjqg-4m9p-jjmh, GHSA-22p4-p6jv-gwjj, GHSA-q5j2-97c8-9cpc, GHSA-qq43-jgrw-3p3j)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6, GHSA-63hf-p926-g3jq)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-34qg-qj27-r57g)
-- GraphQL asset mutations no longer use the `httpProxy` config setting, proxy environment variables, or custom Guzzle handlers when downloading files from URLs.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-cj8m-8358-7q6p)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
 
