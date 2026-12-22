@@ -2,23 +2,23 @@
 
 ## Unreleased
 
+- Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
 - Email verification links sent before updating no longer work.
-- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
+- Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
+- A raw element export no longer includes users’ remember tokens.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
 - The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
+- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
 - The `assets/save-asset` action now requires POST requests.
+- The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
 - Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
-- A raw element export no longer includes users’ remember tokens.
-- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
-- Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
-- The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request.
-- Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21989](https://github.com/craftcms/cms/pull/21989))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
