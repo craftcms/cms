@@ -3251,8 +3251,6 @@ JS;
                 Db::update(Table::ELEMENTS_SITES, ['content' => $content], ['id' => $row['id']], updateTimestamp: false);
             }
         }
-
-        $this->_carriedOverContentUids = [];
     }
 
     protected function partialTemplatePathCandidates(): array

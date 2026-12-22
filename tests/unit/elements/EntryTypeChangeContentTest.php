@@ -11,6 +11,7 @@ namespace crafttests\unit\elements;
 use Craft;
 use craft\base\Field;
 use craft\base\FieldInterface;
+use craft\base\Model;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Entries;
@@ -24,6 +25,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\base\Event;
 
 /**
  * Regression test for https://github.com/craftcms/cms/issues/19737
@@ -129,6 +131,51 @@ class EntryTypeChangeContentTest extends TestCase
      */
     public function testTranslatedFieldValuesSurviveTypeChangeInOtherSites(): void
     {
+        $entry = $this->_fetch($this->_saveTranslatedEntry()->id);
+        $entry->setAttributesFromRequest(['typeId' => $this->typeB->id]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        self::assertSame('Hello', $this->_fetch($entry->id)->getFieldValue('testText'));
+        $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
+        self::assertSame($this->typeB->id, $otherSiteEntry->typeId);
+        self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
+    }
+
+    /**
+     * Mirrors `elements/apply-draft`, which saves the same entry again without validation when the first save fails.
+     */
+    public function testTranslatedFieldValuesSurviveRetriedTypeChange(): void
+    {
+        $entry = $this->_saveTranslatedEntry();
+
+        // Fail cross-site validation for the other site, so the first save is rolled back
+        $handler = function (Event $event) {
+            /** @var Entry $siteEntry */
+            $siteEntry = $event->sender;
+            if ($siteEntry->propagating && $siteEntry->siteId === $this->_otherSiteId()) {
+                $siteEntry->addError('title', 'Invalid');
+            }
+        };
+        Event::on(Entry::class, Model::EVENT_AFTER_VALIDATE, $handler);
+
+        $entry = $this->_fetch($entry->id);
+        $entry->setAttributesFromRequest(['typeId' => $this->typeB->id]);
+        try {
+            self::assertFalse(Craft::$app->getElements()->saveElement($entry, crossSiteValidate: true));
+        } finally {
+            Event::off(Entry::class, Model::EVENT_AFTER_VALIDATE, $handler);
+        }
+
+        $entry->clearErrors();
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry, false));
+
+        $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
+        self::assertSame($this->typeB->id, $otherSiteEntry->typeId);
+        self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
+    }
+
+    private function _saveTranslatedEntry(): Entry
+    {
         $entry = new Entry([
             'sectionId' => $this->section->id,
             'typeId' => $this->typeA->id,
@@ -141,14 +188,7 @@ class EntryTypeChangeContentTest extends TestCase
         $otherSiteEntry->setFieldValue('testText', 'Bonjour');
         self::assertTrue(Craft::$app->getElements()->saveElement($otherSiteEntry));
 
-        $entry = $this->_fetch($entry->id);
-        $entry->setAttributesFromRequest(['typeId' => $this->typeB->id]);
-        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
-
-        self::assertSame('Hello', $this->_fetch($entry->id)->getFieldValue('testText'));
-        $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
-        self::assertSame($this->typeB->id, $otherSiteEntry->typeId);
-        self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
+        return $entry;
     }
 
     private function _changeType(bool $loadValues): Entry
