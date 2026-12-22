@@ -5,8 +5,6 @@
 - Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
 - Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
-- Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
-- Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
 - Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
@@ -20,6 +18,8 @@
 - The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
 - The `assets/save-asset`, `users/require-password-reset`, and `users/remove-password-reset-requirement` actions now require POST requests.
+- Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
+- Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - Added `craft\gql\handlers\Language`.
