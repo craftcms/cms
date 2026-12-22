@@ -461,6 +461,32 @@ it('doesn’t let a custom field named like a special node bypass the schema', f
     ],
 ]);
 
+it('doesn’t eager-load a Link field named like a special node', function (string $query, array $scope) {
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'link' => ['drafts' => new Link(['id' => 107, 'handle' => 'drafts', 'context' => 'global'])],
+    ], scope: $scope);
+
+    // No plan, selected or counted, may carry the node's arguments
+    $flatten = function (array $plans) use (&$flatten): array {
+        $all = [];
+        foreach ($plans as $plan) {
+            $all[] = $plan;
+            array_push($all, ...$flatten($plan['nested']));
+        }
+
+        return $all;
+    };
+    $withArguments = array_filter($flatten(summarizeEagerLoadPlans($plans)), fn (array $plan): bool => ($plan['criteria']['id'] ?? null) === 1);
+
+    expect($withArguments)->toBe([]);
+})->with([
+    'root fragment' => ['{ entry { ... on link_Entry { _count(field: "drafts") drafts(id: 1) { url } } } }'],
+    'Matrix fragment' => ['{ entry { blocks { ... on link_Entry { _count(field: "drafts") drafts(id: 1) { url } } } } }'],
+])->with([
+    'schema without drafts' => [['usergroups.everyone:read']],
+    'schema with drafts' => [['elements.drafts:read', 'usergroups.everyone:read']],
+]);
+
 it('doesn’t eager-load or count user photos for schemas that can’t query the photo volume', function () {
     $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
     {

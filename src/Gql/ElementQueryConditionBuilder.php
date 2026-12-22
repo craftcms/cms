@@ -598,6 +598,12 @@ class ElementQueryConditionBuilder extends Component
                     }
                 }
 
+                // A Link field named like a special node, such as `drafts`, would otherwise get a plan with the node's
+                // arguments and no schema conditions, which `_count` would then count
+                if ($layoutField instanceof Link) {
+                    continue;
+                }
+
                 // Outside the fragment's layout, the eager-loader resolves a handle named like another element type's built-in
                 // relation, such as `photo` on entries, through the field layouts
                 if ($layoutField === null && isset($this->_getKnownSpecialEagerLoadNodes()[(string) $nodeName]) && ! $this->_isBuiltInRelation((string) $nodeName, $elementType)) {
