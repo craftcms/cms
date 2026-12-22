@@ -28,10 +28,13 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+
+use function Pest\Laravel\actingAs;
 
 /**
  * Records which `entries_authors` write statements (delete/insert) run during $callback.
@@ -131,6 +134,35 @@ it('can move an entry to a different section', function () {
 
     Event::assertDispatchedOnce(EntryMovingToSection::class);
     Event::assertDispatchedOnce(EntryMovedToSection::class);
+});
+
+it('only changes an entry’s section by moving it', function () {
+    actingAs(UserElement::findOne());
+    $drafts = app(Drafts::class);
+    $entryType = EntryType::factory()->create();
+    $section1 = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);
+    $section2 = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);
+
+    // New entries still get their section from the request
+    $newEntry = new EntryElement;
+    $newEntry->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($newEntry->sectionId)->toBe($section2->id);
+
+    // Existing entries and their drafts ignore a requested section
+    $entry = Entry::factory()->forSection($section1)->forEntryType($entryType)->create();
+    $element = $this->entries->getEntryById($entry->id);
+    $element->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($element->sectionId)->toBe($section1->id);
+
+    $draft = $drafts->createDraft($element);
+    $draft->setAttributesFromRequest(['sectionId' => $section2->id]);
+    expect($draft->sectionId)->toBe($section1->id);
+
+    // A draft that's in another section anyway can't be applied
+    $draft->sectionId = $section2->id;
+    expect(Elements::saveElement($draft, false))->toBeTrue()
+        ->and(fn () => $drafts->applyDraft($draft))->toThrow(InvalidArgumentException::class)
+        ->and($this->entries->getEntryById($entry->id)->sectionId)->toBe($section1->id);
 });
 
 it('cannot move if the entry is not saved', function () {

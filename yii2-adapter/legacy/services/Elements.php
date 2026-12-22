@@ -1620,14 +1620,7 @@ class Elements extends Component
      */
     public function canSaveCanonical(ElementInterface $element, ?User $user = null): bool
     {
-        if ($element->getIsUnpublishedDraft()) {
-            $fakeCanonical = clone $element;
-            $fakeCanonical->draftId = null;
-
-            return $this->canSave($fakeCanonical, $user);
-        }
-
-        return $this->canSave($element->getCanonical(true), $user);
+        return $this->_checkAuthorization($element, 'saveCanonical', $user);
     }
 
     /**

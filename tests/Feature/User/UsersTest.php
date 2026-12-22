@@ -62,6 +62,74 @@ test('ensureUserByEmail', function () {
     expect($this->users->getUserByUsernameOrEmail($email))->toBeInstanceOf(User::class);
 });
 
+test('ensureUserByEmail returns an existing user for an exact address', function () {
+    $user = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+
+    expect($this->users->ensureUserByEmail('active@user.com')->id)->toBe($user->id)
+        ->and($this->users->ensureUserByEmail(' active@user.com ')->id)->toBe($user->id);
+});
+
+test('ensureUserByEmail rejects query param patterns', function (string $email) {
+    UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+    UserModel::factory()->createElement([
+        'id' => null,
+        'active' => false,
+        'pending' => false,
+        'email' => 'inactive@user.com',
+    ]);
+
+    expect(fn () => $this->users->ensureUserByEmail($email))->toThrow(InvalidArgumentException::class);
+})->with([
+    '*',
+    'active*',
+    ':notempty:',
+    'not',
+    'and',
+    'or',
+    'or :notempty:',
+    'and not active@user.com',
+    'not active@user.com',
+    'not active@user.com,inactive@user.com',
+    'active@user.com,inactive@user.com',
+]);
+
+test('ensureUserByEmail treats wildcards in a valid address literally', function () {
+    $active = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => 'active@user.com',
+    ]);
+
+    $user = $this->users->ensureUserByEmail('*@user.com');
+
+    expect($user->id)->not->toBe($active->id)
+        ->and($user->email)->toBe('*@user.com')
+        ->and($this->users->ensureUserByEmail('*@user.com')->id)->toBe($user->id);
+});
+
+test('ensureUserByEmail keeps escaped characters in a quoted address', function () {
+    $existing = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => '"a*b"@user.com',
+    ]);
+
+    $user = $this->users->ensureUserByEmail('"a\*b"@user.com');
+
+    expect($user->id)->not->toBe($existing->id)
+        ->and($user->email)->toBe('"a\*b"@user.com')
+        ->and($this->users->ensureUserByEmail('"a\*b"@user.com')->id)->toBe($user->id)
+        ->and($this->users->ensureUserByEmail('"A*B"@user.com')->id)->toBe($existing->id);
+});
+
 test('retrieval', function () {
     $user = UserModel::factory()->pending()->createElement();
 

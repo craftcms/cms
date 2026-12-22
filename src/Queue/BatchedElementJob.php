@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Queue;
 use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Typecast;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -51,9 +52,15 @@ abstract class BatchedElementJob extends BatchedJob
         $query->orderBy('elements.id');
         $criteria = $this->criteria;
         unset($criteria['offset'], $criteria['limit']);
+        // Criteria only call query params, but jobs can replace the query builder's order too
+        $orders = Arr::pull($criteria, 'orders');
 
         if (! empty($criteria)) {
             Typecast::configure($query, $criteria);
+        }
+
+        if ($orders !== null) {
+            $query->orders = $orders;
         }
 
         return $query;

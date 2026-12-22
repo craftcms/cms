@@ -1032,6 +1032,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $values['verificationCodeIssuedDate'],
         );
 
+        if (array_key_exists('username', $values) && ! Gate::check('changeUsername', $this)) {
+            unset($values['username']);
+        }
+
         if (isset($values['email'])) {
             $values['email'] = trim((string) $values['email']);
             if ($values['email'] === '' || $values['email'] === $this->email) {
@@ -1046,7 +1050,11 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             }
 
             // are they allowed to set the email?
-            if ($this->getIsCurrent() || Gate::check('administrateUsers')) {
+            // (only admins can change another admin’s email, even if they have administrateUsers permissions)
+            if (
+                $this->getIsCurrent() ||
+                (Gate::check('administrateUsers') && (! $this->admin || currentUser()?->isAdmin()))
+            ) {
                 if (
                     Edition::get()->value >= Edition::Pro->value &&
                     ProjectConfig::get('users.requireEmailVerification') &&

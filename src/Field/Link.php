@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
@@ -21,10 +22,12 @@ use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
+use CraftCms\Cms\Gql\GqlHelper as Gql;
 use CraftCms\Cms\Gql\GqlInputSchema;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
 use CraftCms\Cms\Gql\Types\Input\LinkData as LinkDataInput;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
@@ -36,6 +39,7 @@ use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Override;
 use ReflectionMethod;
@@ -480,14 +484,65 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         return $this->getPreviewHtml($value, new EntryElement);
     }
 
+    /** @return array{name:string|null, type:Type, resolve:Closure} */
     #[Override]
-    public function getContentGqlType(): Type
+    public function getContentGqlType(): array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlType();
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
+
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && ! self::canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
+    }
+
+    /**
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
+     *
+     * @internal
+     */
+    public static function canQueryLinkedElementWithGql(LinkData $link): bool
+    {
+        $element = $link->getElement();
+        if (! $element instanceof ElementInterface) {
+            return true;
         }
 
-        return LinkDataType::generateType($this);
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $link->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
+        }
+
+        $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
+        if (! in_array($element->siteId, $allowedSiteIds, true)) {
+            return false;
+        }
+
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
+        if (Gql::canQueryInactiveElements()) {
+            $arguments['status'] = null;
+        }
+
+        $query = $resolverClass::prepareRootQuery($arguments);
+
+        return $query instanceof ElementQueryInterface && $query->exists();
     }
 
     /** @return array{name: string, type: Type, description: string|null, inputSchema: array<string, mixed>} */

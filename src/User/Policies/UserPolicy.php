@@ -48,6 +48,18 @@ class UserPolicy extends ElementPolicy
         return $user->can('editUsers');
     }
 
+    /**
+     * Only admins can change other users’ usernames, except while the user is being created.
+     */
+    public function changeUsername(CraftUser $user, UserElement $target): bool
+    {
+        if (! $target->id || $target->getIsUnpublishedDraft()) {
+            return true;
+        }
+
+        return $user->getCraftUserId() === $target->getCanonicalId() || $user->isAdmin();
+    }
+
     #[Override]
     protected function shouldCheckSiteAuthorization(ElementInterface $element): bool
     {

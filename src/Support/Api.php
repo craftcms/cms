@@ -251,8 +251,9 @@ class Api
             }
         }
 
+        // Craft 6 always sandboxes untrusted templates, so enableTwigSandbox is always on
         $headers['X-Craft-Health'] = sprintf(
-            'devMode:%d,allowAdminChanges:%d,disallowRobots:%d',
+            'devMode:%d,allowAdminChanges:%d,disallowRobots:%d,enableTwigSandbox:1',
             $this->app->hasDebugModeEnabled(),
             Cms::config()->allowAdminChanges,
             Cms::config()->disallowRobots,
