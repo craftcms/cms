@@ -461,6 +461,38 @@ class ControllerTest extends TestCase
     }
 
     /**
+     * A bool assigned to `allowAnonymous` after `init()` works like the bool would have from the start.
+     *
+     * @see https://github.com/craftcms/cms/issues/21977
+     */
+    public function testAllowAnonymousSetToBoolAfterInit(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->isSystemLive = true;
+        $controller = new class('test', Craft::$app) extends Controller {
+            public bool $allowAnonymousAfterInit;
+            protected array|bool|int $allowAnonymous = ['foo'];
+
+            public function beforeAction($action): bool
+            {
+                $this->allowAnonymous = $this->allowAnonymousAfterInit;
+                return parent::beforeAction($action);
+            }
+
+            public function actionFoo(): void
+            {
+            }
+        };
+
+        $controller->allowAnonymousAfterInit = true;
+        self::assertTrue($controller->beforeAction($controller->createAction('foo')));
+
+        $controller->allowAnonymousAfterInit = false;
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function () use ($controller): void {
+            $controller->beforeAction($controller->createAction('foo'));
+        });
+    }
+
+    /**
      * @throws Exception
      */
     public function testTemplateRendering(): void
