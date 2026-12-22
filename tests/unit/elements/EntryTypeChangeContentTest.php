@@ -149,7 +149,7 @@ class EntryTypeChangeContentTest extends TestCase
         $entry = $this->_saveTranslatedEntry();
 
         // Fail cross-site validation for the other site, so the first save is rolled back
-        $handler = function (Event $event) {
+        $handler = function (Event $event): void {
             /** @var Entry $siteEntry */
             $siteEntry = $event->sender;
             if ($siteEntry->propagating && $siteEntry->siteId === $this->_otherSiteId()) {
