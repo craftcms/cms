@@ -158,12 +158,10 @@ it('only changes an entry’s section by moving it', function () {
     $draft->setAttributesFromRequest(['sectionId' => $section2->id]);
     expect($draft->sectionId)->toBe($section1->id);
 
-    // Applying a draft that's in another section anyway doesn't move the entry
+    // A draft that's in another section anyway can't be applied
     $draft->sectionId = $section2->id;
-    expect(Elements::saveElement($draft, false))->toBeTrue();
-    $applied = $drafts->applyDraft($draft);
-
-    expect($applied->sectionId)->toBe($section1->id)
+    expect(Elements::saveElement($draft, false))->toBeTrue()
+        ->and(fn () => $drafts->applyDraft($draft))->toThrow(InvalidArgumentException::class)
         ->and($this->entries->getEntryById($entry->id)->sectionId)->toBe($section1->id);
 });
 
