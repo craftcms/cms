@@ -91,11 +91,12 @@ class ElementPolicy
             return false;
         }
 
-        // Applying a draft gives the canonical element the draft's owners (a request can set its primaryOwnerId),
-        // so check them too
-        if ($element->getIsDraft()) {
+        // Applying a draft or reverting to a revision gives the canonical element the derivative's owners
+        // (a request can set a draft's primaryOwnerId), so check them too
+        if ($element->getIsDraft() || $element->getIsRevision()) {
             $published = clone $element;
             $published->draftId = null;
+            $published->revisionId = null;
 
             return $this->canChangeOwnersContent($user, $published);
         }
