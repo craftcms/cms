@@ -15,6 +15,8 @@ use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Throwable;
 
+use function CraftCms\Cms\t;
+
 /**
  * An import step at a glance, for the plan's list of steps: what its importer type's own
  * settings are set to, and what its destination columns are called.
@@ -43,7 +45,7 @@ readonly class StepSummary implements JsonSerializable
         $hasDestination = ! $importer instanceof ElementImporter || ! empty($importer->fieldLayout);
 
         return new self(
-            settings: self::settings($importer),
+            settings: [...self::settings($importer), ...self::rowFilterSettings($importer)],
             destinationLabels: $hasDestination ? $importer->getDestinationLabels() : [],
         );
     }
@@ -85,6 +87,24 @@ readonly class StepSummary implements JsonSerializable
         $payload = app(UiResolver::class)->resolve(Ui::make($nodes), new UiContext);
 
         return self::nodeSettings($payload->nodes, $payload->values);
+    }
+
+    /**
+     * The step's row filter, if it has one, e.g. “type: news, events”.
+     *
+     * @return list<array{key: string, label: string, value: string}>
+     */
+    private static function rowFilterSettings(BaseImporter $importer): array
+    {
+        if ($importer->rowFilter === null) {
+            return [];
+        }
+
+        return [[
+            'key' => 'rowFilter',
+            'label' => t('Row Filter'),
+            'value' => sprintf('%s: %s', $importer->rowFilter['key'] ?? '', implode(', ', $importer->rowFilter['values'])),
+        ]];
     }
 
     /**

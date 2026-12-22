@@ -170,6 +170,15 @@
       : (preview.value?.counts?.[filter.value] ?? 0)
   );
   const pageCount = computed(() => Math.ceil(matching.value / pageSize.value));
+  /** How many items the step's row filter leaves out, which aren't previewed. */
+  const filteredNotice = computed(() =>
+    preview.value?.filtered
+      ? t(
+          '{count, plural, =1{# item doesn’t} other{# items don’t}} pass the row filter, so running the step skips {count, plural, =1{it} other{them}}.',
+          {count: preview.value.filtered}
+        )
+      : null
+  );
 
   function showPage(index: number): void {
     if (selected.value) {
@@ -299,6 +308,17 @@
           <p v-if="preview?.error" class="m-0 error" role="alert">
             {{ preview.error }}
           </p>
+          <p
+            v-else-if="preview && !items.length && preview.filtered"
+            class="m-0 text-quiet"
+          >
+            {{
+              t(
+                'None of this step’s {count, number} items pass its row filter.',
+                {count: preview.filtered}
+              )
+            }}
+          </p>
           <p v-else-if="preview && !items.length" class="m-0 text-quiet">
             {{ t('This step’s data has no items.') }}
           </p>
@@ -356,6 +376,9 @@
                       {total: preview.total, count: preview.itemCount}
                     )
                   }}
+                </p>
+                <p v-if="filteredNotice" class="m-0 text-sm text-quiet">
+                  {{ filteredNotice }}
                 </p>
               </template>
             </ItemResultsTable>

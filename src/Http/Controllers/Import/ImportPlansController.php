@@ -508,6 +508,7 @@ class ImportPlansController
             'error' => null,
             'total' => $preview['total'],
             'itemCount' => $preview['itemCount'],
+            'filtered' => $preview['filtered'],
             'pending' => $preview['pending'],
             'counts' => $preview['counts'],
             'page' => $preview['page'],

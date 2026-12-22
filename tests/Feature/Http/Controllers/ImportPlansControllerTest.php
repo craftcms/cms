@@ -1258,7 +1258,7 @@ describe('the step form', function () {
         $nodes = ($this->stepUi)();
 
         expect($nodes->where('component', 'craft:tab'))->toBeEmpty()
-            ->and(array_column(($this->stepUiTopLevel)(), 'uid'))->toBe(['scope:"settings"', 'mapping', 'import-step-advanced'])
+            ->and(array_column(($this->stepUiTopLevel)(), 'uid'))->toBe(['scope:"settings"', 'mapping', 'import-step-row-filter', 'import-step-advanced'])
             ->and($nodes->firstWhere('uid', 'import-step-settings')['props']['flat'])->toBeTrue()
             ->and($nodes->firstWhere('component', 'craft:slot')['props']['name'])->toBe('mapping');
     });
@@ -1330,6 +1330,17 @@ describe('previewing a step', function () {
             ->and($request()->json())->toMatchArray(['total' => 20, 'pending' => 3])
             ->and($request()->json())->toMatchArray(['total' => 23, 'pending' => 0, 'counts' => ['new' => 23, 'update' => 0, 'unchanged' => 0, 'skip' => 0, 'problem' => 0]])
             ->and($request()->json('total'))->toBe(23);
+    });
+
+    it('previews only the items that pass the step’s row filter, by their positions in its data, and counts the rest', function () {
+        $response = $this->postJson(action([ImportPlansController::class, 'previewStep']), [
+            'step' => ($this->entryStep)(['map' => ['title' => 'title'], 'rowFilter' => ['key' => 'title', 'values' => ['Entry 2', 'Entry 15']]], ['source' => 'tests/Fixtures/Import/entries-many.json']),
+        ]);
+
+        $response->assertOk();
+        expect($response->json())->toMatchArray(['total' => 2, 'itemCount' => 2, 'filtered' => 21])
+            ->and($response->json('items.*.index'))->toBe([1, 14])
+            ->and($response->json('items.*.title'))->toBe(['Entry 2', 'Entry 15']);
     });
 
     it('lists the page with an item the preview modal moves to from another page', function () {

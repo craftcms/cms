@@ -26,13 +26,13 @@ export function stepSettingRows(
 
 /**
  * Where a step's items go, as the list of plans names it beside the step's type: its
- * settings but the site, e.g. “Guides › Guide”. A summed-up setting carries its key.
+ * settings but the site and row filter, e.g. “Guides › Guide”. A summed-up setting carries its key.
  */
 export function stepDestination(
   settings: ReadonlyArray<{key?: string; value: string}>
 ): string {
   return settings
-    .filter((setting) => setting.key !== 'site')
+    .filter((setting) => setting.key !== 'site' && setting.key !== 'rowFilter')
     .map((setting) => setting.value)
     .join(' › ');
 }
