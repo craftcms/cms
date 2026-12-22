@@ -28,6 +28,8 @@ use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\ResolveInfo;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\RequestOptions;
 use GuzzleHttp\TransferStats;
 use Throwable;
@@ -332,6 +334,9 @@ class Asset extends ElementMutationResolver
         $this->createGuzzleClient()->request('GET', $url, [
             RequestOptions::ALLOW_REDIRECTS => false,
             RequestOptions::SINK => $tempPath,
+            // Never go through a proxy (`httpProxy` or the `HTTPS_PROXY` env var). The proxy would
+            // resolve the hostname itself, so the validated IPs wouldn’t be pinned.
+            RequestOptions::PROXY => '',
             // Pin the connection to the IPs we already validated, so cURL doesn’t
             // re-resolve the hostname to a different address (DNS rebinding).
             'curl' => [
@@ -349,6 +354,7 @@ class Asset extends ElementMutationResolver
 
     protected function createGuzzleClient(): Client
     {
-        return Craft::createGuzzleClient();
+        // Use the cURL handler, so the CURLOPT_RESOLVE pin in downloadUrl() is applied
+        return Craft::createGuzzleClient(['handler' => HandlerStack::create(new CurlHandler())]);
     }
 }
