@@ -289,6 +289,17 @@ it('returns different filtered and unfiltered counts when filters are applied', 
         ->assertJsonPath('unfilteredTotal', 2);
 });
 
+it('ignores query builder conditions in count-elements criteria', function (string $key) {
+    EntryModel::factory()->count(2)->create();
+
+    $entry = Entry::find()->status(null)->orderBy('elements.id')->first();
+
+    ($this->postIndexAction)('count-elements', [
+        'criteria' => [$key => [['elements.id', '=', $entry->id]]],
+    ])->assertOk()
+        ->assertJsonPath('total', 2);
+})->with(['whereNot', 'orWhereNot']);
+
 it('requires the whole owner scope for embedded index routes that name an owner', function () {
     EntryModel::factory()->create();
 

@@ -53,11 +53,12 @@ readonly class SaveElementController
 
         // Check save permissions before and after applying POST params to the element
         // in case the request was tampered with.
-        Gate::authorize('save', $element);
+        // (A draft that shares a nested element can't authorize adding it to, or changing it in, a live owner.)
+        Gate::authorize('saveWithOwners', $element);
 
         $this->applyParamsToElement($element);
 
-        Gate::authorize('save', $element);
+        Gate::authorize('saveWithOwners', $element);
 
         try {
             $namespace = $this->request->header('X-Craft-Namespace');
@@ -179,6 +180,27 @@ readonly class SaveElementController
             $this->applyParamsToElement($element);
 
             Gate::authorize('save', $element);
+
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                abort(403, 'The nested element’s owner can’t be changed.');
+            }
+
+            // It's also published in any other owner it was saved with, such as a live entry
+            // that an earlier draft save gave it as its primary owner
+            $otherOwnerIds = DB::table(Table::ELEMENTS_OWNERS)
+                ->where('elementId', $element->id)
+                ->where('ownerId', '!=', $owner->id)
+                ->pluck('ownerId');
+
+            foreach ($otherOwnerIds as $otherOwnerId) {
+                $otherOwner = $this->elements->getElementById((int) $otherOwnerId, siteId: '*', criteria: ['unique' => true]);
+
+                if ($otherOwner && ! $otherOwner->getIsDraft() && $otherOwner->getIsCanonical()) {
+                    Gate::authorize('saveCanonical', $otherOwner);
+                }
+            }
 
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);

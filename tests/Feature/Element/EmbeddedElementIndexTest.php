@@ -37,6 +37,7 @@ use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -626,16 +627,27 @@ it('authorizes inline edits after applying them', function () {
         'namespace' => 'inline',
         'inline' => ["element-$entry->id" => ['title' => 'Before saved']],
     ])->assertOk();
+    // The save is authorized with the posted attributes applied
+    Gate::before(fn ($user, string $ability, array $arguments) => $ability === 'save' && ($arguments[0] ?? null) instanceof Entry && $arguments[0]->title === 'Denied' ? false : null);
+    ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => ["element-$entry->id" => ['title' => 'Denied']],
+    ])->assertForbidden();
+
+    expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Before saved');
+
+    // Entries only change sections via `entries/move-to-section`, so a posted section is ignored
     ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
         'siteId' => $entry->siteId,
         'namespace' => 'inline',
         'inline' => ["element-$entry->id" => ['sectionId' => $otherSection->id, 'title' => 'Moved']],
-    ])->assertForbidden();
+    ])->assertOk();
 
     $entry = Entry::find()->id($entry->id)->status(null)->one();
 
     expect($entry->sectionId)->toBe($section->id)
-        ->and($entry->title)->toBe('Before saved');
+        ->and($entry->title)->toBe('Moved');
 });
 
 /**

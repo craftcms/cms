@@ -5,7 +5,24 @@
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
 - Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21998](https://github.com/craftcms/cms/pull/21998))
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
+- Email verification links sent before updating no longer work.
+- Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
+- Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
+- Entries can now only change sections via the `entries/move-to-section` action. Other requests that set `sectionId` on an existing entry or draft now leave it unchanged, and drafts and revisions in a different section than their entry can no longer be applied.
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
+- A raw element export no longer includes users’ remember tokens.
+- GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
+- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
+- The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
+- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
+- The `assets/save-asset` action now requires POST requests.
 - `CraftCms\Cms\User\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21996](https://github.com/craftcms/cms/pull/21996))
+- The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request.
+- `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
+- Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
+- Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
+- Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
+- Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
 - Fixed a bug where `craft:install` failed when an app migration referenced a Craft table, and the web installer didn’t run app migrations. ([#21930](https://github.com/craftcms/cms/pull/21930))
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21989](https://github.com/craftcms/cms/pull/21989))
@@ -15,6 +32,17 @@
 - Fixed a bug where OAuth callback URLs could reveal the control panel’s URL. ([#21988](https://github.com/craftcms/cms/pull/21988))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21998](https://github.com/craftcms/cms/pull/21998))
 - Fixed a bug where field layout designers let single-use fields, such as Photo, be added more than once. ([#21893](https://github.com/craftcms/cms/issues/21893))
+- Fixed a bug where signing in with a remember cookie would start an elevated session.
+- Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
+- Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
+- Fixed a bug where saving a user could clear its password reset requirement.
+- Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-22p4-p6jv-gwjj, GHSA-q5j2-97c8-9cpc, GHSA-qq43-jgrw-3p3j)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6, GHSA-63hf-p926-g3jq)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerabilities. (GHSA-q578-wpmv-q265, GHSA-cj8m-8358-7q6p)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) header spoofing vulnerability. (GHSA-785c-rg85-qx2x)
 
 ## 6.0.0-beta.5 - 2026-12-21
 

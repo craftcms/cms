@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql\Handlers;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Typecast;
@@ -27,6 +28,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
+        $resolverClass = $this->elementResolverClass();
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -37,8 +39,18 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             // so relation arguments can't set raw SQL on it. The eager loader cleanses its criteria the same way.
             $criteria = ElementHelper::cleanseQueryCriteria($criteria);
 
-            /** @var ElementQuery<ElementInterface> $elementQuery */
-            $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
+            if ($resolverClass !== null) {
+                $elementQuery = $resolverClass::prepareRootQuery($criteria);
+
+                if (! $elementQuery instanceof ElementQuery) {
+                    $idSets[] = [];
+
+                    continue;
+                }
+            } else {
+                /** @var ElementQuery<ElementInterface> $elementQuery */
+                $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
+            }
 
             if (is_array($orderBy)) {
                 foreach ($orderBy as [$column, $direction]) {
@@ -50,6 +62,20 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         }
 
         return $idSets;
+    }
+
+    /**
+     * Returns the [[ElementResolver]] class whose top-level query each relation criterion
+     * should run through, so criteria only match elements the active schema can read.
+     *
+     * Handlers that don’t override this (the default) query the element type without the
+     * schema’s restrictions, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return null;
     }
 
     #[Override]
