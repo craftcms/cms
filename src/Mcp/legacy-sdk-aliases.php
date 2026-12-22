@@ -245,7 +245,7 @@ use Mcp\Server\Server;
             $loading = false;
         }
 
-        if (class_exists(ClientLogger::class, false)) {
+        if (class_exists(ClientLogger::class, false) && ! class_exists($legacyClientLogger, false)) {
             class_alias(ClientLogger::class, $legacyClientLogger, false);
         }
     }, prepend: true);
