@@ -353,6 +353,37 @@ it('moves a widget to another tab from its handle’s menu', async () => {
   await vi.waitFor(() => expect(moves).toEqual([[1, 'u-mine', 'main']]));
 });
 
+it('moves a tab with the arrow keys from its handle’s Move', async () => {
+  const reorders: [number, number][] = [];
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {key: 'main', name: 'General', widgets: []},
+          {key: 't-news', name: 'News', widgets: []},
+          {key: 'u-mine', name: 'Mine', widgets: []},
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        onReorderTabs: (from: number, to: number) => reorders.push([from, to]),
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await page
+    .getByRole('button', {name: 'Reorder General', exact: true})
+    .click();
+  await page.getByRole('button', {name: 'Move', exact: true}).click();
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+  await vi.waitFor(() => expect(reorders).toEqual([[0, 2]]));
+});
+
 it('moves a widget dragged onto another tab there, or into its list beside another widget', async () => {
   const moves: [number, string, string, number | undefined][] = [];
   const container = document.createElement('div');

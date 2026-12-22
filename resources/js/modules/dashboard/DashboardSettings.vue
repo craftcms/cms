@@ -443,6 +443,7 @@
     getDropEdge,
     getDropIntoId,
     getPosition,
+    startKeyboardMove,
   } = useDragAndDrop({
     getItemIds: () => props.tabs.map(({key}) => key),
     enabled: () => !locked.value,
@@ -570,6 +571,14 @@
                 :position="getPosition(index)"
                 flush="inline-start"
                 .disabled="locked"
+                move-mode
+                @craft-reorder-start="
+                  startKeyboardMove({
+                    index,
+                    button: $event.target as CraftReorderButton,
+                    label: tab.name,
+                  })
+                "
                 @craft-reorder="
                   emit(
                     'reorderTabs',
