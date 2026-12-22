@@ -4435,7 +4435,8 @@ class Elements extends Component
                     // This save could land in the same second as a nested element save that touched this
                     // element, so the new timestamp isn’t that user’s change. Forget it before the
                     // transaction commits, so activity checks never see the timestamp attributed to them.
-                    if (!$isNewElement) {
+                    // (Resaves that keep the timestamp leave it alone.)
+                    if (!$isNewElement && (!$element->resaving || $forceTouch)) {
                         Craft::$app->getCache()->delete($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
                     }
 
@@ -4727,8 +4728,10 @@ class Elements extends Component
             // Bump the owner elements' `dateUpdated` timestamps, recursively, so freshness checks based on
             // `dateUpdated` (e.g. whether a new revision needs to be created for an ancestor) notice that
             // something changed, even if this nested element was saved independently of its owner.
+            // Resaves that keep the element’s timestamp don’t change anything, so they leave the owners alone.
             if (
                 !$element->propagating &&
+                (!$element->resaving || $forceTouch) &&
                 $element instanceof NestedElementInterface &&
                 $element->getIsCanonical() &&
                 isset($element->touchOwnersOnSave) &&
@@ -4863,12 +4866,12 @@ class Elements extends Component
 
         while ($owner !== null) {
             // Record who made the change before it becomes visible to activity checks
+            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
-                Craft::$app->getCache()->set(
-                    $this->ownerTouchKey($owner->id, $date->getTimestamp()),
-                    $userId,
-                    3600,
-                );
+                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                Craft::$app->getCache()->set($key, $userId, 86400);
+            } else {
+                Craft::$app->getCache()->delete($key);
             }
 
             Db::update(Table::ELEMENTS, [
