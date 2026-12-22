@@ -8,12 +8,14 @@ use Closure;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\IconSets;
 use CraftCms\Cms\Cp\IconSets\IconSet;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\CmsAssets;
 use CraftCms\Cms\Support\Search;
 use CraftCms\DependencyAwareCache\Dependency\FileDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * @since 6.0.0
@@ -22,11 +24,11 @@ readonly class IconController
 {
     public function svg(Request $request): JsonResponse
     {
-        $request->validate([
+        // Caches store GET and HEAD responses under the URL, so a request body mustn't pick the icon.
+        $cacheable = in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true);
+        $icon = Validator::validate($cacheable ? $request->query() : $request->all(), [
             'icon' => ['required', 'string'],
-        ]);
-
-        $icon = $request->string('icon')->toString();
+        ])['icon'];
 
         if (! preg_match('/^[\w\-]+$/', $icon) && ! IconSets::parse($icon)) {
             abort(400, "Invalid icon: $icon");

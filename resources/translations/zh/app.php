@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '删除“{title}”？此操作无法撤消。',
     'Stop' => '停止',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => '助手无法回复。请重试，或请管理员检查 AI 连接。',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => '助手的回复在完成前被中断。请重试，或一次少提一些要求。',
     'The assistant is waiting for your approval.' => '助手正在等待您的批准。',
     'Thinking…' => '正在思考…',
     'This can delete or overwrite content or settings.' => '这可能会删除或覆盖内容或设置。',

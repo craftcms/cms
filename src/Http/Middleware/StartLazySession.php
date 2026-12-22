@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Http\BufferedSessionHandler;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Cookie\QueueingFactory;
 use Illuminate\Http\Request;
@@ -142,13 +143,13 @@ readonly class StartLazySession
         }
 
         // Responses that save or refresh the session get no-cache headers. This sets them on the response instead
-        // of queueing them, because SetHeaders has already applied the queue. It also covers routes without
+        // of through ResponseHeaders, because SetHeaders has already applied its pending headers. It also covers routes without
         // SetHeaders.
         if ($request->cookies->get($config['cookie']) !== null) {
             $response = $startSession->handle($request, $next, ...$parameters);
 
             if ($response instanceof Response) {
-                $response->headers->set('Cache-Control', 'no-store, private');
+                ResponseHeaders::preventCaching($response);
             }
 
             return $response;
@@ -185,7 +186,7 @@ readonly class StartLazySession
             $bufferedHandler->flush();
 
             if ($response instanceof Response) {
-                $response->headers->set('Cache-Control', 'no-store, private');
+                ResponseHeaders::preventCaching($response);
             }
 
             $this->report($request, $keys, $regenerated, $tokenLocation);

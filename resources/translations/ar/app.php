@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'حذف “{title}”؟ لا يمكن التراجع عن ذلك.',
     'Stop' => 'إيقاف',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'تعذر على المساعد الرد. حاول مرة أخرى، أو اطلب من مسؤول التحقق من اتصال الذكاء الاصطناعي.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'انقطع رد المساعد قبل أن يكتمل. حاول مرة أخرى، أو اطلب أقل في المرة الواحدة.',
     'The assistant is waiting for your approval.' => 'المساعد بانتظار موافقتك.',
     'Thinking…' => 'جارٍ التفكير…',
     'This can delete or overwrite content or settings.' => 'قد يؤدي هذا إلى حذف المحتوى أو الإعدادات أو الكتابة فوقها.',

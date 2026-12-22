@@ -39,16 +39,16 @@ class AssetIndexData extends \CraftCms\Cms\Asset\Models\AssetIndexData
 
     protected function inProgress(): Attribute
     {
-        return Attribute::get(fn(): bool => $this->getInProgress());
+        return Attribute::get(fn (): bool => $this->getInProgress());
     }
 
     protected function completed(): Attribute
     {
-        return Attribute::get(fn(): bool => $this->getCompleted());
+        return Attribute::get(fn (): bool => $this->getCompleted());
     }
 
     protected function isSkipped(): Attribute
     {
-        return Attribute::get(fn(): bool => $this->getIsSkipped());
+        return Attribute::get(fn (): bool => $this->getIsSkipped());
     }
 }

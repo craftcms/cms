@@ -139,7 +139,7 @@ class CpModalResponseBehavior extends Behavior
     public function contentTemplate(string $template, array $variables = []): Response
     {
         return $this->contentHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -165,7 +165,7 @@ class CpModalResponseBehavior extends Behavior
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {
         return $this->errorSummary(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 }

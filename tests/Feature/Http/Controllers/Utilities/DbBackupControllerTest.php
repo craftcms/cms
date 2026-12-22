@@ -33,7 +33,7 @@ test('download backup returns a file when requested', function () {
         ['downloadBackup' => true],
     );
 
-    $response->assertOk();
+    $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     expect($response->headers->get('Content-Disposition'))->toContain('attachment');
     expect($response->headers->get('Content-Type'))->toStartWith('application/zip');
 });
@@ -68,7 +68,7 @@ test('an inertia visit is sent to download the backup it created', function () {
     expect($location)->toStartWith(action([DbBackupController::class, 'download']).'?key=');
 
     $download = get($location);
-    $download->assertOk();
+    $download->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     expect($download->headers->get('Content-Disposition'))->toContain('attachment');
 
     // The backup is only handed over once.

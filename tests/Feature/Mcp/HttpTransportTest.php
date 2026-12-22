@@ -99,6 +99,22 @@ it('serves both HTTP protocols and persists handshake sessions until teardown', 
     mcpHttpRequest($this, $endpoint, 'POST', $list, $headers)->assertNotFound();
 })->with(['admin' => false, 'public' => true])->with(['2025-03-26', '2025-06-18', '2025-11-25']);
 
+it('serves skills through the skills extension only to signed-in clients', function (bool $public): void {
+    $endpoint = $public ? '/_test/dual-protocol-mcp' : route('craft.mcp.server');
+    $discovered = mcpHttpRequest($this, $endpoint, 'POST', McpRequest::payload('server/discover'), McpRequest::headers('server/discover'))
+        ->assertOk()
+        ->json('result.capabilities.extensions');
+    $listed = mcpHttpRequest($this, $endpoint, 'POST', McpRequest::payload('skills/list'), McpRequest::headers('skills/list'));
+
+    if ($public) {
+        expect($discovered)->toBeNull();
+        $listed->assertJsonMissingPath('result');
+    } else {
+        expect($discovered)->toHaveKey('io.modelcontextprotocol/skills');
+        $listed->assertOk()->assertJsonPath('result.skills', []);
+    }
+})->with(['signed in' => false, 'public' => true]);
+
 it('isolates handshake sessions by endpoint, user, and scopes', function (string $boundary): void {
     $admin = route('craft.mcp.server');
     $public = '/_test/dual-protocol-mcp';

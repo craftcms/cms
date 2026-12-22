@@ -23,7 +23,7 @@ class MailerHelperTest extends TestCase
     {
         $usage = LegacyUsageSpy::bind();
 
-        Event::on(MailerHelper::class, MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS, function(RegisterComponentTypesEvent $event) {
+        Event::on(MailerHelper::class, MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS, function (RegisterComponentTypesEvent $event) {
             $event->types[] = \stdClass::class;
         });
 

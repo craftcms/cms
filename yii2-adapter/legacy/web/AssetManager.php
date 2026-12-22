@@ -109,7 +109,7 @@ class AssetManager extends \yii\web\AssetManager
 
         if ($this->cacheSourcePaths) {
             // Store the hash for later
-            Craft::$app->onAfterRequest(function() use ($hash, $alias) {
+            Craft::$app->onAfterRequest(function () use ($hash, $alias) {
                 try {
                     DB::table(Table::RESOURCEPATHS)
                         ->upsert([

@@ -54,7 +54,7 @@ class PropagateElements extends BaseJob
         parent::init();
 
         if ($this->siteId !== null) {
-            $this->siteId = array_map(fn($siteId) => (int) $siteId, (array) $this->siteId);
+            $this->siteId = array_map(fn ($siteId) => (int) $siteId, (array) $this->siteId);
         }
     }
 

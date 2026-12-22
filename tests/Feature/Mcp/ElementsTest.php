@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element as BaseElement;
+use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Element\ElementTypes;
 use CraftCms\Cms\Element\Events\DefineDeletionBlockers;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Entries as EntriesField;
+use CraftCms\Cms\Http\PreviewRequestPreparer;
+use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Mcp\Elements\BaseElementAdapter;
 use CraftCms\Cms\Mcp\Elements\ElementAdapterRegistry;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
+use CraftCms\Cms\Section\Models\SectionSiteSettings;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
@@ -331,6 +339,60 @@ it('explains when the edition’s user limit prevents creating users', function 
 
     expect(McpRequest::send($this, 'tools/call', ['name' => 'info_get'])->json('result.structuredContent.instructions'))
         ->toContain('- More than 5 users (Craft Pro): elements_create with type: users');
+});
+
+it('gets preview URLs that show disabled entries and drafts as they are saved', function (): void {
+    $entryType = EntryTypeModel::factory()->create();
+    $section = SectionModel::factory()->withEntryTypes($entryType)->create([
+        'previewTargets' => [['label' => 'Primary entry page', 'urlFormat' => '{url}', 'refresh' => '1']],
+    ]);
+    SectionSiteSettings::query()->where('sectionId', $section->id)->update(['hasUrls' => true, 'uriFormat' => 'news/{slug}']);
+    Sections::refreshSections();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'MCP preview', 'slug' => 'mcp-preview']);
+    $entry->enabled = false;
+    app(ElementService::class)->saveElement($entry);
+    $draft = app(Drafts::class)->createDraft($entry, User::query()->firstOrFail()->id, name: 'MCP draft');
+
+    $tokenRoute = function (string $url): array|false {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $params);
+
+        return app(RouteTokens::class)->getTokenRoute($params[Cms::config()->routing->tokenParam]);
+    };
+    $previewRoute = ActionRoute::uriForSegments(['preview', 'preview'], false);
+
+    $result = ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $entry->id])
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+
+    expect($result['targets'][0]['label'])->toBe('Primary entry page')
+        ->and($result['targets'][0]['url'])->toStartWith($entry->getUrl().'?')
+        ->and($tokenRoute($result['targets'][0]['url']))->toBe([$previewRoute, [
+            'elementType' => Entry::class,
+            'canonicalId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'draftId' => null,
+        ]])
+        ->and(strtotime($result['expires_at']))->toBeGreaterThan(time());
+
+    // With no user in the token, the preview shows the disabled entry as it's saved
+    app(PreviewRequestPreparer::class)->prepare($tokenRoute($result['targets'][0]['url'])[1]);
+    expect(app(ElementService::class)->getPlaceholderElement($entry->id, $entry->siteId)?->id)->toBe($entry->id);
+
+    // A draft's URL previews the draft, not its canonical entry
+    $draftUrl = ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $draft->id])
+        ->json('result.structuredContent.targets.0.url');
+    expect($tokenRoute($draftUrl)[1]['draftId'])->toBe($draft->draftId);
+
+    // Users have no URLs
+    ($this->call)('elements_preview_url', ['type' => 'users', 'id' => User::query()->firstOrFail()->id])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'This user has no URL to preview.');
+
+    // Users who can't view the entry can't get a URL for it
+    Passport::actingAs(User::factory()->withPermissions(['accessCp', 'accessMcp'])->create(['admin' => false]), ['mcp:admin'], 'craft-mcp');
+    ($this->call)('elements_preview_url', ['type' => 'entries', 'id' => $entry->id])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Entry not found.');
 });
 
 it('limits an admin’s client without full access to the user attributes non-admins may set', function (): void {
