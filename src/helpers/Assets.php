@@ -771,9 +771,9 @@ class Assets
             ConfigHelper::sizeInBytes(ini_get('post_max_size')),
             ConfigHelper::sizeInBytes(ini_get('memory_limit')),
             Craft::$app->getConfig()->getGeneral()->maxUploadFileSize,
-        ], fn ($limit) => $limit > 0);
+        ], fn ($limit): bool => $limit > 0);
 
-        return $limits ? min($limits) : 0;
+        return $limits !== [] ? min($limits) : 0;
     }
 
     /**

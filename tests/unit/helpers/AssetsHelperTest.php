@@ -161,7 +161,7 @@ class AssetsHelperTest extends TestCase
             echo craft\helpers\Assets::getMaxUploadSize();
             PHP;
 
-        $command = implode(' ', array_map('escapeshellarg', [
+        $command = implode(' ', array_map(escapeshellarg(...), [
             PHP_BINARY,
             '-d', 'upload_max_filesize=0',
             '-d', 'post_max_size=0',
