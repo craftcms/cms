@@ -23,6 +23,11 @@
 - Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
+- `<craft-avatar>` can now show an image, via its new `src`, `srcset`, `sizes`, `size`, `animated`, and `loading` properties and `image` CSS part. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
+- Added the `decorative` property to `<craft-avatar>`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
+- Added `CraftCms\Cms\User\Elements\User::getAvatar()` and `hasFieldLayoutThumb()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
+- `AvatarStack` people can now have an `avatar`, from `CraftCms\Cms\User\Elements\User::getAvatar()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
+- `<craft-thumbnail>` now dispatches an `error` event when its image fails to load. ([#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where `craft:install` failed when an app migration referenced a Craft table, and the web installer didn’t run app migrations. ([#21930](https://github.com/craftcms/cms/pull/21930))
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21989](https://github.com/craftcms/cms/pull/21989))
@@ -31,7 +36,8 @@
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
 - Fixed a bug where OAuth callback URLs could reveal the control panel’s URL. ([#21988](https://github.com/craftcms/cms/pull/21988))
 - Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21998](https://github.com/craftcms/cms/pull/21998))
-- Fixed a bug where field layout designers let single-use fields, such as Photo, be added more than once. ([#21893](https://github.com/craftcms/cms/issues/21893))
+- Fixed a bug where field layout designers let single-use fields, such as Photo, be added more than once. ([#21893](https://github.com/craftcms/cms/issues/21893), [#21969](https://github.com/craftcms/cms/pull/21969))
+- Fixed a bug where user thumbnails from a field layout’s thumbnail source weren’t cropped to a circle in the account menu and other user avatars. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where signing in with a remember cookie would start an elevated session.
 - Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
 - Fixed an error that occurred when the `entries/save-entry` action received a `duplicate` param of `1`.
@@ -148,11 +154,6 @@
 - `runAction()` now resolves with an `http` action’s response, which `craft-button` and `craft-action-item` pass on in their success `craft-state-change` event. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - Added the `RowActionMenu` component and `useRowActionUpdates()` composable for admin tables. ([#21873](https://github.com/craftcms/cms/pull/21873))
 - `craft-spinner` now stops rotating when reduced motion is preferred, and shows the control panel’s focus ring when focused. ([#21873](https://github.com/craftcms/cms/pull/21873))
-- `<craft-avatar>` can now show an image, via its new `src`, `srcset`, `sizes`, `size`, `animated`, and `loading` properties and `image` CSS part. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
-- Added the `decorative` property to `<craft-avatar>`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
-- Added `CraftCms\Cms\User\Elements\User::getAvatar()` and `hasFieldLayoutThumb()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
-- `AvatarStack` people can now have an `avatar`, from `CraftCms\Cms\User\Elements\User::getAvatar()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
-- `<craft-thumbnail>` now dispatches an `error` event when its image fails to load. ([#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where HUDs, such as the field layout designer’s field library, had no outline in the light theme, and control panel modals lost theirs once a slideout had opened. ([#21965](https://github.com/craftcms/cms/pull/21965))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21875](https://github.com/craftcms/cms/pull/21875))
 - Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21949](https://github.com/craftcms/cms/pull/21949))
@@ -314,7 +315,6 @@
 - Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
 - Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21886](https://github.com/craftcms/cms/pull/21886))
 - Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21884](https://github.com/craftcms/cms/pull/21884))
-- Fixed a bug where user thumbnails from a field layout’s thumbnail source weren’t cropped to a circle in the account menu and other user avatars. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 - Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21885](https://github.com/craftcms/cms/pull/21885))
 - Fixed a bug where `craft:migrate:all` took sites out of maintenance mode even if they were already in it. ([#21905](https://github.com/craftcms/cms/pull/21905))
 - Fixed a bug where editing nested entries in a draft recorded a “Created a draft” activity event for each nested entry. ([#21914](https://github.com/craftcms/cms/pull/21914))
