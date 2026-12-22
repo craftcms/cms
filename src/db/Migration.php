@@ -232,7 +232,7 @@ abstract class Migration extends \yii\db\Migration
      * for new rows automatically, if not already set.
      *
      * @param string $table the table that new rows will be inserted into/updated in.
-     * @param array|Query $insertColumns the column data (name => value) to be inserted into the table or instance
+     * @param array|Query<array-key, mixed> $insertColumns the column data (name => value) to be inserted into the table or instance
      * of [[Query]] to perform `INSERT INTO ... SELECT` SQL statement.
      * @param array|bool $updateColumns the column data (name => value) to be updated if they already exist.
      * If `true` is passed, the column data will be updated to match the insert column data.

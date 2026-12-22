@@ -130,11 +130,11 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         $fields['filename'] = 'filename';
         $fields['link'] = 'link';
         $fields['attributes'] = 'attributes';
-        $fields['defaultLabel'] = fn(): ?string => $this->getLabel(false);
-        $fields['elementType'] = fn(): ?string => $this->getElement() ? $this->getElement()::class : null;
-        $fields['elementId'] = fn(): ?int => $this->getElement()?->id;
-        $fields['elementSiteId'] = fn(): ?int => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn(): ?string => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['defaultLabel'] = fn (): ?string => $this->getLabel(false);
+        $fields['elementType'] = fn (): ?string => $this->getElement() ? $this->getElement()::class : null;
+        $fields['elementId'] = fn (): ?int => $this->getElement()?->id;
+        $fields['elementSiteId'] = fn (): ?int => $this->getElement()?->siteId;
+        $fields['elementTitle'] = fn (): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }

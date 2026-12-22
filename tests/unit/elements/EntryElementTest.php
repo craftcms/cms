@@ -55,7 +55,7 @@ class EntryElementTest extends TestCase
         $titleField = $fieldLayout->getField('title');
         $tab = ArrayHelper::firstWhere(
             $fieldLayout->getTabs(),
-            fn(FieldLayoutTab $tab): bool => in_array($titleField, $tab->getElements(), true),
+            fn (FieldLayoutTab $tab): bool => in_array($titleField, $tab->getElements(), true),
         );
 
         $condition = User::createCondition();
@@ -142,25 +142,25 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -170,7 +170,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -178,18 +178,18 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = '#';
                 },
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
-                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn (int $siteId): string => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function(DefineUrlEvent $event): void {
+                function (DefineUrlEvent $event): void {
                     $event->url = UrlHelper::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],

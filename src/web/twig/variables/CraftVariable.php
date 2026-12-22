@@ -184,6 +184,7 @@ class CraftVariable extends ServiceLocator
     /**
      * Returns a new generic query.
      *
+     * @return Query<array-key, mixed>
      * @since 3.0.19
      */
     public function query(): Query

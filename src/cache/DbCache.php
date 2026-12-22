@@ -36,7 +36,7 @@ class DbCache extends YiiDbCache
         try {
             // Make sure the table exists
             // (outside of any query cache scope, since caching the introspection query would call setValue() again)
-            $table = $this->db->noCache(fn() => $this->db->getTableSchema($this->cacheTable));
+            $table = $this->db->noCache(fn () => $this->db->getTableSchema($this->cacheTable));
             if (!$table) {
                 throw new InvalidConfigException(sprintf(
                     'The `%s` table doesn’t exist. Run the `setup/db-cache-table` command to create it.',
@@ -60,7 +60,7 @@ class DbCache extends YiiDbCache
             }
 
             // Copied from yii\caching\DbCache::setValue() except for the added includeAuditColumns=false argument
-            $this->db->noCache(function(Connection $db) use ($key, $value, $duration): void {
+            $this->db->noCache(function (Connection $db) use ($key, $value, $duration): void {
                 Db::upsert($this->cacheTable, [
                     'id' => $key,
                     'expire' => $duration > 0 ? DateTimeHelper::currentTimeStamp() + $duration : 0,
@@ -86,7 +86,7 @@ class DbCache extends YiiDbCache
         $this->db->enableSchemaCache = false;
 
         try {
-            $this->db->noCache(function(Connection $db) use ($key, $value, $duration): void {
+            $this->db->noCache(function (Connection $db) use ($key, $value, $duration): void {
                 Db::insert($this->cacheTable, [
                     'id' => $key,
                     'expire' => $duration > 0 ? DateTimeHelper::currentTimeStamp() + $duration : 0,

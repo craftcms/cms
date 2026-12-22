@@ -99,7 +99,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
                 'label' => Craft::t('app', 'Replace {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn(
+                'callback' => Html::jsWithVars(fn (
                     $targetElementType,
                     $targetIds,
                     $hardDelete,
@@ -131,7 +131,7 @@ JS, [
                 'label' => Craft::t('app', 'Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn($message): string => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     StringHelper::upperCaseFirst(Craft::t('app', 'The {numRelations, plural, =1{relation} other {relations}} will be removed once the {numTargets, plural, =1{{targetTypeSingular} is} other{{targetTypePlural} are}} deleted.', [
                         'targetTypeSingular' => $targetElementType::lowerDisplayName(),
                         'targetTypePlural' => $targetElementType::pluralLowerDisplayName(),

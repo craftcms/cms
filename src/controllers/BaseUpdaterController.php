@@ -200,7 +200,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['requirements'], function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -231,7 +231,7 @@ abstract class BaseUpdaterController extends Controller
         $output = '';
 
         try {
-            Craft::$app->getComposer()->uninstall($packages, function($type, $buffer) use (&$output): void {
+            Craft::$app->getComposer()->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }

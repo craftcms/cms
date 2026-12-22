@@ -142,17 +142,17 @@ class ElementIndexesControllerTest extends TestCase
             Craft::$app->set('elementSources', new ElementSources());
 
             // A plugin adds a layout to All entries, and a column it makes a default
-            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function(RegisterElementFieldLayoutsEvent $event) use ($pluginLayout): void {
+            Event::on(Entry::class, Element::EVENT_REGISTER_FIELD_LAYOUTS, function (RegisterElementFieldLayoutsEvent $event) use ($pluginLayout): void {
                 if ($event->source === '*') {
                     $event->fieldLayouts[] = $pluginLayout;
                 }
             });
-            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function(DefineSourceTableAttributesEvent $event) use ($listenerField): void {
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES, function (DefineSourceTableAttributesEvent $event) use ($listenerField): void {
                 $event->attributes['pluginColumn'] = ['label' => 'Plugin column'];
                 $event->attributes["field:$listenerField->uid"] = ['label' => 'Listener'];
             });
             // Its column and sort option for a field that's in no layout stay too
-            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_SORT_OPTIONS, function(DefineSourceSortOptionsEvent $event) use ($listenerField): void {
+            Craft::$app->getElementSources()->on(ElementSources::EVENT_DEFINE_SOURCE_SORT_OPTIONS, function (DefineSourceSortOptionsEvent $event) use ($listenerField): void {
                 $event->sortOptions[] = ['label' => 'Listener', 'orderBy' => 'elements.id', 'attribute' => "field:$listenerField->uid"];
             });
             Craft::$app->getProjectConfig()->set($sourceConfigPath, [
@@ -177,7 +177,7 @@ class ElementIndexesControllerTest extends TestCase
             self::assertTrue($controller->beforeAction($controller->createAction('source-attribute-info')));
             $data = $controller->actionSourceAttributeInfo()->data;
 
-            $labels = function(array $options): array {
+            $labels = function (array $options): array {
                 $labels = array_values(array_unique(array_intersect(array_column($options, 'label'), ['Summary', 'Heading', 'Plugin', 'Shared text', 'Private text', 'Listener'])));
                 sort($labels);
                 return $labels;
@@ -188,11 +188,11 @@ class ElementIndexesControllerTest extends TestCase
 
             // Sort options aren't grouped like columns, so only the listed section's instance of the shared field has one
             $summaryInstance = ArrayHelper::firstWhere($summary['entryType']->getFieldLayout()->getCustomFieldElements(), 'handle', 'sharedText');
-            $instanceSortOptions = array_values(array_filter(array_column($data['sortOptions'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            $instanceSortOptions = array_values(array_filter(array_column($data['sortOptions'], 'attr'), fn (string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
             self::assertSame(["fieldInstance:$summaryInstance->uid"], $instanceSortOptions);
 
             // The element listing resolves the shared column by the ID the source's full layouts give it
-            $sharedColumns = array_values(array_filter(array_column($data['tableColumns'], 'attr'), fn(string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
+            $sharedColumns = array_values(array_filter(array_column($data['tableColumns'], 'attr'), fn (string $attribute): bool => str_starts_with($attribute, 'fieldInstance:')));
             self::assertCount(1, $sharedColumns);
             $renderedColumns = array_column(Craft::$app->getElementSources()->getTableAttributes(Entry::class, '*', $sharedColumns), 0);
             self::assertContains($sharedColumns[0], $renderedColumns);

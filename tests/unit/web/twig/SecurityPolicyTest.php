@@ -14,8 +14,10 @@ use craft\base\Renderable;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\test\TestCase;
+use craft\web\twig\AllowedInSandbox;
 use craft\web\twig\SecurityPolicy;
 use craft\web\View;
+use Fiber;
 use Illuminate\Support\Collection;
 use Stringable;
 use Twig\Markup;
@@ -135,6 +137,49 @@ class SecurityPolicyTest extends TestCase
     {
         self::expectException(SecurityNotAllowedMethodError::class);
         $this->renderSandboxedString('{{ stringable is empty ? "y" : "n" }}', ['stringable' => $this->stringable('')]);
+    }
+
+    public function testSandboxStaysEnabledWhileAnotherSandboxedRenderFinishes(): void
+    {
+        $vars = [
+            'pause' => new class() {
+                #[AllowedInSandbox]
+                public function pause(): string
+                {
+                    Fiber::suspend();
+                    return '';
+                }
+            },
+            'target' => new class() {
+                public function blocked(): string
+                {
+                    return 'blocked';
+                }
+            },
+        ];
+        $view = Craft::$app->getView();
+        $first = new Fiber(fn () => $view->renderSandboxedString('{{ pause.pause() }}', $vars, View::TEMPLATE_MODE_SITE));
+        $second = new Fiber(fn () => $view->renderSandboxedString('{{ pause.pause() }}{{ target.blocked() }}', $vars, View::TEMPLATE_MODE_SITE));
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $enableTwigSandbox = $generalConfig->enableTwigSandbox;
+        $generalConfig->enableTwigSandbox = true;
+        $level = ob_get_level();
+
+        try {
+            $first->start();
+            $second->start();
+            $first->resume();
+
+            self::expectException(SecurityNotAllowedMethodError::class);
+            $second->resume();
+        } finally {
+            $generalConfig->enableTwigSandbox = $enableTwigSandbox;
+            // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
     }
 
     private function stringable(string $value): Stringable

@@ -142,7 +142,7 @@ class TemplateHelperTest extends TestCase
         $oldView = Craft::$app->getView();
         $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'shared-root-' . uniqid();
         FileHelper::writeToFile("$dir/broken.twig", "Line one\n{{ 1 // 0 }}");
-        $registerRoot = function(RegisterTemplateRootsEvent $event) use ($dir): void {
+        $registerRoot = function (RegisterTemplateRootsEvent $event) use ($dir): void {
             $event->roots['shared-root'] = $dir;
         };
         Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, $registerRoot);

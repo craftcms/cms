@@ -14,6 +14,8 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
 {
     use FieldConditionRuleTrait;
 
+    protected bool $caseInsensitive = true;
+
     protected function elementQueryParam(): ?array
     {
         $value = $this->paramValue();

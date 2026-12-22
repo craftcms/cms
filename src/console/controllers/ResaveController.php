@@ -64,21 +64,21 @@ class ResaveController extends Controller
     {
         // empty
         if ($to === ':empty:') {
-            return fn(): string => '';
+            return fn (): string => '';
         }
 
         // object template
         if (str_starts_with($to, '=')) {
             $template = substr($to, 1);
             $view = Craft::$app->getView();
-            return fn(ElementInterface $element) => $view->renderObjectTemplate($template, $element);
+            return fn (ElementInterface $element) => $view->renderObjectTemplate($template, $element);
         }
 
         // PHP arrow function
         if (preg_match('/^fn\s*\(\s*(?:\$(\w+)\s*)?\)\s*=>\s*(.+)/', $to, $match)) {
             $var = $match[1];
             $php = sprintf('return %s;', StringHelper::removeLeft(rtrim($match[2], ';'), 'return '));
-            return function(ElementInterface $element) use ($var, $php) {
+            return function (ElementInterface $element) use ($var, $php) {
                 if ($var) {
                     ${$var} = $element;
                 }
@@ -87,7 +87,7 @@ class ResaveController extends Controller
         }
 
         // attribute name
-        return static fn(ElementInterface $element) => $element->$to;
+        return static fn (ElementInterface $element) => $element->$to;
     }
 
     /**
@@ -444,7 +444,7 @@ class ResaveController extends Controller
             $this->output('The following commands don’t support the provided options, and will be skipped:', Console::FG_YELLOW);
             foreach ($actionsToSkip as $id) {
                 $invalidParams = array_map(
-                    fn($param): string => sprintf('`--%s`', StringHelper::toKebabCase($param)),
+                    fn ($param): string => sprintf('`--%s`', StringHelper::toKebabCase($param)),
                     $this->getUnsupportedOptions($id, $params)
                 );
                 $this->output(' ' . $this->markdownToAnsi(sprintf(
@@ -463,7 +463,7 @@ class ResaveController extends Controller
         foreach ($actions as $id) {
             try {
                 $this->output();
-                $this->do("Running `resave/$id`", function() use ($id, $params): void {
+                $this->do("Running `resave/$id`", function () use ($id, $params): void {
                     Console::indent();
                     try {
                         $this->runAction($id, $params);
@@ -487,7 +487,7 @@ class ResaveController extends Controller
     {
         $criteria = [];
         if (isset($this->ownerId)) {
-            $criteria['ownerId'] = array_map(fn(string $id): int => (int)$id, explode(',', (string)$this->ownerId));
+            $criteria['ownerId'] = array_map(fn (string $id): int => (int)$id, explode(',', (string)$this->ownerId));
         }
         if (isset($this->countryCode)) {
             $criteria['countryCode'] = explode(',', $this->countryCode);
@@ -516,8 +516,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-                ->filter(fn(Volume $volume): bool => $this->hasTheFields($volume->getFieldLayout()))
-                ->map(fn(Volume $volume): ?string => $volume->handle)
+                ->filter(fn (Volume $volume): bool => $this->hasTheFields($volume->getFieldLayout()))
+                ->map(fn (Volume $volume): ?string => $volume->handle)
                 ->all();
             if (isset($criteria['volume'])) {
                 $criteria['volume'] = array_intersect($criteria['volume'], $handles);
@@ -545,8 +545,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                ->filter(fn(CategoryGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(CategoryGroup $group): ?string => $group->handle)
+                ->filter(fn (CategoryGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (CategoryGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -577,7 +577,7 @@ class ResaveController extends Controller
             $criteria['field'] = explode(',', $this->field);
         }
         if (isset($this->ownerId)) {
-            $criteria['ownerId'] = array_map(fn(string $id): int => (int)$id, explode(',', (string)$this->ownerId));
+            $criteria['ownerId'] = array_map(fn (string $id): int => (int)$id, explode(',', (string)$this->ownerId));
         }
         if (isset($this->type)) {
             $criteria['type'] = explode(',', $this->type);
@@ -585,8 +585,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getEntries()->getAllEntryTypes())
-                ->filter(fn(EntryType $entryType): bool => $this->hasTheFields($entryType->getFieldLayout()))
-                ->map(fn(EntryType $entryType): ?string => $entryType->handle)
+                ->filter(fn (EntryType $entryType): bool => $this->hasTheFields($entryType->getFieldLayout()))
+                ->map(fn (EntryType $entryType): ?string => $entryType->handle)
                 ->all();
             if (isset($criteria['type'])) {
                 $criteria['type'] = array_intersect($criteria['type'], $handles);
@@ -614,8 +614,8 @@ class ResaveController extends Controller
 
         if ($this->withFields !== []) {
             $handles = Collection::make(Craft::$app->getTags()->getAllTagGroups())
-                ->filter(fn(TagGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
-                ->map(fn(TagGroup $group): ?string => $group->handle)
+                ->filter(fn (TagGroup $group): bool => $this->hasTheFields($group->getFieldLayout()))
+                ->map(fn (TagGroup $group): ?string => $group->handle)
                 ->all();
             if (isset($criteria['group'])) {
                 $criteria['group'] = array_intersect($criteria['group'], $handles);
@@ -679,7 +679,7 @@ class ResaveController extends Controller
             Queue::push(new ResaveElements([
                 'elementType' => $elementType,
                 'criteria' => $criteria,
-                'withFields' => array_map(fn(FieldInterface $field): ?string => $field->handle, $this->withFields),
+                'withFields' => array_map(fn (FieldInterface $field): ?string => $field->handle, $this->withFields),
                 'set' => $this->set,
                 'to' => $this->to,
                 'toDefault' => $this->toDefault,
@@ -786,7 +786,7 @@ class ResaveController extends Controller
         $elementsService = Craft::$app->getElements();
         $fail = false;
 
-        $beforeCallback = function(MultiElementActionEvent $e) use ($query, $count, $to): void {
+        $beforeCallback = function (MultiElementActionEvent $e) use ($query, $count, $to): void {
             if ($e->query === $query) {
                 $label = isset($this->propagateTo) ? 'Propagating' : 'Resaving';
                 $element = $e->element;
@@ -811,12 +811,12 @@ class ResaveController extends Controller
                                 $fields = [$element->getFieldLayout()?->getFieldByHandle($this->set)];
                             } else {
                                 $fields = array_map(
-                                    fn(FieldInterface $field): ?FieldInterface => $element->getFieldLayout()?->getFieldByUid($field->uid),
+                                    fn (FieldInterface $field): ?FieldInterface => $element->getFieldLayout()?->getFieldByUid($field->uid),
                                     $this->withFields,
                                 );
                             }
 
-                            $fields = array_filter($fields, fn(?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
+                            $fields = array_filter($fields, fn (?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
                             foreach ($fields as $field) {
                                 $set = true;
@@ -860,7 +860,7 @@ class ResaveController extends Controller
             }
         };
 
-        $afterCallback = function(MultiElementActionEvent $e) use ($query, &$fail): void {
+        $afterCallback = function (MultiElementActionEvent $e) use ($query, &$fail): void {
             if ($e->query === $query) {
                 $element = $e->element;
                 if ($e->exception) {

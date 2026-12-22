@@ -19,6 +19,7 @@ use craft\web\Controller;
 use craft\web\View;
 use yii\base\InvalidConfigException;
 use yii\filters\RateLimiter;
+use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
@@ -45,7 +46,7 @@ class AuthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['verify-totp', 'verify-recovery-code'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
+                'user' => fn (): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('auth-verify'),
             ],
         ];
     }
@@ -72,7 +73,7 @@ class AuthController extends Controller
                     'name' => $displayName,
                 ])) .
                 $view->namespaceInputs(
-                    fn() => $method->getSetupHtml($containerId),
+                    fn () => $method->getSetupHtml($containerId),
                     $containerId,
                 );
         } finally {
@@ -145,6 +146,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(TOTP::class, $code)) {
@@ -163,6 +167,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(RecoveryCodes::class, $code)) {
@@ -330,7 +337,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn (string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

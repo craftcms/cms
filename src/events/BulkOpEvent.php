@@ -56,13 +56,13 @@ class BulkOpEvent extends ElementQueryEvent
             self::$handlers = [];
             self::$triggers = [];
 
-            Event::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function(self $event): void {
+            Event::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function (self $event): void {
                 $triggers = ArrayHelper::remove(self::$triggers, $event->key, []);
                 $db = Craft::$app->getElements()->bulkOpDb;
 
                 // see if any events were fired for the same bulk op key from previous requests
                 // (from the primary, as a replica may not have rows stored moments ago by another worker yet)
-                $storedTriggers = $db->useMaster(fn() => (new Query())
+                $storedTriggers = $db->useMaster(fn () => (new Query())
                     ->select(['senderClass', 'eventName'])
                     ->from(Table::BULKOPEVENTS)
                     ->where(['key' => $event->key])
@@ -85,14 +85,14 @@ class BulkOpEvent extends ElementQueryEvent
                 }
             }, append: false);
 
-            Craft::$app->on(Application::EVENT_AFTER_REQUEST, function(): void {
+            Craft::$app->on(Application::EVENT_AFTER_REQUEST, function (): void {
                 self::storeTriggers();
             }, append: false);
         }
 
         self::$handlers[$class][$name][] = [$handler, $data];
 
-        static::on($class, $name, function() use ($class, $name): void {
+        static::on($class, $name, function () use ($class, $name): void {
             foreach (Craft::$app->getElements()->getBulkOpKeys() as $key) {
                 // `false` means it’s already stored
                 self::$triggers[$key][$class][$name] ??= true;

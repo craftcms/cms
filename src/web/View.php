@@ -574,7 +574,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        return $this->sandbox(fn(): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -700,7 +700,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedString(string $template, array $variables = [], string $templateMode = self::TEMPLATE_MODE_SITE, bool $escapeHtml = false): string
     {
-        return $this->sandbox(fn(): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
@@ -842,7 +842,7 @@ class View extends \yii\web\View
         array $variables = [],
         string $templateMode = self::TEMPLATE_MODE_SITE,
     ): string {
-        return $this->sandbox(fn(): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -854,7 +854,7 @@ class View extends \yii\web\View
 
         // Tokenize {% verbatim %} ... {% endverbatim %} tags in their entirety
         $template = preg_replace_callback('/\{%-?\s*verbatim\s*-?%\}.*?{%-?\s*endverbatim\s*-?%\}/s',
-            function(array $matches) use (&$tokens): string {
+            function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -864,7 +864,7 @@ class View extends \yii\web\View
 
         // Tokenize any remaining Twig tags (including print tags)
         $template = preg_replace_callback('/\{%-?\s*\w+.*?%\}|(?<!\{)\{\{(?!\{).+?(?<!\})\}\}(?!\})/s',
-            function(array $matches) use (&$tokens): string {
+            function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -873,7 +873,7 @@ class View extends \yii\web\View
         );
 
         // Tokenize inline code and code blocks
-        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens): string {
+        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function (array $matches) use (&$tokens): string {
             $token = 'tok_' . StringHelper::randomString(10);
             $tokens[$token] = '{% verbatim %}' . $matches[0] . '{% endverbatim %}';
             return $token;
@@ -881,7 +881,7 @@ class View extends \yii\web\View
 
         // Tokenize objects (call preg_replace_callback() multiple times in case there are nested objects)
         while (true) {
-            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens): string {
+            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function (array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -892,7 +892,7 @@ class View extends \yii\web\View
         }
 
         // Swap out the remaining {xyz} tags with {{object.xyz}}
-        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match): string {
+        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function (array $match): string {
             // Is this a function call like `clone()`?
             if (!empty($match[2]) && $match[2][0] === '(') {
                 $replace = $match[1] . $match[2];
@@ -1516,7 +1516,7 @@ class View extends \yii\web\View
      */
     public function registerScriptWithVars(callable $scriptFn, array $vars, int $position = self::POS_END, array $options = [], ?string $key = null): void
     {
-        $jsVars = array_map(fn($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
 
         $script = call_user_func($scriptFn, ...array_values($jsVars));
         $this->registerScript($script, $position, $options);
@@ -2258,19 +2258,14 @@ JS;
             return $callback();
         }
 
-        $extension = $this->getTwig($templateMode)->getExtension(SandboxExtension::class);
-
-        if ($extension->isSandboxed()) {
-            return $callback();
-        }
-
-        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
-        $checker = $extension->getChecker();
-        $checker->setSandboxed(true);
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29. Sandboxed sections are counted, so leaving
+        // one doesn't disable the sandbox for other sandboxed renders that are still running.
+        $checker = $this->getTwig($templateMode)->getExtension(SandboxExtension::class)->getChecker();
+        $checker->enterSandbox();
         try {
             return $callback();
         } finally {
-            $checker->setSandboxed(false);
+            $checker->leaveSandbox();
         }
     }
 
@@ -2647,7 +2642,7 @@ JS;
 
         if ($context['isTopLevel']) {
             $context['baseSortOptions'] ??= Collection::make($elementType::sortOptions())
-                ->map(fn($option, $key): array => [
+                ->map(fn ($option, $key): array => [
                     'label' => $option['label'] ?? $option,
                     'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                     'defaultDir' => $option['defaultDir'] ?? 'asc',

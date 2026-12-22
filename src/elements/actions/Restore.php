@@ -67,7 +67,7 @@ class Restore extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for restorable/savable elements
-        Craft::$app->getView()->registerJsWithVars(fn($type, $attribute): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $attribute): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

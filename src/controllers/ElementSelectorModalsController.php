@@ -36,12 +36,12 @@ class ElementSelectorModalsController extends BaseElementsController
             if ($condition) {
                 /** @var StatusConditionRule|null $statusRule */
                 $statusRule = Collection::make($condition->getConditionRules())
-                    ->firstWhere(fn($rule): bool => $rule instanceof StatusConditionRule);
+                    ->firstWhere(fn ($rule): bool => $rule instanceof StatusConditionRule);
 
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();
                     $statuses = Collection::make($statuses)
-                        ->filter(function($info, string $status) use ($statusRule, $statusValues): bool {
+                        ->filter(function ($info, string $status) use ($statusRule, $statusValues): bool {
                             $inValues = in_array($status, $statusValues);
                             return $statusRule->operator === 'in' ? $inValues : !$inValues;
                         });

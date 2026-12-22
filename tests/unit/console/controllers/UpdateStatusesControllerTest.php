@@ -49,7 +49,7 @@ class UpdateStatusesControllerTest extends TestCase
         ], ['id' => $pastExpiry->id]);
 
         $resavedIds = [];
-        $listener = function(MultiElementActionEvent $event) use (&$resavedIds): void {
+        $listener = function (MultiElementActionEvent $event) use (&$resavedIds): void {
             $resavedIds[] = $event->element->id;
         };
         Event::on(Elements::class, Elements::EVENT_BEFORE_RESAVE_ELEMENT, $listener);
@@ -67,7 +67,7 @@ class UpdateStatusesControllerTest extends TestCase
             $generalConfig->staticStatuses = $staticStatuses;
         }
 
-        $status = fn(int $id) => (new Query())->select('status')->from(Table::ENTRIES)->where(['id' => $id])->scalar();
+        $status = fn (int $id) => (new Query())->select('status')->from(Table::ENTRIES)->where(['id' => $id])->scalar();
 
         self::assertSame(Entry::STATUS_PENDING, $status($storedLive->id));
         self::assertSame(Entry::STATUS_PENDING, $status($pastExpiry->id));

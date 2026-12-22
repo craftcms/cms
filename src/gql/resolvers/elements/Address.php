@@ -36,7 +36,7 @@ class Address extends ElementResolver
             if (isset($pairs['usergroups'])) {
                 $userGroupsService = Craft::$app->getUserGroups();
                 $groupIds = array_filter(array_map(
-                    fn(string $uid) => $userGroupsService->getGroupByUid($uid)?->id,
+                    fn (string $uid) => $userGroupsService->getGroupByUid($uid)?->id,
                     $pairs['usergroups'],
                 ));
                 if ($groupIds !== []) {

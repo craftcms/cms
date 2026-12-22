@@ -6,12 +6,19 @@ import * as d3 from 'd3';
 /** global: jQuery */
 /** global: d3FormatLocaleDefinition */
 
-// Use old jQuery prefilter behavior
+// Use old jQuery prefilter behavior, which expands `<div/>` to `<div></div>`
 // see https://jquery.com/upgrade-guide/3.5/
+// Only the `/>` changes. Tag names exclude quotes, so the added end tag can't
+// close an attribute value, and raw text elements are left alone, so it can't
+// end their text early.
 var rxhtmlTag =
-  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f]*)[^>]*)\/>/gi;
+  /<(?!area|br|col|embed|hr|img|input|link|meta|param)(([a-z][^\/\0>\x20\t\r\n\f"'<]*)[^>]*)\/>/gi;
+var rxrawTextTag =
+  /^(?:iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp)$/i;
 jQuery.htmlPrefilter = function (html) {
-  return html.replace(rxhtmlTag, '<$1></$2>');
+  return html.replace(rxhtmlTag, function (match, tag, name) {
+    return rxrawTextTag.test(name) ? match : '<' + tag + '></' + name + '>';
+  });
 };
 
 // Set all the standard Craft.* stuff
@@ -1280,8 +1287,14 @@ $.extend(Craft, {
       grouped[name] = [];
     }
 
-    const encodeURIComponentExceptEqualChar = (o) =>
-      encodeURIComponent(o).replace('%3D', '=');
+    // Encode the name and value separately, keeping the `=` between them
+    const encodeURIComponentExceptEqualChar = (o) => {
+      const i = o.indexOf('=');
+      if (i === -1) {
+        return encodeURIComponent(o);
+      }
+      return `${encodeURIComponent(o.substring(0, i))}=${encodeURIComponent(o.substring(i + 1))}`;
+    };
 
     params = params.map((p) => decodeURIComponent(p));
 

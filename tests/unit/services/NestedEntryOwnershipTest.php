@@ -167,7 +167,7 @@ class NestedEntryOwnershipTest extends TestCase
         $page->title = $title;
         $page->setFieldValue('blocks', [
             'sortOrder' => array_keys($blocks),
-            'entries' => array_map(fn(string $title): array => ['type' => 'block', 'title' => $title], $blocks),
+            'entries' => array_map(fn (string $title): array => ['type' => 'block', 'title' => $title], $blocks),
         ]);
         $this->_save($page);
         return $page;

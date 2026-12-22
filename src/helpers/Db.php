@@ -439,7 +439,7 @@ class Db
      * - an array of column names (optionally prefixed with a table name) set to `SORT_ASC` or `SORT_DESC`, and/or
      *   [[ExpressionInterface]] objects
      *
-     * @since 5.11.6
+     * @since 5.12.0
      */
     public static function isSafeOrderBy(mixed $orderBy): bool
     {
@@ -663,11 +663,10 @@ class Db
                 $val = trim($val);
 
                 // This could be a LIKE condition
-                if ($operator === '=' || $operator === '!=') {
-                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', $val, -1, $count);
-                    $like = (bool)$count;
-                } else {
-                    $like = false;
+                $like = ($operator === '=' || $operator === '!=') && preg_match('/^\*|(?<!\\\)\*$/', $val);
+                if ($like) {
+                    // Treat % as a literal character, like _
+                    $val = preg_replace('/^\*|(?<!\\\)\*$/', '%', preg_replace('/(?<!\\\)%/', '\\\%', $val));
                 }
 
                 // Unescape any asterisks and :empty:/:notempty:
@@ -860,7 +859,7 @@ class Db
         if (is_array($value)) {
             return [
                 'or',
-                ...array_map(fn($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
+                ...array_map(fn ($val): array => static::parseBooleanParam($column, $val, $defaultValue, $columnType), $value),
             ];
         }
 
@@ -1735,7 +1734,7 @@ class Db
             if (!is_object($db) || is_callable($db)) {
                 $db = Craft::createObject($db);
             }
-            $db->on(Connection::EVENT_AFTER_OPEN, function() use ($db): void {
+            $db->on(Connection::EVENT_AFTER_OPEN, function () use ($db): void {
                 $db->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
             });
         }
@@ -1751,10 +1750,10 @@ class Db
         ]);
 
         if ($unbuffered) {
-            $result->on(BatchQueryResult::EVENT_FINISH, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_FINISH, function () use ($db): void {
                 $db->close();
             });
-            $result->on(BatchQueryResult::EVENT_RESET, function() use ($db): void {
+            $result->on(BatchQueryResult::EVENT_RESET, function () use ($db): void {
                 $db->close();
             });
         }

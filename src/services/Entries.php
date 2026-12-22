@@ -211,7 +211,7 @@ class Entries extends Component
      */
     public function getAllSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getAllSections()));
+        return array_values(array_map(fn (Section $section): ?int => $section->id, $this->getAllSections()));
     }
 
     /**
@@ -231,7 +231,7 @@ class Entries extends Component
      */
     public function getEditableSectionIds(): array
     {
-        return array_values(array_map(fn(Section $section): ?int => $section->id, $this->getEditableSections()));
+        return array_values(array_map(fn (Section $section): ?int => $section->id, $this->getEditableSections()));
     }
 
     /**
@@ -259,7 +259,7 @@ class Entries extends Component
 
             if ($results !== [] && Craft::$app->getRequest()->getIsCpRequest()) {
                 // Eager load the site settings
-                $sectionIds = array_map(fn(array $result) => $result['id'], $results);
+                $sectionIds = array_map(fn (array $result) => $result['id'], $results);
                 $siteSettingsBySection = ArrayHelper::index(
                     $this->_createSectionSiteSettingsQuery()->where(['sections_sites.sectionId' => $sectionIds])->all(),
                     null,
@@ -267,7 +267,7 @@ class Entries extends Component
                 );
             }
 
-            $this->_sections = new MemoizableArray($results, function(array $result) use (&$siteSettingsBySection): Section {
+            $this->_sections = new MemoizableArray($results, function (array $result) use (&$siteSettingsBySection): Section {
                 if (!empty($result['previewTargets']) && is_string($result['previewTargets'])) {
                     $result['previewTargets'] = Json::decode($result['previewTargets']);
                 } else {
@@ -278,7 +278,7 @@ class Entries extends Component
                 $siteSettings = ArrayHelper::remove($siteSettingsBySection, $section->id);
                 if ($siteSettings !== null) {
                     $section->setSiteSettings(
-                        array_map(fn(array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
+                        array_map(fn (array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
                     );
                 }
                 return $section;
@@ -290,6 +290,8 @@ class Entries extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createSectionQuery(): Query
     {
@@ -372,7 +374,7 @@ class Entries extends Component
             return [];
         }
 
-        return ArrayHelper::where($this->getAllSections(), fn(Section $section) => $user->can("viewEntries:$section->uid"), true, true, false);
+        return ArrayHelper::where($this->getAllSections(), fn (Section $section) => $user->can("viewEntries:$section->uid"), true, true, false);
     }
 
     /**
@@ -514,6 +516,8 @@ class Entries extends Component
 
     /**
      * Returns a new section site settings query.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createSectionSiteSettingsQuery(): Query
     {
@@ -727,9 +731,9 @@ class Entries extends Component
                 Table::SECTIONS_ENTRYTYPES,
                 ['sectionId', 'typeId', 'sortOrder', 'name', 'handle', 'description'],
                 Collection::make($data['entryTypes'] ?? [])
-                    ->map(fn($entryType): ?EntryType => $this->getEntryType($entryType))
+                    ->map(fn ($entryType): ?EntryType => $this->getEntryType($entryType))
                     ->filter()
-                    ->map(fn(EntryType $entryType, int $i): array => [
+                    ->map(fn (EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
                         $entryType->id,
                         $i + 1,
@@ -879,7 +883,7 @@ class Entries extends Component
             $entriesByType = ArrayHelper::index($entries, null, ['typeId']);
             foreach ($entriesByType as $typeEntries) {
                 try {
-                    array_walk($typeEntries, function(Entry $entry): void {
+                    array_walk($typeEntries, function (Entry $entry): void {
                         $entry->deletedWithSection = false;
                     });
                     Craft::$app->getElements()->restoreElements($typeEntries);
@@ -959,8 +963,8 @@ class Entries extends Component
         }
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
-            ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
-            ->map(fn(Site $site): ?int => $site->id)
+            ->filter(fn (Site $site): bool => isset($siteSettings[$site->uid]))
+            ->map(fn (Site $site): ?int => $site->id)
             ->values()
             ->all();
 
@@ -968,7 +972,7 @@ class Entries extends Component
         // ---------------------------------------------------------------------
 
         $entryTypeIds = array_values(array_map(
-            fn(EntryType $entryType): ?int => $entryType->id,
+            fn (EntryType $entryType): ?int => $entryType->id,
             $this->getEntryTypesBySectionId($section->id),
         ));
 
@@ -1277,7 +1281,7 @@ SQL)->execute();
 
         /** @var Section[] $sections */
         $sections = array_values(array_filter(
-            array_map(fn(array $result) => $this->_sections()->firstWhere('id', $result['id']), $results)
+            array_map(fn (array $result) => $this->_sections()->firstWhere('id', $result['id']), $results)
         ));
 
         $tableData = [];
@@ -1307,6 +1311,7 @@ SQL)->execute();
     /**
      * Returns query results needed for the VueAdminTable accounting for the pagination, search terms and sorting options.
      *
+     * @param Query<array-key, array<string, mixed>> $query
      * @since 5.5.0
      */
     private function prepTableData(
@@ -1369,7 +1374,7 @@ SQL)->execute();
                 ])
                 ->orderBy(['sortOrder' => SORT_DESC])
                 ->all();
-            return array_map(fn(array $result): EntryType => new EntryType($result), $results);
+            return array_map(fn (array $result): EntryType => new EntryType($result), $results);
         }
 
         // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
@@ -1405,12 +1410,15 @@ SQL)->execute();
     {
         $this->_entryTypes ??= new MemoizableArray(
             $this->_createEntryTypeQuery()->all(),
-            fn(array $result): EntryType => new EntryType($result),
+            fn (array $result): EntryType => new EntryType($result),
         );
 
         return $this->_entryTypes;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createEntryTypeQuery(): Query
     {
         $query = (new Query())
@@ -1719,7 +1727,7 @@ SQL)->execute();
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
             // (see https://github.com/craftcms/cms/issues/15787)
-            Craft::$app->onAfterRequest(function() use ($entryTypeRecord): void {
+            Craft::$app->onAfterRequest(function () use ($entryTypeRecord): void {
                 /** @var Entry[] $entries */
                 $entries = Entry::find()
                     ->typeId($entryTypeRecord->id)
@@ -1945,7 +1953,7 @@ SQL)->execute();
 
         /** @var EntryType[] $entryTypes */
         $entryTypes = array_values(array_filter(
-            array_map(fn(array $result) => $this->_entryTypes()->firstWhere('id', $result['id']), $results)
+            array_map(fn (array $result) => $this->_entryTypes()->firstWhere('id', $result['id']), $results)
         ));
 
         $tableData = [];
@@ -2108,7 +2116,7 @@ SQL)->execute();
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),
-                fn(Section $section): ?string => $section->handle,
+                fn (Section $section): ?string => $section->handle,
             );
             $fetchSectionIds = [];
             $fetchSectionHandles = [];
@@ -2126,7 +2134,7 @@ SQL)->execute();
                     ->siteId($siteId)
                     ->all();
                 /** @var array<string,Entry> $fetchedEntries */
-                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry): ?string => $entry->getSection()->handle);
+                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn (Entry $entry): ?string => $entry->getSection()->handle);
                 foreach ($fetchSectionHandles as $handle) {
                     if (isset($fetchedEntries[$handle])) {
                         $this->_singleEntries[$siteId][$handle] = $fetchedEntries[$handle];
@@ -2170,7 +2178,7 @@ SQL)->execute();
             throw new Exception('Attempting to move a nested element.');
         }
 
-        $sectionEntryTypeIds = array_map(fn($entryType): ?int => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn ($entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         if (!in_array($entry->typeId, $sectionEntryTypeIds, true)) {
             throw new Exception('Entry type is not supported by the target section.');
@@ -2209,7 +2217,7 @@ SQL)->execute();
         $entry->resaving = true;
 
         $elementsService = Craft::$app->getElements();
-        $elementsService->ensureBulkOp(function() use (
+        $elementsService->ensureBulkOp(function () use (
             $entry,
             $section,
             $oldSection,

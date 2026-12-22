@@ -66,7 +66,7 @@ class DeleteUsers extends ElementAction implements DeleteActionInterface
         }
 
         Craft::$app->getView()->registerJsWithVars(
-            fn($type, $redirect): string => <<<JS
+            fn ($type, $redirect): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

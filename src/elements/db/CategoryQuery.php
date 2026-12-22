@@ -127,7 +127,7 @@ class CategoryQuery extends ElementQuery
             // Special case for a single category group, since we also want to capture the structure ID
             $this->structureId = ($value->structureId ?: false);
             $this->groupId = [$value->id];
-        } elseif (Db::normalizeParam($value, function($item): ?int {
+        } elseif (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getCategories()->getGroupByHandle($item);
             }

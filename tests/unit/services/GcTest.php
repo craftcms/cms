@@ -144,7 +144,7 @@ class GcTest extends TestCase
     public function testRunDeletesStaleOAuthData(): void
     {
         $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
-        $date = fn(string $time): ?string => Db::prepareDateForDb(new DateTime($time));
+        $date = fn (string $time): ?string => Db::prepareDateForDb(new DateTime($time));
 
         // id => [provider, revoked, created, last authorized]
         $clients = [
@@ -218,7 +218,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids): array => array_map(rtrim(...), (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn (string $table, array $ids): array => array_map(rtrim(...), (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(
@@ -227,7 +227,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn ($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
@@ -276,7 +276,7 @@ class GcTest extends TestCase
         $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
         Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
 
-        $createStructure = function(int ...$elementIds) use ($db): int {
+        $createStructure = function (int ...$elementIds) use ($db): int {
             Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
             $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
 
@@ -331,7 +331,7 @@ class GcTest extends TestCase
 
         $this->gc->hardDeleteElements();
 
-        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        $exists = fn (int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
         self::assertFalse($exists($sectionEntry->id));
         self::assertFalse($exists($revisionId));
         self::assertTrue($exists($nestedEntry->id));

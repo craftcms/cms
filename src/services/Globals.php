@@ -84,7 +84,7 @@ class Globals extends Component
      */
     public function getAllSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet): ?int => $globalSet->id, $this->getAllSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getAllSets());
     }
 
     /**
@@ -101,7 +101,7 @@ class Globals extends Component
      */
     public function getEditableSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet): ?int => $globalSet->id, $this->getEditableSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getEditableSets());
     }
 
     /**
@@ -146,7 +146,7 @@ class Globals extends Component
         if (!isset($this->_editableGlobalSets[$currentSiteId])) {
             $session = Craft::$app->getUser();
             $this->_editableGlobalSets[$currentSiteId] = ArrayHelper::where($this->_allSets($currentSiteId),
-                fn(GlobalSet $globalSet): bool => $session->checkPermission("editGlobalSet:$globalSet->uid"), true, true, false);
+                fn (GlobalSet $globalSet): bool => $session->checkPermission("editGlobalSet:$globalSet->uid"), true, true, false);
         }
 
         return $this->_editableGlobalSets[$currentSiteId];

@@ -24,7 +24,7 @@ trait ClonefixTrait
 {
     public function __clone()
     {
-        /** @var Model|Query $this */
+        /** @var Model|Query<array-key, mixed> $this */
         $behaviors = $this->getBehaviors();
         parent::__clone();
         foreach ($behaviors as $name => $behavior) {

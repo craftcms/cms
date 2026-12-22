@@ -9,11 +9,15 @@ use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\InputSchemaFieldInterface;
+use craft\fields\ContentBlock;
+use craft\fields\data\LinkData;
 use craft\fields\Date;
 use craft\fields\Json;
+use craft\fields\Link;
 use craft\fields\Time;
 use craft\gql\GqlInputSchema;
 use craft\helpers\StringHelper;
+use craft\models\FieldLayout;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
@@ -117,7 +121,7 @@ class CustomFieldSchema
             }
         }
 
-        return $values;
+        return $this->prepareLinkValues($layout, $element, $values);
     }
 
     /**
@@ -135,7 +139,7 @@ class CustomFieldSchema
         }
 
         $messages = array_map(
-            static fn(array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . rtrim($error['message'], '.'),
+            static fn (array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . rtrim($error['message'], '.'),
             array_slice($errors, 0, 3),
         );
 
@@ -158,7 +162,7 @@ class CustomFieldSchema
         }
 
         if (array_is_list($value) && ($value !== [] || !in_array('object', (array) ($schema['type'] ?? []), true))) {
-            return array_map(fn(mixed $item): mixed => $this->validationData($item, (array) ($schema['items'] ?? [])), $value);
+            return array_map(fn (mixed $item): mixed => $this->validationData($item, (array) ($schema['items'] ?? [])), $value);
         }
 
         $object = new stdClass();
@@ -224,14 +228,14 @@ class CustomFieldSchema
         $existingIds = array_map(strval(...), array_keys($existing));
 
         // Existing elements can be given by UID, so resolve those to IDs to check them the same way.
-        $idsByUid = array_map(strval(...), array_flip(array_map(static fn(ElementInterface $element): string => $element->uid, $existing)));
-        $resolve = static fn(string $id): string => $idsByUid[StringHelper::removeLeft($id, 'uid:')] ?? $id;
+        $idsByUid = array_map(strval(...), array_flip(array_map(static fn (ElementInterface $element): string => $element->uid, $existing)));
+        $resolve = static fn (string $id): string => $idsByUid[StringHelper::removeLeft($id, 'uid:')] ?? $id;
 
-        $delete = array_map(static fn($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
+        $delete = array_map(static fn ($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
         $elements = is_array($value[$key] ?? null) ? $value[$key] : [];
-        $elements = array_combine(array_map(static fn($id): string => $resolve((string) $id), array_keys($elements)), $elements);
+        $elements = array_combine(array_map(static fn ($id): string => $resolve((string) $id), array_keys($elements)), $elements);
         $ids = array_map(strval(...), array_keys($elements));
-        $sortOrder = isset($value['sortOrder']) ? array_map(static fn($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
+        $sortOrder = isset($value['sortOrder']) ? array_map(static fn ($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
         $newIds = array_values(array_diff($ids, $existingIds));
 
         $value[$key] = $elements;
@@ -261,9 +265,57 @@ class CustomFieldSchema
                     $value[$key][$id]['fields'][$handle] = $this->prepareNestedElementsValue($nestedField, $nestedKey, $nestedOwner, $nestedValue, "{$path}[$id].$handle");
                 }
             }
+
+            if ($nestedOwner && is_array($element['fields'] ?? null)) {
+                $value[$key][$id]['fields'] = $this->prepareLinkValues($layout, $nestedOwner, $value[$key][$id]['fields']);
+            }
         }
 
         return $value;
+    }
+
+    /**
+     * Applies {@see prepareLinkValue()} to the Link fields among an element’s field values, including those in Content
+     * Blocks.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function prepareLinkValues(?FieldLayout $layout, ElementInterface $element, array $values): array
+    {
+        foreach ($values as $handle => $value) {
+            $field = $layout?->getFieldByHandle((string) $handle);
+
+            if ($field instanceof Link) {
+                $values[$handle] = $this->prepareLinkValue($field, $element, $value);
+            } elseif ($field instanceof ContentBlock && is_array($value['fields'] ?? null)) {
+                $values[$handle]['fields'] = $this->prepareLinkValues($field->getFieldLayout(), $element->getFieldValue($field->handle), $value['fields']);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Keeps the advanced attributes that a link value leaves out, so that changing a link’s URL or label doesn’t clear
+     * attributes such as `target` that were set in the control panel. A string, which Link fields in the “URL only”
+     * GraphQL mode take, only changes the URL.
+     */
+    private function prepareLinkValue(Link $field, ElementInterface $element, mixed $value): mixed
+    {
+        $current = $element->getFieldValue($field->handle);
+
+        if (!$current instanceof LinkData) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            $link = $field->normalizeValue($value, $element);
+            // serialize() keeps element reference tags, which getValue() renders as URLs
+            return $link instanceof LinkData ? Arr::only($link->serialize(), ['type', 'value']) + $current->serialize() : $value;
+        }
+
+        return is_array($value) ? $value + Arr::except($current->serialize(), ['type', 'value', 'label']) : $value;
     }
 
     /**
@@ -357,7 +409,7 @@ class CustomFieldSchema
             'properties' => $properties ?: null,
             'required' => $required ?: null,
             'additionalProperties' => false,
-        ], static fn(mixed $value): bool => $value !== null);
+        ], static fn (mixed $value): bool => $value !== null);
     }
 
     /** @return array<string, mixed> */
@@ -390,7 +442,7 @@ class CustomFieldSchema
                 : $field->instructions;
         }
 
-        return array_filter($schema, static fn(mixed $value): bool => $value !== null && $value !== '');
+        return array_filter($schema, static fn (mixed $value): bool => $value !== null && $value !== '');
     }
 
     private function usesInferredSchema(FieldInterface $field): bool
@@ -411,7 +463,7 @@ class CustomFieldSchema
         if ($type instanceof NonNull) {
             $value = $this->normalizeGqlValue($type->getWrappedType(), $value);
         } elseif ($type instanceof ListOfType && is_array($value)) {
-            $value = array_map(fn(mixed $item): mixed => $this->normalizeGqlValue($type->getWrappedType(), $item), $value);
+            $value = array_map(fn (mixed $item): mixed => $this->normalizeGqlValue($type->getWrappedType(), $item), $value);
         } elseif ($type instanceof InputObjectType && is_array($value)) {
             $fields = $type->getFields();
 
