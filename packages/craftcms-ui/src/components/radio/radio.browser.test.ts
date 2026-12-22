@@ -1,6 +1,8 @@
-import {beforeEach, expect, it} from 'vite-plus/test';
+import type {LitElement} from 'lit';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import '../../styles/cp.css';
 import '../checkbox/checkbox.js';
+import '../info-icon/info-icon.js';
 import './radio.js';
 
 beforeEach(() => {
@@ -74,11 +76,17 @@ it('takes no space without an icon', async () => {
   const radio = document.querySelector('craft-radio')!;
   await radio.updateComplete;
 
-  const input = radio.querySelector('input')!.getBoundingClientRect();
-  const label = radio.querySelector('label')!.getBoundingClientRect();
-  const gap = parseFloat(getComputedStyle(radio).columnGap);
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<craft-checkbox label="List"></craft-checkbox>'
+  );
+  const checkbox = document.querySelector('craft-checkbox')!;
+  await checkbox.updateComplete;
+  const gap = (choice: Element) =>
+    choice.querySelector('label')!.getBoundingClientRect().left -
+    choice.querySelector('input')!.getBoundingClientRect().right;
 
-  expect(label.left - input.right).toBeCloseTo(gap, 0);
+  expect(gap(radio)).toBeCloseTo(gap(checkbox), 0);
 });
 
 it.each([
@@ -142,4 +150,86 @@ it('describes the input with help text that arrives after it connects', async ()
   await expect
     .poll(() => radio.querySelector('input')!.getAttribute('aria-describedby'))
     .toContain(help.id);
+});
+
+describe.each(['radio', 'checkbox'])('a craft-%s with an info icon', (type) => {
+  const text = 'A long label that wraps onto a few lines';
+
+  async function create() {
+    document.body.innerHTML = `<div style="font: 14px/21px sans-serif"><craft-${type}>
+      <input slot="input" type="${type}" id="choice" />
+      <label slot="label" for="choice">${text}</label><craft-info-icon slot="label" label="More info">Why</craft-info-icon>
+      <div slot="help-text">Help text</div>
+    </craft-${type}></div>`;
+    const choice = document.querySelector<LitElement>(`craft-${type}`)!;
+    const icon = choice.querySelector('craft-info-icon')!;
+    await choice.updateComplete;
+    await icon.updateComplete;
+    return {choice, icon, label: choice.querySelector('label')!};
+  }
+
+  it('keeps the icon on the label’s last line, without making it taller', async () => {
+    const {choice, icon, label} = await create();
+
+    for (let width = 120; width <= 400; width += 1) {
+      choice.style.width = `${width}px`;
+      const lastLine = [...label.getClientRects()].at(-1)!;
+      const words = document.createRange();
+      words.selectNodeContents(label.firstChild!);
+      const lastWord = [...words.getClientRects()].at(-1)!;
+      const box = icon.getBoundingClientRect();
+      const middle = (box.top + box.bottom) / 2;
+
+      expect(middle, `at ${width}px`).toBeGreaterThan(lastLine.top);
+      expect(middle, `at ${width}px`).toBeLessThan(lastLine.bottom);
+      expect(box.left).toBeGreaterThanOrEqual(lastWord.right - 0.5);
+      expect(box.right).toBeLessThanOrEqual(
+        choice.getBoundingClientRect().right + 0.5
+      );
+    }
+
+    choice.style.width = '600px';
+    const height = choice.getBoundingClientRect().height;
+    icon.remove();
+    expect(choice.getBoundingClientRect().height).toBeCloseTo(height, 1);
+  });
+
+  it('starts every line of the label and help text beside the input', async () => {
+    const {choice, label} = await create();
+    choice.style.width = '160px';
+    const input = choice.querySelector('input')!.getBoundingClientRect();
+    const [first, ...rest] = [
+      ...label.getClientRects(),
+      choice.querySelector('[slot="help-text"]')!.getBoundingClientRect(),
+    ].map((rect) => rect.left);
+
+    expect(rest.length).toBeGreaterThan(1);
+    expect(first).toBeGreaterThan(input.right);
+    rest.forEach((left) => expect(left).toBeCloseTo(first!, 0));
+  });
+
+  it('centers the input on the label’s first line', async () => {
+    const {choice, label} = await create();
+    const input = choice.querySelector('input')!;
+
+    for (const width of ['600px', '160px']) {
+      choice.style.width = width;
+      const line = label.getClientRects()[0]!;
+      const box = input.getBoundingClientRect();
+
+      expect(
+        Math.abs((box.top + box.bottom) / 2 - (line.top + line.bottom) / 2),
+        `at ${width}`
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('leaves the icon out of the input’s name', async () => {
+    const {page} = await import('vite-plus/test/browser');
+    await create();
+
+    await expect
+      .element(page.getByRole(type as 'radio', {name: text, exact: true}))
+      .toBeInTheDocument();
+  });
 });

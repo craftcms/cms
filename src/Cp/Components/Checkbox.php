@@ -364,26 +364,23 @@ class Checkbox extends ViewComponent
         $info = (string) ($this->info ?? '');
         $labelHtml = $this->custom ? Html::encode($this->customLabelText()) : $this->labelContentHtml($this->label);
 
-        $content = implode('', array_filter([
-            $labelHtml,
-            $info !== ''
-                ? Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info), [
-                    'data-info' => true,
-                    'label' => t('More info about {name}', [
-                        'name' => trim(html_entity_decode(strip_tags($labelHtml), ENT_QUOTES | ENT_HTML5)),
-                    ]),
-                ])
-                : '',
-        ]));
-
-        if ($content === '') {
+        if ($labelHtml === '' && $info === '') {
             return '';
         }
 
-        return Html::tag('label', $content, [
+        $label = Html::tag('label', $labelHtml, [
             'slot' => 'label',
             'for' => $this->getId(),
             'id' => $this->getLabelId(),
+        ]);
+
+        // Beside the label rather than in it, so it isn't part of the input's name.
+        return $info === '' ? $label : $label.Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info), [
+            'slot' => 'label',
+            'data-info' => true,
+            'label' => t('More info about {name}', [
+                'name' => trim(html_entity_decode(strip_tags($labelHtml), ENT_QUOTES | ENT_HTML5)),
+            ]),
         ]);
     }
 
@@ -406,15 +403,14 @@ class Checkbox extends ViewComponent
         }
 
         $chip = $this->icon !== null
-            ? Html::tag('span', Icons::svg($this->icon), [
-                'class' => 'cp-icon puny',
-                'style' => $this->color !== null ? "color: {$this->color};" : null,
-            ])
+            ? Icon::make()
+                ->svg(Icons::svg($this->icon))
+                ->attributes(['style' => $this->color !== null ? "color: {$this->color};" : null])
+                ->toHtml()
             : Html::tag('craft-indicator', '', ['fill' => $this->color]);
 
-        return Html::tag('div', $chip.Html::tag('span', $labelHtml), [
-            'class' => 'flex flex-nowrap items-center gap-xs',
-        ]);
+        // Inline, so an info icon can follow the label's last word.
+        return Html::tag('span', $chip.Html::tag('span', $labelHtml, ['class' => 'ms-sm']));
     }
 
     protected function customInputHtml(): string

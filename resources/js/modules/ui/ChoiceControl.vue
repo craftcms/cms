@@ -759,28 +759,33 @@
             :name="option.icon"
             :label="option.label"
           />
-          <span
-            v-else-if="option.icon || option.color"
-            class="inline-flex items-center gap-sm"
-          >
+          <!-- Inline, so an info icon can follow the label's last word. -->
+          <span v-else-if="option.icon || option.color">
             <craft-icon
               v-if="option.icon"
               :name="option.icon"
               :style="option.color ? {color: option.color} : undefined"
             />
             <craft-indicator v-else :fill="option.color" />
-            <span v-if="option.labelHtml" v-html="option.labelHtml" />
-            <template v-else>{{ option.label }}</template>
+            <span
+              v-if="option.labelHtml"
+              class="ms-sm"
+              v-html="option.labelHtml"
+            />
+            <span v-else class="ms-sm">{{ option.label }}</span>
           </span>
           <span v-else-if="option.labelHtml" v-html="option.labelHtml" />
           <template v-else>{{ option.label }}</template>
-          <craft-info-icon
-            v-if="option.info && described"
-            data-info
-            :label="t('More info about {name}', {name: option.label})"
-            v-html="option.info"
-          />
         </label>
+        <!-- Beside the label rather than in it, so it isn't part of the
+          input's name. -->
+        <craft-info-icon
+          v-if="option.info && described"
+          slot="label"
+          data-info
+          :label="t('More info about {name}', {name: option.label})"
+          v-html="option.info"
+        />
         <!-- Always rendered: the control describes its input by the help-text
           node it has when it connects, and creates one when there's none. -->
         <div

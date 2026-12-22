@@ -533,11 +533,11 @@ it('has its new value by the time a change reaches it', async () => {
   expect(seen).toEqual([['author']]);
 });
 
-it('keeps an option’s info as a toggletip in its label and its help text below it', async () => {
+it('keeps an option’s info as a toggletip beside its label and its help text below it', async () => {
   document.body.innerHTML = `
     <craft-checkbox-select presentation="add-menu">
       <div class="cp-checkbox-select__item">
-        <craft-checkbox><input type="checkbox" slot="input" id="c-1" value="data" checked><label slot="label" for="c-1">Data caches<craft-info-icon data-info><p>Anything cached</p></craft-info-icon></label><div slot="help-text" data-help-text>Clears the cache</div></craft-checkbox>
+        <craft-checkbox><input type="checkbox" slot="input" id="c-1" value="data" checked><label slot="label" for="c-1">Data caches</label><craft-info-icon slot="label" data-info><p>Anything cached</p></craft-info-icon><div slot="help-text" data-help-text>Clears the cache</div></craft-checkbox>
       </div>
     </craft-checkbox-select>`;
   const element = document.querySelector('craft-checkbox-select')!;
@@ -566,10 +566,11 @@ it('keeps an option’s info as a toggletip in its label and its help text below
   await settle(element);
 
   const label = element.querySelector('craft-checkbox > label')!;
-  expect(label.firstChild!.textContent).toBe('Data');
-  expect(
-    label.querySelector(':scope > craft-info-icon[data-info]')!.innerHTML
-  ).toBe('Cached data');
+  expect(label.textContent).toBe('Data');
+  expect(label.nextElementSibling!.matches('craft-info-icon[data-info]')).toBe(
+    true
+  );
+  expect(label.nextElementSibling!.innerHTML).toBe('Cached data');
 });
 
 it('describes an option by help text and names its toggletip, as they change', async () => {
@@ -588,7 +589,7 @@ it('describes an option by help text and names its toggletip, as they change', a
   await settle(element);
   expect(
     element
-      .querySelector('craft-checkbox label craft-info-icon')!
+      .querySelector('craft-checkbox label + craft-info-icon')!
       .getAttribute('label')
   ).toBe('More info about Heading');
 
@@ -597,4 +598,104 @@ it('describes an option by help text and names its toggletip, as they change', a
   element.updateOption('title', {helpText: 'Shown in cards'});
   await settle(element);
   expect(description()).toEqual(['Shown in cards']);
+});
+
+it.each(['checkboxes', 'add-menu'])(
+  'centers a row’s move button on the first line of its option (%s)',
+  async (presentation) => {
+    const {element, form} = await create({sortable: true, presentation}, [
+      {value: 'short', label: 'Short', checked: true},
+      {
+        value: 'long',
+        label: 'A long label that wraps onto a few lines',
+        helpText: 'Help text that wraps too',
+        checked: true,
+      },
+    ]);
+    form.style.width = '200px';
+    await settle(element);
+    const middle = (rect: DOMRect) => (rect.top + rect.bottom) / 2;
+    const rows = [...shadow(element).querySelectorAll('.row')];
+
+    expect(rows).toHaveLength(2);
+    rows.forEach((row, index) => {
+      const label =
+        row.querySelector('.row__name') ??
+        element.querySelectorAll('craft-checkbox > label')[index]!;
+      const line = middle(label.getClientRects()[0]!);
+
+      for (const button of row.querySelectorAll('.handle')) {
+        expect(
+          Math.abs(middle(button.getBoundingClientRect()) - line)
+        ).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+);
+
+it('keeps an option’s info icon and Remove button after the last word of its name', async () => {
+  const label = 'A long label that wraps onto a few lines';
+  const {element, form} = await create({presentation: 'add-menu'}, [
+    {
+      value: 'both',
+      label,
+      info: 'Why',
+      helpText: 'Help text that is a good deal longer than the name',
+      checked: true,
+    },
+    {value: 'remove', label, checked: true},
+    {value: 'info', label, info: 'Why', checked: true, disabled: true},
+  ]);
+  const rows = [...shadow(element).querySelectorAll('.row')];
+  expect(
+    rows.map((row) => row.querySelector('.row__actions')!.childElementCount)
+  ).toEqual([2, 1, 1]);
+
+  for (let width = 140; width <= 420; width += 2) {
+    form.style.width = `${width}px`;
+
+    for (const row of rows) {
+      const words = document.createRange();
+      words.selectNodeContents(row.querySelector('.row__name')!);
+      const lastWord = [...words.getClientRects()].at(-1)!;
+
+      for (const button of row.querySelector('.row__actions')!.children) {
+        const box = button.getBoundingClientRect();
+        const middle = (box.top + box.bottom) / 2;
+
+        expect(middle, `at ${width}px`).toBeGreaterThan(lastWord.top);
+        expect(middle, `at ${width}px`).toBeLessThan(lastWord.bottom);
+        expect(box.left, `at ${width}px`).toBeGreaterThanOrEqual(
+          lastWord.right - 0.5
+        );
+        expect(box.left - lastWord.right, `at ${width}px`).toBeLessThan(30);
+        expect(
+          Math.abs(middle - (lastWord.top + lastWord.bottom) / 2)
+        ).toBeLessThan(2);
+        expect(box.right, `at ${width}px`).toBeLessThanOrEqual(
+          form.getBoundingClientRect().right + 0.5
+        );
+      }
+    }
+  }
+});
+
+it('gives an option’s info icon and Remove button their own 24px targets', async () => {
+  const {element} = await create({presentation: 'add-menu'}, [
+    {value: 'both', label: 'Both', info: 'Why', checked: true},
+  ]);
+  const root = shadow(element);
+  const [info, remove] = root.querySelector('.row__actions')!.children;
+  const box = info!.getBoundingClientRect();
+  const y = (box.top + box.bottom) / 2;
+  const width = (target: Element) => {
+    let count = 0;
+    for (let x = box.left - 10; x < box.right + 40; x += 0.1) {
+      count += root.elementFromPoint(x, y) === target ? 0.1 : 0;
+    }
+    return count;
+  };
+
+  expect(width(info!)).toBeGreaterThan(23.5);
+  expect(width(remove!)).toBeGreaterThan(23.5);
 });

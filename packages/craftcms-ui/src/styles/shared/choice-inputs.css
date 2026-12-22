@@ -220,3 +220,21 @@ craft-radio[data-button][data-button-end] > input[type='radio'] {
     var(--c-button-radius, var(--c-form-control-radius)) - 1px
   );
 }
+
+/*
+ * An info icon follows a choice's label rather than sitting in it, so it isn't
+ * part of the input's name. The label reserves the icon's space, and the icon
+ * is positioned there, at the end of the last line: it can't wrap away from the
+ * last word, or make the line taller. Here rather than in the components, since
+ * `::slotted()` can't match a sibling in every browser.
+ */
+:is(craft-checkbox, craft-radio) > label:has(+ craft-info-icon) {
+  padding-inline-end: var(--c-size-touch-target-sm);
+}
+
+:is(craft-checkbox, craft-radio) > label + craft-info-icon {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  transform: translateY(calc((1lh - 1em) / 2));
+}

@@ -1,6 +1,10 @@
 import {css, html, LitElement, type PropertyValues} from 'lit';
 import {property} from 'lit/decorators.js';
-import {ChoiceInput, choiceInputStyles} from '../../mixins/ChoiceInput.js';
+import {
+  ChoiceInput,
+  choiceInputStyles,
+  choiceRowStyles,
+} from '../../mixins/ChoiceInput.js';
 
 /**
  * @summary A single checkbox, for a choice that stands on its own or one of
@@ -69,6 +73,7 @@ export default class CraftCheckbox extends ChoiceInput(LitElement) {
 
   static override styles = [
     choiceInputStyles,
+    choiceRowStyles,
     css`
       :host(:not([label-sr-only])) {
         --_gap-x: var(--gap-x, var(--c-spacing-md));
@@ -86,8 +91,6 @@ export default class CraftCheckbox extends ChoiceInput(LitElement) {
       }
 
       .choice-field__help-text {
-        font-size: 1em;
-        color: var(--c-text-quiet);
         grid-area: help-text;
       }
 

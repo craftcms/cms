@@ -1,6 +1,10 @@
 import {css, html, LitElement, type PropertyValues} from 'lit';
 import {property} from 'lit/decorators.js';
-import {ChoiceInput, choiceInputStyles} from '@src/mixins/ChoiceInput';
+import {
+  ChoiceInput,
+  choiceInputStyles,
+  choiceRowStyles,
+} from '@src/mixins/ChoiceInput';
 
 /**
  * @summary One option within a `craft-radio-group`. A radio outside a group
@@ -70,13 +74,34 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
   static override get styles() {
     return [
       ...choiceInputStyles,
+      choiceRowStyles,
       css`
         /*
-         * Match the checkbox's gaps: space between the input and its label, but
-         * none between rows, since the (often empty) help text wraps onto its own
+         * Laid out like a checkbox. Margins rather than a column gap, so a
+         * missing icon leaves no space.
          */
-        :host {
-          gap: 0 var(--c-spacing-md);
+        :host(:not([label-sr-only], [data-button], [data-card])) {
+          display: grid;
+          grid-template-areas: 'input icon label' '. . help-text';
+          grid-template-columns: auto auto minmax(0, 1fr);
+
+          .choice-field__label {
+            grid-area: label;
+            margin-inline-start: var(--c-spacing-md);
+          }
+
+          .choice-field__help-text {
+            grid-area: help-text;
+            margin-inline-start: var(--c-spacing-md);
+          }
+
+          slot[name='icon'] {
+            grid-area: icon;
+          }
+
+          ::slotted([slot='icon']) {
+            margin-inline-start: var(--c-spacing-md);
+          }
         }
 
         /* Without a box of its own, an empty icon slot takes up no space. */

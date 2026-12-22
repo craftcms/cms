@@ -103,9 +103,9 @@ describe('label', function () {
     it('renders an icon chip with a color tint', function () {
         $html = Checkbox::make()->id('cb')->label('Red')->icon('circle')->color('red')->toHtml();
 
-        expect($html)->toContain('cp-icon puny')
-            ->and($html)->toContain('style="color: red;"')
-            ->and($html)->toContain('<span>Red</span>');
+        expect($html)->toContainTag('craft-icon', ['style' => 'color: red;'])
+            ->and($html)->toContain('<svg')
+            ->and($html)->toContain('<span class="ms-sm">Red</span>');
     });
 
     it('renders a color swatch without an icon', function () {
@@ -118,7 +118,8 @@ describe('label', function () {
         $html = Checkbox::make()->id('cb')->label('Opt')->info('Some *info*')->toHtml();
 
         expect($html)->toContainTag('craft-info-icon', ['data-info' => true])
-            ->and($html)->toContain('<em>info</em>');
+            ->and($html)->toContain('<em>info</em>')
+            ->and($html)->toContain('>Opt</label>');
     });
 });
 

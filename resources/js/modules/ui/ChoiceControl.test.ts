@@ -229,7 +229,7 @@ describe('ChoiceControl', () => {
     ['cards', 'radios', false, true, false],
     ['checkboxes with thumbnails', 'checkboxes', true, true, true],
   ])(
-    'shows an option’s info as a toggletip in its label and its help text below it, except on buttons and cards (%s)',
+    'shows an option’s info as a toggletip beside its label and its help text below it, except on buttons and cards (%s)',
     async (_name, presentation, multiple, thumbnail, described) => {
       const option = (value: string) => ({
         label: value,
@@ -248,7 +248,7 @@ describe('ChoiceControl', () => {
           node.textContent?.trim()
         );
 
-      expect(texts('label > craft-info-icon[data-info]')).toEqual(
+      expect(texts('label + craft-info-icon[slot="label"][data-info]')).toEqual(
         described ? ['About fit', 'About crop'] : []
       );
       expect(

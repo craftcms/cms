@@ -65,6 +65,30 @@ export const choiceInputStyles = [
   `,
 ];
 
+/** For a choice laid out as a row: its input, then its label and help text. */
+export const choiceRowStyles = css`
+  :host(:not([label-sr-only], [data-button], [data-card])) {
+    /* One line tall, to center them on the label's first line. */
+    slot:is([name='input'], [name='icon']) {
+      display: flex;
+      align-items: center;
+      align-self: start;
+      block-size: 1lh;
+    }
+
+    /* Inline, so an info icon can be positioned at the end of its last line. */
+    slot[name='label'] {
+      display: inline;
+      position: relative;
+    }
+
+    .choice-field__help-text {
+      font-size: 1em;
+      color: var(--c-text-quiet);
+    }
+  }
+`;
+
 function splitIds(value: string | null): string[] {
   return (value ?? '').split(/\s+/).filter(Boolean);
 }

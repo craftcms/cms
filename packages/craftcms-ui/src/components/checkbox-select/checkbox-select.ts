@@ -455,48 +455,59 @@ export default class CraftCheckboxSelect extends LitElement {
       }
       ${
         addMenu
-          ? html`<span class="row__label">
-                <span
+          ? html`<div class="row__label">
+              <span class="row__heading"
+                ><span class="row__name"
                   >${
                     option.labelHtml !== undefined
                       ? unsafeHTML(option.labelHtml)
                       : option.label
-                  }
-                  ${
-                    option.info
-                      ? html`<craft-info-icon
-                          label=${t('More info about {name}', {
-                            name: option.label,
-                          })}
-                          >${unsafeHTML(option.info)}</craft-info-icon
-                        >`
-                      : nothing
                   }</span
-                >
-                ${
-                  option.helpText
-                    ? html`<span class="row__help-text"
-                        >${unsafeHTML(option.helpText)}</span
-                      >`
-                    : nothing
-                }
-              </span>
+                >${this.#rowActionsTemplate(item, option)}</span
+              >
               ${
-                !option.disabled && !this.disabled
-                  ? html`<craft-button
-                      class="remove"
-                      type="button"
-                      icon="xmark"
-                      size="small"
-                      variant="plain"
-                      aria-label=${t('Remove {name}', {name: option.label})}
-                      @click=${() => this.#remove(item)}
-                    ></craft-button>`
+                option.helpText
+                  ? html`<div class="row__help-text">
+                      ${unsafeHTML(option.helpText)}
+                    </div>`
                   : nothing
-              }`
+              }
+            </div>`
           : html`<slot name=${key}></slot>`
       }
     </div>`;
+  }
+
+  /** The buttons after an option's name in the add-menu presentation. */
+  #rowActionsTemplate(item: HTMLElement, option: CheckboxSelectOption) {
+    const removable = !option.disabled && !this.disabled;
+
+    if (!option.info && !removable) {
+      return nothing;
+    }
+
+    return html`<span class="row__actions"
+      >${
+        option.info
+          ? html`<craft-info-icon
+              label=${t('More info about {name}', {name: option.label})}
+              >${unsafeHTML(option.info)}</craft-info-icon
+            >`
+          : nothing
+      }${
+        removable
+          ? html`<craft-button
+              class="remove"
+              type="button"
+              icon="xmark"
+              size="small"
+              variant="plain"
+              aria-label=${t('Remove {name}', {name: option.label})}
+              @click=${() => this.#remove(item)}
+            ></craft-button>`
+          : nothing
+      }</span
+    >`;
   }
 
   #positionOf(index: number, count: number) {
@@ -837,22 +848,22 @@ export default class CraftCheckboxSelect extends LitElement {
     }
 
     if (label) {
-      const content = labelContent(label);
       if (option.labelHtml !== undefined) {
-        if (content.innerHTML !== option.labelHtml) {
+        if (label.innerHTML !== option.labelHtml) {
           label.innerHTML = option.labelHtml;
         }
-      } else if (content.textContent !== option.label) {
+      } else if (label.textContent !== option.label) {
         label.textContent = option.label;
       }
       label.dataset.label = option.label;
 
-      let info = label.querySelector<HTMLElement>(':scope > [data-info]');
+      let info = infoIconOf(item);
       if (option.info) {
         if (!info) {
           info = document.createElement('craft-info-icon');
+          info.slot = 'label';
           info.dataset.info = '';
-          label.append(info);
+          label.after(info);
         }
         if (info.innerHTML !== option.info) {
           info.innerHTML = option.info;
@@ -893,8 +904,7 @@ export default class CraftCheckboxSelect extends LitElement {
     const label = item.querySelector<HTMLLabelElement>(
       'craft-checkbox > label, :scope > label'
     );
-    const content = label ? labelContent(label) : null;
-    const info = label?.querySelector<HTMLElement>(':scope > [data-info]');
+    const info = infoIconOf(item);
     const helpText = item.querySelector<HTMLElement>(
       '[slot="help-text"][data-help-text]'
     );
@@ -902,7 +912,7 @@ export default class CraftCheckboxSelect extends LitElement {
     return {
       value: this.#valueOf(item),
       label: this.#labelOf(item),
-      ...(content?.children.length ? {labelHtml: content.innerHTML} : {}),
+      ...(label?.children.length ? {labelHtml: label.innerHTML} : {}),
       ...(info ? {info: info.innerHTML} : {}),
       ...(helpText ? {helpText: helpText.innerHTML} : {}),
       checked: !!input?.checked,
@@ -962,19 +972,13 @@ export default class CraftCheckboxSelect extends LitElement {
     const label = item.querySelector<HTMLLabelElement>(
       'craft-checkbox > label, :scope > label'
     );
-    return (
-      label?.dataset.label ??
-      (label ? labelContent(label).textContent?.trim() : '') ??
-      ''
-    );
+    return label?.dataset.label ?? label?.textContent?.trim() ?? '';
   }
 }
 
-/** The label's own content, without the toggletip beside it. */
-function labelContent(label: HTMLElement): HTMLElement {
-  const content = label.cloneNode(true) as HTMLElement;
-  content.querySelector(':scope > [data-info]')?.remove();
-  return content;
+/** The toggletip beside an option's label. */
+function infoIconOf(item: HTMLElement): HTMLElement | null {
+  return item.querySelector<HTMLElement>('craft-checkbox > [data-info]');
 }
 
 if (!customElements.get('craft-checkbox-select')) {

@@ -30,8 +30,8 @@ function iconChoiceHtml(ChoicePresentation $presentation): Crawler
 it('shows each option’s icon or color before its label', function (ChoicePresentation $presentation) {
     $crawler = iconChoiceHtml($presentation);
 
-    expect($crawler->filter('.cp-icon'))->toHaveCount(1)
-        ->and($crawler->filter('.cp-icon')->attr('style'))->toBe('color: #ff0000;')
+    expect($crawler->filter('craft-icon'))->toHaveCount(1)
+        ->and($crawler->filter('craft-icon')->attr('style'))->toBe('color: #ff0000;')
         ->and($crawler->filter('craft-indicator'))->toHaveCount(1)
         ->and($crawler->filter('craft-indicator')->attr('fill'))->toBe('#00ff00');
 })->with([
@@ -111,7 +111,7 @@ it('renders a “Custom:” radio with a text input when custom options are allo
     'without one' => ['a', null],
 ]);
 
-it('shows an option’s info as a toggletip in its label and its help text below it, except on buttons and cards', function (ChoicePresentation $presentation, bool $multiple, bool $thumbnail, bool $described) {
+it('shows an option’s info as a toggletip beside its label and its help text below it, except on buttons and cards', function (ChoicePresentation $presentation, bool $multiple, bool $thumbnail, bool $described) {
     $option = fn (string $value) => [
         'label' => ucfirst($value),
         'value' => $value,
@@ -127,7 +127,7 @@ it('shows an option’s info as a toggletip in its label and its help text below
     ]), new UiContext);
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
 
-    expect($crawler->filter('label > craft-info-icon[data-info]')->each(fn (Crawler $icon) => $icon->text()))
+    expect($crawler->filter('label[slot="label"] + craft-info-icon[slot="label"][data-info]')->each(fn (Crawler $icon) => $icon->text()))
         ->toBe($described ? ['About fit', 'About crop'] : [])
         ->and($crawler->filter('craft-info-icon')->each(fn (Crawler $icon) => $icon->attr('label')))
         ->toBe($described ? ['More info about Fit', 'More info about Crop'] : [])
