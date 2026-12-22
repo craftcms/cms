@@ -2582,6 +2582,8 @@ JS, [
             }, $activity),
             'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
+            'updatedBySelf' => $elementsService->isTouchedByUser($element, $currentUser->id),
+            'canonicalUpdatedBySelf' => $elementsService->isTouchedByUser($element->getCanonical(), $currentUser->id),
         ]);
     }
 
