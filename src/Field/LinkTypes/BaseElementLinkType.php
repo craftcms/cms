@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field\LinkTypes;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Conditions;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -127,6 +128,21 @@ abstract class BaseElementLinkType extends BaseLinkType
     public static function elementGqlType(): Type
     {
         return static::elementType()::baseGqlType();
+    }
+
+    /**
+     * Returns the [[ElementResolver]] class whose top-level query linked elements should run through in GraphQL, so
+     * links only resolve to elements the active schema can read.
+     *
+     * Link types that don’t override this (the default) resolve to any element, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     *
+     * @since 5.12.7
+     */
+    public static function elementResolverClass(): ?string
+    {
+        return null;
     }
 
     /** @var list<string>|null The element sources elements can be linked from */
@@ -554,10 +570,11 @@ abstract class BaseElementLinkType extends BaseLinkType
 
         if ($element !== null) {
             // Include it in any active caches, as fetching it would have
+            $dependencyCollector = app(CacheDependencyCollector::class);
             if ($element) {
-                ElementCaches::collectCacheInfoForElement($element);
-            } elseif (ElementCaches::isCollectingCacheInfo() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
-                ElementCaches::collectCacheTags($query->getCacheTags());
+                $dependencyCollector->addElement($element);
+            } elseif ($dependencyCollector->isCollecting() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                $dependencyCollector->addTags($query->getCacheTags());
             }
 
             return $element ?: null;

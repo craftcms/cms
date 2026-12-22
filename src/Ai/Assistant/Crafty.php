@@ -39,7 +39,7 @@ readonly class Crafty
     public function start(string $threadId, User $user): void
     {
         /** @var array{prompt: string, reply: string, title: string, question: string, options: list<string>} $payload */
-        $payload = Json::decode((string) base64_decode(self::PAYLOAD, true));
+        $payload = Json::decode(base64_decode(self::PAYLOAD, true));
         ['prompt' => $prompt, 'reply' => $reply, 'title' => $title] = $payload;
         // Asked as the assistant asks, so the chat shows the answers to choose from.
         $question = [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers;
 
 use CraftCms\Cms\Filesystem\Uploads;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +24,7 @@ readonly class UploadSessionController
 
     public function status(Request $request, string $upload): JsonResponse
     {
-        return new JsonResponse($this->uploads->status($request, $upload));
+        return ResponseHeaders::preventCaching(new JsonResponse($this->uploads->status($request, $upload)));
     }
 
     public function complete(Request $request, string $upload): JsonResponse

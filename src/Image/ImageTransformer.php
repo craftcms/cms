@@ -23,8 +23,11 @@ use CraftCms\Cms\Image\Jobs\GenerateImageTransform;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
@@ -53,8 +56,8 @@ use function CraftCms\Cms\t;
  */
 class ImageTransformer
 {
-    /** @var array<string, array<string, mixed>> */
-    private array $eagerLoadedTransformIndexes = [];
+    /** @internal */
+    public const string INDEX_CACHE_TAG = 'transform-indexes';
 
     private ?Raster $editingImage = null;
 
@@ -65,6 +68,21 @@ class ImageTransformer
         ImageTransform $imageTransform,
         bool $immediately,
         ?CraftAssetTransformDriver $driver = null,
+    ): string {
+        return $this->transformUrl($asset, $imageTransform, $immediately, $driver);
+    }
+
+    /**
+     * Pass `$index` when it’s already resolved, as resolving it again could replace it. Without `$buildUrl`, it only
+     * generates the transform and returns an empty string, so a temporary URL that isn't sent can't expire the response.
+     */
+    private function transformUrl(
+        Asset $asset,
+        ImageTransform $imageTransform,
+        bool $immediately,
+        ?CraftAssetTransformDriver $driver = null,
+        ?ImageTransformIndex $index = null,
+        bool $buildUrl = true,
     ): string {
         $driver ??= $this->currentDriver($asset->getVolume());
         $mimeType = $asset->getMimeType();
@@ -78,7 +96,7 @@ class ImageTransformer
             throw new NotSupportedException('SVG files shouldn’t be transformed.');
         }
 
-        $index = $this->getTransformIndex($asset, $imageTransform);
+        $index ??= $this->getTransformIndex($asset, $imageTransform);
         $disk = $this->transformDisk($asset, $driver);
         $transformHasUrls = $this->transformHasUrls($asset->getVolume(), $driver);
         $uri = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformUri($asset, $index);
@@ -124,15 +142,16 @@ class ImageTransformer
                     ]),
                 ))->onQueue(Cms::config()->queue->lowPriorityName);
 
-                // Prevent the page from being cached
-                if (! app()->runningInConsole()) {
-                    ResponseHeaders::noCache();
+                if (! $transformHasUrls) {
+                    return $this->privateTransformUrl($asset, $index);
                 }
 
-                // Return the temporary transform URL
-                return $transformHasUrls
-                    ? Url::actionUrl('assets/generate-transform', ['transformId' => $index->id])
-                    : $this->privateTransformUrl($index);
+                CacheDependencyCollector::expireNow();
+                if (! app()->runningInConsole()) {
+                    ResponseHeaders::cacheControl()->preventCaching();
+                }
+
+                return Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
             }
 
             // Claim the transform, or wait while another request generates it.
@@ -168,9 +187,13 @@ class ImageTransformer
             }
         }
 
+        if (! $buildUrl) {
+            return '';
+        }
+
         // A private transform’s token already differs on every request, so only stored files’ URLs are revved
         if (! $transformHasUrls) {
-            return $this->privateTransformUrl($index);
+            return $this->privateTransformUrl($asset, $index);
         }
 
         // The index is recreated whenever its image changes, so the date it was created revs the URL
@@ -190,7 +213,10 @@ class ImageTransformer
     public function getTransformResponse(Asset $asset, ImageTransformIndex $index): StreamedResponse
     {
         $driver = $this->currentDriver($asset->getVolume());
-        $this->getTransformUrl($asset, $index->getTransform(), true, $driver);
+        // The index is replaced if its named transform changed, so the image and cache tags must come from the new one.
+        $index = $this->getTransformIndex($asset, $index->getTransform());
+        $this->transformUrl($asset, $index->getTransform(), true, $driver, $index, buildUrl: false);
+        $this->addTransformDependencies($asset, $index);
         $path = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $index);
         $stream = $this->transformDisk($asset, $driver)->readStream($path);
 
@@ -207,18 +233,14 @@ class ImageTransformer
         }, headers: [
             'Content-Disposition' => "inline; filename=\"{$index->filename}\"",
             'Content-Type' => File::getMimeTypeByExtension($index->filename ?? $asset->getFilename()) ?? 'application/octet-stream',
-            'Cache-Control' => 'public, max-age=31536000',
+            // The token URL outlives a changed or deleted asset, so caches shouldn't hold it for long.
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 
     public function invalidateAssetTransforms(Asset $asset): void
     {
-        $transformIndexes = $this->getAllCreatedTransformsForAsset($asset);
-        $this->deleteTransformIndexDataByAssetId($asset->id);
-
-        foreach ($transformIndexes as $transformIndex) {
-            $this->deleteImageTransformFile($asset, $transformIndex);
-        }
+        $this->deleteTransformIndexes($this->getAllCreatedTransformsForAsset($asset), $asset);
     }
 
     public function handleAssetTransformsInvalidating(AssetTransformsInvalidating $event): void
@@ -303,8 +325,8 @@ class ImageTransformer
             })
             ->get();
 
-        // Index the valid transform indexes by fingerprint, and capture the IDs of indexes that should be deleted
-        $invalidIndexIds = [];
+        $preloaded = app(PreloadedTransformIndexes::class);
+        $invalidIndexes = [];
 
         foreach ($results as $result) {
             // Get the transform's fingerprint
@@ -320,23 +342,13 @@ class ImageTransformer
             $index = new ImageTransformIndex((array) $result);
 
             if ($this->validateTransformIndexResult($index, $transform, $asset)) {
-                $this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)] = [
-                    ...(array) $result,
-                    'dateIndexed' => $index->dateIndexed,
-                    'dateCreated' => $index->dateCreated,
-                    'dateUpdated' => $index->dateUpdated,
-                ];
+                $preloaded->put($index, (array) $result);
             } else {
-                $invalidIndexIds[] = $result->id;
+                $invalidIndexes[] = $index;
             }
         }
 
-        // Delete any invalid indexes
-        if (! empty($invalidIndexIds)) {
-            DB::table(Table::IMAGETRANSFORMINDEX)
-                ->whereIn('id', $invalidIndexIds)
-                ->delete();
-        }
+        $this->deleteTransformIndexes($invalidIndexes);
     }
 
     private function getTransformSubfolder(Asset $asset, ImageTransformIndex $transformIndex): string
@@ -508,22 +520,13 @@ class ImageTransformer
         }
 
         $transformString = ImageTransformHelper::getTransformString($transform);
-
-        // Was it eager-loaded?
-        $eagerLoadedKey = $this->eagerLoadedIndexKey($asset->id, $transformString, $transform->format);
-
-        if (isset($this->eagerLoadedTransformIndexes[$eagerLoadedKey])) {
-            $result = $this->eagerLoadedTransformIndexes[$eagerLoadedKey];
-            $timeZone = null;
-
-            foreach (['dateIndexed', 'dateCreated', 'dateUpdated'] as $attribute) {
-                if ($result[$attribute] instanceof DateTimeInterface) {
-                    $timeZone ??= Cms::timezone();
-                    $result[$attribute] = Date::instance($result[$attribute])->setTimezone($timeZone);
-                }
+        $preloaded = app(PreloadedTransformIndexes::class)->get($asset->id, $transformString, $transform->format);
+        if ($preloaded !== null) {
+            if ($this->validateTransformIndexResult($preloaded, $transform, $asset)) {
+                return $preloaded;
             }
 
-            return new ImageTransformIndex($result);
+            app(PreloadedTransformIndexes::class)->forget($preloaded);
         }
 
         // Check if an entry exists already
@@ -546,11 +549,7 @@ class ImageTransformer
                 return $existingIndex;
             }
 
-            // Delete the out-of-date record
-            DB::table(Table::IMAGETRANSFORMINDEX)->delete($result['id']);
-
-            // And the generated transform itself, too
-            $this->deleteImageTransformFile($asset, $existingIndex);
+            $this->deleteTransformIndexes([$existingIndex], $asset);
         }
 
         $detectedFormat = $transform->format ?: ImageTransformHelper::detectTransformFormat($asset);
@@ -627,13 +626,7 @@ class ImageTransformer
                 ]);
         }
 
-        // The eager-loaded copy is out of date now, so later lookups read the stored row
-        unset($this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)]);
-    }
-
-    private function eagerLoadedIndexKey(?int $assetId, ?string $transformString, ?string $format): string
-    {
-        return $assetId.':'.$transformString.($format === null ? '' : ':'.$format);
+        app(PreloadedTransformIndexes::class)->forget($index);
     }
 
     /**
@@ -701,7 +694,7 @@ class ImageTransformer
         // TODO Is this hacky? It seems hacky.
         // We're rasterizing SVG, we have to make sure that the filename change does not get lost
         if (strtolower($asset->getExtension()) === 'svg') {
-            unlink($imageCopy);
+            \Illuminate\Support\Facades\File::delete($imageCopy);
             $imageCopy = preg_replace('/(svg)$/i', 'png', $imageCopy);
             $asset->setFilename(preg_replace('/(svg)$/i', 'png', $asset->getFilename()));
         }
@@ -834,11 +827,36 @@ class ImageTransformer
         return $diskName;
     }
 
-    private function deleteTransformIndexDataByAssetId(int $assetId): void
+    /**
+     * Deletes transform indexes and invalidates the caches that used their URLs.
+     *
+     * @param  ImageTransformIndex[]  $indexes
+     * @param  Asset|null  $asset  The asset the indexes belong to. Pass it to delete their generated files too.
+     */
+    private function deleteTransformIndexes(array $indexes, ?Asset $asset = null): void
     {
-        $this->createTransformIndexQuery()
-            ->where('assetId', $assetId)
-            ->delete();
+        if ($indexes === []) {
+            return;
+        }
+
+        DB::table(Table::IMAGETRANSFORMINDEX)->whereIntegerInRaw('id', array_column($indexes, 'id'))->delete();
+        $preloaded = app(PreloadedTransformIndexes::class);
+        $tags = [];
+        foreach ($indexes as $index) {
+            $preloaded->forget($index);
+            $tags[] = "transform-index::$index->id";
+        }
+
+        try {
+            CacheInvalidator::invalidateTags($tags);
+        } finally {
+            // Once the indexes are gone, a retry can't find these files if a listener throws.
+            if ($asset !== null) {
+                foreach ($indexes as $index) {
+                    $this->deleteImageTransformFile($asset, $index);
+                }
+            }
+        }
     }
 
     private function reportCleanupFailure(Asset $asset): void
@@ -904,11 +922,37 @@ class ImageTransformer
         return $result ? new ImageTransformIndex((array) $result) : null;
     }
 
-    private function privateTransformUrl(ImageTransformIndex $index): string
+    private function privateTransformUrl(Asset $asset, ImageTransformIndex $index): string
     {
-        return Url::actionUrl('assets/generate-transform', [
+        $url = Url::actionUrl('assets/generate-transform', [
             'transformToken' => Crypt::encryptString((string) $index->id),
         ]);
+
+        if (! CacheDependencyCollector::isCollecting()) {
+            return $url;
+        }
+
+        // Cached blocks and GraphQL results don't vary by control panel trigger, site token or host.
+        $baseUrl = Sites::getCurrentSite()->getBaseUrl();
+        if (
+            request()->isCpRequest() || request()->siteToken() !== null ||
+            ! $baseUrl || ! Url::isAbsoluteUrl($baseUrl) || Url::hostInfo($url) !== Url::hostInfo($baseUrl)
+        ) {
+            CacheDependencyCollector::expireNow();
+
+            return $url;
+        }
+
+        $this->addTransformDependencies($asset, $index);
+
+        return $url;
+    }
+
+    private function addTransformDependencies(Asset $asset, ImageTransformIndex $index): void
+    {
+        CacheDependencyCollector::addElement($asset);
+        // Volume and named transform changes invalidate the native asset type, even for subclasses.
+        CacheDependencyCollector::addTags(['element::'.Asset::class, self::INDEX_CACHE_TAG, "transform-index::$index->id"]);
     }
 
     private function createTransformIndexQuery(): Builder

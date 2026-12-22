@@ -1,6 +1,7 @@
 import {expect, it} from 'vite-plus/test';
 import {contrast} from '../../../test/contrast';
 import {Color} from '../../constants/colors';
+import {AsyncStates} from '@src/types';
 import type CraftActionItem from './action-item.js';
 import './action-item.js';
 
@@ -61,4 +62,34 @@ it('sets the icon in the color a custom property holds, when given one', async (
   expect(
     getComputedStyle(item.shadowRoot!.querySelector('craft-icon')!).color
   ).toBe('rgb(1, 2, 3)');
+});
+
+// The spinner replaces the icon while an action runs, and the item can still
+// be clicked there. A key press afterwards makes whatever has focus match
+// :focus-visible.
+it('keeps focus on its own button when its spinner is clicked', async () => {
+  const {userEvent} = await import('vite-plus/test/browser');
+  document.body.innerHTML =
+    '<craft-action-item icon="star">Save</craft-action-item>';
+  const item = document.querySelector('craft-action-item')!;
+  await item.updateComplete;
+  item.setState(AsyncStates.Loading);
+  await item.updateComplete;
+  const spinner = item.shadowRoot!.querySelector('craft-spinner')!;
+  await spinner.updateComplete;
+
+  const control =
+    item.shadowRoot!.querySelector<HTMLElement>('[part="control"]')!;
+  const box = control.getBoundingClientRect();
+  const circle = spinner.getBoundingClientRect();
+  await userEvent.click(control, {
+    position: {
+      x: circle.left + circle.width / 2 - box.left,
+      y: circle.top + circle.height / 2 - box.top,
+    },
+  });
+  await userEvent.keyboard('{Escape}');
+
+  expect(item.shadowRoot!.activeElement).toBe(control);
+  expect(control.matches(':focus-visible')).toBe(true);
 });

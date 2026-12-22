@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {actionClient, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {computed, nextTick, shallowRef, useId, useTemplateRef} from 'vue';
   import {
     destroy,
@@ -175,7 +176,13 @@
   }
 
   async function deleteComment(): Promise<void> {
-    if (!window.confirm(t('Remove this comment?'))) {
+    if (
+      !(await confirmInDialog({
+        label: t('Remove comment'),
+        message: t('Remove this comment?'),
+        confirmLabel: t('Remove'),
+      }))
+    ) {
       return;
     }
 

@@ -21,6 +21,12 @@ use League\OAuth2\Server\Entities\ScopeEntityInterface;
 readonly class OAuthResource
 {
     /**
+     * How clients can authenticate with the token endpoint. Public clients use `none`, and confidential clients send
+     * their secret in the request body or an HTTP basic auth header.
+     */
+    public const array TOKEN_ENDPOINT_AUTH_METHODS = ['none', 'client_secret_basic', 'client_secret_post'];
+
+    /**
      * @param  string  $handle  The resource’s handle, which its OAuth route names include.
      * @param  array<string, array{label: string, description: string}>  $levels  The scopes, narrowest first.
      * @param  string  $resourceUrl  The URL of the protected API.
@@ -199,7 +205,7 @@ readonly class OAuthResource
             'authorization_endpoint' => $this->routeUrl('authorize'),
             'token_endpoint' => $this->url(route('passport.token', absolute: false)),
             'registration_endpoint' => $this->routeUrl('register'),
-            'token_endpoint_auth_methods_supported' => ['none', 'client_secret_basic', 'client_secret_post'],
+            'token_endpoint_auth_methods_supported' => self::TOKEN_ENDPOINT_AUTH_METHODS,
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'scopes_supported' => $this->scopes(),

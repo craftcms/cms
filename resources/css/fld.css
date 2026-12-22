@@ -378,6 +378,16 @@ body:not(.dragging) .fld-tab .tab.draggable {
     0 0 0 3px var(--fld-halo);
 }
 
+/* In a details pane, the ring matches the pane rather than the page. The
+   shadow is declared again too, as it resolves the ring where it's declared. */
+.cp-content__details,
+.screen-details-layout__details {
+  --fld-halo: var(--cp-details-bg);
+  --fld-surface-shadow:
+    0 0 0 1px var(--fld-surface-ring), var(--c-shadow-sm),
+    0 0 0 3px var(--fld-halo);
+}
+
 .fld-tab .tab,
 .fld-tabcontent {
   background-color: var(--fld-surface);
@@ -385,6 +395,14 @@ body:not(.dragging) .fld-tab .tab.draggable {
 
 .fld-tabcontent {
   box-shadow: var(--fld-surface-shadow);
+}
+
+/* Forced colors drops shadows, so outline the tab and its contents where their rings were. */
+@media (forced-colors: active) {
+  .fld-tab .tab::before,
+  .fld-tabcontent {
+    outline: 1px solid CanvasText;
+  }
 }
 
 /* At least five grid cells tall, less a pixel, so the outer ring lands on a
@@ -779,6 +797,39 @@ body:not(.dragging) .fld-element {
 
 .fld-library-hud .main {
   padding: 14px;
+}
+
+/* The New field button stays in view at the bottom of the library, on the
+   HUD's color with a hairline above it, while the fields scroll under it. It
+   reaches across the HUD's padding (see `.hud .main`), whose `overflow` is
+   `clip` rather than `hidden`, since a `hidden` box would become the button's
+   scroll container and it would never stick. The HUD scrolls a focused field
+   clear of it. */
+.hud.fld-library-hud .main {
+  overflow: clip;
+}
+
+.fld-library-hud .main-container {
+  scroll-padding-block-end: calc(var(--c-spacing-lg) * 4);
+}
+
+.fld-library-footer {
+  --fld-library-padding: var(--modal-padding, var(--c-spacing-lg));
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-inline: calc(var(--fld-library-padding) * -1);
+  margin-block-end: calc(var(--fld-library-padding) * -1);
+  padding-block: var(--c-spacing-md) var(--fld-library-padding);
+  padding-inline: var(--fld-library-padding);
+  border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+  border-end-start-radius: var(--modal-border-radius, var(--c-radius-lg));
+  border-end-end-radius: var(--modal-border-radius, var(--c-radius-lg));
+  background-color: var(--modal-bg, var(--c-surface-overlay));
+}
+
+.fld-field-library {
+  margin-block-end: var(--c-spacing-md);
 }
 
 /* Element settings (slideout) */

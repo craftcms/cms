@@ -16,6 +16,7 @@ import {
   useDragAndDrop,
 } from './useDragAndDrop.js';
 import type {ReorderPosition} from '@craftcms/ui';
+import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 
 export type {DragState, DraggedItem, DropState};
 
@@ -41,6 +42,8 @@ export interface UseReorderableItemsReturn {
   getDropIndex: () => number | null;
   /** See `useDragAndDrop()`'s `getDropIntoId`. */
   getDropIntoId: () => string | number | null;
+  /** See `useDragAndDrop()`'s `getDropIntoEdge`. */
+  getDropIntoEdge: () => Edge | null;
   refreshRegistrations: () => void;
   getRowPosition: (index: number) => ReorderPosition;
 }
@@ -62,6 +65,7 @@ export function useReorderableItems(
     getDropState,
     getDropIndex,
     getDropIntoId,
+    getDropIntoEdge,
     setupMonitor,
   } = useDragAndDrop({
     onReorder: options.onReorder,
@@ -219,6 +223,7 @@ export function useReorderableItems(
     getDropState,
     getDropIndex,
     getDropIntoId,
+    getDropIntoEdge,
     getRowPosition,
     refreshRegistrations,
   };

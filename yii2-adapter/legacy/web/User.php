@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -85,7 +86,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * @inheritdoc
      * @deprecated 6.0.0 use {@see URL::returnUrl()} instead.
      */
     public function getReturnUrl($defaultUrl = null): string
@@ -158,8 +158,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * @inheritdoc
-     *
      * ---
      *
      * ```php{1}
@@ -303,9 +301,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return $this->isPasswordConfirmed();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function login(IdentityInterface $identity, $duration = 0): bool
     {
         $authTimeout = $this->authTimeout;
@@ -326,9 +321,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return $success;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogin($identity, $cookieBased, $duration): void
     {
         if ($duration > 0) {
@@ -354,9 +346,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         parent::afterLogin($identity, $cookieBased, $duration);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setReturnUrl($url): void
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
@@ -366,9 +355,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         parent::setReturnUrl(strip_tags($url));
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function renewAuthStatus(): void
     {
         // Only renew if the request meets our user agent and IP requirements
@@ -403,9 +389,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforeLogout($identity): bool
     {
         if (!parent::beforeLogout($identity)) {
@@ -418,9 +401,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function afterLogout($identity): void
     {
         $this->_clearOtherSessionParams();

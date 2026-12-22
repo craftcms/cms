@@ -6,13 +6,14 @@ namespace CraftCms\Cms\Mcp;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Mcp\Enums\McpScope;
+use CraftCms\Cms\Mcp\Skills\SkillsExtension;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Laravel\Passport\Contracts\OAuthenticatable;
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Server;
 use Mcp\Server\Session\Psr16SessionStore;
 use Psr\Log\LoggerInterface;
 
@@ -30,6 +31,7 @@ readonly class ServerFactory
         private Repository $cache,
         private Request $request,
         private AdminInstructions $instructions,
+        private SkillsExtension $skills,
     ) {}
 
     public function authenticated(): Server
@@ -40,6 +42,7 @@ readonly class ServerFactory
         $identity = hash('sha256', Json::encode([$user->getAuthIdentifier(), $scopes], JSON_THROW_ON_ERROR));
 
         return $this->builder($this->capabilities, $this->instructions->brief())
+            ->enableExtension($this->skills)
             ->setSession(new Psr16SessionStore($this->cache, "craft-mcp-authenticated-$identity-"))
             ->build();
     }
@@ -60,6 +63,7 @@ readonly class ServerFactory
     public function stdio(): Server
     {
         return $this->builder($this->stdioCapabilities, $this->instructions->brief())
+            ->enableExtension($this->skills)
             ->setEventDispatcher(new StdioEventDispatcher)
             ->build();
     }

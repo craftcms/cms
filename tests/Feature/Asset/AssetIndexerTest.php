@@ -559,8 +559,8 @@ it('can start an indexing session with files on disk', function () {
     $indexEntries = AssetIndexData::where('sessionId', $session->id)->count();
     expect($indexEntries)->toBe($session->totalEntries);
 
-    @unlink("$diskRoot/test-file.txt");
-    @unlink("$diskRoot/subfolder/nested.txt");
+    File::delete("$diskRoot/test-file.txt");
+    File::delete("$diskRoot/subfolder/nested.txt");
     @rmdir("$diskRoot/subfolder");
 });
 
@@ -572,7 +572,7 @@ it('sets processIfRootEmpty when volume has no files', function () {
     @mkdir($diskRoot, 0777, true);
 
     // Remove any leftover files
-    array_map(unlink(...), glob("$diskRoot/*") ?: []);
+    array_map(File::delete(...), glob("$diskRoot/*") ?: []);
 
     $session = $this->indexer->startIndexingSession(
         volumes: [$volumeData->id],
@@ -618,7 +618,7 @@ it('can get index list on volume', function () {
     $uris = array_map(fn (FsListing $l) => $l->uri, $listings);
     expect($uris)->toContain('sample.txt');
 
-    @unlink("$diskRoot/sample.txt");
+    File::delete("$diskRoot/sample.txt");
 });
 
 it('skips directories starting with underscore in index list', function () {
@@ -637,9 +637,9 @@ it('skips directories starting with underscore in index list', function () {
     expect($uris)->not()->toContain('_private/secret.txt');
     expect($uris)->not()->toContain('_private');
 
-    @unlink("$diskRoot/_private/secret.txt");
+    File::delete("$diskRoot/_private/secret.txt");
     @rmdir("$diskRoot/_private");
-    @unlink("$diskRoot/visible.txt");
+    File::delete("$diskRoot/visible.txt");
 });
 
 // --- Helper functions ---

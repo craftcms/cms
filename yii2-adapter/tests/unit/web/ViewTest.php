@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -71,9 +72,6 @@ class ViewTest extends TestCase
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
     }
 
-    /**
-     *
-     */
     public function testDoesTemplateExistWithCustomSite(): void
     {
         // Ensure that the current site is the one with the testSite3 handle
@@ -218,19 +216,13 @@ class ViewTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testTemplateModeException(): void
     {
-        $this->tester->expectThrowable(ValueError::class, function() {
+        $this->tester->expectThrowable(ValueError::class, function () {
             $this->view->setTemplateMode('i dont exist');
         });
     }
 
-    /**
-     *
-     */
     public function testRegisterTranslationsIsNoop(): void
     {
         // registerTranslations() is now a no-op — all translations are loaded
@@ -238,13 +230,10 @@ class ViewTest extends TestCase
         $this->view->registerTranslations('app', ['Save', 'Cancel']);
     }
 
-    /**
-     *
-     */
     public function testHookInvocation(): void
     {
-        $this->view->hook('demoHook', fn() => '22');
-        $this->view->hook('demoHook', fn($val) => $val[0]);
+        $this->view->hook('demoHook', fn () => '22');
+        $this->view->hook('demoHook', fn ($val) => $val[0]);
 
         $var = ['333'];
         self::assertSame('22333', $this->view->invokeHook('demoHook', $var));
@@ -411,10 +400,10 @@ TWIG;
         $beginTriggered = false;
         $endTriggered = false;
 
-        $beginHandler = function() use (&$beginTriggered) {
+        $beginHandler = function () use (&$beginTriggered) {
             $beginTriggered = true;
         };
-        $endHandler = function() use (&$endTriggered) {
+        $endHandler = function () use (&$endTriggered) {
             $endTriggered = true;
         };
 
@@ -434,11 +423,11 @@ TWIG;
 
     public function testRenderPageTemplateBeforeAndAfterEvents(): void
     {
-        $beforeHandler = function($event) {
+        $beforeHandler = function ($event) {
             $event->template = 'withvar.twig';
             $event->variables = ['name' => 'Template Event'];
         };
-        $afterHandler = function($event) {
+        $afterHandler = function ($event) {
             $event->output .= ' [after]';
         };
 
@@ -628,9 +617,6 @@ TWIG;
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();

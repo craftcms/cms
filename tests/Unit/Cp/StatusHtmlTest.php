@@ -77,6 +77,23 @@ describe('component status helpers', function () {
             ->and($html)->toContain('shape="triangle"');
     });
 
+    it('renders no status indicator for components without a status', function () {
+        $component = new class implements Statusable
+        {
+            public static function statuses(): array
+            {
+                return ['pending' => ['label' => 'Pending', 'color' => Color::Yellow]];
+            }
+
+            public function getStatus(): ?string
+            {
+                return null;
+            }
+        };
+
+        expect(app(StatusHtml::class)->componentStatusIndicatorHtml($component))->toBeNull();
+    });
+
     it('renders component status label and edited status label', function () {
         $component = new class implements Statusable
         {

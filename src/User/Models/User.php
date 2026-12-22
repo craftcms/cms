@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Models\Element;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Concerns\CraftUserTrait;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Auth\Authenticatable;
@@ -164,10 +165,25 @@ class User extends BaseModel implements CraftUser, OAuthenticatable
 
     private function buildElement(): \CraftCms\Cms\User\Elements\User
     {
-        $element = new \CraftCms\Cms\User\Elements\User(Arr::except($this->toArray(), [
-            'element',
-            'invalidLoginWindowStart',
-        ]));
+        $row = [
+            ...Arr::except($this->toArray(), [
+                'element',
+                'invalidLoginWindowStart',
+            ]),
+            // The element’s dates belong to its element record, not the `users` row, which signing in also updates
+            ...Arr::only($this->element?->toArray() ?? [], ['dateCreated', 'dateUpdated']),
+        ];
+
+        if ($this->id) {
+            // Users aren’t localized, so their custom field values live in the primary site’s row, as user queries read them
+            $row['content'] = DB::table(Table::ELEMENTS_SITES)
+                ->where('elementId', $this->id)
+                ->where('siteId', Sites::getPrimarySite()->id)
+                ->value('content');
+        }
+
+        /** @var \CraftCms\Cms\User\Elements\User $element */
+        $element = \CraftCms\Cms\User\Elements\User::find()->createElement($row);
 
         if ($this->element) {
             $element->enabled = $this->element->enabled;

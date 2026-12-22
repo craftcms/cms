@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,9 +21,6 @@ use Twig\Extension\GlobalsInterface;
  */
 class GlobalsExtension extends AbstractExtension implements GlobalsInterface
 {
-    /**
-     * @inheritdoc
-     */
     public function getGlobals(): array
     {
         $globals = [];

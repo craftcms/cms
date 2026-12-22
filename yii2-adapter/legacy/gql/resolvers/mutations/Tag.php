@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,7 +26,6 @@ use Throwable;
  */
 class Tag extends ElementMutationResolver
 {
-    /** @inheritdoc */
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

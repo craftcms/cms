@@ -23,7 +23,6 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 
-use function CraftCms\Cms\action_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
@@ -107,7 +106,7 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
     Elements::saveElement($entry);
 
     $declaration = $variables ? '($price: Money)' : '';
-    $response = postJson(action_url('graphql/api'), [
+    $response = postJson(route('craft.graphql.api'), [
         'query' => "mutation$declaration { save_products_product_Entry(id: {$entry->id}, price: $argument) { id } }",
         'variables' => $variables,
     ], ['Accept' => 'application/graphql-response+json']);

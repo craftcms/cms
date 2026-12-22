@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -89,9 +90,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public ?string $channel = null;
 
-    /**
-     * @inheritdoc
-     */
     public $commandClass = Command::class;
 
     /**
@@ -137,9 +135,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     private ?string $_componentId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -150,7 +145,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             $this->proxyQueue = Instance::ensure($this->proxyQueue, BaseQueue::class);
         }
 
-        $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e): void {
+        $this->on(self::EVENT_BEFORE_EXEC, function (ExecEvent $e): void {
             $this->_executingJobId = $e->id;
 
             // Batched jobs should split based on the TTR the queue is actually enforcing,
@@ -161,20 +156,19 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             }
         });
 
-        $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e): void {
+        $this->on(self::EVENT_AFTER_EXEC, function (ExecEvent $e): void {
             $this->_executingJobId = null;
         });
     }
 
     /**
-     * @inheritdoc
      * @param bool $repeat Whether to continue listening when the queue is empty.
      * @param int $timeout The number of seconds to wait between cycles
      * @return int|null the exit code
      */
     public function run(bool $repeat = false, int $timeout = 0): ?int
     {
-        return $this->runWorker(function(callable $canContinue) use ($repeat, $timeout): void {
+        return $this->runWorker(function (callable $canContinue) use ($repeat, $timeout): void {
             while ($canContinue()) {
                 if (!$this->executeJob()) {
                     if (!$repeat) {
@@ -258,12 +252,9 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->status($id) === self::STATUS_FAILED;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function status($id): int
     {
-        $payload = $this->db->usePrimary(fn() => $this->_createJobQuery()
+        $payload = $this->db->usePrimary(fn () => $this->_createJobQuery()
             ->select(['fail', 'timeUpdated'])
             // No need to use andWhere() here since we're fetching by ID
             ->where(['id' => $id])
@@ -272,9 +263,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $this->_status($payload);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function push($job): ?string
     {
         // Capture the description so pushMessage() can access it
@@ -300,9 +288,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $id;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function retry(string $id): void
     {
         $this->_retry([
@@ -310,9 +295,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function retryAll(): void
     {
         $this->_retry([
@@ -323,7 +305,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     private function _retry(array $condition): void
     {
-        $this->_lock(function() use ($condition): void {
+        $this->_lock(function () use ($condition): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 
@@ -365,12 +347,9 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     * @inheritdoc
-     */
     public function release(string $id): void
     {
-        $this->_lock(function() use ($id): void {
+        $this->_lock(function () use ($id): void {
             Db::delete($this->tableName, [
                 'id' => $id,
             ], [], $this->db);
@@ -381,12 +360,9 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function releaseAll(): void
     {
-        $this->_lock(function(): void {
+        $this->_lock(function (): void {
             Db::delete($this->tableName, [
                 'channel' => $this->channel(),
             ], [], $this->db);
@@ -397,12 +373,9 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function setProgress(int $progress, ?string $label = null): void
     {
-        $this->_lock(function() use ($progress, $label): void {
+        $this->_lock(function () use ($progress, $label): void {
             $data = [
                 'progress' => $progress,
                 'timeUpdated' => DateTimeHelper::currentTimeStamp(),
@@ -418,26 +391,20 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         });
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHasWaitingJobs(): bool
     {
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createWaitingJobQuery()->exists($this->db));
+        return $this->db->usePrimary(fn () => $this->_createWaitingJobQuery()->exists($this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getHasReservedJobs(): bool
     {
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createReservedJobQuery()->exists($this->db));
+        return $this->db->usePrimary(fn () => $this->_createReservedJobQuery()->exists($this->db));
     }
 
     /**
@@ -448,7 +415,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createWaitingJobQuery()->count('*', $this->db));
+        return $this->db->usePrimary(fn () => $this->_createWaitingJobQuery()->count('*', $this->db));
     }
 
     /**
@@ -459,7 +426,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createDelayedJobQuery()->count('*', $this->db));
+        return $this->db->usePrimary(fn () => $this->_createDelayedJobQuery()->count('*', $this->db));
     }
 
     /**
@@ -470,7 +437,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createReservedJobQuery()->count('*', $this->db));
+        return $this->db->usePrimary(fn () => $this->_createReservedJobQuery()->count('*', $this->db));
     }
 
     /**
@@ -481,15 +448,12 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Move expired messages into waiting list
         $this->_moveExpired();
 
-        return $this->db->usePrimary(fn() => $this->_createFailedJobQuery()->count('*', $this->db));
+        return $this->db->usePrimary(fn () => $this->_createFailedJobQuery()->count('*', $this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getJobDetails(string $id): array
     {
-        $result = $this->db->usePrimary(fn() => (new Query())
+        $result = $this->db->usePrimary(fn () => (new Query())
             ->from($this->tableName)
             ->where(['id' => $id])
             ->one($this->db));
@@ -518,18 +482,12 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTotalJobs(): int
     {
-        return $this->db->usePrimary(fn() => $this->_createJobQuery()
+        return $this->db->usePrimary(fn () => $this->_createJobQuery()
             ->count('*', $this->db));
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getJobInfo(?int $limit = null): array
     {
         // Move expired messages into waiting list
@@ -554,7 +512,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             ->addOrderBy(['priority' => SORT_ASC, 'id' => SORT_ASC])
             ->limit($limit);
 
-        $results = $this->db->usePrimary(fn() => $query->all($this->db));
+        $results = $this->db->usePrimary(fn () => $query->all($this->db));
 
         $info = [];
 
@@ -577,9 +535,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         return $info;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function handleError(ExecEvent $event): bool
     {
         $this->_executingJobId = null;
@@ -587,7 +542,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
         // Have we given up?
         if (parent::handleError($event)) {
             // Mark the job as failed
-            $this->_lock(function() use ($event): void {
+            $this->_lock(function () use ($event): void {
                 if ($event->error) {
                     Craft::$app->getErrorHandler()->logException($event->error);
                 }
@@ -650,10 +605,15 @@ EOD;
         } else {
             $response->content .= $js;
         }
+
+        // Keep Content-Length in sync, if it was already set (e.g. via the `sendContentLengthHeader` config setting)
+        $headers = $response->getHeaders();
+        if ($headers->has('content-length')) {
+            $headers->set('content-length', (string)strlen($response->content));
+        }
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     protected function pushMessage($message, $ttr, $delay, $priority): string
@@ -720,13 +680,13 @@ EOD;
     {
         $payload = null;
 
-        $this->_lock(function() use (&$payload, $id): void {
+        $this->_lock(function () use (&$payload, $id): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 
             // Reserve one message
             /** @var array|null $payload */
-            $payload = $this->db->usePrimary(function() use ($id) {
+            $payload = $this->db->usePrimary(function () use ($id) {
                 $query = $this->_createJobQuery()
                     ->andWhere(['fail' => false, 'timeUpdated' => null])
                     ->andWhere('[[timePushed]] + [[delay]] <= :time', [
@@ -794,7 +754,7 @@ EOD;
         if ($this->_reserveTime !== $timestamp) {
             $this->_reserveTime = $timestamp;
 
-            $expiredIds = $this->db->usePrimary(fn() => (new Query())
+            $expiredIds = $this->db->usePrimary(fn () => (new Query())
                 ->select(['id'])
                 ->from([$this->tableName])
                 ->where([
@@ -884,7 +844,6 @@ EOD;
 
     /**
      * Returns a job's status.
-     *
      */
     private function _status(array|false $payload): int
     {
@@ -938,7 +897,6 @@ EOD;
     /**
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
-     *
      */
     private function _truncateErrorMessage(string $message): string
     {

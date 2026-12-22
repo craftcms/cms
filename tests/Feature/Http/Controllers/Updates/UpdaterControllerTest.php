@@ -265,6 +265,19 @@ it('renders without the navigation while a Craft update is pending', function ()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.nav', []));
 });
 
+test('reloading the updater page goes to the Updates utility', function (bool $updatePending) {
+    if ($updatePending) {
+        Info::query()->update(['migrationsHash' => null]);
+        Context::forgetHidden('craft.info');
+        app()->forgetInstance(Updates::class);
+    }
+
+    get(cp_url('updates'))->assertRedirect(cp_url('utilities/updates'));
+})->with([
+    'update pending' => [true],
+    'no update pending' => [false],
+]);
+
 test('data encrypted with the app key can’t reach Composer anonymously', function (string $action) {
     // The `|hash` filter encrypts any string with the app key
     $composer = $this->mock(Composer::class);

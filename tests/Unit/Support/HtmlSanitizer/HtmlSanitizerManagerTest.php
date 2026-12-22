@@ -41,6 +41,14 @@ test('sanitizers can be extended with supported definition forms', function (arr
     'closure returning an instance' => [fn () => new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']))],
 ]);
 
+test('sanitizers with a different input limit are separate from named sanitizers', function () {
+    $this->sanitizers->extend('default@30000', ['allow_elements' => ['p' => []]]);
+    $html = '<p>P</p><strong>S</strong>';
+
+    expect($this->sanitizers->withMaxInputLength('default', 30_000)->sanitize($html))->toBe($html)
+        ->and($this->sanitizers->sanitize($html, 'default@30000'))->toBe('<p>P</p>');
+});
+
 test('late replacements take effect after drivers are forgotten', function () {
     $first = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p'));
     $replacement = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('h1'));

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import CraftInput from '@craftcms/ui/vue/CraftInput.vue';
   import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/text-expander';
@@ -113,7 +114,11 @@
     if (
       !result ||
       (result === true &&
-        !confirm(t('Are you sure you want to delete this route?')))
+        !(await confirmInDialog({
+          label: t('Delete route'),
+          message: t('Are you sure you want to delete this route?'),
+          confirmLabel: t('Delete'),
+        })))
     ) {
       return;
     }

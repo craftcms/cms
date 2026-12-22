@@ -8,9 +8,15 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\FieldLayoutTab;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Events\UserActivated;
 use CraftCms\Cms\User\Events\UserActivating;
@@ -35,6 +41,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 
+use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
@@ -832,4 +839,43 @@ test('a user model’s element follows changes to the model and its element reco
     $model->firstName = 'Grace';
 
     expect($model->asElement()->firstName)->toBe('Grace');
+});
+
+test('a user model’s element has its element record’s dates', function () {
+    $id = UserModel::factory()->create()->id;
+
+    DB::table(Table::ELEMENTS)->where('id', $id)->update([
+        'dateCreated' => '2020-01-01 12:00:00',
+        'dateUpdated' => '2020-01-02 12:00:00',
+    ]);
+    DB::table(Table::USERS)->where('id', $id)->update([
+        'dateCreated' => '2024-01-01 00:00:00',
+        'dateUpdated' => '2024-01-02 00:00:00',
+    ]);
+
+    $element = UserModel::findOrFail($id)->asElement();
+    $queried = User::find()->id($id)->status(null)->one();
+
+    expect($queried->dateCreated->format('Y-m-d'))->toBe('2020-01-01')
+        ->and($element->dateCreated?->getTimestamp())->toBe($queried->dateCreated->getTimestamp())
+        ->and($element->dateUpdated?->getTimestamp())->toBe($queried->dateUpdated->getTimestamp());
+});
+
+test('the current user’s element has its custom field values', function () {
+    $field = Field::factory()->create(['handle' => 'bio', 'type' => PlainText::class]);
+    Fields::refreshFields();
+    $layout = Fields::getLayoutByType(User::class);
+    $layout->tab('Profile', fn (FieldLayoutTab $tab) => $tab->add(new CustomField(config: [
+        'fieldUid' => $field->uid,
+        'uid' => Str::uuid()->toString(),
+    ])));
+    expect(Fields::saveLayout($layout))->toBeTrue();
+
+    $user = UserModel::factory()->createElement();
+    $user->setFieldValue('bio', 'Hello');
+    Elements::saveElement($user);
+
+    actingAs(UserModel::findOrFail($user->id));
+
+    expect(currentUserElement()->getFieldValue('bio'))->toBe('Hello');
 });

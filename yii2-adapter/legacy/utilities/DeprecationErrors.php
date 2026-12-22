@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,41 +19,31 @@ use craft\base\Utility;
  */
 class DeprecationErrors extends Utility
 {
-    /**
-     * @inheritdoc
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::displayName();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::id();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::icon();
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function badgeCount(): int
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::badgeCount();
     }
 
-    /**
-     * @inheritdoc
-     */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::ui();
+    }
+
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\DeprecationErrors::contentHtml();

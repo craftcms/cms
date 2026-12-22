@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,6 +20,7 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use stdClass;
+use Symfony\Component\Process\PhpProcess;
 use Throwable;
 use UnitTester;
 use yii\base\Event;
@@ -37,16 +39,38 @@ class CraftCodeceptionModuleTest extends TestCase
      */
     protected UnitTester $tester;
 
-    /**
-     *
-     */
+    public function testUncaughtErrorDuringWarmUpExitsWithFailure(): void
+    {
+        $process = new PhpProcess(<<<'PHP'
+            <?php
+            $_SERVER['SCRIPT_FILENAME'] = 'index.php';
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            require 'vendor/autoload.php';
+            require 'tests/_bootstrap.php';
+
+            // Project and plugin suites don’t disable silentExitOnException like Craft’s own bootstrap does.
+            $errorHandler = Illuminate\Support\Facades\Config::get('craft.app.components.errorHandler');
+            unset($errorHandler['silentExitOnException']);
+            Illuminate\Support\Facades\Config::set('craft.app.components.errorHandler', $errorHandler);
+
+            yii\base\Event::on(craft\web\Application::class, craft\web\Application::EVENT_INIT, static function() {
+                throw new Error('Deliberate error during Craft warm-up');
+            });
+            craft\test\TestSetup::warmCraft();
+            PHP, CRAFT_ROOT_PATH);
+
+        $process->run();
+
+        self::assertSame(1, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+    }
+
     public function testEventHandler(): void
     {
         $component = new EventTriggeringComponent();
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function () use ($component) {
                 $component->triggerEvent();
             },
             Event::class,
@@ -63,16 +87,13 @@ class CraftCodeceptionModuleTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testEventHandlerWithStdClass(): void
     {
         $component = new EventTriggeringComponent();
         $this->tester->expectEvent(
             EventTriggeringComponent::class,
             'event',
-            function() use ($component) {
+            function () use ($component) {
                 $component->triggerEventWithStdClass();
             },
             Event::class,
@@ -129,7 +150,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $user = new User($configArray);
         $this->tester->saveElement($user);
 
-        $this->tester->assertTestFails(function() use ($configArray) {
+        $this->tester->assertTestFails(function () use ($configArray) {
             $this->tester->assertElementsExist(User::class, Arr::except($configArray, 'active'), 2);
         });
 
@@ -181,7 +202,7 @@ class CraftCodeceptionModuleTest extends TestCase
         $otherDateTime = new DateTime('now', new DateTimeZone('UTC'));
         $otherDateTime->add(new DateInterval('P1D'));
 
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function () use ($dateTime, $otherDateTime) {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),
@@ -200,7 +221,7 @@ class CraftCodeceptionModuleTest extends TestCase
         );
 
         // No delta. No Bueno.
-        $this->tester->assertTestFails(function() use ($dateTime, $otherDateTime) {
+        $this->tester->assertTestFails(function () use ($dateTime, $otherDateTime) {
             $this->tester->assertEqualDates(
                 $this,
                 $dateTime->format('Y-m-d H:i:s'),

@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\Facades\HtmlStack;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\TemplateManager;
 use Twig\Error\RuntimeError;
 
@@ -52,6 +53,11 @@ it('caches global content keyed by its template location', function () {
 });
 
 it('closes its cache frame when the body throws', function () {
+    $response = app(ResponseCacheability::class);
+    $collector = app(CacheDependencyCollector::class);
+    $response->start();
+    $collector->addTags('before');
+
     $boom = new class
     {
         public function go(): string
@@ -60,11 +66,16 @@ it('closes its cache frame when the body throws', function () {
         }
     };
 
-    expect(fn () => $this->manager->renderString('{% cache globally %}{{ boom.go() }}{% endcache %}', ['boom' => $boom]))
+    $template = '{% cache globally %}{% cache globally %}{{ boom.go() }}{% endcache %}{% endcache %}';
+    expect(fn () => $this->manager->renderString($template, ['boom' => $boom]))
         ->toThrow(RuntimeError::class);
 
+    $collector->addTags('after');
     HtmlStack::html('<p>registered after</p>');
 
-    expect(app(DependencyCollector::class)->isCollecting())->toBeFalse()
+    expect($response->isResponseCollection($collector->current()))->toBeTrue()
+        ->and($response->getTags())->toContain('before', 'after');
+    $response->stop();
+    expect($collector->isCollecting())->toBeFalse()
         ->and(HtmlStack::bodyHtml())->toContain('<p>registered after</p>');
 });

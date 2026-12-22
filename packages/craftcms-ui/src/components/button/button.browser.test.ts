@@ -830,6 +830,61 @@ describe('[loading]', () => {
       {timeout: 5000}
     );
   });
+
+  // A tall line height, as in running text, is where a spinner laid out on a
+  // line of text would sink below the center.
+  it.each([
+    ['small', '<craft-button size="small">Save</craft-button>'],
+    ['medium', '<craft-button>Save</craft-button>'],
+  ])('centers the spinner in a %s button', async (_, markup) => {
+    document.body.innerHTML = `<div style="line-height: 2">${markup}</div>`;
+    const button = document.querySelector('craft-button')!;
+    await button.updateComplete;
+    const idleWidth = button.getBoundingClientRect().width;
+
+    button.loading = true;
+    await button.updateComplete;
+    const spinner = button.shadowRoot!.querySelector('craft-spinner')!;
+    await spinner.updateComplete;
+
+    const box = button.getBoundingClientRect();
+    const circle = spinner
+      .shadowRoot!.querySelector('.spinner')!
+      .getBoundingClientRect();
+
+    expect(circle.top + circle.height / 2).toBeCloseTo(
+      box.top + box.height / 2,
+      0
+    );
+    expect(circle.left + circle.width / 2).toBeCloseTo(
+      box.left + box.width / 2,
+      0
+    );
+    expect(box.width).toBe(idleWidth);
+  });
+
+  // The spinner sits over the button's center, where a click lands. A key
+  // press afterwards, such as Escape closing a popover, makes whatever has
+  // focus match :focus-visible.
+  it('keeps focus and its focus ring on the button when it is clicked', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = document.createElement('craft-button') as CraftButton;
+    button.textContent = 'Save';
+    button.loading = true;
+    document.body.append(button);
+    await button.updateComplete;
+    await button.shadowRoot!.querySelector('craft-spinner')!.updateComplete;
+
+    await userEvent.click(button);
+    await userEvent.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(button);
+    expect(button.shadowRoot!.activeElement).toBeNull();
+    expect(button.matches(':focus-visible')).toBe(true);
+    const {outlineStyle, outlineColor} = getComputedStyle(button);
+    expect(outlineStyle).toBe('solid');
+    expect(outlineColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
 });
 
 describe('craft-button link click area', () => {

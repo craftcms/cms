@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,9 +20,6 @@ use CraftCms\Cms\Support\Str;
  */
 class RequestPanel extends \yii\debug\panels\RequestPanel
 {
-    /**
-     * @inheritdoc
-     */
     public function save(): array
     {
         $data = parent::save();

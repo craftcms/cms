@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -58,8 +59,8 @@ class GeneralMutationResolverTest extends TestCase
             'three' => ['four', 'five'],
         ];
         $valueNormalizers = [
-            'reverseArgument' => fn(string $value) => strrev($value),
-            'allCaps' => fn(string $value) => strtoupper($value),
+            'reverseArgument' => fn (string $value) => strrev($value),
+            'allCaps' => fn (string $value) => strtoupper($value),
         ];
 
         $this->resolver = new EntryMutationResolver($testData, $valueNormalizers);
@@ -78,7 +79,7 @@ class GeneralMutationResolverTest extends TestCase
         self::assertSame($this->resolver->getResolutionData($testKey), $testString);
         self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
-        $normalizer = fn($value) => strlen($value);
+        $normalizer = fn ($value) => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
         self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
@@ -234,13 +235,13 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values): void {
+            'setFieldValueFromRequest' => function ($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);
 
         // Set up the normalizer to make some measurable impact
-        $normalizer = function($value) {
+        $normalizer = function ($value) {
             $value['normalized'] = true;
             return $value;
         };
@@ -280,7 +281,7 @@ class GeneralMutationResolverTest extends TestCase
         // Also mock our input type definitions
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
-            'saveElement' => fn($entry) => $entry,
+            'saveElement' => fn ($entry) => $entry,
             'performStructureOperations' => true,
             'argumentTypeDefsByName' => [
                 'parentField' => $parentObjectType,

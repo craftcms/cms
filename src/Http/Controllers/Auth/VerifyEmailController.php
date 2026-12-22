@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
@@ -34,6 +35,8 @@ readonly class VerifyEmailController extends AuthenticationController
         [$user, $uid, $code] = $info;
 
         app(AuthMethods::class)->setRememberedUsername($user);
+        // The page carries a one-time verification code.
+        ResponseHeaders::cacheControl()->preventCaching();
 
         // Send them to the set verify-email template
         return $this->renderViewWithFallback(

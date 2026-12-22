@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\Events\DraftCreating;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Activities;
@@ -175,11 +176,14 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
+            // Trashed nested elements keep their placements, so restoring them can't add them to the draft
             DB::table(Table::ELEMENTS_OWNERS)->insertUsing(
                 columns: ['elementId', 'ownerId', 'sortOrder'],
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
+                    ->join(Table::ELEMENTS.' as e', 'e.id', '=', 'o.elementId')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
+                    ->whereNull('e.dateDeleted')
                     ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
@@ -448,7 +452,9 @@ readonly class Drafts
                 $newCanonical = $draft;
             }
 
-            $recordActivity?->__invoke($newCanonical);
+            if ($recordActivity !== null && $newCanonical instanceof Entry) {
+                $recordActivity($newCanonical);
+            }
 
             event(new DraftApplied(
                 canonical: $newCanonical,

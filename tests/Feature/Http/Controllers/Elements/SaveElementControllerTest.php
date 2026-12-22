@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -321,6 +322,28 @@ describe('store', function () {
             ->and($userRecord->firstName)->toBe('Updated');
     });
 
+    it('keeps a user’s password reset requirement when saving the user element', function () {
+        $targetUser = UserModel::factory()->createElement();
+        DB::table(Table::USERS)
+            ->where('id', $targetUser->id)
+            ->update(['passwordResetRequired' => true]);
+
+        actingAs(UserModel::factory()->admin()->createElement());
+
+        postJson(action([SaveElementController::class, 'store']), [
+            'elementType' => User::class,
+            'elementId' => $targetUser->id,
+            'fullName' => 'Updated Name',
+        ])->assertOk();
+
+        $userRecord = DB::table(Table::USERS)
+            ->where('id', $targetUser->id)
+            ->first();
+
+        expect($userRecord->fullName)->toBe('Updated Name')
+            ->and((bool) $userRecord->passwordResetRequired)->toBeTrue();
+    });
+
     it('doesn’t let non-admins change other users’ usernames', function () {
         Edition::set(Edition::Pro);
 
@@ -440,7 +463,7 @@ describe('store', function () {
             ]);
         $entry->errors()->add('title', 'Title is invalid.');
 
-        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public function saveElement(
                 ElementInterface $element,
@@ -479,7 +502,7 @@ describe('store', function () {
                 'slug' => 'canonical-title',
             ]);
 
-        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        app()->instance(ElementsService::class, new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public function saveElement(
                 ElementInterface $element,
@@ -518,7 +541,7 @@ describe('store', function () {
             ]);
         actingAs(UserModel::findOrFail(auth()->id()));
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public ?bool $capturedCrossSiteValidate = null;
 
@@ -776,7 +799,7 @@ describe('storeForDerivative', function () {
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public int $saveCalls = 0;
 
@@ -828,7 +851,7 @@ describe('storeForDerivative', function () {
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class)) extends ElementsService
+        $elements = new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class)) extends ElementsService
         {
             public int $saveCalls = 0;
 

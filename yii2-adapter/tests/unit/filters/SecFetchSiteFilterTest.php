@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -45,7 +46,7 @@ class SecFetchSiteFilterTest extends TestCase
     {
         parent::tearDown();
 
-        app()->bind('request', fn() => $this->originalRequest);
+        app()->bind('request', fn () => $this->originalRequest);
     }
 
     public function testAllowsSameOriginForUnsafeMethods(): void
@@ -85,7 +86,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn() => $request);
+        app()->bind('request', fn () => $request);
 
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
@@ -100,7 +101,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn() => $request);
+        app()->bind('request', fn () => $request);
 
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
@@ -123,7 +124,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('GET');
 
-        app()->bind('request', fn() => $request);
+        app()->bind('request', fn () => $request);
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
         $this->filter->originOnly = true;
@@ -137,7 +138,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn() => $request);
+        app()->bind('request', fn () => $request);
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
         $this->filter->originOnly = false;

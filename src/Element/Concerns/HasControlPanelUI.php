@@ -448,9 +448,7 @@ JS, [
                     'elementType' => static::class,
                     'elementId' => $this->id,
                     'siteId' => $this->siteId,
-                    'confirm' => t('Are you sure you want to delete this {type}?', [
-                        'type' => $isDraft ? t('draft') : static::lowerDisplayName(),
-                    ]),
+                    'confirm' => t('Are you sure you want to delete this {type}?', ['type' => $type]),
                     'redirect' => Url::cpUrl($redirectUrl),
                 ],
             ];
@@ -652,7 +650,7 @@ JS, [
                         'siteId' => $this->siteId,
                         'ownerId' => $this instanceof NestedElementInterface ? $this->getOwnerId() : null,
                         'confirm' => t('Are you sure you want to delete this {type}?', [
-                            'type' => $isDraft ? t('draft') : static::lowerDisplayName(),
+                            'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                         ]),
                         'redirect' => Url::cpUrl($redirectUrl),
                     ]),

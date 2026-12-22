@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\BackupCommands\PostgresBackupCommand;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Database\Events\BackupCreated;
 use CraftCms\Cms\Database\Events\BackupCreating;
@@ -148,10 +149,12 @@ it('returns a generated backup path and writes the backup file', function () {
     expect(is_file($backupPath))->toBeTrue();
     expect(file_get_contents($backupPath))->toBe('generated-backup');
 
-    @unlink($backupPath);
+    File::delete($backupPath);
 });
 
 it('increments generated backup path names when a collision exists', function () {
+    $this->freezeTime();
+
     $backups = app(Backups::class);
 
     $firstPath = $backups->getBackupFilePath();
@@ -162,7 +165,22 @@ it('increments generated backup path names when a collision exists', function ()
     expect($nextPath)->not->toBe($firstPath);
     expect($nextPath)->toEndWith('--1.sql');
 
-    @unlink($firstPath);
+    File::delete($firstPath);
+});
+
+it('increments generated backup path names when a zipped backup has the name', function () {
+    $this->freezeTime();
+
+    $backups = app(Backups::class);
+
+    $firstPath = $backups->getBackupFilePath();
+    file_put_contents($backups->zipPath($firstPath), 'existing');
+
+    $nextPath = $backups->getBackupFilePath();
+
+    expect($nextPath)->toEndWith('--1.sql');
+
+    File::delete($backups->zipPath($firstPath));
 });
 
 it('throws when backups are disabled in config', function () {
@@ -495,7 +513,7 @@ it('writes the connection’s SSL options to the mysql defaults file', function 
             'ssl_key=/etc/ssl/key.pem',
         );
     } finally {
-        unlink($path);
+        File::delete($path);
     }
 });
 
@@ -586,3 +604,93 @@ it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
     expect($commands[0])->toContain("--extension='pg_trgm'")
         ->and($commands[1])->not->toContain('--extension');
 })->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
+
+function backupsTestPgsqlSchemaConnection(): PostgresConnection
+{
+    $schema = 'backups_test_'.bin2hex(random_bytes(4));
+    $connection = DB::build([...DB::connection()->getConfig(), 'name' => 'backups_test_schema', 'prefix' => '', 'schema' => $schema, 'search_path' => $schema]);
+    $connection->statement("CREATE SCHEMA $schema");
+    $connection->statement('CREATE TABLE items (id int PRIMARY KEY, name text)');
+    $connection->insert("INSERT INTO items VALUES (1, 'Backed up')");
+
+    return $connection;
+}
+
+function backupsTestDropPgsqlSchema(PostgresConnection $connection): void
+{
+    $connection->statement('DROP SCHEMA IF EXISTS '.$connection->getConfig('schema').' CASCADE');
+    DB::purge('backups_test_schema');
+}
+
+it('rolls back plain-format PostgreSQL restores when a statement fails', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+
+        $connection->update("UPDATE items SET name = 'Changed'");
+        $connection->statement('CREATE VIEW item_names AS SELECT name FROM items');
+
+        expect(fn () => app(Backups::class)->restore($backupPath, $connection))
+            ->toThrow(CommandFailedException::class, 'cannot drop table');
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Changed'])
+            ->and($connection->scalar("SELECT count(*) FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'items_pkey'"))->toBe(1);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('restores plain-format PostgreSQL backups over tables they don’t include', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $connection->statement('COMMENT ON SCHEMA '.$connection->getConfig('schema')." IS 'Line one;\nLine two'");
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+
+        $connection->update("UPDATE items SET name = 'Changed'");
+        $connection->statement('CREATE TABLE added_after_backup (id int)');
+
+        app(Backups::class)->restore($backupPath, $connection);
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Backed up']);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('passes plain-format PostgreSQL backups to psql without their schema statements', function (string $backup, string $expected) {
+    $backupPath = $this->tempDir.'/plain.sql';
+    file_put_contents($backupPath, $backup);
+
+    $input = new PostgresBackupCommand(backupsTestPgsqlConnection(), $backupPath)->restoreInput();
+
+    expect(implode('', iterator_to_array($input, false)))->toEndWith("\n".$expected);
+})->with([
+    'quoted schema name with an apostrophe' => [
+        "DROP TABLE IF EXISTS \"tenant's\".items;\nCOMMENT ON SCHEMA \"tenant's\" IS 'Line one;\nLine two';\nCREATE TABLE \"tenant's\".items (id int);\n",
+        "DROP TABLE IF EXISTS \"tenant's\".items;\nCREATE TABLE \"tenant's\".items (id int);\n",
+    ],
+    'backup that ends inside a schema comment' => [
+        "DROP TABLE IF EXISTS public.items;\nCOMMENT ON SCHEMA public IS 'Line one;\n",
+        "DROP TABLE IF EXISTS public.items;\nCOMMENT ON SCHEMA public IS 'Line one;\n",
+    ],
+]);
+
+it('restores plain-format PostgreSQL backups when the schema doesn’t exist', function () {
+    $connection = backupsTestPgsqlSchemaConnection();
+
+    try {
+        $backupPath = $this->tempDir.'/plain.sql';
+        app(Backups::class)->backupTo($backupPath, $connection);
+        $connection->statement('DROP SCHEMA '.$connection->getConfig('schema').' CASCADE');
+
+        app(Backups::class)->restore($backupPath, $connection);
+
+        expect($connection->table('items')->pluck('name')->all())->toBe(['Backed up']);
+    } finally {
+        backupsTestDropPgsqlSchema($connection);
+    }
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');

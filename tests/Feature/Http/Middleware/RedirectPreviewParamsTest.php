@@ -52,11 +52,20 @@ it('lets shared caches store site redirects', function () {
         ->and($response->headers->hasCacheControlDirective('private'))->toBeFalse();
 });
 
-it('leaves action requests alone, as they always get no-cache headers', function (string $url) {
-    $this->get($url)->assertOk();
+it('redirects on plugin routes in the craft group', function () {
+    Route::middleware(['web', 'craft'])->get('plugin-page', fn () => 'page');
+
+    $this->get('/plugin-page?x-craft-preview=foo')->assertStatus(301)->assertHeader('Location', '/plugin-page');
+});
+
+it('leaves action and control panel requests alone', function (string $url) {
+    Route::middleware(['web', 'craft'])->get(Cms::config()->routing->cpTrigger.'/plugin-page', fn () => 'page');
+
+    $this->get(str_replace('{cpTrigger}', Cms::config()->routing->cpTrigger, $url))->assertOk();
 })->with([
     'action path' => '/actions/app/health-check?foo=bar&x-craft-preview=1',
     'action param' => '/?action=app/health-check&foo=bar&x-craft-preview=1',
+    'control panel' => '/{cpTrigger}/plugin-page?x-craft-preview=1',
 ]);
 
 it('rejects expired tokens rather than redirecting', function () {
