@@ -147,27 +147,25 @@
         return;
     }
 
-    $aliasClientLogger = static function (string $class) use (&$aliasClientLogger, $clientLogger, $legacyClientLogger): void {
-        if (strcasecmp($class, $legacyClientLogger) === 0) {
-            class_exists($clientLogger);
+    $loading = false;
 
+    spl_autoload_register(static function (string $class) use (&$loading, $clientLogger, $legacyClientLogger): void {
+        if ($loading || (strcasecmp($class, $clientLogger) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0)) {
             return;
         }
 
-        if (strcasecmp($class, $clientLogger) !== 0) {
-            return;
-        }
+        $loading = true;
 
-        foreach (spl_autoload_functions() as $autoload) {
-            if ($autoload !== $aliasClientLogger && !class_exists($clientLogger, false)) {
-                $autoload($class);
+        try {
+            if (!class_exists($clientLogger, false)) {
+                spl_autoload_call($clientLogger);
             }
+        } finally {
+            $loading = false;
         }
 
         if (class_exists($clientLogger, false)) {
             class_alias($clientLogger, $legacyClientLogger, false);
         }
-    };
-
-    spl_autoload_register($aliasClientLogger, prepend: true);
+    }, prepend: true);
 })();
