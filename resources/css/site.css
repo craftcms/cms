@@ -14,27 +14,34 @@ craft-radio > input[type='radio'] {
 }
 
 :is(
-    craft-checkbox,
-    craft-combobox,
-    craft-input,
-    craft-input-color,
-    craft-input-copy,
-    craft-input-date,
-    craft-input-handle,
-    craft-input-money,
-    craft-input-password,
-    craft-input-search,
-    craft-input-time,
-    craft-radio,
-    craft-select,
-    craft-select-color,
-    craft-select-rich,
-    craft-slide-picker,
-    craft-switch,
-    craft-textarea
-  )
-  > :focus-visible {
-  outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
-    var(--c-color-focus-outline);
-  outline-offset: var(--c-focus-outline-offset);
+  craft-checkbox,
+  craft-combobox,
+  craft-input,
+  craft-input-color,
+  craft-input-copy,
+  craft-input-date,
+  craft-input-handle,
+  craft-input-money,
+  craft-input-password,
+  craft-input-search,
+  craft-input-time,
+  craft-radio,
+  craft-select,
+  craft-select-color,
+  craft-select-rich,
+  craft-slide-picker,
+  craft-switch,
+  craft-textarea
+) {
+  color-scheme: var(--c-color-scheme, inherit);
+
+  & > :is(input, select, textarea) {
+    color: inherit;
+  }
+
+  & > :focus-visible {
+    outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
+      var(--c-color-focus-outline);
+    outline-offset: var(--c-focus-outline-offset);
+  }
 }

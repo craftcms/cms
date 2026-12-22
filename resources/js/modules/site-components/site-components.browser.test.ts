@@ -57,6 +57,8 @@ const PROPERTIES = [
   ]),
   'border-top-left-radius',
   'background-color',
+  'color',
+  'font-family',
   'font-size',
   'height',
 ];
@@ -208,6 +210,82 @@ it.each(Object.keys(siteComponents))(
   }
 );
 
+it.each(['light', 'dark'])(
+  'gives every field the page’s font and readable text in the %s theme',
+  async (theme) => {
+    const root = await mount(
+      `<div data-theme="${theme}" style="font-family: Georgia; background: var(--c-surface-default)">${MARKUP}</div>`
+    );
+    const wrapper = root.querySelector('div')!;
+    const surface = getComputedStyle(wrapper).backgroundColor;
+    const fields = [
+      ...root.querySelectorAll(
+        'input:not([type=checkbox], [type=radio], [type=color], [type=hidden]), textarea, select'
+      ),
+    ];
+
+    expect(fields.length).toBeGreaterThan(5);
+
+    for (const field of fields) {
+      const {color, fontFamily} = getComputedStyle(field);
+      const name = `${field.parentElement!.localName} > ${field.localName}`;
+
+      // Hex values are monospaced.
+      if (!field.closest('craft-input-color')) {
+        expect.soft(fontFamily, name).toBe('Georgia');
+      }
+
+      expect.soft(contrast(color, surface), name).toBeGreaterThan(4.5);
+    }
+  }
+);
+
+it.each(['light', 'dark'])(
+  'draws a visible progress bar in a dark brand color in the %s theme',
+  async (theme) => {
+    const root = await mount(
+      `<div data-theme="${theme}" style="--c-brand: #3b0a8f; background: var(--c-surface-default)"><craft-progress-bar label="Progress" progress="50"></craft-progress-bar></div>`
+    );
+    const fill = root
+      .querySelector('craft-progress-bar')!
+      .shadowRoot!.querySelector('.progress-bar__fill')!;
+
+    expect(
+      contrast(
+        getComputedStyle(fill).backgroundColor,
+        getComputedStyle(root.querySelector('div')!).backgroundColor
+      )
+    ).toBeGreaterThanOrEqual(3);
+  }
+);
+
+it.each([
+  ['', {small: 24, medium: 32, large: 44}],
+  ['--c-size-control-md: 48px', {small: 36, medium: 48, large: 66}],
+])(
+  'makes buttons and inputs of a size the same height with "%s"',
+  async (css, heights) => {
+    addStyle(`:root, [data-theme] {${css}}`);
+
+    for (const [size, height] of Object.entries(heights)) {
+      const root = await mount(
+        `<div data-theme="light" style="font: 12px/1 sans-serif">
+          <craft-button size="${size}">Go</craft-button>
+          <craft-input size="${size}" label="Name"></craft-input>
+        </div>`
+      );
+
+      expect(
+        ['craft-button', 'craft-input > input'].map(
+          (selector) =>
+            root.querySelector(selector)!.getBoundingClientRect().height
+        ),
+        size
+      ).toEqual([height, height]);
+    }
+  }
+);
+
 it('leaves the page’s own styles alone', async () => {
   addStyle(':root {--spacing: 7px; --color-slate-500: rgb(1, 2, 3)}');
   const root = await mount('<craft-card><p>Body</p></craft-card>');
@@ -276,6 +354,7 @@ it.each(['light', 'dark'])(
 
       for (const [text, surface, minimum] of [
         ['--c-color-accent-on-quiet', '--c-surface-default', 4.5],
+        ['--c-color-accent-border-normal', '--c-surface-default', 3],
         ['--c-color-accent-border-loud', '--c-surface-default', 3],
       ] as const) {
         const ratio = contrast(resolve(text), resolve(surface));

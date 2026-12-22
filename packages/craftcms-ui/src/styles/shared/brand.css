@@ -55,18 +55,13 @@
     var(--c-brand) 22%,
     var(--c-surface-default)
   );
-  --c-brand-border-normal: color-mix(
-    in oklab,
-    var(--c-brand) 45%,
-    var(--c-surface-default)
-  );
   --c-color-accent-fill-normal: var(
     --c-brand-fill-normal,
     var(--c-color-blue-fill-normal)
   );
   --c-color-accent-on-normal: var(--c-brand-ink, var(--c-color-blue-on-normal));
   --c-color-accent-border-normal: var(
-    --c-brand-border-normal,
+    --c-brand-edge,
     var(--c-color-blue-border-normal)
   );
 

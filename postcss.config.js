@@ -87,8 +87,8 @@ const THEME_PREFIX = '--c-theme-';
  * wins the cascade. This renames each one, and its keyframes, under
  * `--c-theme-`/`c-theme-`. Components only read `--c-` names, so they don't
  * need the originals. Outside rules for Craft's own elements, it also drops
- * every declaration that isn't a custom property, such as `color-scheme` on
- * `:root`.
+ * every declaration that isn't a custom property, except `color-scheme`, which
+ * becomes `--c-color-scheme` for the site stylesheet to give to form fields.
  */
 const siteTheme = {
   postcssPlugin: 'craft-site-theme',
@@ -114,6 +114,10 @@ const siteTheme = {
     root.walkDecls((decl) => {
       if (decl.parent.type === 'atrule' && decl.parent.name === 'property') {
         return;
+      }
+
+      if (decl.prop === 'color-scheme' && !isComponentDecl(decl)) {
+        decl.prop = '--c-color-scheme';
       }
 
       if (!decl.prop.startsWith('--') && !isComponentDecl(decl)) {
