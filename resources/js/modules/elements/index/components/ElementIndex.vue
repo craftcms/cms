@@ -564,7 +564,9 @@
           :can-move-row="structure?.canMoveRow"
           @toggle-structure="toggleStructure"
           @move-structure-row="moveRow"
-          @reorder="(from, to) => rowReorder?.move(from, to)"
+          @reorder="
+            (from, to, withDraggees) => rowReorder?.move(from, to, withDraggees)
+          "
         >
           <template v-if="selectAllOffer" #header-after>
             <SelectAllBanner

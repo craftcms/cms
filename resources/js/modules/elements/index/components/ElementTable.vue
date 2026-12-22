@@ -97,7 +97,11 @@
       announced?: boolean,
     ];
     moveStructureRowTo: [id: string | number, value: string];
-    reorder: [startIndex: number, finishIndex: number];
+    /**
+     * `withDraggees` is false for a keyboard Move, which moves only the row,
+     * not the rest of the selection.
+     */
+    reorder: [startIndex: number, finishIndex: number, withDraggees: boolean];
   }>();
 
   const readOnly = computed(() => props.selection.readOnly.value);
@@ -241,7 +245,7 @@
     :row-attributes="rowAttributes"
     :row-behavior="itemBehavior"
     @row-ref="(el, row) => structureDrag.setRowRef(el, row.id)"
-    @reorder="(from, to) => emit('reorder', from, to)"
+    @reorder="(from, to, announced) => emit('reorder', from, to, !announced)"
   >
     <template #leading-header>
       <th

@@ -69,7 +69,12 @@ interface UseElementIndexOptions {
   exportElements?: ExportElementIndex;
   rowReorder?: {
     enabled: MaybeRefOrGetter<boolean>;
-    move(from: number, to: number): void | Promise<void>;
+    /** `withDraggees` is false for a keyboard Move, which moves only the row. */
+    move(
+      from: number,
+      to: number,
+      withDraggees?: boolean
+    ): void | Promise<void>;
   };
   enableRowSelection?: (row: ElementIndexRow) => boolean;
   /** Whether more than one row can be selected at a time. Defaults to true. */
@@ -643,7 +648,8 @@ export function useElementIndex(options: UseElementIndexOptions) {
             enabled: computed(() =>
               Boolean(toValue(options.rowReorder!.enabled))
             ),
-            move: (from, to) => options.rowReorder!.move(from, to),
+            move: (from, to, withDraggees) =>
+              options.rowReorder!.move(from, to, withDraggees),
           },
         }
       : {}),
