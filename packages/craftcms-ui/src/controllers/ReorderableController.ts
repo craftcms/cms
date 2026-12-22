@@ -74,8 +74,6 @@ export class ReorderableController implements ReactiveController {
   #cleanup: (() => void) | null = null;
   #draggableCleanup: (() => void) | null = null;
   #pressedIndex: number | null = null;
-  /** The last item data the pointer was over, kept while it crosses a gap. */
-  #lastData: Data | null = null;
 
   constructor(
     host: ReactiveControllerHost & HTMLElement,
@@ -96,18 +94,17 @@ export class ReorderableController implements ReactiveController {
         getIsSticky: () => true,
         getData: ({input}) => {
           const index = this.#indexAt(input.clientX, input.clientY);
-          if (index !== null) {
-            this.#lastData = attachClosestEdge(
-              {index},
-              {
-                element: this.#items[index]!.element,
-                input,
-                allowedEdges: ['top', 'bottom'],
-              }
-            );
-          }
 
-          return this.#lastData ?? {};
+          return index === null
+            ? {}
+            : attachClosestEdge(
+                {index},
+                {
+                  element: this.#items[index]!.element,
+                  input,
+                  allowedEdges: ['top', 'bottom'],
+                }
+              );
         },
       }),
       monitorForElements({
@@ -197,7 +194,10 @@ export class ReorderableController implements ReactiveController {
     }
   };
 
-  /** The index of the item under the given point, if any. */
+  /**
+   * The index of the item under the given point, or over a gap or the host's
+   * padding, the one nearest it. Null when there are no items.
+   */
   #indexAt(x: number, y: number): number | null {
     const root = this.#host.shadowRoot ?? document;
     // Past the element pragmatic keeps under the pointer while it drags.
@@ -208,7 +208,24 @@ export class ReorderableController implements ReactiveController {
       ({element}) => !!hit && composedContains(element, hit)
     );
 
-    return index === -1 ? null : index;
+    if (index !== -1) {
+      return index;
+    }
+
+    let nearest: number | null = null;
+    let nearestDistance = Infinity;
+
+    this.#items.forEach(({element}, i) => {
+      const rect = element.getBoundingClientRect();
+      const distance = Math.max(rect.top - y, y - rect.bottom, 0);
+
+      if (distance < nearestDistance) {
+        nearest = i;
+        nearestDistance = distance;
+      }
+    });
+
+    return nearest;
   }
 
   /**
@@ -242,7 +259,6 @@ export class ReorderableController implements ReactiveController {
     this.#draggableCleanup?.();
     this.#draggableCleanup = null;
     this.#pressedIndex = null;
-    this.#lastData = null;
 
     if (this.draggingIndex !== null || this.dropIndex !== null) {
       this.draggingIndex = null;
