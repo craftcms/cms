@@ -187,6 +187,7 @@ module.exports = {
         'development/eager-loading',
         'development/image-transforms',
         'development/forms',
+        'development/web-components',
         'development/accessibility',
         'development/graphql',
         'development/collections',

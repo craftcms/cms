@@ -92,7 +92,7 @@ Craft de-duplicates identical snippets, so you can safely register the same reso
 - `@craftScript` (optionally paired with `@endCraftScript`)
 
 `@craftRegisterWebComponents`
-:   Loads Craft’s web components, such as `<craft-button>`, in the `@craftHead` hook. See the [registerWebComponents()](../twig/functions.md#registerwebcomponents) Twig function.
+:   Loads Craft’s [web components](../../development/web-components.md), such as `<craft-button>`, in the `@craftHead` hook. Pass a list of tag names, such as `@craftRegisterWebComponents(['craft-button'])`, to load only those. See the [registerWebComponents()](../twig/functions.md#registerwebcomponents) Twig function.
 
 ## Response
 

@@ -580,7 +580,7 @@ This works similarly to the [raw](https://twig.symfony.com/doc/3.x/filters/raw.h
 
 ### `registerWebComponents`
 
-Loads Craft’s web components, such as `<craft-button>`, on a site page. The scripts and styles go out with [head()](#head).
+Loads Craft’s [web components](../../development/web-components.md), such as `<craft-button>`, on a site page. The scripts and styles go out with [head()](#head).
 
 ```twig
 {% do registerWebComponents() %}
@@ -588,9 +588,13 @@ Loads Craft’s web components, such as `<craft-button>`, on a site page. The sc
 <craft-button variant="primary" href="{{ url('account') }}">My account</craft-button>
 ```
 
-The components get Craft’s theme without changing your site’s own styles, including a Tailwind theme. Add `data-theme="dark"` to an element to give the components in it Craft’s dark theme.
+Each component loads when its tag is on the page. To load only certain components, pass their tag names:
 
-OAuth login buttons from `OAuth.getLoginButtons()` load the components themselves.
+```twig
+{% do registerWebComponents(['craft-button', 'craft-callout']) %}
+```
+
+See [Theming](../../development/web-components.md#theming) to match the components to your site.
 
 ### `renderObjectTemplate`
 
