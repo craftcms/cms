@@ -136,3 +136,32 @@ it('changes a tree item’s level with left and right, skipping gaps it can’t 
   expect(committed).toEqual([[1, 2]]);
   expect(messages.at(-1)).toBe('Moved Bravo to position 2, level 2');
 });
+
+it('leaves a popover it’s in open when Escape cancels the move', async () => {
+  await import('../popover/popover.js');
+  await import('../button/button.js');
+  document.body.innerHTML = `
+    <craft-popover>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content"><craft-reorder-button></craft-reorder-button></div>
+    </craft-popover>
+  `;
+  const popover = document.querySelector<any>('craft-popover')!;
+  await popover.updateComplete;
+  popover.open = true;
+  await popover.updateComplete;
+  button = document.querySelector('craft-reorder-button')!;
+  await button.updateComplete;
+  start(1, 3);
+
+  await userEvent.keyboard('{ArrowDown}{Escape}');
+  await popover.updateComplete;
+
+  expect(commits).toEqual([]);
+  expect(button.moving).toBe(false);
+  expect(popover.open).toBe(true);
+
+  // A later Escape still closes it.
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => popover.open).toBe(false);
+});

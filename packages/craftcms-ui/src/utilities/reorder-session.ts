@@ -1,3 +1,4 @@
+import {claimEscape} from './overlay-escape.js';
 import {t} from './translate.js';
 import type CraftReorderButton from '../components/reorder-button/reorder-button.js';
 
@@ -325,6 +326,7 @@ export class ReorderSession {
         break;
       case 'Escape':
         this.cancel();
+        this.#claimEscapeRelease();
         break;
       default:
         handled = false;
@@ -355,6 +357,21 @@ export class ReorderSession {
       this.commit();
     }
   };
+
+  /**
+   * Claims the release of the Escape that canceled the move, as popovers and
+   * other overlays around the list close on Escape's keyup.
+   */
+  #claimEscapeRelease(): void {
+    const button = this.#options.button;
+    const onKeyUp = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        claimEscape(event);
+        button.removeEventListener('keyup', onKeyUp, true);
+      }
+    };
+    button.addEventListener('keyup', onKeyUp, true);
+  }
 
   /** A click on the button drops the item too, rather than opening the menu. */
   #onClick = (event: MouseEvent): void => {
