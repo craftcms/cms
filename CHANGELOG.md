@@ -237,10 +237,10 @@
 - Fixed a bug where renaming an asset folder didn’t update the paths of subfolders whose paths differed in case. ([#20773](https://github.com/craftcms/cms/issues/20773))
 - Fixed a bug where MCP tools returned root-relative asset URLs.
 - Fixed a bug where applying an outdated draft could delete other sites’ nested entries in required Matrix fields. ([#20838](https://github.com/craftcms/cms/issues/20838))
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-24vg-rp56-rf5c)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-53c3-ggrg-m3hg)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-r4pw-6wr6-6rm8)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-2xwp-6jjc-hfmm)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-24vg-rp56-rf5c](https://github.com/craftcms/cms/security/advisories/GHSA-24vg-rp56-rf5c))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. ([GHSA-53c3-ggrg-m3hg](https://github.com/craftcms/cms/security/advisories/GHSA-53c3-ggrg-m3hg))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-r4pw-6wr6-6rm8](https://github.com/craftcms/cms/security/advisories/GHSA-r4pw-6wr6-6rm8))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. ([GHSA-2xwp-6jjc-hfmm](https://github.com/craftcms/cms/security/advisories/GHSA-2xwp-6jjc-hfmm))
 
 ## 5.12.1 - 2026-11-10
 
