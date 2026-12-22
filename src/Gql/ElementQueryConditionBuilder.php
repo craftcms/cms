@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql;
 
 use ArrayObject;
 use Closure;
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\QueryParam;
@@ -15,6 +16,7 @@ use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Addresses as AddressesField;
 use CraftCms\Cms\Field\Assets as AssetField;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
@@ -35,6 +37,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Language\AST\ArgumentNode;
@@ -44,8 +47,11 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Type\Definition\NamedType;
+use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\UnionType;
 use GraphQL\Utils\AST;
 use InvalidArgumentException;
 use WeakMap;
@@ -145,7 +151,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Load up all eager loading rules.
         $extractedConditions = [
-            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global'),
+            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
         ];
 
         if (! empty($rootPlan->criteria['withTransforms'])) {
@@ -192,6 +198,192 @@ class ElementQueryConditionBuilder extends Component
         }
 
         return false;
+    }
+
+    /**
+     * Returns whether the active schema defines a special eager-loadable node.
+     *
+     * Unknown fields aren’t rejected outside of debug mode, so without this, arguments on a node that the schema
+     * leaves out would still filter the eager-loaded (and counted) elements. This mirrors the conditional fields
+     * defined by the element interfaces.
+     *
+     * @param  string|null  $elementType  The type of the elements the node is on, if it's known
+     */
+    private function _isSpecialNodeInSchema(string $nodeName, ?string $elementType): bool
+    {
+        // On element types that don't have it, a node named like a built-in relation is a custom field
+        if (! $this->_isBuiltInRelation($nodeName, $elementType)) {
+            return true;
+        }
+
+        return match ($nodeName) {
+            'author', 'authors', 'uploader' => GqlHelper::canQueryAllUsers(),
+            'draftCreator' => GqlHelper::canQueryDrafts() && GqlHelper::canQueryAllUsers(),
+            'revisionCreator' => GqlHelper::canQueryRevisions() && GqlHelper::canQueryAllUsers(),
+            'drafts' => GqlHelper::canQueryDrafts(),
+            'currentRevision', 'revisions' => GqlHelper::canQueryRevisions(),
+            'photo' => GqlHelper::isSchemaAwareOf('volumes.'.ProjectConfig::get('users.photoVolumeUid')),
+            default => true,
+        };
+    }
+
+    /**
+     * Returns whether the eager-loader resolves a handle to a built-in relation, rather than a custom field, for
+     * elements of a type.
+     *
+     * `author` and `authors` are only built-in relations on entries, `uploader` on assets, and `photo` and `addresses`
+     * on users. Unknown element types are treated as having them.
+     *
+     * @param  string|null  $elementType  The type of the elements, if it's known
+     */
+    private function _isBuiltInRelation(string $handle, ?string $elementType): bool
+    {
+        $ownerType = match ($handle) {
+            'author', 'authors' => Entry::class,
+            'uploader' => Asset::class,
+            'photo', 'addresses' => User::class,
+            default => null,
+        };
+
+        if ($ownerType !== null) {
+            return $elementType === null || is_a($elementType, $ownerType, true);
+        }
+
+        return isset($this->_getKnownSpecialEagerLoadNodes()[$handle]);
+    }
+
+    /**
+     * Returns the type of the elements a node eager-loads, if it's known.
+     *
+     * @param  string|null  $elementType  The type of the elements the node is on, if it's known
+     */
+    private function _nestedElementType(string $nodeName, ?FieldInterface $craftContentField, ?FieldInterface $layoutField, ?string $elementType): ?string
+    {
+        // Unless it's a field in the fragment's layout, the eager-loader resolves a built-in relation before custom fields
+        if (! $layoutField instanceof EagerLoadingFieldInterface && $this->_isBuiltInRelation($nodeName, $elementType)) {
+            return match ($nodeName) {
+                'author', 'authors', 'uploader', 'draftCreator', 'revisionCreator' => User::class,
+                'photo' => Asset::class,
+                'addresses' => Address::class,
+                'parent', 'ancestors', 'children', 'descendants', 'currentRevision', 'drafts', 'revisions', self::LOCALIZED_NODENAME => $elementType,
+                default => null,
+            };
+        }
+
+        return $craftContentField ? $this->_sourceElementType($craftContentField) : null;
+    }
+
+    /**
+     * Returns the type of the elements within a field, or at the root of the query if there's no field, if it's known.
+     */
+    private function _sourceElementType(?FieldInterface $parentField): ?string
+    {
+        if ($parentField instanceof BaseRelationField) {
+            return $parentField::elementType();
+        }
+
+        if ($parentField instanceof Matrix) {
+            return Entry::class;
+        }
+
+        if ($parentField instanceof AddressesField) {
+            return Address::class;
+        }
+
+        if ($parentField !== null) {
+            return null;
+        }
+
+        return $this->_elementTypeByGqlType(Type::getNamedType($this->_resolveInfo->returnType));
+    }
+
+    /**
+     * Returns the type of the elements a GraphQL type is for, if it's known.
+     *
+     * A union, such as the one a section's entries query returns, is for an element type if all its types are.
+     */
+    private function _elementTypeByGqlType(?Type $type): ?string
+    {
+        if ($type instanceof UnionType) {
+            $elementTypes = array_unique(array_map($this->_elementTypeByGqlType(...), $type->getTypes()));
+
+            return count($elementTypes) === 1 ? array_first($elementTypes) : null;
+        }
+
+        if (! $type instanceof NamedType) {
+            return null;
+        }
+
+        $elementType = $this->_elementTypeByGqlTypeName($type->name());
+        if ($elementType === null && $type instanceof ObjectType) {
+            foreach ($type->getInterfaces() as $interface) {
+                $elementType ??= $this->_elementTypeByGqlTypeName($interface->name());
+            }
+        }
+
+        return $elementType;
+    }
+
+    /**
+     * Returns the type of the elements a GraphQL type is for, by the type's name, if it's known.
+     */
+    private function _elementTypeByGqlTypeName(string $name): ?string
+    {
+        return match ($name) {
+            'EntryInterface' => Entry::class,
+            'AssetInterface' => Asset::class,
+            'UserInterface' => User::class,
+            'AddressInterface' => Address::class,
+            default => $this->_entryTypeByGqlTypeName($name) ? Entry::class : null,
+        };
+    }
+
+    /**
+     * Returns the eager-loadable field that has a handle in the field layouts, as the eager-loader resolves it.
+     *
+     * The handle can have a field layout provider’s handle as a prefix, such as `news:relatedEntries`.
+     *
+     * @param  string|null  $elementType  The type of the elements the handle is on, if it's known
+     * @return (FieldInterface&EagerLoadingFieldInterface)|false|null The field, `null` if no field layout has an eager-loadable field with the handle, or `false` if different fields have it or it's a Link field
+     */
+    private function _resolveFieldByLayoutHandle(string $handle, ?string $elementType): FieldInterface|false|null
+    {
+        if (str_contains($handle, ':')) {
+            [$providerHandle, $fieldHandle] = explode(':', $handle, 2);
+        } else {
+            $providerHandle = null;
+            $fieldHandle = $handle;
+        }
+
+        $field = null;
+        // The eager-loader resolves handles through the element type's field layouts, which have their providers set
+        $fieldLayouts = $elementType !== null && is_subclass_of($elementType, ElementInterface::class)
+            ? $elementType::fieldLayouts(null)
+            : Fields::getAllLayouts();
+
+        foreach ($fieldLayouts as $fieldLayout) {
+            if ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle) {
+                continue;
+            }
+
+            $layoutField = $fieldLayout->getFieldByHandle($fieldHandle);
+            if (! $layoutField instanceof EagerLoadingFieldInterface) {
+                continue;
+            }
+
+            // Link fields aren't eager-loaded from here, and have no schema conditions to apply
+            if ($layoutField instanceof Link) {
+                return false;
+            }
+
+            if ($field !== null && $field->id !== $layoutField->id) {
+                return false;
+            }
+
+            $field = $layoutField;
+        }
+
+        return $field;
     }
 
     private function _canSpecialFieldBeAliased(string $nodeName): bool
@@ -364,9 +556,10 @@ class ElementQueryConditionBuilder extends Component
      * @param  Node|null  $wrappingFragment  the wrapping fragment node, if any
      * @param  string  $context  the context in which to search fields
      * @param  GqlInlineFragmentInterface|null  $fragmentEntity  the entity of the inline fragment being traversed, if any
+     * @param  string|null  $elementType  the type of the elements whose nodes are being traversed, if it's known
      * @return list<EagerLoadPlan>
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
@@ -395,6 +588,7 @@ class ElementQueryConditionBuilder extends Component
                 // Resolve the node through the fragment's field layout, so layout handle overrides are eager-loaded
                 // and a node never resolves to another field that merely has the same global handle.
                 // Link fields aren't eager-loaded from here, as with global fields.
+                $layoutField = null;
                 if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
                     if ($layoutField instanceof EagerLoadingFieldInterface && ! $layoutField instanceof Link) {
@@ -402,6 +596,29 @@ class ElementQueryConditionBuilder extends Component
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;
                     }
+                }
+
+                // A Link field named like a special node, such as `drafts`, would otherwise get a plan with the node's
+                // arguments and no schema conditions, which `_count` would then count
+                if ($layoutField instanceof Link) {
+                    continue;
+                }
+
+                // Outside the fragment's layout, the eager-loader resolves a handle named like another element type's built-in
+                // relation, such as `photo` on entries, through the field layouts
+                if ($layoutField === null && isset($this->_getKnownSpecialEagerLoadNodes()[(string) $nodeName]) && ! $this->_isBuiltInRelation((string) $nodeName, $elementType)) {
+                    $resolvedField = $this->_resolveFieldByLayoutHandle((string) $nodeName, $elementType);
+                    if ($resolvedField === false) {
+                        continue;
+                    }
+                    $craftContentField = $resolvedField ?? $craftContentField;
+                }
+
+                // Unless it's prefixed for a field in the fragment's layout, a plan named like a special node such as
+                // `drafts` loads that node, even if a custom field has the same handle. Nodes the schema leaves out must
+                // not filter (or count) anything.
+                if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema((string) $nodeName, $elementType)) {
+                    continue;
                 }
 
                 // Within a Matrix field, a node named like an element attribute such as `drafts` is only a custom field if
@@ -514,7 +731,7 @@ class ElementQueryConditionBuilder extends Component
                             $traverseContext = $context;
                         }
 
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType((string) $nodeName, $craftContentField, $layoutField, $elementType));
                     }
                 }
                 // If not, see if it's a fragment
@@ -532,18 +749,18 @@ class ElementQueryConditionBuilder extends Component
                     // Build the prefix, load the context and proceed in a recursive manner
                     try {
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType);
 
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $gqlFragmentEntity, $parentField);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType);
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {
                     // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
                     $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
-                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity);
+                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType);
                     if ($typeFragmentEntity) {
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $typeFragmentEntity, $parentField);
                     }
@@ -601,6 +818,7 @@ class ElementQueryConditionBuilder extends Component
                     $countedHandle,
                     $context,
                     $fragmentEntity,
+                    $elementType,
                     $whens === [] ? null : (fn (Element $element): bool => array_all($whens, fn ($when): bool => ! $when($element))),
                 ));
             }
@@ -623,9 +841,10 @@ class ElementQueryConditionBuilder extends Component
      * When the handle is built into one element type but also resolves to a custom field, elements of that type count
      * the built-in elements, and other elements count the custom field’s elements that the schema allows.
      *
+     * @param  string|null  $elementType  The type of the elements the field is counted on, if it's known
      * @return EagerLoadPlan[]
      */
-    private function _countOnlyPlans(string $handle, string $context, ?GqlInlineFragmentInterface $fragmentEntity, ?Closure $when = null): array
+    private function _countOnlyPlans(string $handle, string $context, ?GqlInlineFragmentInterface $fragmentEntity, ?string $elementType, ?Closure $when = null): array
     {
         $criteria = $this->_countedFieldCriteria($handle, $context, $fragmentEntity);
         $builtInFor = $this->_builtInHandleElementType($handle);
@@ -637,6 +856,37 @@ class ElementQueryConditionBuilder extends Component
             $fragmentEntity->getFieldLayout()->getFieldByHandle($handle) instanceof EagerLoadingFieldInterface
         ) {
             $builtInFor = null;
+        }
+
+        // Built-in relations the schema doesn't define count nothing. They still get a plan, so `_count` doesn't fall back
+        // to a count stored under the element's provider-prefixed handle.
+        if ($builtInFor !== null && ! $this->_isSpecialNodeInSchema($handle, $builtInFor === ElementInterface::class ? null : $builtInFor)) {
+            if ($builtInFor === ElementInterface::class || ($elementType !== null && is_a($elementType, $builtInFor, true))) {
+                return [new EagerLoadPlan(
+                    handle: $handle,
+                    alias: $handle,
+                    criteria: ['id' => ['and', 1, 2]],
+                    count: true,
+                    when: $when,
+                )];
+            }
+
+            return [
+                new EagerLoadPlan(
+                    handle: $handle,
+                    alias: $handle,
+                    criteria: ['id' => ['and', 1, 2]],
+                    count: true,
+                    when: fn (Element $element): bool => $element instanceof $builtInFor && ($when === null || $when($element)),
+                ),
+                new EagerLoadPlan(
+                    handle: $handle,
+                    alias: $handle,
+                    criteria: $criteria,
+                    count: true,
+                    when: fn (Element $element): bool => ! $element instanceof $builtInFor && ($when === null || $when($element)),
+                ),
+            ];
         }
 
         if ($builtInFor === null || $builtInFor === ElementInterface::class || $criteria === []) {
