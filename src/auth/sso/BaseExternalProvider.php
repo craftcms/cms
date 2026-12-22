@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -116,9 +117,6 @@ abstract class BaseExternalProvider extends BaseProvider
         return UrlHelper::actionUrl('sso/response', ['provider' => $this->handle], null, false);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getSiteLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [
@@ -126,9 +124,6 @@ abstract class BaseExternalProvider extends BaseProvider
         ]), $url ?: $this->getRequestUrl());
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getCpLoginHtml(?string $label = null, ?string $url = null): string
     {
         return Html::a($label ?: Craft::t('app', 'Sign in with {name}', [

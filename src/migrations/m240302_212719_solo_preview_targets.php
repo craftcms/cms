@@ -16,9 +16,6 @@ use craft\services\ProjectConfig;
  */
 class m240302_212719_solo_preview_targets extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         if (Craft::$app->edition === CmsEdition::Solo) {
@@ -27,7 +24,7 @@ class m240302_212719_solo_preview_targets extends Migration
             foreach ($entriesService->getAllSections() as $section) {
                 if (ArrayHelper::contains(
                     $section->getSiteSettings(),
-                    fn(Section_SiteSettings $siteSettings): bool => $siteSettings->hasUrls
+                    fn (Section_SiteSettings $siteSettings): bool => $siteSettings->hasUrls
                 )) {
                     $section->previewTargets = [
                         [
@@ -60,9 +57,6 @@ class m240302_212719_solo_preview_targets extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m240302_212719_solo_preview_targets cannot be reverted.\n";

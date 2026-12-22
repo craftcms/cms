@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -75,12 +76,9 @@ class FileHelperTest extends TestCase
         self::assertTrue(FileHelper::isDirectoryEmpty($copyIntoDir));
     }
 
-    /**
-     *
-     */
     public function testClearException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::clearDirectory('not-a-dir');
         });
     }
@@ -118,18 +116,15 @@ class FileHelperTest extends TestCase
         self::assertSame($expected, FileHelper::isDirectoryEmpty($dir));
     }
 
-    /**
-     *
-     */
     public function testIsDirEmptyExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('aaaaa//notadir');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty(__DIR__ . '/sandbox/isdirempty/dotfile/no/test');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('ftp://google.com');
         });
     }
@@ -205,12 +200,9 @@ class FileHelperTest extends TestCase
         FileHelper::unlink($file);
     }
 
-    /**
-     *
-     */
     public function testWriteToFileExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::writeToFile('notafile/folder', 'somecontent', ['createDirs' => false]);
         });
     }
@@ -415,9 +407,6 @@ class FileHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         if (!is_dir(__DIR__ . '/sandbox/copyInto')) {

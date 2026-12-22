@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -12,7 +13,6 @@ use ResourceBundle;
 use yii\base\Exception;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -60,7 +60,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Returns a locale by its ID.
-     *
      */
     public function getLocaleById(string $localeId): Locale
     {
@@ -170,7 +169,6 @@ class I18N extends \yii\i18n\I18N
 
     /**
      * Defines the list of supported app locale IDs.
-     *
      */
     private function _defineAppLocales(): void
     {
@@ -336,9 +334,6 @@ class I18N extends \yii\i18n\I18N
         return $localeIds;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function translate($category, $message, $params, $language): ?string
     {
         $translation = parent::translate($category, $message, $params, $language);

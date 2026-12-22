@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -9,9 +10,11 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\errors\SiteNotFoundException;
 use craft\fields\Link;
+use craft\gql\base\ElementResolver;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\services\ElementSources;
@@ -61,6 +64,20 @@ abstract class BaseElementLinkType extends BaseLinkType
     }
 
     /**
+     * Returns the [[ElementResolver]] class whose top-level query linked elements should run through in GraphQL, so
+     * links only resolve to elements the active schema can read.
+     *
+     * Link types that don’t override this (the default) resolve to any element, for backwards compatibility.
+     *
+     * @return class-string<ElementResolver>|null
+     * @since 5.12.7
+     */
+    public static function elementResolverClass(): ?string
+    {
+        return null;
+    }
+
+    /**
      * @return string|string[] The element sources elements can be linked from
      */
     public ?array $sources = null;
@@ -88,8 +105,8 @@ abstract class BaseElementLinkType extends BaseLinkType
     protected function sourcesSettingHtml(): ?string
     {
         $sources = Collection::make($this->availableSources())
-            ->keyBy(fn(array $source) => $source['key'])
-            ->map(fn(array $source) => $source['label']);
+            ->keyBy(fn (array $source) => $source['key'])
+            ->map(fn (array $source) => $source['label']);
 
         if ($sources->isEmpty()) {
             return null;
@@ -127,7 +144,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         $id = sprintf('elementselect%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $refHandle): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $refHandle): string => <<<JS
 (() => {
   const container = $('#' + $id);
   const field = container.closest('[data-link-field]').parent().data('linkField');
@@ -175,7 +192,7 @@ JS, [
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
         ))
-            ->filter(fn(array $source): bool => (
+            ->filter(fn (array $source): bool => (
                 ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
                 $source['type'] === ElementSources::TYPE_CUSTOM
             ))
@@ -213,17 +230,11 @@ JS, [
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateValue(string $value, ?string &$error = null): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function isValueEmpty(string $value): bool
     {
         // check if the element we're linking to still exists (e.g. it wasn't deleted)
@@ -253,9 +264,6 @@ JS, [
             ->exists();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function normalizeValue(ElementInterface|int|string $value): string
     {
         if ($value instanceof ElementInterface) {
@@ -329,6 +337,16 @@ JS, [
             }
 
             self::$fetchedElements[$value] = $query->one() ?? false;
+        } else {
+            // Include it in any active caches, as fetching it would have
+            $elementsService = Craft::$app->getElements();
+            if ($elementsService->getIsCollectingCacheInfo()) {
+                if (self::$fetchedElements[$value]) {
+                    $elementsService->collectCacheInfoForElement(self::$fetchedElements[$value]);
+                } elseif (($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                    $elementsService->collectCacheTags($query->getCacheTags());
+                }
+            }
         }
 
         return self::$fetchedElements[$value] ?: null;

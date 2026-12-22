@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -130,7 +131,7 @@ class NestedEntryQueryTest extends TestCase
         }
 
         $elementQueries = 0;
-        $handler = function() use (&$elementQueries): void {
+        $handler = function () use (&$elementQueries): void {
             $elementQueries++;
         };
         Event::on(ElementQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
@@ -180,9 +181,9 @@ class NestedEntryQueryTest extends TestCase
         self::assertCount(4, $nestedEntries);
 
         $clone = clone $nestedEntries[3];
-        self::assertSame(1, $this->_countElementQueries(fn() => self::assertSame($ownerIds[$clone->id], $clone->getPrimaryOwner()->id)));
+        self::assertSame(1, $this->_countElementQueries(fn () => self::assertSame($ownerIds[$clone->id], $clone->getPrimaryOwner()->id)));
 
-        self::assertSame(1, $this->_countElementQueries(function() use ($nestedEntries, $ownerIds): void {
+        self::assertSame(1, $this->_countElementQueries(function () use ($nestedEntries, $ownerIds): void {
             foreach ($nestedEntries as $nestedEntry) {
                 self::assertSame($ownerIds[$nestedEntry->id], $nestedEntry->getPrimaryOwner()->id);
             }
@@ -208,9 +209,9 @@ class NestedEntryQueryTest extends TestCase
         self::assertSame($owner->id, $nestedEntries[1]->getPrimaryOwnerId());
 
         $clone = clone $nestedEntries[1];
-        self::assertSame(1, $this->_countElementQueries(fn() => self::assertSame($draft->id, $clone->getOwner()->id)));
+        self::assertSame(1, $this->_countElementQueries(fn () => self::assertSame($draft->id, $clone->getOwner()->id)));
 
-        self::assertSame(1, $this->_countElementQueries(function() use ($nestedEntries, $draft): void {
+        self::assertSame(1, $this->_countElementQueries(function () use ($nestedEntries, $draft): void {
             foreach ($nestedEntries as $nestedEntry) {
                 self::assertSame($draft->id, $nestedEntry->getOwner()->id);
             }
@@ -250,7 +251,7 @@ class NestedEntryQueryTest extends TestCase
     private function _countElementQueries(callable $callback): int
     {
         $elementQueries = 0;
-        $handler = function() use (&$elementQueries): void {
+        $handler = function () use (&$elementQueries): void {
             $elementQueries++;
         };
         Event::on(ElementQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);

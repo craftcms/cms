@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -86,9 +87,6 @@ class ResaveElements extends BaseBatchedElementJob
      */
     public bool $touch = false;
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->elementType::find()
@@ -101,9 +99,6 @@ class ResaveElements extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         if ($this->toDefault) {
@@ -113,7 +108,7 @@ class ResaveElements extends BaseBatchedElementJob
             } else {
                 $fieldsService = Craft::$app->getFields();
                 $fields = array_map(
-                    function(string $handle) use ($fieldsService, $item) {
+                    function (string $handle) use ($fieldsService, $item) {
                         $field = $fieldsService->getFieldByHandle($handle);
                         if (!$field) {
                             return null;
@@ -125,7 +120,7 @@ class ResaveElements extends BaseBatchedElementJob
                 );
             }
 
-            $fields = array_filter($fields, fn(?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
+            $fields = array_filter($fields, fn (?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
             foreach ($fields as $field) {
                 $set = true;
@@ -184,9 +179,6 @@ class ResaveElements extends BaseBatchedElementJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Resaving {type}', [

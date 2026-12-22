@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -322,7 +323,7 @@ class AssetPropagationTest extends TestCase
             $newSiteIds[] = $this->createSite(count($newSiteIds) + 1)->id;
         }
 
-        $saveToAllSites = function() use (&$asset): void {
+        $saveToAllSites = function () use (&$asset): void {
             $asset->setEnabledForSite(array_fill_keys(Craft::$app->getSites()->getAllSiteIds(), true));
             self::assertTrue(Craft::$app->getElements()->saveElement($asset), json_encode($asset->getErrors()));
             $asset = Craft::$app->getAssets()->getAssetById($asset->id, 1000);
@@ -357,7 +358,7 @@ class AssetPropagationTest extends TestCase
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $request = Craft::$app->getRequest();
         $request->getHeaders()->set('Accept', 'application/json');
-        $deleteForSite = function(Asset $asset, int $siteId) use ($request) {
+        $deleteForSite = function (Asset $asset, int $siteId) use ($request) {
             $request->setBodyParams(['elementId' => $asset->id, 'siteId' => $siteId]);
             $controller = new ElementsController('elements', Craft::$app);
             $controller->enableCsrfValidation = false;
@@ -410,7 +411,7 @@ class AssetPropagationTest extends TestCase
 
     private function actionTypes(string $source): array
     {
-        return array_map(fn($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : $action::class), Asset::actions($source));
+        return array_map(fn ($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : $action::class), Asset::actions($source));
     }
 
     private function propagateElementsJob(string $elementType, int $siteId): ?PropagateElements

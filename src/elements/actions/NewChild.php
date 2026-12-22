@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -33,9 +34,6 @@ class NewChild extends ElementAction
      */
     public ?string $newChildUrl = null;
 
-    /**
-     * @inheritdoc
-     */
     public function setElementType(string $elementType): void
     {
         parent::setElementType($elementType);
@@ -45,20 +43,14 @@ class NewChild extends ElementAction
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $maxLevels, $newChildUrl): string => <<<JS
 (() => {
     let trigger = new Craft.ElementActionTrigger({
         type: $type,

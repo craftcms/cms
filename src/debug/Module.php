@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ class Module extends \yii\debug\Module
      */
     public ?FsInterface $fs = null;
 
-    /**
-     * @inheritdoc
-     */
     public function bootstrap($app): void
     {
         parent::bootstrap($app);
@@ -35,9 +33,6 @@ class Module extends \yii\debug\Module
         $this->logTarget = $app->getLog()->targets['debug'] = new LogTarget($this);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function renderToolbar($event): void
     {
         if (!$this->checkAccess() || Craft::$app->getRequest()->getIsAjax()) {

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,20 +24,14 @@ use Throwable;
  */
 class SuspendUsers extends ElementAction
 {
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return Craft::t('app', 'Suspend');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $userId): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type, $userId): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -65,12 +60,9 @@ JS, [
         return null;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function performAction(ElementQueryInterface $query): bool
     {
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, User> $query */
         // Get the users that aren't already suspended
         $query->status = UserQuery::STATUS_CREDENTIALED;
 
@@ -79,7 +71,7 @@ JS, [
         $usersService = Craft::$app->getUsers();
         $currentUser = Craft::$app->getUser()->getIdentity();
 
-        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser): bool {
+        $successCount = count(array_filter($users, function (User $user) use ($usersService, $currentUser): bool {
             try {
                 if (!$usersService->canSuspend($currentUser, $user)) {
                     return false;

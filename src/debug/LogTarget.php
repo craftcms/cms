@@ -21,9 +21,6 @@ class LogTarget extends \yii\debug\LogTarget
      */
     public $module;
 
-    /**
-     * @inheritdoc
-     */
     public function export(): void
     {
         if (!$this->module->fs) {
@@ -60,9 +57,6 @@ class LogTarget extends \yii\debug\LogTarget
         $this->_updateIndexFile("$path/index.data", $summary);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadManifest(): array
     {
         if (!$this->module->fs) {
@@ -79,9 +73,6 @@ class LogTarget extends \yii\debug\LogTarget
         return [];
     }
 
-    /**
-     * @inheritdoc
-     */
     public function loadTagToPanels($tag): array
     {
         if (!$this->module->fs) {
@@ -104,9 +95,6 @@ class LogTarget extends \yii\debug\LogTarget
         return $data;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function gc(&$manifest): void
     {
         if (!$this->module->fs) {
@@ -134,9 +122,6 @@ class LogTarget extends \yii\debug\LogTarget
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function removeStaleDataFiles($manifest): void
     {
         if (!$this->module->fs) {
@@ -145,14 +130,14 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->fs->getFileList($this->module->dataPath, false))
-            ->reject(function(FsListing $listing) use ($manifest): bool {
+            ->reject(function (FsListing $listing) use ($manifest): bool {
                 $basename = $listing->getBasename();
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 
                 return $basename === 'index.data' || array_key_exists($tag, $manifest);
             })
-            ->map(fn(FsListing $listing): string => $listing->getUri())
-            ->each(function(string $path): void {
+            ->map(fn (FsListing $listing): string => $listing->getUri())
+            ->each(function (string $path): void {
                 $this->module->fs->deleteFile($path);
             });
     }

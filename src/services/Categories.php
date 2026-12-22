@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -95,7 +96,7 @@ class Categories extends Component
      */
     public function getAllGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getAllGroups());
+        return array_map(fn (CategoryGroup $group): ?int => $group->id, $this->getAllGroups());
     }
 
     /**
@@ -105,7 +106,7 @@ class Categories extends Component
      */
     public function getEditableGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getEditableGroups());
+        return array_map(fn (CategoryGroup $group): ?int => $group->id, $this->getEditableGroups());
     }
 
     /**
@@ -123,7 +124,7 @@ class Categories extends Component
 
             $this->_groups = new MemoizableArray(
                 $groupRecords,
-                fn(CategoryGroupRecord $record): ?CategoryGroup => $this->_createCategoryGroupFromRecord($record),
+                fn (CategoryGroupRecord $record): ?CategoryGroup => $this->_createCategoryGroupFromRecord($record),
             );
         }
 
@@ -157,7 +158,7 @@ class Categories extends Component
             return [];
         }
 
-        return ArrayHelper::where($this->getAllGroups(), fn(CategoryGroup $group) => $user->can("viewCategories:$group->uid"), true, true, false);
+        return ArrayHelper::where($this->getAllGroups(), fn (CategoryGroup $group) => $user->can("viewCategories:$group->uid"), true, true, false);
     }
 
     /**
@@ -170,7 +171,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its ID.
-     *
      */
     public function getGroupById(int $groupId): ?CategoryGroup
     {
@@ -189,7 +189,6 @@ class Categories extends Component
 
     /**
      * Returns a group by its handle.
-     *
      */
     public function getGroupByHandle(string $groupHandle, bool $withTrashed = false): ?CategoryGroup
     {
@@ -529,7 +528,6 @@ class Categories extends Component
 
     /**
      * Returns whether a group’s categories have URLs for the given site ID, and if the group’s template path is valid.
-     *
      */
     public function isGroupTemplateValid(CategoryGroup $group, int $siteId): bool
     {
@@ -716,7 +714,6 @@ SQL)->execute();
 
     /**
      * Creates a CategoryGroup with attributes from a CategoryGroupRecord.
-     *
      */
     private function _createCategoryGroupFromRecord(?CategoryGroupRecord $groupRecord = null): ?CategoryGroup
     {

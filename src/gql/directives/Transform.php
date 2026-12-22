@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,6 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Collection;
 
 /**
- * Class Transform
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
@@ -38,14 +37,11 @@ class Transform extends Directive
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function create(): GqlDirective
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate(static::name(), fn(): self => new self([
+        return GqlEntityRegistry::getOrCreate(static::name(), fn (): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -55,17 +51,11 @@ class Transform extends Directive
         ]));
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function name(): string
     {
         return 'transform';
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
         if ($arguments === []) {

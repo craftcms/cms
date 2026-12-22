@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -30,7 +31,6 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
     public const FORMAT = 'cp-screen';
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function format($response)
@@ -71,11 +71,11 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         $extraToolbarItems = is_callable($behavior->toolbarHtml) ? call_user_func($behavior->toolbarHtml) : $behavior->toolbarHtml;
         $notice = $behavior->noticeHtml ? $view->namespaceInputs($behavior->noticeHtml, $namespace) : null;
 
-        $tabs = count($behavior->tabs) > 1 ? $view->namespaceInputs(fn() => $view->renderTemplate('_includes/tabs.twig', [
+        $tabs = count($behavior->tabs) > 1 ? $view->namespaceInputs(fn () => $view->renderTemplate('_includes/tabs.twig', [
             'tabs' => $behavior->tabs,
         ], View::TEMPLATE_MODE_CP), $namespace) : null;
 
-        $content = $view->namespaceInputs(function() use ($behavior): string {
+        $content = $view->namespaceInputs(function () use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;
@@ -173,7 +173,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
                 'docTitle' => $docTitle,
                 'title' => $behavior->title,
                 'selectedSubnavItem' => $behavior->selectedSubnavItem,
-                'crumbs' => array_map(function(array $crumb): array {
+                'crumbs' => array_map(function (array $crumb): array {
                     if (isset($crumb['url'])) {
                         $crumb['url'] = UrlHelper::cpUrl($crumb['url']);
                     }
@@ -195,7 +195,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
                 'fullPageForm' => $isForm,
                 'mainAttributes' => $behavior->mainAttributes,
                 'mainFormAttributes' => $behavior->formAttributes,
-                'formActions' => array_map(function(array $action) use ($security): array {
+                'formActions' => array_map(function (array $action) use ($security): array {
                     if (isset($action['redirect'])) {
                         $action['redirect'] = $security->hashData($action['redirect']);
                     }
@@ -239,9 +239,9 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         if ($withDestructive) {
             $itemsFactory = $behavior->actionMenuItems;
         } else {
-            $itemsFactory = fn(): array => array_filter(
+            $itemsFactory = fn (): array => array_filter(
                 call_user_func($behavior->actionMenuItems),
-                fn(array $item): bool => !($item['destructive'] ?? false),
+                fn (array $item): bool => !($item['destructive'] ?? false),
             );
         }
 
@@ -256,7 +256,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
             return null;
         }
 
-        $render = function() use ($itemsFactory, $config): ?string {
+        $render = function () use ($itemsFactory, $config): ?string {
             $items = Cp::normalizeMenuItems($itemsFactory() ?? []);
 
             if ($items === []) {

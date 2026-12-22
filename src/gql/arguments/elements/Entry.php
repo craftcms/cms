@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -16,16 +17,11 @@ use craft\models\EntryType;
 use GraphQL\Type\Definition\Type;
 
 /**
- * Class Entry
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class Entry extends StructureElementArguments
 {
-    /**
-     * @inheritdoc
-     */
     public static function getArguments(): array
     {
         return array_merge(parent::getArguments(), [
@@ -112,13 +108,10 @@ class Entry extends StructureElementArguments
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();
-        return $gqlService->getOrSetContentArguments(EntryElement::class, function() use ($gqlService): array {
+        return $gqlService->getOrSetContentArguments(EntryElement::class, function () use ($gqlService): array {
             /** @var EntryType[] $entryTypes */
             $entryTypes = [];
 

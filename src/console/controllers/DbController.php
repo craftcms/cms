@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -54,9 +55,6 @@ class DbController extends Controller
      */
     public bool $dropAllTables = false;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -192,7 +190,7 @@ class DbController extends Controller
         }
 
         foreach ($tableNames as $tableName) {
-            $this->do("Repairing `$tableName`", function() use ($db, $sql, $tableName): void {
+            $this->do("Repairing `$tableName`", function () use ($db, $sql, $tableName): void {
                 $db->createCommand(sprintf($sql, $tableName))->execute();
             });
         }
@@ -508,7 +506,7 @@ MD);
 
             $this->do(
                 $this->markdownToAnsi("Renaming `$oldName` to `$newName`"),
-                function() use ($oldName, $newName, $db): void {
+                function () use ($oldName, $newName, $db): void {
                     Db::renameTable($oldName, $newName, $db);
                 },
             );
@@ -530,10 +528,10 @@ MD);
         $this->stdout("Detecting the current table prefix …\n");
 
         $patterns = array_map(
-            function(string $name): string {
+            function (string $name): string {
                 // based on Schema::getRawTableName()
                 $name = preg_replace('/\\{\\{(.*?)}}/', '\1', $name);
-                $name = preg_replace_callback('/[^%]+/', fn($match): string => preg_quote($match[0], '/'), $name);
+                $name = preg_replace_callback('/[^%]+/', fn ($match): string => preg_quote($match[0], '/'), $name);
                 return sprintf('/^%s$/', str_replace('%', '(\w+)_', $name));
             },
             [Table::ELEMENTS, Table::ENTRIES, Table::INFO, Table::SECTIONS],

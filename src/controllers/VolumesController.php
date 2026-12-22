@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -36,9 +37,6 @@ class VolumesController extends Controller
 {
     private bool $readOnly;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -111,15 +109,15 @@ class VolumesController extends Controller
         $allVolumes = $volumesServices->getAllVolumes();
         /** @var Collection<string> $takenFsHandles */
         $takenFsHandles = Collection::make($allVolumes)
-            ->filter(fn(Volume $volume): bool => !$volume->getSubpath())
-            ->map(fn(Volume $volume): ?string => $volume->getFsHandle());
+            ->filter(fn (Volume $volume): bool => !$volume->getSubpath())
+            ->map(fn (Volume $volume): ?string => $volume->getFsHandle());
         $fsOptions = Collection::make(Craft::$app->getFs()->getAllFilesystems())
-            ->map(fn(FsInterface $fs): array => [
+            ->map(fn (FsInterface $fs): array => [
                 'label' => Craft::t('site', $fs->name),
                 'value' => $fs->handle,
                 'disabled' => Assets::isTempUploadFs($fs) || ($takenFsHandles->contains($fs->handle) && $fs->handle !== $fsHandle),
             ])
-            ->sortBy(fn(array $option): string => $option['label'])
+            ->sortBy(fn (array $option): string => $option['label'])
             ->all();
         array_unshift($fsOptions, ['label' => Craft::t('app', 'Select a filesystem'), 'value' => '']);
 

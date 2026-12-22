@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -64,7 +65,6 @@ class Fs extends Component
     // -------------------------------------------------------------------------
     /**
      * Returns the config for the given filesystem.
-     *
      */
     public function createFilesystemConfig(FsInterface $fs): array
     {
@@ -125,12 +125,12 @@ class Fs extends Component
     {
         if (!isset($this->_filesystems)) {
             $configs = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_FS) ?? [];
-            $configs = array_map(function(string $handle, array $config): array {
+            $configs = array_map(function (string $handle, array $config): array {
                 $config['handle'] = $handle;
                 $config['settings'] = ProjectConfigHelper::unpackAssociativeArrays($config['settings'] ?? []);
                 return $config;
             }, array_keys($configs), $configs);
-            $this->_filesystems = new MemoizableArray($configs, fn(array $config): FsInterface => $this->createFilesystem($config));
+            $this->_filesystems = new MemoizableArray($configs, fn (array $config): FsInterface => $this->createFilesystem($config));
         }
 
         return $this->_filesystems;
@@ -148,7 +148,6 @@ class Fs extends Component
 
     /**
      * Returns a filesystem by its handle.
-     *
      */
     public function getFilesystemByHandle(string $handle): ?FsInterface
     {

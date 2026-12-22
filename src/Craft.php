@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -40,9 +41,6 @@ class Craft extends Yii
      */
     private static array $_baseCookieConfig;
 
-    /**
-     * @inheritdoc
-     */
     public static function getAlias($alias, $throwException = true)
     {
         // @app/icons/file.svg => @appicons/file.svg
@@ -54,7 +52,6 @@ class Craft extends Yii
     }
 
     /**
-     * @inheritdoc
      * @template T
      * @param class-string<T>|array{class:class-string<T>}|array{__class:class-string<T>}|callable():T $type
      * @return T
@@ -357,7 +354,7 @@ EOD;
             $basename = basename($filePath);
             $time = DateTimeHelper::currentTimeStamp() - 10;
             FileHelper::clearDirectory($dir, [
-                'filter' => function(string $path) use ($basename, $time): bool {
+                'filter' => function (string $path) use ($basename, $time): bool {
                     $b = basename($path);
                     return (
                         $b !== $basename &&
@@ -398,7 +395,7 @@ EOD;
 
         // Sort custom fields by handle
         // Note: we can't use array_multisort here! https://github.com/craftcms/cms/issues/17556
-        usort($fields, fn(FieldInterface $a, FieldInterface $b): int => $a->handle <=> $b->handle);
+        usort($fields, fn (FieldInterface $a, FieldInterface $b): int => $a->handle <=> $b->handle);
 
         return [$fields, array_keys($generatedFieldHandles)];
     }

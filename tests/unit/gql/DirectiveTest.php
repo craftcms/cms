@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -205,6 +206,6 @@ class DirectiveTest extends TestCase
             ]),
         ]));
 
-        GqlEntityRegistry::getOrCreate($directiveName, fn() => $className::create());
+        GqlEntityRegistry::getOrCreate($directiveName, fn () => $className::create());
     }
 }

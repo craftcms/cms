@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -107,7 +108,7 @@ class Volumes extends Component
      */
     public function getAllVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getAllVolumes()));
+        return array_values(array_map(fn (Volume $volume): ?int => $volume->id, $this->getAllVolumes()));
     }
 
     /**
@@ -115,7 +116,7 @@ class Volumes extends Component
      */
     public function getViewableVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getViewableVolumes()));
+        return array_values(array_map(fn (Volume $volume): ?int => $volume->id, $this->getViewableVolumes()));
     }
 
     /**
@@ -130,7 +131,7 @@ class Volumes extends Component
         }
 
         $userSession = Craft::$app->getUser();
-        return ArrayHelper::where($this->getAllVolumes(), fn(Volume $volume) => $userSession->checkPermission("viewAssets:$volume->uid"), true, true, false);
+        return ArrayHelper::where($this->getAllVolumes(), fn (Volume $volume) => $userSession->checkPermission("viewAssets:$volume->uid"), true, true, false);
     }
 
     /**
@@ -168,7 +169,7 @@ class Volumes extends Component
     {
         $this->_volumes ??= new MemoizableArray(
             $this->_createVolumeQuery()->all(),
-            fn(array $result) => Craft::createObject(Volume::class, [$result]),
+            fn (array $result) => Craft::createObject(Volume::class, [$result]),
         );
 
         return $this->_volumes;
@@ -186,7 +187,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its ID.
-     *
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -219,7 +219,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its UID.
-     *
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -228,7 +227,6 @@ class Volumes extends Component
 
     /**
      * Returns a volume by its handle.
-     *
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -599,6 +597,8 @@ class Volumes extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving volumes.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createVolumeQuery(): Query
     {

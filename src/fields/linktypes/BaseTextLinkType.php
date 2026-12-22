@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -77,7 +78,7 @@ abstract class BaseTextLinkType extends BaseLinkType
         ], $this->inputAttributes());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $settings): string => <<<JS
 (() => {
   new Craft.LinkInput('#' + $id, $settings);
 })();
@@ -146,7 +147,7 @@ JS, [
      */
     protected function pattern(): string
     {
-        $prefixes = array_map(fn(string $prefix): string => preg_quote($prefix, '/'), (array)$this->urlPrefix());
+        $prefixes = array_map(fn (string $prefix): string => preg_quote($prefix, '/'), (array)$this->urlPrefix());
         return sprintf('^(%s)', implode('|', $prefixes));
     }
 }

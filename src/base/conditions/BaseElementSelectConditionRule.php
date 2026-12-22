@@ -125,7 +125,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             }
 
             return array_values(array_filter(array_map(
-                fn(string $elementId): int => (int)trim($elementId),
+                fn (string $elementId): int => (int)trim($elementId),
                 explode(',', $elementIds),
             )));
         }
@@ -140,7 +140,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function setElementIds(array|int|string|null $elementIds): void
     {
         if (is_array($elementIds)) {
-            $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
+            $elementIds = array_map(fn ($id): int => (int)$id, $elementIds);
         } elseif (is_numeric($elementIds)) {
             $elementIds = [(int)$elementIds];
         }
@@ -165,9 +165,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         $this->setElementIds($elementId);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -175,9 +172,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if ($this->getCondition()->forProjectConfig) {
@@ -189,7 +183,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
             return Cp::autosuggestFieldHtml([
                 'suggestEnvVars' => true,
-                'suggestionFilter' => fn($value): bool => is_int($value) && $value > 0,
+                'suggestionFilter' => fn ($value): bool => is_int($value) && $value > 0,
                 'required' => true,
                 'id' => 'elementIds',
                 'class' => 'code',
@@ -227,9 +221,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         $rules = parent::defineRules();

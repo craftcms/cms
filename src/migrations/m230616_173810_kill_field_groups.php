@@ -12,9 +12,6 @@ use craft\services\ProjectConfig;
  */
 class m230616_173810_kill_field_groups extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->dropAllForeignKeysToTable('{{%fieldgroups}}');
@@ -36,9 +33,6 @@ class m230616_173810_kill_field_groups extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230616_173810_kill_field_groups cannot be reverted.\n";

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,16 +20,11 @@ use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
 /**
- * Class User
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
 class User extends ElementResolver
 {
-    /**
-     * @inheritdoc
-     */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
         // The authenticated user can always query themselves
@@ -66,10 +62,10 @@ class User extends ElementResolver
 
             $userGroupsService = Craft::$app->getUserGroups();
             if (Craft::$app->edition < CmsEdition::Pro) {
-                $availableGroupUids = array_map(fn($group) => $group->uid, $userGroupsService->getAllGroups());
-                $pairs['usergroups'] = array_filter($pairs['usergroups'], fn($uid): bool => in_array($uid, $availableGroupUids));
+                $availableGroupUids = array_map(fn ($group) => $group->uid, $userGroupsService->getAllGroups());
+                $pairs['usergroups'] = array_filter($pairs['usergroups'], fn ($uid): bool => in_array($uid, $availableGroupUids));
             }
-            $allowedGroupIds = array_filter(array_map(function(string $uid) use ($userGroupsService) {
+            $allowedGroupIds = array_filter(array_map(function (string $uid) use ($userGroupsService) {
                 $userGroupsService = $userGroupsService->getGroupByUid($uid);
                 return $userGroupsService->id ?? null;
             }, $pairs['usergroups']));

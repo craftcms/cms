@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -11,10 +12,12 @@ use Craft;
 use craft\controllers\AssetsController;
 use craft\elements\Asset;
 use craft\elements\User;
+use craft\models\VolumeFolder;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
 use UnitTester;
 use yii\web\MethodNotAllowedHttpException;
+use yii\web\Response;
 
 /**
  * Unit tests for AssetsController
@@ -65,6 +68,52 @@ class AssetsControllerTest extends TestCase
         self::assertSame($targetFolder->id, $movedAsset->folderId);
         self::assertSame(1003, $movedAsset->volumeId);
         self::assertNull(Asset::find()->id($conflictingAsset->id)->one(), 'The conflicting asset was replaced.');
+    }
+
+    public function testForcedMoveReplacesOnlyTheAssetWithTheNewFilename(): void
+    {
+        $assetsService = Craft::$app->getAssets();
+        $root = $assetsService->getFolderById(1000);
+        $banners = $assetsService->ensureFolderByFullPathAndVolume('Banners', $root->getVolume(), false);
+        $asset = $this->createAsset($banners, 'photo.txt', 'moved');
+        $sameName = $this->createAsset($root, 'photo.txt', 'same name');
+        $newName = $this->createAsset($root, 'My-Photo.txt', 'new name');
+
+        $response = $this->moveAsset([
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'My Photo.txt',
+            'force' => true,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertArrayNotHasKey('conflict', (array)$response->data);
+
+        $movedAsset = Asset::find()->id($asset->id)->one();
+        self::assertSame($root->id, $movedAsset->folderId);
+        self::assertSame('My-Photo.txt', $movedAsset->getFilename());
+        self::assertNotNull(Asset::find()->id($sameName->id)->one());
+        self::assertNull(Asset::find()->id($newName->id)->one());
+        self::assertSame('same name', $root->getVolume()->read($root->path . 'photo.txt'));
+        self::assertSame('moved', $root->getVolume()->read($root->path . 'My-Photo.txt'));
+    }
+
+    public function testForcedMoveRenamesAnAssetWithinItsFolder(): void
+    {
+        $root = Craft::$app->getAssets()->getFolderById(1000);
+        $asset = $this->createAsset($root, 'photo.txt', 'contents');
+
+        $response = $this->moveAsset([
+            'assetId' => $asset->id,
+            'folderId' => $root->id,
+            'filename' => 'renamed.txt',
+            'force' => true,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('renamed.txt', Asset::find()->id($asset->id)->one()?->getFilename());
+        self::assertSame('contents', $root->getVolume()->read($root->path . 'renamed.txt'));
+        self::assertFalse($root->getVolume()->fileExists($root->path . 'photo.txt'));
     }
 
     /**
@@ -149,6 +198,68 @@ class AssetsControllerTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
         self::assertSame('Changed by POST', Asset::find()->id($asset->id)->one()->title);
+    }
+
+    /**
+     * @dataProvider renameFolderFailureDataProvider
+     */
+    public function testRenameFolderReturnsFailureResponse(string $folder, string $newName, string $error): void
+    {
+        $assetsService = Craft::$app->getAssets();
+        $root = $assetsService->getFolderById(1000);
+        $folders = [
+            'root' => $root,
+            'subfolder' => $assetsService->ensureFolderByFullPathAndVolume('subfolder', $root->getVolume()),
+        ];
+        $assetsService->ensureFolderByFullPathAndVolume('sibling', $root->getVolume());
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'folderId' => $folders[$folder]->id,
+            'newName' => $newName,
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $response = (new AssetsController('assets', Craft::$app))->actionRenameFolder();
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame($error, $response->data['message'] ?? null);
+        self::assertSame($folders[$folder]->name, $assetsService->getFolderById($folders[$folder]->id)->name);
+    }
+
+    public static function renameFolderFailureDataProvider(): array
+    {
+        return [
+            'sibling name' => ['subfolder', 'sibling', 'A folder with the name “sibling” already exists in the folder.'],
+            'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
+        ];
+    }
+
+    private function createAsset(VolumeFolder $folder, string $filename, string $contents): Asset
+    {
+        $tempPath = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . uniqid() . '.txt';
+        file_put_contents($tempPath, $contents);
+
+        $asset = new Asset();
+        $asset->tempFilePath = $tempPath;
+        $asset->setFilename($filename);
+        $asset->newFolderId = $folder->id;
+        $asset->setVolumeId($folder->volumeId);
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+
+        return $asset;
+    }
+
+    private function moveAsset(array $params): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams($params);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        return (new AssetsController('assets', Craft::$app))->actionMoveAsset();
     }
 
     protected function _before(): void

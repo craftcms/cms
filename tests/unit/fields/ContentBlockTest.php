@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\ContentBlock as ContentBlockElement;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\EntryQuery;
@@ -15,6 +17,7 @@ use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\ContentBlock;
 use craft\fields\PlainText;
+use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -22,6 +25,7 @@ use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
+use DateTime;
 use RuntimeException;
 use yii\base\Event;
 
@@ -75,7 +79,7 @@ class ContentBlockTest extends TestCase
             'type' => Section::TYPE_CHANNEL,
         ]);
         $this->section->setEntryTypes([$this->entryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => false,
         ]), [$this->_primarySiteId(), $this->_otherSiteId()]));
@@ -135,7 +139,7 @@ class ContentBlockTest extends TestCase
         self::assertCount(3, $entries);
 
         $entryQueries = 0;
-        $handler = function() use (&$entryQueries): void {
+        $handler = function () use (&$entryQueries): void {
             $entryQueries++;
         };
         Event::on(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
@@ -186,5 +190,151 @@ class ContentBlockTest extends TestCase
             self::assertContains($owner, $owners);
             self::assertSame($contentBlock->siteId, $owner->siteId);
         }
+    }
+
+    /**
+     * A content block counts as empty when none of its fields have a value.
+     */
+    public function testEmptyParams(): void
+    {
+        $ids = [];
+        foreach (['filled' => 'Text', 'empty' => ''] as $key => $text) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => $key,
+            ]);
+            $entry->setFieldValue('testBlock', ['fields' => ['blockText' => $text]]);
+            if (!Craft::$app->getElements()->saveElement($entry)) {
+                throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+            $ids[$key] = $entry->id;
+        }
+
+        $matchingIds = function (mixed $value) use ($ids): array {
+            $query = Entry::find()->id(array_values($ids))->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
+
+        self::assertSame([$ids['filled']], $matchingIds(':notempty:'));
+        self::assertSame([$ids['filled']], $matchingIds([':notempty:']));
+        self::assertSame([$ids['filled']], $matchingIds('not :empty:'));
+        self::assertSame([$ids['empty']], $matchingIds(':empty:'));
+        self::assertSame([$ids['empty']], $matchingIds([':empty:']));
+    }
+
+    /**
+     * A content block field without any fields has nothing to fill, so its blocks are always empty.
+     */
+    public function testEmptyParamsWithoutBlockFields(): void
+    {
+        $field = new ContentBlock(['name' => 'Empty Block', 'handle' => 'emptyBlock']);
+        $field->setFieldLayout(new FieldLayout(['type' => ContentBlockElement::class]));
+        if (!Craft::$app->getFields()->saveField($field)) {
+            throw new RuntimeException('Could not save content block field.');
+        }
+
+        try {
+            $entryType = new EntryType(['name' => 'Empty Block Entry Type', 'handle' => 'emptyBlockEntryType']);
+            $entryType->setFieldLayout($this->_makeFieldLayout(Entry::class, new CustomField($field)));
+            if (!Craft::$app->getEntries()->saveEntryType($entryType)) {
+                throw new RuntimeException('Could not save entry type.');
+            }
+            $this->section->setEntryTypes([$this->entryType, $entryType]);
+            if (!Craft::$app->getEntries()->saveSection($this->section)) {
+                throw new RuntimeException('Could not save section.');
+            }
+
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $entryType->id,
+                'title' => 'Entry',
+            ]);
+            if (!Craft::$app->getElements()->saveElement($entry)) {
+                throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+
+            $matchingIds = function (mixed $value) use ($entry): array {
+                $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
+                Craft::configure($query, ['emptyBlock' => $value]);
+                return $query->ids();
+            };
+
+            self::assertSame([], $matchingIds(':notempty:'));
+            self::assertSame([$entry->id], $matchingIds(':empty:'));
+        } finally {
+            if (isset($entryType)) {
+                Craft::$app->getEntries()->deleteEntryType($entryType);
+            }
+            Craft::$app->getFields()->deleteField($field);
+        }
+    }
+
+    /**
+     * Unpublished drafts of a content block don't count toward its owner's value.
+     */
+    public function testEmptyParamsIgnoreDrafts(): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Entry',
+        ]);
+        $entry->setFieldValue('testBlock', ['fields' => ['blockText' => '']]);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        /** @var ContentBlockElement $contentBlock */
+        $contentBlock = $entry->getFieldValue('testBlock');
+        $draft = Craft::$app->getDrafts()->createDraft($contentBlock, 1);
+        $draft->setFieldValue('blockText', 'Draft text');
+        if (!Craft::$app->getElements()->saveElement($draft)) {
+            throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
+        }
+
+        $matchingIds = function (mixed $value) use ($entry): array {
+            $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
+
+        self::assertSame([], $matchingIds(':notempty:'));
+        self::assertSame([$entry->id], $matchingIds(':empty:'));
+    }
+
+    /**
+     * Revisions read content blocks that were trashed since, so their content still counts.
+     */
+    public function testEmptyParamsIncludeTrashedBlocksOfRevisions(): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Entry',
+        ]);
+        $entry->setFieldValue('testBlock', ['fields' => ['blockText' => 'Text']]);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        $revisionId = Craft::$app->getRevisions()->createRevision($entry);
+        $revision = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId())->one();
+        /** @var ContentBlockElement $contentBlock */
+        $contentBlock = $revision->getFieldValue('testBlock');
+        Db::update(Table::ELEMENTS, ['dateDeleted' => Db::prepareDateForDb(new DateTime())], ['id' => $contentBlock->id]);
+
+        $revision = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId())->one();
+        self::assertSame('Text', $revision->getFieldValue('testBlock')->getFieldValue('blockText'));
+
+        $matchingIds = function (mixed $value) use ($revisionId): array {
+            $query = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
+
+        self::assertSame([$revisionId], $matchingIds(':notempty:'));
+        self::assertSame([], $matchingIds(':empty:'));
     }
 }

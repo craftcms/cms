@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -61,7 +62,7 @@ class ArgumentHandlerTest extends TestCase
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -70,7 +71,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo): string|false {
+                'resolve' => function ($source, array $arguments, array $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -83,7 +84,7 @@ class ArgumentHandlerTest extends TestCase
         });
 
         $handler = $this->make(RelatedEntries::class, [
-            'handleArgumentCollection' => function(array $argumentList = []): array {
+            'handleArgumentCollection' => function (array $argumentList = []): array {
                 $argumentList['result'] = $argumentList['initial'] * $argumentList['multiplier'];
 
                 if (!empty($argumentList['wipeInitial'])) {
@@ -94,7 +95,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function (RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 
@@ -130,7 +131,7 @@ class ArgumentHandlerTest extends TestCase
     public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[3], [4], [5]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn (): array => [[3], [4], [5]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
@@ -156,11 +157,11 @@ class ArgumentHandlerTest extends TestCase
     public function testRelatedViaSite(): void
     {
         $argumentManager = new ArgumentManager();
-        $handler = $this->make(RelatedEntries::class, ['getIds' => fn(): array => [[4]]]);
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn (): array => [[4]]]);
         $handler->setArgumentManager($argumentManager);
         $argumentManager->setHandler('relatedToEntries', $handler);
 
-        $relatedTo = fn(array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
+        $relatedTo = fn (array $sites): array => ElementRelationParamParser::normalizeRelatedToParam(
             $argumentManager->prepareArguments([
                 'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
             ])['relatedTo'],
@@ -179,9 +180,47 @@ class ArgumentHandlerTest extends TestCase
         $relatedTo(['nope']);
     }
 
+    /**
+     * Test that the `language` argument only resolves to sites the active schema can read.
+     *
+     * @param string[] $allowedSiteHandles
+     * @param string|string[] $language
+     * @param string[] $expectedSiteHandles
+     */
+    #[DataProvider('languageArgumentHandlerProvider')]
+    public function testLanguageArgumentHandler(array $allowedSiteHandles, string|array $language, array $expectedSiteHandles): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $scope = array_map(fn (string $handle): string => sprintf('sites.%s:read', $sitesService->getSiteByHandle($handle)->uid), $allowedSiteHandles);
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
+        try {
+            $arguments = (new ArgumentManager())->prepareArguments(['language' => $language]);
+        } finally {
+            Craft::$app->getGql()->setActiveSchema(null);
+        }
+
+        $expectedSiteIds = array_map(fn (string $handle): int => $sitesService->getSiteByHandle($handle)->id, $expectedSiteHandles);
+
+        self::assertArrayNotHasKey('language', $arguments);
+        self::assertSame($expectedSiteIds ?: [99999], $arguments['siteId']);
+    }
+
+    public static function languageArgumentHandlerProvider(): array
+    {
+        // testSite1 is en-US; testSite2 and testSite3 are both nl.
+        return [
+            'excludes a disallowed site with the same language' => [['testSite1', 'testSite2'], ['nl'], ['testSite2']],
+            'string value' => [['testSite1', 'testSite2'], 'nl', ['testSite2']],
+            'not only negates within allowed sites' => [['testSite1', 'testSite2'], ['not', 'nl'], ['testSite1']],
+            'keeps every allowed site with the language' => [['testSite2', 'testSite3'], ['nl'], ['testSite2', 'testSite3']],
+            'no allowed site has the language' => [['testSite1'], ['nl'], []],
+        ];
+    }
+
     public function relationArgumentHandlerProvider(): array
     {
-        $getIds = function(string $elementClass, array $criteria = []) {
+        $getIds = function (string $elementClass, array $criteria = []) {
             self::assertSame($criteria['expected'], $elementClass);
             return $criteria['return'];
         };
@@ -310,7 +349,6 @@ class ArgumentHandlerTest extends TestCase
 
     /**
      * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
-     *
      */
     #[DataProvider('unsafeRelationOrderByProvider')]
     public function testRelationArgumentHandlerRejectsUnsafeOrderBy(mixed $orderBy): void
@@ -340,7 +378,7 @@ class ArgumentHandlerTest extends TestCase
 
     private function _mockRelationQuery(): EntryQuery
     {
-        $query = $this->make(EntryQuery::class, ['ids' => fn(): array => []]);
+        $query = $this->make(EntryQuery::class, ['ids' => fn (): array => []]);
         Craft::$app->set('elements', $this->make(Elements::class, [
             'createElementQuery' => $query,
         ]));

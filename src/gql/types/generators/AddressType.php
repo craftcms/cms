@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -18,16 +19,11 @@ use craft\gql\interfaces\elements\Address as AddressInterface;
 use craft\gql\types\elements\Address;
 
 /**
- * Class AddressType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
 class AddressType extends Generator implements GeneratorInterface, SingleGeneratorInterface
 {
-    /**
-     * @inheritdoc
-     */
     public static function generateTypes(mixed $context = null): array
     {
         // Users have no context
@@ -35,14 +31,11 @@ class AddressType extends Generator implements GeneratorInterface, SingleGenerat
         return [$type->name => $type];
     }
 
-    /**
-     * @inheritdoc
-     */
     public static function generateType(mixed $context): ObjectType
     {
-        return GqlEntityRegistry::getOrCreate(AddressElement::GQL_TYPE_NAME, fn(): Address => new Address([
+        return GqlEntityRegistry::getOrCreate(AddressElement::GQL_TYPE_NAME, fn (): Address => new Address([
             'name' => AddressElement::GQL_TYPE_NAME,
-            'fields' => function() use ($context) {
+            'fields' => function () use ($context) {
                 $context ??= Craft::$app->getFields()->getLayoutByType(AddressElement::class);
                 $contentFieldGqlTypes = self::getContentFields($context);
                 $addressFields = array_merge(AddressInterface::getFieldDefinitions(), $contentFieldGqlTypes);

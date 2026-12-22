@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -50,9 +51,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
     private EntryType $ownerEntryType;
     private Section $section;
 
-    /**
-     * @inheritdoc
-     */
     public function _fixtures(): array
     {
         return [
@@ -62,9 +60,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -124,7 +119,7 @@ class ContentBlockDraftNewSiteTest extends TestCase
         $this->section->type = Section::TYPE_CHANNEL;
         $this->section->propagationMethod = PropagationMethod::Custom;
         $this->section->setEntryTypes([$this->ownerEntryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -134,9 +129,6 @@ class ContentBlockDraftNewSiteTest extends TestCase
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
@@ -158,7 +150,7 @@ class ContentBlockDraftNewSiteTest extends TestCase
         $fieldLayout = new FieldLayout(['type' => $type]);
         $tab = new FieldLayoutTab(['name' => 'Content']);
         $tab->setLayout($fieldLayout);
-        $tab->setElements(array_map(fn(FieldInterface $field): CustomField => new CustomField($field), $fields));
+        $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
     }

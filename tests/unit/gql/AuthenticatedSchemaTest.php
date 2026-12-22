@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -240,7 +241,7 @@ class AuthenticatedSchemaTest extends TestCase
 
         try {
             $gql = Craft::$app->getGql();
-            $titles = fn(array $result): array => array_column($result['data']['entries'], 'title');
+            $titles = fn (array $result): array => array_column($result['data']['entries'], 'title');
 
             self::assertSame(['Mine'], $titles($gql->executeQuery($gql->getSchemaForUser($this->user), $query)));
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,28 +24,19 @@ class View extends ElementAction
      */
     public ?string $label = null;
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->label ??= Craft::t('app', 'View');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerLabel(): string
     {
         return $this->label;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

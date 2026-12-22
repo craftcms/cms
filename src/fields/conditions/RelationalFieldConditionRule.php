@@ -27,19 +27,10 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
 
     public const OPERATOR_RELATED_TO = 'relatedTo';
 
-    /**
-     * @inheritdoc
-     */
     public string $operator = self::OPERATOR_RELATED_TO;
 
-    /**
-     * @inheritdoc
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     * @inheritdoc
-     */
     protected function elementType(): string
     {
         /** @var BaseRelationField $field */
@@ -47,9 +38,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field::elementType();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function sources(): ?array
     {
         /** @var BaseRelationField $field */
@@ -57,9 +45,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return (array)$field->getInputSources();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function selectionCondition(): ?ElementConditionInterface
     {
         /** @var BaseRelationField $field */
@@ -67,9 +52,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field->getSelectionCondition();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function criteria(): ?array
     {
         /** @var BaseRelationField $field */
@@ -77,17 +59,11 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         return $field->getInputSelectionCriteria();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function allowMultiple(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function operators(): array
     {
         return [
@@ -97,9 +73,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function operatorLabel(string $operator): string
     {
         return match ($operator) {
@@ -108,9 +81,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(): string
     {
         if (!$this->field() instanceof BaseRelationField) {
@@ -123,9 +93,6 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $field = $this->field();
@@ -136,7 +103,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         // If this is one of multiple instances of the relation field in the layout,
         // look at the JSON values rather than the `relations` table data
         // (see https://github.com/craftcms/cms/issues/17290)
-        $allInstances = $field->layoutElement?->getLayout()->getFields(fn(BaseField $field): bool => (
+        $allInstances = $field->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
             $field instanceof CustomField &&
             $field->getFieldUid() === $this->_fieldUid
         ));
@@ -147,7 +114,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
                     $qb = Craft::$app->getDb()->getQueryBuilder();
                     $query->andWhere([
                         'or',
-                        ...array_map(fn(int $id) => $qb->jsonContains($valueSql, $id), $this->getElementIds()),
+                        ...array_map(fn (int $id) => $qb->jsonContains($valueSql, $id), $this->getElementIds()),
                     ]);
                     break;
                 case self::OPERATOR_NOT_EMPTY:
@@ -185,18 +152,12 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function elementQueryParam(): array|null
     {
         // $this->operator will always be OPERATOR_RELATED_TO at this point
         return $this->getElementIds();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function matchFieldValue($value): bool
     {
         if (!$this->field() instanceof BaseRelationField) {
@@ -211,7 +172,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
 
         /** @var ElementQueryInterface|ElementCollection $value */
         if ($this->operator === self::OPERATOR_RELATED_TO) {
-            $elementIds = $value->collect()->map(fn(ElementInterface $element): ?int => $element->id)->all();
+            $elementIds = $value->collect()->map(fn (ElementInterface $element): ?int => $element->id)->all();
             return $this->matchValue($elementIds);
         }
 

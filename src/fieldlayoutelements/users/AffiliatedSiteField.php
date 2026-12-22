@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -23,14 +24,8 @@ use yii\base\InvalidArgumentException;
  */
 class AffiliatedSiteField extends BaseNativeField
 {
-    /**
-     * @inheritdoc
-     */
     public string $attribute = 'affiliatedSiteId';
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         // We didn't start removing autofocus from fields() until 3.5.6
@@ -45,9 +40,6 @@ class AffiliatedSiteField extends BaseNativeField
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
@@ -61,25 +53,16 @@ class AffiliatedSiteField extends BaseNativeField
         return $fields;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Affiliated Site');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return Craft::t('app', 'Determines which site the user will receive emails from, when sent via the control panel.');
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if ($element && !$element instanceof User) {
@@ -95,7 +78,7 @@ class AffiliatedSiteField extends BaseNativeField
             'id' => 'affiliated-site',
             'options' => [
                 ['label' => Craft::t('app', 'None'), 'value' => ''],
-                ...array_map(fn(Site $site): array => [
+                ...array_map(fn (Site $site): array => [
                     'label' => $site->getUiLabel(),
                     'value' => $site->id,
                 ], Craft::$app->getSites()->getAllSites()),
@@ -104,9 +87,6 @@ class AffiliatedSiteField extends BaseNativeField
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
     {
         $items = [];

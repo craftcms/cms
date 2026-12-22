@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -191,15 +192,12 @@ abstract class FieldLayoutComponent extends Model
         return $condition;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['elementType']);
-        $fields['userCondition'] = fn(): ?array => $this->getUserCondition()?->getConfig();
-        $fields['elementCondition'] = fn(): ?array => $this->getElementCondition()?->getConfig();
+        $fields['userCondition'] = fn (): ?array => $this->getUserCondition()?->getConfig();
+        $fields['elementCondition'] = fn (): ?array => $this->getElementCondition()?->getConfig();
         return $fields;
     }
 

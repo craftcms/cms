@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -26,13 +27,11 @@ abstract class BaseLinkType extends ConfigurableComponent
 
     /**
      * Returns whether the given value is supported by this link type.
-     *
      */
     abstract public function supports(string $value): bool;
 
     /**
      * Normalizes a posted link value.
-     *
      */
     public function normalizeValue(string $value): string
     {
@@ -41,7 +40,6 @@ abstract class BaseLinkType extends ConfigurableComponent
 
     /**
      * Renders a value for the front end.
-     *
      */
     public function renderValue(string $value): string
     {
@@ -74,7 +72,6 @@ abstract class BaseLinkType extends ConfigurableComponent
 
     /**
      * Validates the given value.
-     *
      */
     abstract public function validateValue(string $value, ?string &$error = null): bool;
 

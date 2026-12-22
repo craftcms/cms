@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\base\conditions\BaseCondition;
 use craft\base\conditions\ConditionInterface;
 use craft\base\conditions\ConditionRuleInterface;
 use craft\helpers\ArrayHelper;
@@ -15,6 +17,8 @@ use craft\helpers\Component;
 use craft\helpers\Json;
 use craft\web\Controller;
 use Illuminate\Support\Collection;
+use yii\base\InvalidArgumentException;
+use yii\web\BadRequestHttpException;
 
 /**
  * The ConditionsController class is a controller that handles various condition related actions including managing
@@ -27,9 +31,6 @@ class ConditionsController extends Controller
 {
     private ConditionInterface $_condition;
 
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -52,6 +53,15 @@ class ConditionsController extends Controller
             $this->_condition->addConditionRule($rule);
         }
 
+        // Outside of project config conditions, element select rules render their element IDs as templates
+        if (!$this->_condition instanceof BaseCondition || !$this->_condition->forProjectConfig) {
+            try {
+                $conditionsService->requireNoElementIdTemplates($this->_condition);
+            } catch (InvalidArgumentException $e) {
+                throw new BadRequestHttpException($e->getMessage(), previous: $e);
+            }
+        }
+
         return true;
     }
 
@@ -67,7 +77,7 @@ class ConditionsController extends Controller
     {
         /** @var ConditionRuleInterface|null $rule */
         $rule = Collection::make($this->_condition->getSelectableConditionRules())
-            ->sortBy(fn(ConditionRuleInterface $rule): string => $rule->getLabel())
+            ->sortBy(fn (ConditionRuleInterface $rule): string => $rule->getLabel())
             ->first();
 
         if ($rule) {
@@ -82,7 +92,7 @@ class ConditionsController extends Controller
     {
         $ruleUid = $this->request->getRequiredBodyParam('uid');
         $conditionRules = Collection::make($this->_condition->getConditionRules())
-            ->filter(fn(ConditionRuleInterface $rule): bool => $rule->uid !== $ruleUid)
+            ->filter(fn (ConditionRuleInterface $rule): bool => $rule->uid !== $ruleUid)
             ->all();
         $this->_condition->setConditionRules($conditionRules);
         return $this->_condition->getBuilderInnerHtml(true);

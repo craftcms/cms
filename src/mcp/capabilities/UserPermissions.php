@@ -263,11 +263,11 @@ class UserPermissions
      */
     private function applyChanges(array $current, array $add, array $remove): array
     {
-        $remove = array_map('strtolower', $remove);
+        $remove = array_map(strtolower(...), $remove);
 
         return array_values(array_filter(
             [...$current, ...$add],
-            static fn(string $permission): bool => !in_array(strtolower($permission), $remove, true),
+            static fn (string $permission): bool => !in_array(strtolower($permission), $remove, true),
         ));
     }
 
@@ -279,11 +279,11 @@ class UserPermissions
      */
     private function rejectUnknownPermissions(array $permissions, array $assigned): void
     {
-        $assigned = array_map('strtolower', $assigned);
+        $assigned = array_map(strtolower(...), $assigned);
 
         $unknown = array_values(array_filter(
             $permissions,
-            fn(string $permission): bool => !$this->permissions->validatePermission($permission)
+            fn (string $permission): bool => !$this->permissions->validatePermission($permission)
                 && !in_array(strtolower($permission), $assigned, true),
         ));
 
@@ -306,15 +306,15 @@ class UserPermissions
         if ($limited && $target instanceof User) {
             // Only the target's direct grants: an admin target has every permission, and group grants shouldn't
             // become direct ones that outlast the group
-            $direct = array_map('strtolower', $this->userPermissions($target->id)['directPermissions']);
-            $targetHas = static fn(string $permission): bool => in_array(strtolower($permission), $direct, true);
+            $direct = array_map(strtolower(...), $this->userPermissions($target->id)['directPermissions']);
+            $targetHas = static fn (string $permission): bool => in_array(strtolower($permission), $direct, true);
         } else {
-            $targetHas = static fn(string $permission): bool => $target->can($permission);
+            $targetHas = static fn (string $permission): bool => $target->can($permission);
         }
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn(string $permission): bool => !$targetHas($permission) && ($limited || !$actor->can($permission)),
+            static fn (string $permission): bool => !$targetHas($permission) && ($limited || !$actor->can($permission)),
         ));
 
         if ($unauthorized !== [] && $limited) {

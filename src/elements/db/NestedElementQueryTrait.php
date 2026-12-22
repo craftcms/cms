@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,9 +18,7 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 
 /**
- * Trait NestedElementQueryTrait
- *
- * @mixin ElementQuery
+ * @mixin ElementQuery<array-key, ElementInterface>
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.5.0
  */
@@ -70,9 +69,6 @@ trait NestedElementQueryTrait
      */
     public ?bool $allowOwnerRevisions = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -85,13 +81,12 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $fieldId
      * @since 5.0.0
      */
     public function field(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item): int|string|null {
+        if (Db::normalizeParam($value, function ($item): int|string|null {
             if (is_string($item)) {
                 $item = Craft::$app->getFields()->getFieldByHandle($item);
             }
@@ -106,7 +101,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $fieldId
      * @since 5.0.0
      */
@@ -117,7 +111,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $primaryOwnerId
      * @since 5.0.0
      */
@@ -129,7 +122,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $primaryOwnerId
      * @since 5.0.0
      */
@@ -144,7 +136,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $ownerId
      * @since 5.0.0
      */
@@ -174,14 +165,13 @@ trait NestedElementQueryTrait
         }
         $this->ownerId = array_keys($this->_owners);
         if ($this->elementType::isLocalized()) {
-            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o): ?int => $o->siteId, $owners)));
+            $siteIds = array_values(array_unique(array_map(fn (ElementInterface $o): ?int => $o->siteId, $owners)));
             $this->siteId = count($siteIds) === 1 ? $siteIds[0] : $siteIds;
         }
         return $this;
     }
 
     /**
-     * @inheritdoc
      * @uses $allowOwnerDrafts
      * @since 5.0.0
      */
@@ -192,7 +182,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @uses $allowOwnerRevisions
      * @since 5.0.0
      */
@@ -355,7 +344,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @param array<string, mixed> $row
      */
     public function createElement(array $row): ElementInterface
@@ -384,7 +372,6 @@ trait NestedElementQueryTrait
     }
 
     /**
-     * @inheritdoc
      * @return string[]
      */
     protected function cacheTags(): array
@@ -412,9 +399,6 @@ trait NestedElementQueryTrait
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->normalizeFieldId();

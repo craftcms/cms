@@ -16,9 +16,6 @@ use Illuminate\Support\Collection;
  */
 class m230524_220029_global_entry_types extends Migration
 {
-    /**
-     * @inheritdoc
-     */
     public function safeUp(): bool
     {
         $this->dropTableIfExists(Table::SECTIONS_ENTRYTYPES);
@@ -42,7 +39,7 @@ class m230524_220029_global_entry_types extends Migration
         $this->batchInsert(
             Table::SECTIONS_ENTRYTYPES,
             ['sectionId', 'typeId', 'sortOrder'],
-            Collection::make($data)->map(fn(array $row, int $i): array => [
+            Collection::make($data)->map(fn (array $row, int $i): array => [
                 $row['sectionId'],
                 $row['id'],
                 $i + 1,
@@ -95,9 +92,9 @@ class m230524_220029_global_entry_types extends Migration
                 // find the section that was using it
                 $sectionConfig = ArrayHelper::firstWhere(
                     $sectionConfigs,
-                    fn(array $config): bool => ArrayHelper::contains(
+                    fn (array $config): bool => ArrayHelper::contains(
                         $config['entryTypes'] ?? [],
-                        fn(array $entryType): bool => $entryType['uid'] === $entryTypeUid,
+                        fn (array $entryType): bool => $entryType['uid'] === $entryTypeUid,
                     ),
                 );
 
@@ -128,7 +125,7 @@ class m230524_220029_global_entry_types extends Migration
                     $sectionUidsByEntryTypeUid[$entryTypeUid],
                 );
                 $projectConfig->set($sectionEntryTypesPath, array_map(
-                    function(array $config) use ($entryTypeUid, $originalHandle): array {
+                    function (array $config) use ($entryTypeUid, $originalHandle): array {
                         if ($config['uid'] === $entryTypeUid) {
                             $config['handle'] = $originalHandle;
                         }
@@ -148,7 +145,7 @@ class m230524_220029_global_entry_types extends Migration
                 continue;
             }
 
-            $scope = array_flip(array_map('strtolower', $schemaConfig['scope']));
+            $scope = array_flip(array_map(strtolower(...), $schemaConfig['scope']));
 
             foreach ($sectionConfigs as $sectionUid => $sectionConfig) {
                 if (empty($sectionConfig['entryTypes'])) {
@@ -158,7 +155,7 @@ class m230524_220029_global_entry_types extends Migration
                 // unset the section's `read` component initially. We'll add it back if all entry types have it too
                 unset($scope["sections.$sectionUid:read"]);
 
-                $can = array_combine($actions, array_map(fn(): bool => true, $actions));
+                $can = array_combine($actions, array_map(fn (): bool => true, $actions));
                 foreach ($sectionConfig['entryTypes'] as $entryType) {
                     $entryTypeUid = $entryType['uid'];
 
@@ -187,9 +184,6 @@ class m230524_220029_global_entry_types extends Migration
         return true;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function safeDown(): bool
     {
         echo "m230524_220029_global_entry_types cannot be reverted.\n";

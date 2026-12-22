@@ -107,10 +107,10 @@ class CapabilityRegistry
         $registry = new Registry(loader: new ReflectedElementLoader(...array_map(array_values(...), $elements)));
 
         return new DiscoveryState(
-            tools: array_map(fn($tool): ToolReference => $registry->getTool($tool->name), $registry->getTools()->references),
-            resources: array_map(fn($resource): ResourceReference|ResourceTemplateReference => $registry->getResource($resource->uri, false), $registry->getResources()->references),
-            resourceTemplates: array_map(fn($template): ResourceTemplateReference => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
-            prompts: array_map(fn($prompt): PromptReference => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
+            tools: array_map(fn ($tool): ToolReference => $registry->getTool($tool->name), $registry->getTools()->references),
+            resources: array_map(fn ($resource): ResourceReference|ResourceTemplateReference => $registry->getResource($resource->uri, false), $registry->getResources()->references),
+            resourceTemplates: array_map(fn ($template): ResourceTemplateReference => $registry->getResourceTemplate($template->uriTemplate), $registry->getResourceTemplates()->references),
+            prompts: array_map(fn ($prompt): PromptReference => $registry->getPrompt($prompt->name), $registry->getPrompts()->references),
         );
     }
 

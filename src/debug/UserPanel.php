@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -17,9 +18,6 @@ use Craft;
  */
 class UserPanel extends \yii\debug\panels\UserPanel
 {
-    /**
-     * @inheritdoc
-     */
     public function save()
     {
         $data = parent::save();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -20,8 +21,8 @@ use yii\db\QueryInterface;
  * ElementQueryInterface defines the common interface to be implemented by element query classes.
  * The default implementation of this interface is provided by [[ElementQuery]].
  *
- * @mixin Query
- * @mixin ElementQuery
+ * @mixin Query<array-key, ElementInterface>
+ * @mixin ElementQuery<array-key, ElementInterface>
  * @phpstan-require-extends ElementQuery
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -789,6 +790,7 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      * ```
      *
      * @param mixed $value The property value
+     * @return static
      * @since 4.9.0
      */
     public function language(mixed $value): self;

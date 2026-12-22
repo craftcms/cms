@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -22,8 +23,6 @@ class CustomLanguage implements LanguageInterface
     private readonly array $lastNamePrefixes;
 
     /**
-     * Constructor
-     *
      * @param string[] $suffixes
      * @param string[] $salutations
      * @param string[] $lastNamePrefixes

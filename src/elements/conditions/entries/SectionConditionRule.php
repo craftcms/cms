@@ -23,30 +23,18 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
 {
     use HintableConditionRuleTrait;
 
-    /**
-     * @inheritdoc
-     */
     protected bool $reloadOnOperatorChange = true;
 
-    /**
-     * @inheritdoc
-     */
     public function getLabel(): string
     {
         return Craft::t('app', 'Section');
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getExclusiveQueryParams(): array
     {
         return ['section', 'sectionId'];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function operators(): array
     {
         return [
@@ -55,22 +43,16 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function options(): array
     {
         $sections = new Collection(Craft::$app->getEntries()->getAllSections());
 
         return $sections
             ->keyBy('uid')
-            ->map(fn(Section $section): string => $section->name . ($this->showLabelHint() ? " ($section->handle)" : ''))
+            ->map(fn (Section $section): string => $section->name . ($this->showLabelHint() ? " ($section->handle)" : ''))
             ->all();
     }
 
-    /**
-     * @inheritdoc
-     */
     public function modifyQuery(ElementQueryInterface $query): void
     {
         /** @var EntryQuery $query */
@@ -78,13 +60,10 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
             $query->section('*');
         } else {
             $sections = Craft::$app->getEntries();
-            $query->sectionId($this->paramValue(fn($uid) => $sections->getSectionByUid($uid)->id ?? null));
+            $query->sectionId($this->paramValue(fn ($uid) => $sections->getSectionByUid($uid)->id ?? null));
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var Entry $element */

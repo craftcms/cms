@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -28,6 +29,7 @@ use ReflectionException;
 use Throwable;
 use UnitTester;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
 use yii\db\Exception as YiiDbException;
 use yii\web\ServerErrorHttpException;
@@ -62,9 +64,6 @@ class UsersTest extends TestCase
         ];
     }
 
-    /**
-     *
-     */
     public function testUserCreation(): void
     {
         self::assertSame(User::STATUS_ACTIVE, $this->lockedUser->getStatus());
@@ -189,9 +188,6 @@ class UsersTest extends TestCase
         );
     }
 
-    /**
-     *
-     */
     public function testUserGroupAssignment(): void
     {
         Craft::$app->edition = CmsEdition::Pro;
@@ -266,9 +262,6 @@ class UsersTest extends TestCase
         $this->tester->assertEqualDates($this, $user['lastInvalidLoginDate'], $dateTime->format('Y-m-d H:i:s'));
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginUserIpStore(): void
     {
         Craft::$app->getConfig()->getGeneral()->storeUserIps = true;
@@ -282,9 +275,6 @@ class UsersTest extends TestCase
         self::assertSame('127.0.0.1', $user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleInvalidLoginWithoutLimit(): void
     {
         Craft::$app->getConfig()->getGeneral()->maxInvalidLogins = false;
@@ -352,7 +342,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime): void {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function () use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -388,9 +378,6 @@ class UsersTest extends TestCase
         self::assertNotNull($user['lastLoginAttemptIp']);
     }
 
-    /**
-     *
-     */
     public function testHandleValidLoginIpCollection(): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -579,8 +566,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn(): bool => true,
-            'get' => fn(string $key): string => 'token-current',
+            'getHasSessionId' => fn (): bool => true,
+            'get' => fn (string $key): string => 'token-current',
         ]);
 
         try {
@@ -592,10 +579,55 @@ class UsersTest extends TestCase
                 ->where(['userId' => $this->activeUser->id])
                 ->column();
 
-            self::assertSame(['token-current'], array_map('trim', $tokens));
+            self::assertSame(['token-current'], array_map(trim(...), $tokens));
         } finally {
             $userSession->setIdentity(null);
             Session::reset();
+        }
+    }
+
+    public function testEnsureUserByEmailMatchesExistingUser(): void
+    {
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail('active@user.com')->id);
+        self::assertSame($this->activeUser->id, $this->users->ensureUserByEmail(' active@user.com ')->id);
+    }
+
+    /**
+     * @dataProvider ensureUserByEmailPatternDataProvider
+     */
+    public function testEnsureUserByEmailRejectsQueryParamPatterns(string $email): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->users->ensureUserByEmail($email);
+    }
+
+    public static function ensureUserByEmailPatternDataProvider(): array
+    {
+        return [
+            ['*'],
+            ['active*'],
+            [':notempty:'],
+            ['not'],
+            ['and'],
+            ['or'],
+            ['or :notempty:'],
+            ['and not active@user.com'],
+            ['not active@user.com'],
+            ['not active@user.com,locked@user.com'],
+            ['active@user.com,locked@user.com'],
+        ];
+    }
+
+    public function testEnsureUserByEmailTreatsWildcardsLiterally(): void
+    {
+        $user = $this->users->ensureUserByEmail('*@user.com');
+
+        try {
+            self::assertNotSame($this->activeUser->id, $user->id);
+            self::assertSame('*@user.com', $user->email);
+            self::assertSame($user->id, $this->users->ensureUserByEmail('*@user.com')->id);
+        } finally {
+            Craft::$app->getElements()->deleteElement($user, true);
         }
     }
 
@@ -615,9 +647,6 @@ class UsersTest extends TestCase
             ->count();
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _before(): void
     {
         parent::_before();
@@ -675,9 +704,6 @@ class UsersTest extends TestCase
         $this->tester->saveElement($this->activeUser);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function _after(): void
     {
         parent::_after();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -31,9 +32,6 @@ use yii\web\Response;
  */
 class PluginStoreController extends Controller
 {
-    /**
-     * @inheritdoc
-     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -66,14 +64,14 @@ class PluginStoreController extends Controller
                 'edition' => Craft::$app->edition->handle(),
             ],
             'cmsLicenseKey' => App::licenseKey(),
-            'cmsEditions' => array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases()),
+            'cmsEditions' => array_map(fn (CmsEdition $edition): string => $edition->handle(), CmsEdition::cases()),
             'craftIdAccessToken' => $this->getCraftIdAccessToken(),
             'phpVersion' => App::phpVersion(),
             'composerPhpVersion' => Craft::$app->getComposer()->getConfig()['config']['platform']['php'] ?? null,
         ];
 
         $view->registerJsWithVars(
-            fn($variables): string => "Object.assign(window, $variables)",
+            fn ($variables): string => "Object.assign(window, $variables)",
             [$variables],
             View::POS_BEGIN
         );

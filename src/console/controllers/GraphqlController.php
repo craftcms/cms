@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -60,9 +61,6 @@ class GraphqlController extends Controller
      */
     public ?string $expiry = null;
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = parent::options($actionID);
@@ -185,7 +183,7 @@ class GraphqlController extends Controller
         } elseif ($this->interactive && $this->confirm('Set an expiry date?')) {
             $expiryDate = $this->prompt('Expiry date:', [
                 'required' => true,
-                'validator' => fn(string $input): bool => DateTimeHelper::toDateTime($input) !== false,
+                'validator' => fn (string $input): bool => DateTimeHelper::toDateTime($input) !== false,
             ]);
             $token->expiryDate = DateTimeHelper::toDateTime($expiryDate);
         }

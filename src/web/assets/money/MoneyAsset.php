@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -24,36 +25,21 @@ use Money\Currency;
  */
 class MoneyAsset extends AssetBundle
 {
-    /**
-     * @inheritdoc
-     */
     public $sourcePath = __DIR__ . '/dist';
 
-    /**
-     * @inheritdoc
-     */
     public $depends = [
         CpAsset::class,
         InputmaskAsset::class,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $js = [
         'Money.js',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public $css = [
         'css/Money.css',
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function registerAssetFiles($view)
     {
         parent::registerAssetFiles($view);
@@ -67,7 +53,7 @@ JS;
     private function _getCurrencySubUnits(): string
     {
         $currencies = new ISOCurrencies();
-        $subUnitsByCurrencyCode = ArrayHelper::map(iterator_to_array($currencies), static fn(Currency $currency): string => $currency->getCode(), static fn(Currency $currency): int => $currencies->subunitFor($currency));
+        $subUnitsByCurrencyCode = ArrayHelper::map(iterator_to_array($currencies), static fn (Currency $currency): string => $currency->getCode(), static fn (Currency $currency): int => $currencies->subunitFor($currency));
 
         return Json::encode($subUnitsByCurrencyCode);
     }

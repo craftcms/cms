@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -205,17 +206,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public mixed $expiryDate = null;
 
-    /**
-     * @inheritdoc
-     */
     protected array $defaultOrderBy = [
         'entries.postDate' => SORT_DESC,
         'elements.id' => SORT_DESC,
     ];
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($elementType, array $config = [])
     {
         // Default status
@@ -226,9 +221,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         parent::__construct($elementType, $config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value)
     {
         match ($name) {
@@ -239,9 +231,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         };
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         $this->withStructure ??= true;
@@ -327,7 +316,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         } elseif ($value === '*') {
             $this->sectionId = Craft::$app->getEntries()->getAllSectionIds();
-        } elseif (Db::normalizeParam($value, function($item): ?int {
+        } elseif (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getSectionByHandle($item);
             }
@@ -420,7 +409,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function type(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item): ?int {
+        if (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getEntryTypeByHandle($item);
             }
@@ -556,7 +545,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $operator = QueryParam::extractOperator($value);
@@ -817,9 +806,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return parent::status($value);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function beforePrepare(): bool
     {
         if (!parent::beforePrepare()) {
@@ -950,8 +936,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         }
 
-        $this->_applyAuthParam($this->editable, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts');
-        $this->_applyAuthParam($this->savable, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts');
+        $this->_applyAuthParam($this->editable, 'viewEntries', 'viewPeerEntries', 'viewPeerEntryDrafts', true);
+        $this->_applyAuthParam($this->savable, 'saveEntries', 'savePeerEntries', 'savePeerEntryDrafts', false);
         $this->_applyRefParam();
 
         return true;
@@ -967,9 +953,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return false;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function statusCondition(string $status): mixed
     {
         if (
@@ -1026,6 +1009,11 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
+     * Limits the query to the entries the current user is or isn’t authorized for, following `canView()` and `canSave()`.
+     *
+     * Drafts are authorized by who created them, not by the entry’s authors. When `$draftsRequirePermission` is
+     * `false`, they don’t need the section’s `$permissionPrefix` permission either, as with saving drafts.
+     *
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(
@@ -1033,6 +1021,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         string $permissionPrefix,
         string $peerPermissionPrefix,
         string $peerDraftPermissionPrefix,
+        bool $draftsRequirePermission,
     ): void {
         if ($value === null) {
             return;
@@ -1054,37 +1043,48 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         $fullyAuthorizedSectionIds = [];
 
         foreach ($sections as $section) {
-            if (!$user->can("$permissionPrefix:$section->uid")) {
+            $includeEntries = $user->can("$permissionPrefix:$section->uid");
+            $includePeerEntries = $includeEntries && ($section->type === Section::TYPE_SINGLE || $user->can("$peerPermissionPrefix:$section->uid"));
+            $includeDrafts = $this->drafts !== false && ($includeEntries || !$draftsRequirePermission);
+            $includePeerDrafts = $includeDrafts && $user->can("$peerDraftPermissionPrefix:$section->uid");
+
+            if ($includePeerEntries && ($this->drafts === false || $includePeerDrafts)) {
+                $fullyAuthorizedSectionIds[] = $section->id;
                 continue;
             }
 
-            $excludePeerEntries = $section->type !== Section::TYPE_SINGLE && !$user->can("$peerPermissionPrefix:$section->uid");
-            $excludePeerDrafts = $this->drafts !== false && !$user->can("$peerDraftPermissionPrefix:$section->uid");
+            if (!$includeEntries && !$includeDrafts) {
+                continue;
+            }
 
-            if ($excludePeerEntries || $excludePeerDrafts) {
-                $sectionCondition = [
-                    'and',
-                    ['entries.sectionId' => $section->id],
-                ];
-                if ($excludePeerEntries) {
-                    $sectionCondition[] = [
+            $rowConditions = ['or'];
+            if ($includeEntries) {
+                $entryCondition = ['and', ['elements.draftId' => null]];
+                if (!$includePeerEntries) {
+                    $entryCondition[] = [
                         'exists', (new Query())
                             ->from(['entries_authors' => Table::ENTRIES_AUTHORS])
                             ->where('[[entries_authors.entryId]] = [[entries.id]]')
                             ->andWhere(['entries_authors.authorId' => $user->id]),
                     ];
                 }
-                if ($excludePeerDrafts) {
-                    $sectionCondition[] = [
-                        'or',
-                        ['elements.draftId' => null],
-                        ['drafts.creatorId' => $user->id],
-                    ];
-                }
-                $sectionConditions[] = $sectionCondition;
-            } else {
-                $fullyAuthorizedSectionIds[] = $section->id;
+                $rowConditions[] = $entryCondition;
             }
+            if ($includeDrafts) {
+                $draftCondition = ['and', ['not', ['elements.draftId' => null]]];
+                if (!$includePeerDrafts) {
+                    // creatorId is null once the creator is deleted, which would make the condition null rather than false
+                    $draftCondition[] = ['not', ['drafts.creatorId' => null]];
+                    $draftCondition[] = ['drafts.creatorId' => $user->id];
+                }
+                $rowConditions[] = $draftCondition;
+            }
+
+            $sectionConditions[] = [
+                'and',
+                ['entries.sectionId' => $section->id],
+                $rowConditions,
+            ];
         }
 
         if ($fullyAuthorizedSectionIds !== []) {
@@ -1220,7 +1220,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1243,9 +1242,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         return $tags;
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function fieldLayouts(): array
     {
         $this->_normalizeTypeId();

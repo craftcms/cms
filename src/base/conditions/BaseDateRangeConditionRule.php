@@ -44,9 +44,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
 
     private ?string $_endDate = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct($config = [])
     {
         if (
@@ -89,9 +86,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
         $this->_endDate = ($value ? DateTimeHelper::toIso8601($value) : null);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getConfig(): array
     {
         return array_merge(parent::getConfig(), [
@@ -104,7 +98,6 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
     }
 
     /**
-     * @inheritdoc
      * @noinspection PhpNamedArgumentsWithChangedOrderInspection
      */
     protected function inputHtml(): string
@@ -146,7 +139,7 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId): string => <<<JS
+            fn ($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -272,9 +265,6 @@ JS,
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defineRules(): array
     {
         return array_merge(parent::defineRules(), [
