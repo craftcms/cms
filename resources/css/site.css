@@ -1,0 +1,8 @@
+@import '@craftcms/ui/styles/shared/variables.css' layer(craft-ui);
+@import '@craftcms/ui/styles/shared/tokens.css' layer(craft-ui);
+@import '@craftcms/ui/styles/shared/colorable.css' layer(craft-ui);
+
+@layer craft-ui {
+  @craft-theme-hosts craft-button, craft-icon, craft-shortcut, craft-spinner,
+    craft-visually-hidden;
+}

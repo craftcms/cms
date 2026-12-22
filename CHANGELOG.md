@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Added the `registerWebComponents()` Twig function and `@craftRegisterWebComponents` Blade directive, which load Craft’s web components on site pages.
+
 ## 6.0.0-beta.6 - 2026-12-22
 
 - Craft now reports to the Craft API that its Twig sandbox is enabled. ([#22008](https://github.com/craftcms/cms/pull/22008))
