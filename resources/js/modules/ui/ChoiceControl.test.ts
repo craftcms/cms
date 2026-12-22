@@ -50,7 +50,7 @@ describe('ChoiceControl', () => {
     props: Record<string, unknown>,
     value: UiValue,
     required = false
-  ): Promise<void> {
+  ): Promise<UiControlPayload<any>> {
     emitted = [];
     currentValue.value = value;
     const control = reactive<UiControlPayload<any>>({
@@ -76,6 +76,8 @@ describe('ChoiceControl', () => {
     });
     app.mount(container);
     await nextTick();
+
+    return control;
   }
 
   const previewModes = [
@@ -218,6 +220,72 @@ describe('ChoiceControl', () => {
       'Sort ascending'
     );
     expect(inputs[1]!.labels?.[0]?.textContent?.trim()).toBe('Descending');
+  });
+
+  it.each([
+    ['checkboxes', 'checkboxes', true, false, true],
+    ['radios', 'radios', false, false, true],
+    ['buttons', 'buttons', false, false, false],
+    ['cards', 'radios', false, true, false],
+    ['checkboxes with thumbnails', 'checkboxes', true, true, true],
+  ])(
+    'shows an option’s info as a toggletip in its label and its help text below it, except on buttons and cards (%s)',
+    async (_name, presentation, multiple, thumbnail, described) => {
+      const option = (value: string) => ({
+        label: value,
+        value,
+        info: `About ${value}`,
+        helpText: `Choose ${value}`,
+        ...(thumbnail ? {thumbnail: {svg: '<svg></svg>'}} : {}),
+      });
+      await mount(
+        {presentation, multiple, options: [option('fit'), option('crop')]},
+        multiple ? [] : 'fit'
+      );
+
+      const texts = (selector: string) =>
+        [...container!.querySelectorAll(selector)].map((node) =>
+          node.textContent?.trim()
+        );
+
+      expect(texts('label > craft-info-icon[data-info]')).toEqual(
+        described ? ['About fit', 'About crop'] : []
+      );
+      expect(
+        [...container!.querySelectorAll('craft-info-icon')].map(
+          (icon) => (icon as HTMLElement & {label?: string}).label
+        )
+      ).toEqual(
+        described ? ['More info about fit', 'More info about crop'] : []
+      );
+      expect(texts('[slot="help-text"]').filter(Boolean)).toEqual(
+        described ? ['Choose fit', 'Choose crop'] : []
+      );
+    }
+  );
+
+  it('describes an option by help text added after it renders', async () => {
+    const control = await mount(
+      {
+        presentation: 'radios',
+        multiple: false,
+        options: [{label: 'Fit', value: 'fit'}],
+      },
+      'fit'
+    );
+
+    control.props.options = [
+      {label: 'Fit', value: 'fit', helpText: 'Shrinks to fit'},
+    ];
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const input = container!.querySelector('input[type="radio"]')!;
+    const description = (input.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .filter(Boolean);
+    expect(description).toEqual(['Shrinks to fit']);
   });
 
   it('renders an icon option as an empty, labeled button', async () => {

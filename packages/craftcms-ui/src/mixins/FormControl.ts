@@ -55,6 +55,7 @@ export declare class FormControlInterface {
   protected _onLabelClick(): void;
   protected _enhanceLightDomA11y(): void;
   protected _reflectAriaReferences(): void;
+  protected _watchChrome(): void;
   protected _groupOneTemplate(): unknown;
   protected _groupTwoTemplate(): unknown;
   protected _labelTemplate(): unknown;
@@ -423,6 +424,16 @@ export const FormControl = <T extends Constructor<LitElement>>(Base: T) => {
         // Catch up on anything that changed before the watch began.
         this.#syncChrome();
       }
+    }
+
+    /**
+     * Watches the slotted label, help text and notices for content changes,
+     * for a subclass that renders their slots itself rather than through the
+     * `_…Template()` methods.
+     */
+    protected _watchChrome(): void {
+      this.#rendersChrome = true;
+      this.#observe();
     }
 
     #syncChrome(): void {

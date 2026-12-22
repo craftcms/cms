@@ -80,3 +80,66 @@ it('takes no space without an icon', async () => {
 
   expect(label.left - input.right).toBeCloseTo(gap, 0);
 });
+
+it.each([
+  [null, true],
+  ['button-group', false],
+  ['card-group', false],
+])(
+  'describes the input with its help text only where it shows (%s)',
+  async (appearance, described) => {
+    document.body.innerHTML = `
+      <craft-radio-group label="Mode" name="mode" ${appearance ? `appearance="${appearance}"` : ''}>
+        <craft-radio value="fit" label="Fit"><span slot="help-text" id="fit-help">Shrinks to fit</span></craft-radio>
+        <craft-radio value="crop" label="Crop"></craft-radio>
+      </craft-radio-group>
+    `;
+    await import('../radio-group/radio-group.js');
+    const radio = document.querySelector('craft-radio')!;
+    await radio.updateComplete;
+    await new Promise(requestAnimationFrame);
+    const input = radio.querySelector('input')!;
+    const help = document.getElementById('fit-help')!;
+
+    expect(help.getBoundingClientRect().height > 0).toBe(described);
+    expect((input.getAttribute('aria-describedby') ?? '').split(' ')).toEqual(
+      described
+        ? expect.arrayContaining(['fit-help'])
+        : expect.not.arrayContaining(['fit-help'])
+    );
+  }
+);
+
+it('describes the input with its help text again once the group stops drawing it as a button', async () => {
+  document.body.innerHTML = `
+    <craft-radio-group label="Mode" name="mode" appearance="button-group">
+      <craft-radio value="fit" label="Fit"><span slot="help-text" id="fit-help">Shrinks to fit</span></craft-radio>
+    </craft-radio-group>
+  `;
+  await import('../radio-group/radio-group.js');
+  const group = document.querySelector('craft-radio-group')!;
+  const radio = document.querySelector('craft-radio')!;
+  await radio.updateComplete;
+
+  group.removeAttribute('appearance');
+  await group.updateComplete;
+  await radio.updateComplete;
+
+  expect(
+    radio.querySelector('input')!.getAttribute('aria-describedby')
+  ).toContain('fit-help');
+});
+
+it('describes the input with help text that arrives after it connects', async () => {
+  document.body.innerHTML = `<craft-radio-group label="Mode" name="mode"><craft-radio value="fit" label="Fit"></craft-radio></craft-radio-group>`;
+  await import('../radio-group/radio-group.js');
+  const radio = document.querySelector('craft-radio')!;
+  await radio.updateComplete;
+  const help = radio.querySelector<HTMLElement>(':scope > [slot="help-text"]')!;
+
+  help.textContent = 'Shrinks to fit';
+
+  await expect
+    .poll(() => radio.querySelector('input')!.getAttribute('aria-describedby'))
+    .toContain(help.id);
+});

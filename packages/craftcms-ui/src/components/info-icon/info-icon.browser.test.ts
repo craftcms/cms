@@ -72,3 +72,26 @@ it('shows the help cursor over its button', async () => {
 
   expect(getComputedStyle(button).cursor).toBe('help');
 });
+
+it('opens its tooltip inside a checkbox’s label without toggling the checkbox', async () => {
+  const {userEvent} = await import('vite-plus/test/browser');
+  document.body.innerHTML = `<input type="checkbox" id="cb"><label for="cb">Data caches <craft-info-icon>Anything cached</craft-info-icon></label>`;
+  const element = document.querySelector<CraftInfoIcon>('craft-info-icon')!;
+  const checkbox = document.querySelector<HTMLInputElement>('#cb')!;
+  await element.updateComplete;
+  const tooltip =
+    element.shadowRoot!.querySelector<CraftTooltip>('craft-tooltip')!;
+
+  await userEvent.click(element.shadowRoot!.querySelector('craft-button')!);
+  await expect.poll(() => tooltip.open).toBe(true);
+  expect(checkbox.checked).toBe(false);
+
+  await userEvent.keyboard(' ');
+  await expect.poll(() => tooltip.open).toBe(false);
+  expect(checkbox.checked).toBe(false);
+
+  await userEvent.click(document.querySelector('label')!, {
+    position: {x: 2, y: 2},
+  });
+  expect(checkbox.checked).toBe(true);
+});

@@ -191,6 +191,9 @@ function cpDriftWcOnlyAllowlist(): array
         // control, which only client-side composition can know. `opened` is
         // runtime state, and `manual` would stop a menu opening on click.
         'craft-action-menu' => ['without-invoker-aria', 'open', 'manual'],
+        // <craft-radio-group> sets these on its radios to draw them as buttons
+        // or cards, from its own `appearance`.
+        'craft-radio' => ['data-button', 'data-card'],
         // The reveal toggle owns `type`, switching it between password and
         // text, so the server leaves it to the component.
         'craft-input-password' => ['type'],

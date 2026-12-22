@@ -53,6 +53,8 @@ class Checkbox extends ViewComponent
 
     protected string|Stringable|null $info = null;
 
+    protected string|Stringable|null $helpText = null;
+
     protected ?string $icon = null;
 
     protected ?string $color = null;
@@ -168,10 +170,25 @@ class Checkbox extends ViewComponent
         return $this;
     }
 
-    /** Info popover content beside the label; supports markdown. */
+    /**
+     * Optional context the person can ask for, shown in a toggletip beside the label; supports markdown.
+     * Use {@see helpText()} for text they need to choose.
+     */
     public function info(string|Stringable|null $info): static
     {
         $this->info = $info;
+
+        return $this;
+    }
+
+    /**
+     * Trusted HTML shown below the label, for text the person needs to choose.
+     *
+     * @since 6.0.0
+     */
+    public function helpText(string|Stringable|null $helpText): static
+    {
+        $this->helpText = $helpText;
 
         return $this;
     }
@@ -274,7 +291,7 @@ class Checkbox extends ViewComponent
     #[\Override]
     protected function renderSlots(): string
     {
-        return $this->alwaysPostInputHtml().$this->inputHtml().$this->labelHtml().parent::renderSlots();
+        return $this->alwaysPostInputHtml().$this->inputHtml().$this->labelHtml().$this->helpTextHtml().parent::renderSlots();
     }
 
     /**
@@ -345,11 +362,17 @@ class Checkbox extends ViewComponent
     protected function labelHtml(): string
     {
         $info = (string) ($this->info ?? '');
+        $labelHtml = $this->custom ? Html::encode($this->customLabelText()) : $this->labelContentHtml($this->label);
 
         $content = implode('', array_filter([
-            $this->custom ? Html::encode($this->customLabelText()) : $this->labelContentHtml($this->label),
+            $labelHtml,
             $info !== ''
-                ? Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info))
+                ? Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info), [
+                    'data-info' => true,
+                    'label' => t('More info about {name}', [
+                        'name' => trim(html_entity_decode(strip_tags($labelHtml), ENT_QUOTES | ENT_HTML5)),
+                    ]),
+                ])
                 : '',
         ]));
 
@@ -361,6 +384,16 @@ class Checkbox extends ViewComponent
             'slot' => 'label',
             'for' => $this->getId(),
             'id' => $this->getLabelId(),
+        ]);
+    }
+
+    protected function helpTextHtml(): string
+    {
+        $helpText = (string) ($this->helpText ?? '');
+
+        return $helpText === '' ? '' : Html::tag('div', $helpText, [
+            'slot' => 'help-text',
+            'data-help-text' => true,
         ]);
     }
 

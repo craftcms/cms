@@ -8,6 +8,7 @@
   import type {CheckboxSelectOption} from '@craftcms/ui/components/checkbox-select/checkbox-select';
   import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/indicator/indicator';
+  import '@craftcms/ui/components/info-icon/info-icon';
   import '@craftcms/ui/components/input/input';
   import '@craftcms/ui/components/radio/radio';
   import '@craftcms/ui/components/radio-group/radio-group';
@@ -27,8 +28,13 @@
   type ChoiceOption = {
     label: string;
     labelHtml?: string;
-    /** Trusted HTML describing a checkbox option, shown below its label. */
+    /**
+     * Trusted HTML the person can ask for, such as optional context, shown in
+     * a toggletip beside a checkbox or radio label.
+     */
     info?: string;
+    /** Trusted HTML needed to choose, shown below a checkbox or radio label. */
+    helpText?: string;
     /**
      * Icon name. A button renders it in place of the label; a checkbox or
      * radio shows it before the label, tinted with `color`.
@@ -462,6 +468,12 @@
       : undefined;
   }
 
+  // A radio drawn as a button or card is one target, with no room for text
+  // below its label or a toggletip inside it. Checkboxes are never drawn so.
+  const described = computed(
+    () => props.control.props.multiple || groupAppearance() === undefined
+  );
+
   // Sorting, an “All” option, and the “Add item” menu render through
   // `craft-checkbox-select`; plain checkboxes stay a `craft-checkbox-group`.
   const useCheckboxSelect = computed(
@@ -526,6 +538,9 @@
                 ? {labelHtml: option.labelHtml}
                 : {}),
               ...(option.info !== undefined ? {info: option.info} : {}),
+              ...(option.helpText !== undefined
+                ? {helpText: option.helpText}
+                : {}),
               value,
               disabled: !!option.disabled,
             },
@@ -759,11 +774,18 @@
           </span>
           <span v-else-if="option.labelHtml" v-html="option.labelHtml" />
           <template v-else>{{ option.label }}</template>
+          <craft-info-icon
+            v-if="option.info && described"
+            data-info
+            :label="t('More info about {name}', {name: option.label})"
+            v-html="option.info"
+          />
         </label>
+        <!-- Always rendered: the control describes its input by the help-text
+          node it has when it connects, and creates one when there's none. -->
         <div
-          v-if="option.info && control.props.multiple"
           slot="help-text"
-          v-html="option.info"
+          v-html="described ? (option.helpText ?? '') : ''"
         ></div>
       </component>
     </div>

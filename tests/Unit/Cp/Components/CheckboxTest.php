@@ -117,7 +117,7 @@ describe('label', function () {
     it('renders markdown info beside the label', function () {
         $html = Checkbox::make()->id('cb')->label('Opt')->info('Some *info*')->toHtml();
 
-        expect($html)->toContain('<craft-info-icon>')
+        expect($html)->toContainTag('craft-info-icon', ['data-info' => true])
             ->and($html)->toContain('<em>info</em>');
     });
 });

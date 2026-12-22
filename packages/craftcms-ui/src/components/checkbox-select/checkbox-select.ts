@@ -13,6 +13,7 @@ import '../button/button.js';
 import type CraftCheckbox from '../checkbox/checkbox.js';
 import '../checkbox/checkbox.js';
 import '../icon/icon.js';
+import '../info-icon/info-icon.js';
 import '../reorder-button/reorder-button.js';
 
 export interface CheckboxSelectOption {
@@ -20,8 +21,13 @@ export interface CheckboxSelectOption {
   label: string;
   /** Trusted HTML shown in place of `label`. */
   labelHtml?: string;
-  /** Trusted HTML shown below the label. */
+  /**
+   * Trusted HTML the person can ask for: optional context, shown in a
+   * toggletip beside the label.
+   */
   info?: string;
+  /** Trusted HTML shown below the label, for text needed to choose. */
+  helpText?: string;
   checked?: boolean;
   /** A disabled option can't be toggled, removed, or moved. */
   disabled?: boolean;
@@ -450,15 +456,27 @@ export default class CraftCheckboxSelect extends LitElement {
       ${
         addMenu
           ? html`<span class="row__label">
+                <span
+                  >${
+                    option.labelHtml !== undefined
+                      ? unsafeHTML(option.labelHtml)
+                      : option.label
+                  }
+                  ${
+                    option.info
+                      ? html`<craft-info-icon
+                          label=${t('More info about {name}', {
+                            name: option.label,
+                          })}
+                          >${unsafeHTML(option.info)}</craft-info-icon
+                        >`
+                      : nothing
+                  }</span
+                >
                 ${
-                  option.labelHtml !== undefined
-                    ? unsafeHTML(option.labelHtml)
-                    : option.label
-                }
-                ${
-                  option.info
-                    ? html`<span class="row__info"
-                        >${unsafeHTML(option.info)}</span
+                  option.helpText
+                    ? html`<span class="row__help-text"
+                        >${unsafeHTML(option.helpText)}</span
                       >`
                     : nothing
                 }
@@ -819,32 +837,54 @@ export default class CraftCheckboxSelect extends LitElement {
     }
 
     if (label) {
+      const content = labelContent(label);
       if (option.labelHtml !== undefined) {
-        if (label.innerHTML !== option.labelHtml) {
+        if (content.innerHTML !== option.labelHtml) {
           label.innerHTML = option.labelHtml;
         }
-      } else if (label.textContent !== option.label) {
+      } else if (content.textContent !== option.label) {
         label.textContent = option.label;
       }
       label.dataset.label = option.label;
+
+      let info = label.querySelector<HTMLElement>(':scope > [data-info]');
+      if (option.info) {
+        if (!info) {
+          info = document.createElement('craft-info-icon');
+          info.dataset.info = '';
+          label.append(info);
+        }
+        if (info.innerHTML !== option.info) {
+          info.innerHTML = option.info;
+        }
+        info.setAttribute(
+          'label',
+          t('More info about {name}', {name: option.label})
+        );
+      } else {
+        info?.remove();
+      }
     }
 
+    // The checkbox describes its input by the help-text node it has when it
+    // connects, which it creates when there's none, so that node is reused.
     const checkbox = item.querySelector('craft-checkbox');
-    let info = checkbox?.querySelector<HTMLElement>(
-      ':scope > [slot="help-text"][data-info]'
+    let helpText = checkbox?.querySelector<HTMLElement>(
+      ':scope > [slot="help-text"]'
     );
-    if (option.info) {
-      if (!info) {
-        info = document.createElement('div');
-        info.slot = 'help-text';
-        info.dataset.info = '';
-        checkbox?.append(info);
+    if (option.helpText) {
+      if (!helpText) {
+        helpText = document.createElement('div');
+        helpText.slot = 'help-text';
+        checkbox?.append(helpText);
       }
-      if (info.innerHTML !== option.info) {
-        info.innerHTML = option.info;
+      helpText.dataset.helpText = '';
+      if (helpText.innerHTML !== option.helpText) {
+        helpText.innerHTML = option.helpText;
       }
-    } else {
-      info?.remove();
+    } else if (helpText?.dataset.helpText !== undefined) {
+      helpText.replaceChildren();
+      delete helpText.dataset.helpText;
     }
   }
 
@@ -853,15 +893,18 @@ export default class CraftCheckboxSelect extends LitElement {
     const label = item.querySelector<HTMLLabelElement>(
       'craft-checkbox > label, :scope > label'
     );
-    const info = item.querySelector<HTMLElement>(
-      '[slot="help-text"][data-info]'
+    const content = label ? labelContent(label) : null;
+    const info = label?.querySelector<HTMLElement>(':scope > [data-info]');
+    const helpText = item.querySelector<HTMLElement>(
+      '[slot="help-text"][data-help-text]'
     );
 
     return {
       value: this.#valueOf(item),
       label: this.#labelOf(item),
-      ...(label?.children.length ? {labelHtml: label.innerHTML} : {}),
+      ...(content?.children.length ? {labelHtml: content.innerHTML} : {}),
       ...(info ? {info: info.innerHTML} : {}),
+      ...(helpText ? {helpText: helpText.innerHTML} : {}),
       checked: !!input?.checked,
       disabled:
         !!input?.disabled && input.dataset[DISABLED_BY_GROUP] === undefined,
@@ -919,8 +962,19 @@ export default class CraftCheckboxSelect extends LitElement {
     const label = item.querySelector<HTMLLabelElement>(
       'craft-checkbox > label, :scope > label'
     );
-    return label?.dataset.label ?? label?.textContent?.trim() ?? '';
+    return (
+      label?.dataset.label ??
+      (label ? labelContent(label).textContent?.trim() : '') ??
+      ''
+    );
   }
+}
+
+/** The label's own content, without the toggletip beside it. */
+function labelContent(label: HTMLElement): HTMLElement {
+  const content = label.cloneNode(true) as HTMLElement;
+  content.querySelector(':scope > [data-info]')?.remove();
+  return content;
 }
 
 if (!customElements.get('craft-checkbox-select')) {

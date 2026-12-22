@@ -532,3 +532,69 @@ it('has its new value by the time a change reaches it', async () => {
 
   expect(seen).toEqual([['author']]);
 });
+
+it('keeps an option’s info as a toggletip in its label and its help text below it', async () => {
+  document.body.innerHTML = `
+    <craft-checkbox-select presentation="add-menu">
+      <div class="cp-checkbox-select__item">
+        <craft-checkbox><input type="checkbox" slot="input" id="c-1" value="data" checked><label slot="label" for="c-1">Data caches<craft-info-icon data-info><p>Anything cached</p></craft-info-icon></label><div slot="help-text" data-help-text>Clears the cache</div></craft-checkbox>
+      </div>
+    </craft-checkbox-select>`;
+  const element = document.querySelector('craft-checkbox-select')!;
+  await settle(element);
+
+  expect(element.options).toEqual([
+    {
+      value: 'data',
+      label: 'Data caches',
+      info: '<p>Anything cached</p>',
+      helpText: 'Clears the cache',
+      checked: true,
+      disabled: false,
+    },
+  ]);
+
+  const row = shadow(element).querySelector('.row__label')!;
+  expect(row.querySelector('craft-info-icon')!.textContent!.trim()).toBe(
+    'Anything cached'
+  );
+  expect(row.querySelector('.row__help-text')!.textContent!.trim()).toBe(
+    'Clears the cache'
+  );
+
+  element.updateOption('data', {label: 'Data', info: 'Cached data'});
+  await settle(element);
+
+  const label = element.querySelector('craft-checkbox > label')!;
+  expect(label.firstChild!.textContent).toBe('Data');
+  expect(
+    label.querySelector(':scope > craft-info-icon[data-info]')!.innerHTML
+  ).toBe('Cached data');
+});
+
+it('describes an option by help text and names its toggletip, as they change', async () => {
+  const {element} = await create();
+  const description = () =>
+    (input(element, 'title').getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .filter(Boolean);
+
+  element.updateOption('title', {helpText: 'Shown in the index', info: 'Why'});
+  await settle(element);
+  expect(description()).toEqual(['Shown in the index']);
+
+  element.updateOption('title', {label: 'Heading'});
+  await settle(element);
+  expect(
+    element
+      .querySelector('craft-checkbox label craft-info-icon')!
+      .getAttribute('label')
+  ).toBe('More info about Heading');
+
+  element.updateOption('title', {helpText: ''});
+  await settle(element);
+  element.updateOption('title', {helpText: 'Shown in cards'});
+  await settle(element);
+  expect(description()).toEqual(['Shown in cards']);
+});

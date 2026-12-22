@@ -157,6 +157,8 @@ export const ChoiceInput = <T extends Constructor<LitElement>>(Base: T) => {
 
     override connectedCallback() {
       super.connectedCallback();
+      // `render()` slots the label and help text itself.
+      this._watchChrome();
       this.#adoptControl();
       this.addEventListener('change', this.#onChange);
       this.addEventListener('focusin', this.#onFocusIn);
