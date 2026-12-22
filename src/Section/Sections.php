@@ -37,6 +37,7 @@ use CraftCms\Cms\Site\Events\SiteDeleted;
 use CraftCms\Cms\Structure\Data\Structure;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -873,7 +874,7 @@ class Sections
         }
 
         // If this is a Single, ensure that the section has its one and only entry
-        if (! $isNewSection && $section->type === SectionType::Single) {
+        if ($section->type === SectionType::Single) {
             $this->ensureSingleEntry($section, $siteSettingData);
         }
 
@@ -881,6 +882,7 @@ class Sections
 
         // Invalidate entry caches
         $this->elementCaches->invalidateForElementType(Entry::class);
+        ElementSources::forgetSources(Entry::class);
     }
 
     public function refreshSections(): void

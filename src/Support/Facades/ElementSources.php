@@ -23,6 +23,7 @@ use Override;
  * @method static bool showsBadgeCount(string $elementType, mixed $source)
  * @method static bool hasBadgeCountsEnabled(array $elementTypes)
  * @method static void saveSources(string $elementType, mixed[] $sources)
+ * @method static void forgetSources(string $elementType)
  * @method static \Illuminate\Support\Collection getAvailableTableAttributes(string $elementType)
  * @method static \Illuminate\Support\Collection getTableAttributes(string $elementType, string $sourceKey, string[]|null $customAttributes = null, \CraftCms\Cms\FieldLayout\FieldLayout[]|null $fieldLayouts = null)
  * @method static \Illuminate\Support\Collection getFieldLayoutsForSource(string $elementType, string $sourceKey)
