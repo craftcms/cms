@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 6
 
+## Unreleased
+
+- Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977))
+
 ## 6.0.0-beta.5 - 2026-12-21
 
 - Updated Twig to 3.32.1. ([#21912](https://github.com/craftcms/cms/pull/21912), [#21954](https://github.com/craftcms/cms/pull/21954))
