@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\OAuth\Exceptions\ProviderConfigurationException;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
@@ -122,7 +123,24 @@ describe('provider configuration', function () {
         'named driver with null env() values' => [['driver' => 'google', 'clientId' => null, 'clientSecret' => 'client-secret'], 'clientId'],
         'named driver with null services credentials' => [['driver' => 'google'], 'clientSecret', ['client_id' => 'client-id', 'client_secret' => null]],
         'named driver without services credentials' => [['driver' => 'google'], 'clientId, clientSecret'],
+        'named driver with empty env() values' => [['driver' => 'google', 'clientId' => 'client-id', 'clientSecret' => ''], 'clientSecret'],
+        'oauth 1 named driver without credentials' => [['driver' => 'twitter'], 'clientId, clientSecret'],
         'provider class without a secret' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id'], 'clientSecret'],
+        'provider class with empty env() values' => [['driver' => FakeOAuthProvider::class, 'clientId' => '', 'clientSecret' => 'client-secret'], 'clientId'],
+        'provider class with whitespace credentials' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => ' '], 'clientSecret'],
+    ]);
+
+    test('other configuration errors still throw in debug mode', function (array $config, string $message) {
+        config()->set('app.debug', true);
+
+        app(GeneralConfig::class)->users->oauthProviders(['broken' => $config]);
+
+        expect(fn () => app(OAuth::class)->getProviderDefinitions())
+            ->toThrow(ProviderConfigurationException::class, $message);
+    })->with([
+        'unknown driver' => [['driver' => 'gooogle', 'clientId' => 'client-id', 'clientSecret' => 'client-secret'], 'OAuth provider [broken] has an unsupported driver [gooogle].'],
+        'unknown driver with blank credentials' => [['driver' => 'gooogle', 'clientId' => null, 'clientSecret' => ''], 'OAuth provider [broken] has an unsupported driver [gooogle].'],
+        'invalid groups' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => 'client-secret', 'groups' => ['missing-group']], 'OAuth provider [broken] references an unknown user group.'],
     ]);
 
     test('providers do not trust email fallback by default', function () {

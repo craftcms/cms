@@ -45,7 +45,6 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\Provider as SocialiteProvider;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
-use Laravel\Socialite\Exceptions\DriverMissingConfigurationException;
 use Laravel\Socialite\SocialiteManager;
 use Laravel\Socialite\Two\AbstractProvider;
 use RuntimeException;
@@ -125,7 +124,7 @@ class OAuth
                 } catch (MissingProviderCredentialsException $e) {
                     // Unset credentials are an environment matter, so even in debug mode
                     // the site keeps working without the provider.
-                    Log::warning($e->getMessage().' Its login button is hidden until they’re set.');
+                    Log::warning($e->getMessage().' The provider is unavailable until it has a client ID and client secret.');
 
                     return [];
                 } catch (ProviderConfigurationException $e) {
@@ -481,9 +480,9 @@ class OAuth
             return Validator::make($config, [
                 'enabled' => ['sometimes', 'boolean'],
                 'driver' => ['required', 'string', 'filled'],
-                // `min:1` rather than `filled`, so an unset `env()` value reaches the missing credentials check
-                'clientId' => ['sometimes', 'nullable', 'string', 'min:1'],
-                'clientSecret' => ['sometimes', 'nullable', 'string', 'min:1'],
+                // Not `filled`, so a blank `env()` value reaches the missing credentials check
+                'clientId' => ['sometimes', 'nullable', 'string'],
+                'clientSecret' => ['sometimes', 'nullable', 'string'],
                 'name' => ['sometimes', 'nullable', 'string', 'filled'],
                 'label' => ['sometimes', 'nullable', 'string', 'filled'],
                 'icon' => ['sometimes', 'nullable', 'string', 'filled'],
@@ -562,12 +561,15 @@ class OAuth
         );
     }
 
-    private function resolveNamedDriver(ProviderDefinition $provider, bool $isCpRequest): SocialiteProvider
+    /**
+     * @param  array<string, string>  $overrides  Settings to replace in the driver’s config, such as `client_id`.
+     */
+    private function resolveNamedDriver(ProviderDefinition $provider, bool $isCpRequest, array $overrides = []): SocialiteProvider
     {
         $key = "services.{$provider->driver}";
         $exists = Config::has($key);
         $original = Config::get($key);
-        $config = $this->resolveNamedDriverConfig($provider, $isCpRequest);
+        $config = array_merge($this->resolveNamedDriverConfig($provider, $isCpRequest), $overrides);
         $socialite = $this->socialite;
 
         if ($socialite instanceof SocialiteManager) {
@@ -621,22 +623,13 @@ class OAuth
         // Credentials can also come from `services.{driver}`, where an unset env var leaves them `null`
         $config = $this->resolveNamedDriverConfig($provider, false);
         $credentialKeys = ['clientId' => 'client_id', 'clientSecret' => 'client_secret'];
-        $blank = array_keys(array_filter(
-            $credentialKeys,
-            fn (string $key): bool => array_key_exists($key, $config) && blank($config[$key]),
-        ));
+        $blank = array_filter($credentialKeys, fn (string $key): bool => array_key_exists($key, $config) && blank($config[$key]));
+        $absent = array_filter($credentialKeys, fn (string $key): bool => ! array_key_exists($key, $config));
+        $placeholders = fn (array $keys): array => array_fill_keys($keys, 'placeholder');
 
-        if ($blank !== []) {
-            throw MissingProviderCredentialsException::forProvider($provider, $blank);
-        }
-
+        // Resolve with placeholder credentials first, so an unknown driver isn’t mistaken for missing credentials
         try {
-            $this->resolveNamedDriver($provider, false);
-        } catch (DriverMissingConfigurationException $e) {
-            throw MissingProviderCredentialsException::forProvider($provider, array_keys(array_filter(
-                $credentialKeys,
-                fn (string $key): bool => ! array_key_exists($key, $config),
-            )), $e);
+            $this->resolveNamedDriver($provider, false, $placeholders($blank + $absent));
         } catch (Throwable $e) {
             throw new ProviderConfigurationException(sprintf(
                 'OAuth provider [%s] has an unsupported driver [%s].',
@@ -644,18 +637,39 @@ class OAuth
                 $provider->driver,
             ), previous: $e);
         }
+
+        $missing = $blank;
+        $previous = null;
+
+        // An absent credential is only missing if the driver needs it, which some (such as `twitter`) report with an `ErrorException`
+        if ($absent !== []) {
+            try {
+                $this->resolveNamedDriver($provider, false, $placeholders($blank));
+            } catch (Throwable $e) {
+                $missing += $absent;
+                $previous = $e;
+            }
+        }
+
+        if ($missing !== []) {
+            throw MissingProviderCredentialsException::forProvider(
+                $provider,
+                array_keys(array_intersect_key($credentialKeys, $missing)),
+                $previous,
+            );
+        }
     }
 
     private function assertDirectProviderCredentials(ProviderDefinition $provider): void
     {
-        if ($provider->clientId !== null && $provider->clientSecret !== null) {
-            return;
-        }
-
-        throw MissingProviderCredentialsException::forProvider($provider, array_keys(array_filter([
+        $missing = array_keys(array_filter([
             'clientId' => $provider->clientId,
             'clientSecret' => $provider->clientSecret,
-        ], fn (?string $value): bool => $value === null)));
+        ], blank(...)));
+
+        if ($missing !== []) {
+            throw MissingProviderCredentialsException::forProvider($provider, $missing);
+        }
     }
 
     /**
