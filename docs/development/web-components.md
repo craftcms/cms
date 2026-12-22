@@ -138,4 +138,4 @@ Craft’s theme is in a cascade layer called `craft-ui`, so any unlayered rule o
 @layer craft-ui, theme, base, components, utilities;
 ```
 
-Craft’s stylesheet doesn’t change your site’s own styles, or your Tailwind theme.
+Craft’s style sheet doesn’t change your site’s own styles, or your Tailwind theme.
