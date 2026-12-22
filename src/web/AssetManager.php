@@ -140,12 +140,13 @@ class AssetManager extends \yii\web\AssetManager
         }
 
         try {
-            $storedPaths = (new Query())
+            // A replica could still have rows that were just deleted from the primary
+            $storedPaths = Craft::$app->getDb()->usePrimary(fn () => (new Query())
                 ->select(['hash', 'path'])
                 ->from([Table::RESOURCEPATHS])
                 // Hashes without any letters become integers when they’re used as array keys
                 ->where(['hash' => array_map(strval(...), array_keys($paths))])
-                ->pairs();
+                ->pairs());
         } catch (DbException|DbConnectException) {
             $storedPaths = [];
         }
