@@ -1,4 +1,5 @@
 import {afterEach, expect, it} from 'vite-plus/test';
+import {userEvent} from 'vite-plus/test/browser/context';
 import {TabSort} from './tab-sort';
 
 let sort: TabSort | null = null;
@@ -59,4 +60,16 @@ it('offers to move the last content tab on into an empty sidebar', () => {
 
   expect(position('One')).toBe('first');
   expect(position('Two')).toBe('middle');
+});
+
+it('drops a tab into an empty sidebar column', async () => {
+  const {sidebar} = mount();
+
+  await userEvent.dragAndDrop(
+    tab('Two').querySelector('.tab')!,
+    sidebar.closest('.fld-pane')!,
+    {targetPosition: {x: 20, y: 150}}
+  );
+
+  expect(sidebar.querySelector('.fld-tab')).toBe(tab('Two'));
 });

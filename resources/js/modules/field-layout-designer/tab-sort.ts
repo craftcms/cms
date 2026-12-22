@@ -270,9 +270,13 @@ export class TabSort {
     );
   }
 
+  /**
+   * Registers the column's pane, which keeps its size when the column is
+   * empty and has no height of its own, so a tab can still be dropped into it.
+   */
   #registerColumn(column: HTMLElement): () => void {
     return dropTargetForElements({
-      element: column,
+      element: column.closest<HTMLElement>('.fld-pane') ?? column,
       canDrop: this.#canDrop,
       getData: () => ({column}),
     });
