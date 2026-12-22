@@ -762,7 +762,7 @@ class Assets
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
      *
-     * Settings that are 0 or negative mean “no limit”, so they’re ignored.
+     * Settings that are 0 or negative mean “no limit”, so they’re ignored. If none of them set a limit, `PHP_INT_MAX` is returned.
      */
     public static function getMaxUploadSize(): float|int
     {
@@ -773,7 +773,7 @@ class Assets
             Craft::$app->getConfig()->getGeneral()->maxUploadFileSize,
         ], fn ($limit): bool => $limit > 0);
 
-        return $limits !== [] ? min($limits) : 0;
+        return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }
 
     /**

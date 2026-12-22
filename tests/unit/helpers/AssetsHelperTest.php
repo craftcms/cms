@@ -140,7 +140,8 @@ class AssetsHelperTest extends TestCase
         }
     }
 
-    public function testMaxUploadSizeIgnoresUnlimitedPhpSettings(): void
+    #[DataProvider('maxUploadSizeIgnoresUnlimitedPhpSettingsDataProvider')]
+    public function testMaxUploadSizeIgnoresUnlimitedPhpSettings(int $expected, int $maxUploadFileSize): void
     {
         // upload_max_filesize and post_max_size can't be changed at runtime, so run the helper in a new PHP process
         $code = <<<'PHP'
@@ -153,7 +154,7 @@ class AssetsHelperTest extends TestCase
                     return new class {
                         public function getGeneral(): object
                         {
-                            return (object)['maxUploadFileSize' => 1048576];
+                            return (object)['maxUploadFileSize' => (int)$GLOBALS['argv'][3]];
                         }
                     };
                 }
@@ -170,11 +171,12 @@ class AssetsHelperTest extends TestCase
             '--',
             CRAFT_VENDOR_PATH,
             dirname(__DIR__, 3) . '/src',
+            (string)$maxUploadFileSize,
         ]));
         exec("$command 2>&1", $output, $exitCode);
 
         self::assertSame(0, $exitCode, implode("\n", $output));
-        self::assertSame(['1048576'], $output);
+        self::assertSame([(string)$expected], $output);
     }
 
     public function testTempUploadFsCanBeReplacedViaContainer(): void
@@ -253,6 +255,14 @@ class AssetsHelperTest extends TestCase
             ['Text', 'text'],
             ['PHP', 'php'],
             ['unknown', 'Raaa'],
+        ];
+    }
+
+    public static function maxUploadSizeIgnoresUnlimitedPhpSettingsDataProvider(): array
+    {
+        return [
+            'maxUploadFileSize applies' => [1048576, 1048576],
+            'no limits' => [PHP_INT_MAX, 0],
         ];
     }
 
