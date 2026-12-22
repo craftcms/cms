@@ -488,7 +488,7 @@
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "f58904e7905af8edc9800dc41f071347e6a21374"
+                "reference": "517482458e9e469ac1d18f181778ff3afe40bdea"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
@@ -566,7 +566,7 @@
                 "laravel/socialite": "^5.23",
                 "league/flysystem-aws-s3-v3": "^3.35",
                 "orchestra/testbench": "^11.0",
-                "pestphp/pest": "5.x-dev#e662d4478b29dda7f7f64743a40c56e98d6ce0b8 as 5.4.0",
+                "pestphp/pest": "^5.5.0",
                 "pestphp/pest-plugin-agent": "^5.0",
                 "pestphp/pest-plugin-arch": "^5.0",
                 "pestphp/pest-plugin-browser": "^5.2",
@@ -3464,16 +3464,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.14",
+            "version": "2.11.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39"
+                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
                 "shasum": ""
             },
             "require": {
@@ -3510,7 +3510,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.11-dev"
+                    "dev-main": "2.12-dev"
                 }
             },
             "autoload": {
@@ -3563,8 +3563,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-17T13:36:52+00:00",
-            "published-time": "2026-12-17T13:42:52+00:00"
+            "time": "2026-12-22T01:44:06+00:00",
+            "published-time": "2026-12-22T01:50:10+00:00"
         },
         {
             "name": "league/config",
