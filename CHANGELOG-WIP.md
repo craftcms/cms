@@ -137,6 +137,7 @@
 
 ### Performance
 
+- Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21992](https://github.com/craftcms/cms/pull/21992))
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21975](https://github.com/craftcms/cms/pull/21975))
 - Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))
 - Improved the performance of element queries that use `unique()` on PostgreSQL. ([#20675](https://github.com/craftcms/cms/pull/20675))
@@ -171,3 +172,4 @@
 
 - Fixed a bug where eager-loading a field handle used by multiple field layouts only loaded the first field’s elements. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21992](https://github.com/craftcms/cms/pull/21992))
