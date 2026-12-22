@@ -4662,8 +4662,10 @@ class Elements extends Component
             // Bump the owner elements' `dateUpdated` timestamps, recursively, so freshness checks based on
             // `dateUpdated` (e.g. whether a new revision needs to be created for an ancestor) notice that
             // something changed, even if this nested element was saved independently of its owner.
+            // Resaves that keep the element’s timestamp don’t change anything, so they leave the owners alone.
             if (
                 !$element->propagating &&
+                (!$element->resaving || $forceTouch) &&
                 $element instanceof NestedElementInterface &&
                 $element->getIsCanonical() &&
                 isset($element->touchOwnersOnSave) &&

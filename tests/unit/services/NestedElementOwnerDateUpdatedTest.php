@@ -300,8 +300,8 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
     }
 
     /**
-     * Resaving an owner without touching its `dateUpdated` timestamp (e.g. via a Resave Elements job)
-     * shouldn’t forget which user’s nested element save produced that timestamp.
+     * Resaving an owner or its nested element without touching its `dateUpdated` timestamp (e.g. via a
+     * Resave Elements job) shouldn’t forget which user’s nested element save produced that timestamp.
      */
     public function testResavingOwnerKeepsTouchAttribution(): void
     {
@@ -326,6 +326,15 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
 
         $page->resaving = true;
         self::assertTrue($this->elements->saveElement($page));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        // Same for a resave of the nested entry by a console job, without a signed-in user
+        Craft::$app->getUser()->setIdentity(null);
+        $block = Entry::find()->id($block->id)->status(null)->one();
+        $block->resaving = true;
+        self::assertTrue($this->elements->saveElement($block));
 
         $page = Entry::find()->id($page->id)->status(null)->one();
         self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
