@@ -58,6 +58,7 @@ use RuntimeException;
 use yii\base\Behavior;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\log\Logger;
 
 /**
@@ -1721,6 +1722,61 @@ class ElementsTest extends TestCase
         } finally {
             Craft::$app->getEntries()->deleteSection($pagesSection);
             Craft::$app->getEntries()->deleteSection($newsSection);
+        }
+    }
+
+    public function testEntrySectionOnlyChangesByMoving(): void
+    {
+        $otherSection = new Section([
+            'name' => 'Section Change Target',
+            'handle' => 'sectionChangeTarget',
+            'type' => Section::TYPE_CHANNEL,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $otherSection->setEntryTypes([$this->ownerEntryType]);
+        $otherSection->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => false,
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($otherSection));
+
+        try {
+            // New entries still get their section from the request
+            $newEntry = new Entry();
+            $newEntry->setAttributesFromRequest(['sectionId' => $otherSection->id]);
+            self::assertSame($otherSection->id, $newEntry->sectionId);
+
+            $entry = new Entry();
+            $entry->sectionId = $this->section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Section Change Entry';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            // Existing entries and their drafts ignore a requested section
+            $entry->setAttributesFromRequest(['sectionId' => $otherSection->id]);
+            self::assertSame($this->section->id, $entry->sectionId);
+
+            $draft = Craft::$app->getDrafts()->createDraft($entry);
+            $draft->setAttributesFromRequest(['sectionId' => $otherSection->id]);
+            self::assertSame($this->section->id, $draft->sectionId);
+
+            // A draft that's in another section anyway can't be applied
+            $draft->sectionId = $otherSection->id;
+            self::assertTrue($this->elements->saveElement($draft, false));
+            try {
+                Craft::$app->getDrafts()->applyDraft($draft);
+                self::fail('Applying a draft in another section should fail.');
+            } catch (InvalidArgumentException) {
+            }
+            self::assertSame(
+                $this->section->id,
+                (int)Entry::find()->id($entry->id)->status(null)->select(['entries.sectionId'])->scalar(),
+            );
+        } finally {
+            Craft::$app->getEntries()->deleteSection($otherSection);
         }
     }
 
