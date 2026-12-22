@@ -468,9 +468,11 @@
       : undefined;
   }
 
-  // A button or card is one target, with no room for text below its label or
-  // a toggletip inside it.
-  const described = computed(() => groupAppearance() === undefined);
+  // A radio drawn as a button or card is one target, with no room for text
+  // below its label or a toggletip inside it. Checkboxes are never drawn so.
+  const described = computed(
+    () => props.control.props.multiple || groupAppearance() === undefined
+  );
 
   // Sorting, an “All” option, and the “Add item” menu render through
   // `craft-checkbox-select`; plain checkboxes stay a `craft-checkbox-group`.
@@ -775,13 +777,15 @@
           <craft-info-icon
             v-if="option.info && described"
             data-info
+            :label="t('More info about {name}', {name: option.label})"
             v-html="option.info"
           />
         </label>
+        <!-- Always rendered: the control describes its input by the help-text
+          node it has when it connects, and creates one when there's none. -->
         <div
-          v-if="option.helpText && described"
           slot="help-text"
-          v-html="option.helpText"
+          v-html="described ? (option.helpText ?? '') : ''"
         ></div>
       </component>
     </div>

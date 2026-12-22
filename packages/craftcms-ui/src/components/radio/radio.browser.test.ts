@@ -129,3 +129,17 @@ it('describes the input with its help text again once the group stops drawing it
     radio.querySelector('input')!.getAttribute('aria-describedby')
   ).toContain('fit-help');
 });
+
+it('describes the input with help text that arrives after it connects', async () => {
+  document.body.innerHTML = `<craft-radio-group label="Mode" name="mode"><craft-radio value="fit" label="Fit"></craft-radio></craft-radio-group>`;
+  await import('../radio-group/radio-group.js');
+  const radio = document.querySelector('craft-radio')!;
+  await radio.updateComplete;
+  const help = radio.querySelector<HTMLElement>(':scope > [slot="help-text"]')!;
+
+  help.textContent = 'Shrinks to fit';
+
+  await expect
+    .poll(() => radio.querySelector('input')!.getAttribute('aria-describedby'))
+    .toContain(help.id);
+});

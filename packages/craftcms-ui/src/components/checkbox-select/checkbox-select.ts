@@ -465,6 +465,9 @@ export default class CraftCheckboxSelect extends LitElement {
                   ${
                     option.info
                       ? html`<craft-info-icon
+                          label=${t('More info about {name}', {
+                            name: option.label,
+                          })}
                           >${unsafeHTML(option.info)}</craft-info-icon
                         >`
                       : nothing
@@ -854,27 +857,34 @@ export default class CraftCheckboxSelect extends LitElement {
         if (info.innerHTML !== option.info) {
           info.innerHTML = option.info;
         }
+        info.setAttribute(
+          'label',
+          t('More info about {name}', {name: option.label})
+        );
       } else {
         info?.remove();
       }
     }
 
+    // The checkbox describes its input by the help-text node it has when it
+    // connects, which it creates when there's none, so that node is reused.
     const checkbox = item.querySelector('craft-checkbox');
     let helpText = checkbox?.querySelector<HTMLElement>(
-      ':scope > [slot="help-text"][data-help-text]'
+      ':scope > [slot="help-text"]'
     );
     if (option.helpText) {
       if (!helpText) {
         helpText = document.createElement('div');
         helpText.slot = 'help-text';
-        helpText.dataset.helpText = '';
         checkbox?.append(helpText);
       }
+      helpText.dataset.helpText = '';
       if (helpText.innerHTML !== option.helpText) {
         helpText.innerHTML = option.helpText;
       }
-    } else {
-      helpText?.remove();
+    } else if (helpText?.dataset.helpText !== undefined) {
+      helpText.replaceChildren();
+      delete helpText.dataset.helpText;
     }
   }
 

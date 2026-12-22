@@ -129,6 +129,8 @@ it('shows an option’s info as a toggletip in its label and its help text below
 
     expect($crawler->filter('label > craft-info-icon[data-info]')->each(fn (Crawler $icon) => $icon->text()))
         ->toBe($described ? ['About fit', 'About crop'] : [])
+        ->and($crawler->filter('craft-info-icon')->each(fn (Crawler $icon) => $icon->attr('label')))
+        ->toBe($described ? ['More info about Fit', 'More info about Crop'] : [])
         ->and($crawler->filter('[slot="help-text"][data-help-text]')->each(fn (Crawler $help) => $help->text()))
         ->toBe($described ? ['Choose fit', 'Choose crop'] : []);
 })->with([

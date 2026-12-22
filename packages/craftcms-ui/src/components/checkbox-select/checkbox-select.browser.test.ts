@@ -571,3 +571,30 @@ it('keeps an option’s info as a toggletip in its label and its help text below
     label.querySelector(':scope > craft-info-icon[data-info]')!.innerHTML
   ).toBe('Cached data');
 });
+
+it('describes an option by help text and names its toggletip, as they change', async () => {
+  const {element} = await create();
+  const description = () =>
+    (input(element, 'title').getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .filter(Boolean);
+
+  element.updateOption('title', {helpText: 'Shown in the index', info: 'Why'});
+  await settle(element);
+  expect(description()).toEqual(['Shown in the index']);
+
+  element.updateOption('title', {label: 'Heading'});
+  await settle(element);
+  expect(
+    element
+      .querySelector('craft-checkbox label craft-info-icon')!
+      .getAttribute('label')
+  ).toBe('More info about Heading');
+
+  element.updateOption('title', {helpText: ''});
+  await settle(element);
+  element.updateOption('title', {helpText: 'Shown in cards'});
+  await settle(element);
+  expect(description()).toEqual(['Shown in cards']);
+});

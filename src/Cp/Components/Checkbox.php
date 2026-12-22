@@ -362,11 +362,17 @@ class Checkbox extends ViewComponent
     protected function labelHtml(): string
     {
         $info = (string) ($this->info ?? '');
+        $labelHtml = $this->custom ? Html::encode($this->customLabelText()) : $this->labelContentHtml($this->label);
 
         $content = implode('', array_filter([
-            $this->custom ? Html::encode($this->customLabelText()) : $this->labelContentHtml($this->label),
+            $labelHtml,
             $info !== ''
-                ? Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info), ['data-info' => true])
+                ? Html::tag('craft-info-icon', app(ContentHtml::class)->parseMarkdown($info), [
+                    'data-info' => true,
+                    'label' => t('More info about {name}', [
+                        'name' => trim(html_entity_decode(strip_tags($labelHtml), ENT_QUOTES | ENT_HTML5)),
+                    ]),
+                ])
                 : '',
         ]));
 

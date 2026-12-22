@@ -9,6 +9,7 @@
 - Added `CraftCms\Cms\Cp\Components\Checkbox::helpText()`. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where pressing an info icon in a checkbox’s or radio’s label also toggled it. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where screen readers read the hidden help text of radios drawn as buttons or cards. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Fixed a bug where screen readers didn’t read radios’ help text that was added after the radio rendered. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 
