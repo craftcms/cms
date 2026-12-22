@@ -70,6 +70,11 @@ readonly class NestedElementsController
 
             $success = true;
         } else {
+            // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+            if ($element->getIsCanonical() && ! $element->getIsDraft()) {
+                Gate::authorize('saveCanonical', $element);
+            }
+
             $success = $this->elements->deleteElement($element);
         }
 
