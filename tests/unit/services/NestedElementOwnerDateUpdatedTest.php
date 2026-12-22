@@ -10,6 +10,7 @@ namespace crafttests\unit\services;
 
 use Craft;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
@@ -296,5 +297,37 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
             $revisionInnerBlockEntry->getFieldValue('blockText'),
             'Expected the new revision to capture the updated nested content, not the stale original.',
         );
+    }
+
+    /**
+     * Resaving an owner without touching its `dateUpdated` timestamp (e.g. via a Resave Elements job)
+     * shouldn’t forget which user’s nested element save produced that timestamp.
+     */
+    public function testResavingOwnerKeepsTouchAttribution(): void
+    {
+        $user = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity($user);
+
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+        sleep(1);
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        $page->resaving = true;
+        self::assertTrue($this->elements->saveElement($page));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
     }
 }

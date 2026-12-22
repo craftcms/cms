@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user.
+
 ## 5.12.8 - 2026-12-22
 
 - Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))

@@ -4369,7 +4369,8 @@ class Elements extends Component
                     // This save could land in the same second as a nested element save that touched this
                     // element, so the new timestamp isn’t that user’s change. Forget it before the
                     // transaction commits, so activity checks never see the timestamp attributed to them.
-                    if (!$isNewElement) {
+                    // (Resaves that keep the timestamp leave it alone.)
+                    if (!$isNewElement && (!$element->resaving || $forceTouch)) {
                         Craft::$app->getCache()->delete($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
                     }
 
@@ -4797,12 +4798,11 @@ class Elements extends Component
 
         while ($owner !== null) {
             // Record who made the change before it becomes visible to activity checks
+            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
-                Craft::$app->getCache()->set(
-                    $this->ownerTouchKey($owner->id, $date->getTimestamp()),
-                    $userId,
-                    3600,
-                );
+                Craft::$app->getCache()->set($key, $userId, 3600);
+            } else {
+                Craft::$app->getCache()->delete($key);
             }
 
             Db::update(Table::ELEMENTS, [
