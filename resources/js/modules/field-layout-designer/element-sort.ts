@@ -103,22 +103,22 @@ export class ElementSort {
 
   /**
    * Sets each placed element's reorder button `position`, counted across
-   * every tab, since Move up and Move down cross into the next tab.
+   * every tab, empty ones included, since Move up and Move down cross into
+   * the next tab (see `moveBy()`).
    */
   updatePositions(): void {
-    const elements = this.#sequence().filter((item) => !isAddButton(item));
-    elements.forEach((element, index) => {
+    const items = this.#sequence();
+    items.forEach((element, index) => {
+      if (isAddButton(element)) {
+        return;
+      }
+      const up = index > 0;
+      const down = index + 2 < items.length;
       element
         .querySelector(':scope > craft-reorder-button')
         ?.setAttribute(
           'position',
-          elements.length === 1
-            ? 'only'
-            : index === 0
-              ? 'first'
-              : index === elements.length - 1
-                ? 'last'
-                : 'middle'
+          up && down ? 'middle' : up ? 'last' : down ? 'first' : 'only'
         );
     });
   }

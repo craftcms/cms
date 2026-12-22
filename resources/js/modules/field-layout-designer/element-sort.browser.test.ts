@@ -158,3 +158,15 @@ it('moves a tab’s last element down into the next tab', () => {
   expect(names('Two')).toEqual(['Bravo', 'Charlie']);
   expect(elements.get('Bravo').updatePositionInConfig).toHaveBeenCalledOnce();
 });
+
+it('offers to move a lone field down into an empty tab after it', () => {
+  mount();
+  el('Bravo').remove();
+  el('Charlie').remove();
+  const button = document.createElement('craft-reorder-button');
+  el('Alpha').append(button);
+
+  sort!.updatePositions();
+
+  expect(button.getAttribute('position')).toBe('first');
+});

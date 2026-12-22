@@ -83,20 +83,19 @@ export class TabSort {
    * and its orientation, which follows its column.
    */
   updatePositions(): void {
-    const tabs = this.#designer.tabElements();
-    tabs.forEach((tab, index) => {
+    // Counted with the columns' ends, as `moveBy()` steps into the other
+    // column past an end, empty or not.
+    const items = this.#sequence();
+    this.#designer.tabElements().forEach((tab) => {
+      const index = items.indexOf(tab);
+      const up = index > 0;
+      const down = index + 2 < items.length;
       const button = tab.querySelector(
         ':scope > .tabs > .tab > craft-reorder-button'
       );
       button?.setAttribute(
         'position',
-        tabs.length === 1
-          ? 'only'
-          : index === 0
-            ? 'first'
-            : index === tabs.length - 1
-              ? 'last'
-              : 'middle'
+        up && down ? 'middle' : up ? 'last' : down ? 'first' : 'only'
       );
       button?.setAttribute(
         'orientation',
