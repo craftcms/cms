@@ -6,6 +6,7 @@ namespace craft\mcp\elements;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\NestedElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
 use craft\mcp\Authorization;
@@ -173,6 +174,11 @@ abstract class BaseElementAdapter implements ElementAdapter
         $this->authorizeSave($actor, $element);
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
+
+        // Attributes such as an address's ownerId can move a nested element into a live owner
+        if ($element instanceof NestedElementInterface && !Craft::$app->getElements()->canSaveWithOwners($element, $actor)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
 
         return $this->save($element, $actor);
     }

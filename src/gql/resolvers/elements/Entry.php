@@ -14,6 +14,7 @@ use craft\elements\db\EntryQuery;
 use craft\elements\ElementCollection;
 use craft\elements\Entry as EntryElement;
 use craft\gql\base\ElementResolver;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql as GqlHelper;
 use yii\base\UnknownMethodException;
 
@@ -50,7 +51,13 @@ class Entry extends ElementResolver
                     return $field && isset($types[$field::class]) ? $field->id : null;
                 }, $pairs['nestedentryfields']));
                 if ($fieldIds !== []) {
-                    $condition[] = ['in', 'entries.fieldId', $fieldIds];
+                    // Only nested entries with an owner the schema could query
+                    $condition[] = ['and', ['in', 'entries.fieldId', $fieldIds], ElementHelper::publicOwnerCondition(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                    )];
                 }
             }
 

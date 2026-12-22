@@ -12,6 +12,7 @@ use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\helpers\ElementHelper;
 use craft\mcp\PublicElementTypes;
 use craft\services\Elements;
 use Illuminate\Support\Arr;
@@ -264,10 +265,16 @@ readonly class ElementQuery
 
         $sectionIds = $this->access->ids('sections');
         $fieldIds = $this->access->ids('nestedEntryFields');
+        $flags = $this->access->elementFlags();
 
         $query->andWhere(['or',
             ['entries.sectionId' => $sectionIds],
-            ['entries.fieldId' => $fieldIds],
+            ['and', ['entries.fieldId' => $fieldIds], ElementHelper::publicOwnerCondition(
+                'elements.id',
+                $flags['drafts'],
+                $flags['revisions'],
+                $flags['inactive'],
+            )],
         ]);
     }
 

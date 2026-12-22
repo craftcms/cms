@@ -11,6 +11,7 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
+use craft\elements\Address;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\errors\ImageException;
@@ -21,6 +22,8 @@ use craft\records\User as UserRecord;
 use craft\test\TestCase;
 use UnitTester;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
 /**
@@ -40,6 +43,12 @@ class UsersControllerTest extends TestCase
     private bool $originalAutoLogin;
     private bool $originalRequireUserAgentAndIp;
     private ?string $originalRequestMethod = null;
+    private int $originalElevatedSessionDuration;
+
+    /**
+     * @var User[]
+     */
+    private array $users = [];
 
     /**
      * @var UserGroup[]
@@ -323,6 +332,151 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    #[DataProvider('accountRecoveryChangesDataProvider')]
+    public function testAccountRecoveryChangesForOtherUsers(bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged): void
+    {
+        $editor = $this->createAccount('editor', $editorIsAdmin, ['accesscp', 'viewusers', 'editusers', 'administrateusers']);
+        $target = $this->createAccount('target', $targetIsAdmin);
+        Craft::$app->getUser()->setIdentity($editor);
+
+        $this->saveUser([
+            'userId' => $target->id,
+            'email' => 'changed@example.com',
+            'passwordResetRequired' => '1',
+        ]);
+
+        $target = User::find()->id($target->id)->status(null)->addSelect(['users.passwordResetRequired'])->one();
+        self::assertSame($expectChanged ? 'changed@example.com' : 'target@example.com', $target->email);
+        self::assertSame($expectChanged, $target->passwordResetRequired);
+    }
+
+    public static function accountRecoveryChangesDataProvider(): array
+    {
+        return [
+            'non-admin editing a non-admin' => [false, false, true],
+            'non-admin editing an admin' => [false, true, false],
+            'admin editing an admin' => [true, true, true],
+        ];
+    }
+
+    public function testElementSaveDoesNotLetNonAdminChangeAdminEmail(): void
+    {
+        $editor = $this->createAccount('editor', false, ['accesscp', 'viewusers', 'editusers', 'administrateusers']);
+        $admin = $this->createAccount('target', true);
+        $nonAdmin = $this->createAccount('other', false);
+        Craft::$app->getUser()->setIdentity($editor);
+
+        $admin->setAttributesFromRequest(['email' => 'changed@example.com']);
+        $nonAdmin->setAttributesFromRequest(['email' => 'changed@example.com']);
+
+        self::assertSame('target@example.com', $admin->email);
+        self::assertSame('changed@example.com', $nonAdmin->email);
+    }
+
+    #[DataProvider('adminPasswordResetRequirementActionsDataProvider')]
+    public function testNonAdminCannotChangePasswordResetRequirementForAdmin(string $action): void
+    {
+        $editor = $this->createAccount('editor', false, ['accesscp', 'administrateusers']);
+        $admin = $this->createAccount('target', true);
+        Craft::$app->getUser()->setIdentity($editor);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        Craft::$app->getRequest()->setBodyParams(['userId' => $admin->id]);
+        $controller = new UsersController('users', Craft::$app);
+
+        $this->expectException(ForbiddenHttpException::class);
+        $controller->$action();
+    }
+
+    public static function adminPasswordResetRequirementActionsDataProvider(): array
+    {
+        return [
+            'require-password-reset' => ['actionRequirePasswordReset'],
+            'remove-password-reset-requirement' => ['actionRemovePasswordResetRequirement'],
+        ];
+    }
+
+    /**
+     * @param string[] $permissions
+     */
+    private function createAccount(string $username, bool $admin, array $permissions = []): User
+    {
+        $user = new User([
+            'username' => $username,
+            'email' => "$username@example.com",
+            'admin' => $admin,
+            'active' => true,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
+        if ($permissions !== []) {
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, $permissions);
+        }
+        $this->users[] = $user;
+        return $user;
+    }
+
+    public function testSaveAddressIgnoresOwnershipParams(): void
+    {
+        $owner = $this->createActiveUser('address-owner');
+        $otherUser = $this->createActiveUser('address-other');
+        $addressId = null;
+
+        try {
+            Craft::$app->getUser()->setIdentity($owner);
+
+            $response = $this->saveAddress([
+                'primaryOwnerId' => $otherUser->id,
+                'fieldId' => 1,
+                'title' => 'Home',
+                'fullName' => 'Address Owner',
+                'addressLine1' => '1 Main Street',
+                'countryCode' => 'US',
+                'administrativeArea' => 'IL',
+                'locality' => 'Springfield',
+                'postalCode' => '62701',
+            ]);
+            self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+            $addressId = $response->data['modelId'];
+            $address = Address::find()->id($addressId)->status(null)->one();
+            self::assertNotNull($address);
+            self::assertSame($owner->id, $address->getOwnerId());
+            self::assertSame($owner->id, $address->getPrimaryOwnerId());
+            self::assertNull($address->fieldId);
+
+            self::assertSame(1, (int)Address::find()->owner($owner)->status(null)->count());
+            self::assertSame(0, (int)Address::find()->owner($otherUser)->status(null)->count());
+        } finally {
+            if ($addressId) {
+                Craft::$app->getElements()->deleteElementById($addressId, Address::class, hardDelete: true);
+            }
+            $this->tester->deleteElement($owner);
+            $this->tester->deleteElement($otherUser);
+        }
+    }
+
+    private function createActiveUser(string $username): User
+    {
+        $user = new User([
+            'username' => $username,
+            'email' => "$username@example.com",
+            'active' => true,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
+        return $user;
+    }
+
+    private function saveAddress(array $params): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams($params);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new UsersController('users', Craft::$app);
+        return $controller->actionSaveAddress();
+    }
+
     /**
      * @param array<string, bool> $attributes
      */
@@ -427,6 +581,72 @@ class UsersControllerTest extends TestCase
         return array_map(fn (UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
+    /**
+     * @dataProvider passwordResetRequirementActionsDataProvider
+     */
+    public function testPasswordResetRequirementActionsRejectGetRequests(string $action, bool $initialValue): void
+    {
+        $user = $this->createPasswordResetTestUser($initialValue);
+
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams(['userId' => $user->id]);
+        $request->setBodyParams([]);
+
+        $controller = new UsersController('users', Craft::$app);
+
+        try {
+            $controller->$action();
+            self::fail("UsersController::$action() accepted a GET request.");
+        } catch (MethodNotAllowedHttpException) {
+        }
+
+        self::assertSame($initialValue, (bool)User::find()->id($user->id)->status(null)->one()->passwordResetRequired);
+    }
+
+    /**
+     * @dataProvider passwordResetRequirementActionsDataProvider
+     */
+    public function testPasswordResetRequirementActionsAcceptPostRequests(string $action, bool $initialValue): void
+    {
+        $user = $this->createPasswordResetTestUser($initialValue);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setQueryParams([]);
+        $request->setBodyParams(['userId' => $user->id]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new UsersController('users', Craft::$app);
+        $response = $controller->$action();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame(!$initialValue, (bool)User::find()->id($user->id)->status(null)->one()->passwordResetRequired);
+    }
+
+    public static function passwordResetRequirementActionsDataProvider(): array
+    {
+        return [
+            'require-password-reset' => ['actionRequirePasswordReset', false],
+            'remove-password-reset-requirement' => ['actionRemovePasswordResetRequirement', true],
+        ];
+    }
+
+    private function createPasswordResetTestUser(bool $passwordResetRequired): User
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+
+        $user = new User([
+            'username' => self::EMAIL,
+            'email' => self::EMAIL,
+            'active' => true,
+            'passwordResetRequired' => $passwordResetRequired,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user, false));
+
+        return $user;
+    }
+
     private function setUserSettings(array $settings): void
     {
         $projectConfig = Craft::$app->getProjectConfig();
@@ -472,6 +692,8 @@ class UsersControllerTest extends TestCase
         $this->originalAutoLogin = $generalConfig->autoLoginAfterAccountActivation;
         $this->originalRequireUserAgentAndIp = $generalConfig->requireUserAgentAndIpForSession;
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $this->originalElevatedSessionDuration = $generalConfig->elevatedSessionDuration;
+        $generalConfig->elevatedSessionDuration = 0;
     }
 
     protected function _after(): void
@@ -483,6 +705,11 @@ class UsersControllerTest extends TestCase
             $this->tester->deleteElement($user);
         }
 
+        foreach ($this->users as $user) {
+            $this->tester->deleteElement($user);
+        }
+        $this->users = [];
+
         foreach ($this->groups as $group) {
             Craft::$app->getUserGroups()->deleteGroup($group);
         }
@@ -493,6 +720,7 @@ class UsersControllerTest extends TestCase
         $generalConfig->deferPublicRegistrationPassword = $this->originalDeferPassword;
         $generalConfig->autoLoginAfterAccountActivation = $this->originalAutoLogin;
         $generalConfig->requireUserAgentAndIpForSession = $this->originalRequireUserAgentAndIp;
+        $generalConfig->elevatedSessionDuration = $this->originalElevatedSessionDuration;
 
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);

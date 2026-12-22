@@ -1046,6 +1046,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     public function setAttributesFromRequest(array $values): void
     {
+        // Existing entries can only change sections via `entries/move-to-section`, which checks the move permissions
+        if (isset($this->id)) {
+            unset($values['sectionId']);
+        }
+
         $authorIds = ArrayHelper::remove($values, 'authorIds');
         $authorId = ArrayHelper::remove($values, 'authorId');
 
@@ -2089,7 +2094,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function canCreateDrafts(User $user): bool
     {
         // Everyone with view permissions can create drafts
-        return true;
+        return Craft::$app->getElements()->canView($this, $user);
     }
 
     public function hasRevisions(): bool

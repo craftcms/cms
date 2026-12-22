@@ -10,6 +10,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\elements\Entry as EntryElement;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\helpers\Cp;
 use craft\models\Section;
 use craft\services\ElementSources;
@@ -39,6 +40,11 @@ class Entry extends BaseElementLinkType
     protected static function elementType(): string
     {
         return EntryElement::class;
+    }
+
+    public static function elementResolverClass(): ?string
+    {
+        return EntryResolver::class;
     }
 
     public function __construct(array $config = [])

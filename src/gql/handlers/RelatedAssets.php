@@ -10,6 +10,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Asset;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Asset as AssetResolver;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -23,5 +24,10 @@ class RelatedAssets extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Asset::class, $argumentValue);
+    }
+
+    protected function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
     }
 }

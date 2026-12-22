@@ -12,6 +12,7 @@ use Craft;
 use craft\elements\Asset as AssetElement;
 use craft\fields\Link;
 use craft\fs\Temp;
+use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\helpers\Assets as AssetsHelper;
 use craft\helpers\Cp;
 use craft\models\Volume;
@@ -56,6 +57,11 @@ class Asset extends BaseElementLinkType
     protected static function elementType(): string
     {
         return AssetElement::class;
+    }
+
+    public static function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
     }
 
     public function getSettingsHtml(): ?string

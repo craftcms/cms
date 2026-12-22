@@ -286,6 +286,8 @@ class DashboardController extends Controller
     public function actionSendSupportRequest(): Response
     {
         $this->requirePostRequest();
+        // Only admins get the Craft Support widget.
+        $this->requireAdmin(false);
 
         App::maxPowerCaptain();
 

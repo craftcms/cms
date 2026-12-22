@@ -294,6 +294,14 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         $this->normalizeNames();
     }
 
+    public function setAttributesFromRequest(array $values): void
+    {
+        // The primary owner decides whose address this is, so it can't come from the request
+        unset($values['primaryOwnerId']);
+
+        parent::setAttributesFromRequest($values);
+    }
+
     public function setAttributes($values, $safeOnly = true): void
     {
         // Don't even allow setting a blank country code
@@ -360,6 +368,10 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     public function canSave(User $user): bool
     {
+        if (!$this->canSavePrimaryOwner($user)) {
+            return false;
+        }
+
         if (parent::canSave($user)) {
             return true;
         }
@@ -374,6 +386,10 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     public function canDuplicate(User $user): bool
     {
+        if (!$this->canSavePrimaryOwner($user)) {
+            return false;
+        }
+
         if (parent::canDuplicate($user)) {
             return true;
         }
@@ -384,6 +400,39 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         }
 
         return Craft::$app->getElements()->canSave($owner, $user);
+    }
+
+    /**
+     * Returns whether the user can save the address’s primary owner, when it’s a different element than its owner.
+     *
+     * The owner-based checks don’t cover the primary owner, which determines whose address book the address belongs to.
+     */
+    private function canSavePrimaryOwner(User $user): bool
+    {
+        $primaryOwnerId = $this->getPrimaryOwnerId();
+        if (!$primaryOwnerId || $primaryOwnerId === $this->getOwnerId()) {
+            return true;
+        }
+
+        $ownerId = $this->getOwner()?->getCanonical(true)->id;
+        if ($primaryOwnerId === $ownerId) {
+            return true;
+        }
+
+        try {
+            $primaryOwner = $this->getPrimaryOwner()?->getCanonical(true);
+        } catch (InvalidConfigException) {
+            return false;
+        }
+
+        if (!$primaryOwner) {
+            return false;
+        }
+
+        return (
+            $primaryOwner->id === $ownerId ||
+            Craft::$app->getElements()->canSave($primaryOwner, $user)
+        );
     }
 
     public function canCopy(User $user): bool
