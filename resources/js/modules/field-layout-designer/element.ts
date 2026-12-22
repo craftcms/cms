@@ -29,7 +29,6 @@ export class Element extends Base {
   isField = false;
   attribute: any = null;
   requirable = false;
-  sensitive = false;
   thumbable = false;
   hasCustomWidth = false;
   hasSettings = false;
@@ -85,7 +84,6 @@ export class Element extends Base {
 
     if (this.isField) {
       this.requirable = hasAttr(this.$container, 'data-requirable');
-      this.sensitive = hasAttr(this.$container, 'data-sensitive');
       this.thumbable = hasAttr(this.$container, 'data-thumbable');
       this.attribute = this.$container.dataset.attribute;
       this.defaultHandle = this.$container.dataset.defaultHandle;
@@ -183,33 +181,6 @@ export class Element extends Base {
             },
           });
         }
-      }
-
-      // craft:db:scrub removes the values of fields marked sensitive, and
-      // exports mask them. The mark applies to this layout only.
-      if (this.isField) {
-        if (items.length) {
-          items.push({type: 'hr'});
-        }
-        items.push(
-          this.sensitive
-            ? {
-                label: t('Unmark as sensitive data'),
-                icon: 'user',
-                iconColor: 'gray',
-                onClick: () => {
-                  void this.setSensitive(false);
-                },
-              }
-            : {
-                label: t('Mark as sensitive data'),
-                icon: 'user-shield',
-                iconColor: 'violet',
-                onClick: () => {
-                  void this.setSensitive(true);
-                },
-              }
-        );
       }
 
       const prev = this.$container.previousElementSibling;
@@ -356,13 +327,6 @@ export class Element extends Base {
   async dropRequired(): Promise<void> {
     await this.applyConfig((config: any) => {
       config.required = false;
-      return config;
-    });
-  }
-
-  async setSensitive(sensitive: boolean): Promise<void> {
-    await this.applyConfig((config: any) => {
-      config.sensitive = sensitive;
       return config;
     });
   }

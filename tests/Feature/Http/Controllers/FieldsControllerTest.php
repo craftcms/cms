@@ -720,6 +720,66 @@ it('returns sensitive-data setting errors at their own paths', function () {
     expect(array_keys($response->json('errors')))->toBe(['exportMask']);
 });
 
+it('shows the sensitive switch in field and layout settings, explaining on load when exports can only remove values', function (string $type, bool $sensitive, ?string $tip, bool $exportMethod) {
+    Fields::saveField($field = Fields::createField([
+        'type' => $type,
+        'name' => 'Details',
+        'handle' => 'details',
+        'sensitive' => $sensitive,
+    ]));
+
+    $fieldPage = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))->inertiaProps('ui.nodes');
+    $layoutSettings = $this->postJson(action([FieldsController::class, 'renderLayoutComponentSettings']), [
+        'uid' => 'field-details',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [[
+            'uid' => 'tab-content',
+            'name' => 'Content',
+            'elements' => [['uid' => 'field-details', 'type' => CustomField::class, 'fieldUid' => $field->uid]],
+        ]]],
+    ])->json('ui.nodes');
+
+    foreach ([$fieldPage, $layoutSettings] as $nodes) {
+        $fields = collect(flattenUiNodes($nodes))->keyBy(fn (array $node): string => (string) Arr::last($node['control']['path'] ?? ['']));
+
+        expect($fields['sensitive']['props']['label'])->toBe('This field contains sensitive data')
+            ->and($fields['sensitive']['props']['tip'] ?? null)->toBe($tip)
+            ->and($fields->has('exportMask'))->toBe($exportMethod);
+    }
+})->with([
+    'remove-only, not sensitive' => [Number::class, false, 'When this field is sensitive, exports remove its values. Number fields can’t be redacted or hashed, because the result wouldn’t be valid Number content.', false],
+    'maskable, not sensitive' => [PlainText::class, false, null, false],
+    'maskable, sensitive' => [PlainText::class, true, null, true],
+]);
+
+it('stores a layout’s sensitive setting only when its settings change it', function (bool $fieldSensitive, array $config, bool $posted, ?bool $stored) {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Phone',
+        'handle' => 'phone',
+        'sensitive' => $fieldSensitive,
+    ]));
+
+    $config = ['uid' => 'field-phone', 'type' => CustomField::class, 'fieldUid' => $field->uid, ...$config];
+    $response = $this->postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
+        'uid' => 'field-phone',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [$config]]]],
+        'config' => $config,
+        'settings' => ['label' => 'Work phone', 'sensitive' => $posted],
+    ])->assertOk();
+
+    expect($response->json('config.label'))->toBe('Work phone')
+        ->and($response->json('config.sensitive'))->toBe($stored)
+        ->and(array_key_exists('sensitive', $response->json('config')))->toBe($stored !== null);
+})->with([
+    'untouched, field not sensitive' => [false, [], false, null],
+    'untouched, field sensitive' => [true, [], true, null],
+    'turned on' => [false, [], true, true],
+    'turned off' => [true, [], false, false],
+    'untouched override' => [true, ['sensitive' => false], false, false],
+]);
+
 it('saves complete atomic UI groups', function () {
     Fields::saveField($field = Fields::createField([
         'type' => PlainText::class,

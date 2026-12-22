@@ -34,6 +34,7 @@ use CraftCms\Cms\Ui\Contracts\ReadableValueControl;
 use CraftCms\Cms\Ui\Contracts\WritableValueControl;
 use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
@@ -43,7 +44,6 @@ use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
-use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Separator;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
@@ -365,7 +365,7 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns HTML attributes that should be added to the selector container.
      *
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, sensitive: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null}}
      */
     protected function selectorAttributes(): array
     {
@@ -375,7 +375,6 @@ abstract class BaseField extends FieldLayoutElement
                 'attribute' => $this->attribute(),
                 'mandatory' => $this->mandatory(),
                 'requirable' => $this->requirable(),
-                'sensitive' => $this->isSensitive(),
                 'thumbable' => $this->thumbable(),
                 'preview-options' => $this->getPreviewOptions(),
                 'thumb-options' => $this->getThumbOptions(),
@@ -492,26 +491,28 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * The Privacy settings, shown when the field is sensitive in this layout: the Export Method, or a line saying
-     * exports remove the values when there’s nothing else to choose.
+     * The Privacy settings, mirroring the field’s own: the sensitive switch, and the Export Method while the field is
+     * sensitive in this layout. When there’s nothing else to choose, the switch’s tip says exports remove the values.
      *
      * @return list<Node>
      */
     protected function privacySettingsNodes(UiContext $context): array
     {
-        if (! $this->isSensitive()) {
-            return [];
-        }
-
         $masks = $this->exportMasks();
+        $removeOnly = count($masks) === 1;
+        $nodes = [
+            Field::make(t('This field contains sensitive data'), Lightswitch::make('sensitive')
+                ->value($this->isSensitive())
+                ->reactive())
+                ->instructions(t('Personal or confidential data (e.g. phone numbers, birthdates, or API keys).'))
+                ->tip($removeOnly ? $this->removeOnlyExportText() : null),
+        ];
 
-        if (count($masks) === 1) {
-            $node = MarkdownContent::make('export-mask-info', $this->removeOnlyExportText())->displayInPane(false);
-        } else {
+        if ($this->isSensitive() && ! $removeOnly) {
             $values = array_column($masks, 'value');
             $default = $masks[array_search($this->exportMaskByDefault(), $values, true) ?: 0];
 
-            $node = Field::make(t('Export Method'), Choice::make('exportMask')
+            $nodes[] = Group::make('export-mask-settings', [Field::make(t('Export Method'), Choice::make('exportMask')
                 ->options([
                     [
                         'label' => t('Default ({mask})', ['mask' => $default['label']]),
@@ -522,12 +523,13 @@ abstract class BaseField extends FieldLayoutElement
                 ])
                 ->presentation(ChoicePresentation::Radios)
                 ->value(in_array($this->exportMask, $values, true) ? $this->exportMask : ''))
-                ->instructions(t('How should this field’s values be exported?'));
+                ->instructions(t('How should this field’s values be exported?'))])
+                ->dependsOn('sensitive');
         }
 
         return [
             Separator::make('privacy-settings-separator'),
-            Group::make('privacy-settings', [$node])->label(t('Privacy')),
+            Group::make('privacy-settings', $nodes)->label(t('Privacy')),
         ];
     }
 
@@ -544,7 +546,7 @@ abstract class BaseField extends FieldLayoutElement
      */
     protected function removeOnlyExportText(): string
     {
-        return t('Exports remove this field’s values.');
+        return t('When this field is sensitive, exports remove its values.');
     }
 
     /**

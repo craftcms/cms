@@ -714,7 +714,7 @@ class CustomField extends BaseField
             return parent::removeOnlyExportText();
         }
 
-        return t('Exports remove this field’s values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
+        return t('When this field is sensitive, exports remove its values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
             'type' => $field::displayName(),
         ]);
     }
@@ -735,7 +735,7 @@ class CustomField extends BaseField
     }
 
     /**
-     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, sensitive: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
+     * @return array{class: string, data: array{attribute: string, mandatory: bool, requirable: bool, thumbable: bool, preview-options: list<array{label: string, value: string}>|null, thumb-options: list<array{label: string, value: string}>|null, id?: int}}
      */
     #[Override]
     protected function selectorAttributes(): array
