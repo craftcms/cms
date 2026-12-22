@@ -170,3 +170,34 @@ it('offers to move a lone field down into an empty tab after it', () => {
 
   expect(button.getAttribute('position')).toBe('first');
 });
+
+it('places a library field unfaded', async () => {
+  const {tabs, designer} = mount();
+  sort!.destroy();
+  const library = document.createElement('div');
+  library.innerHTML = `<div class="fld-element unused" data-name="Delta" style="block-size: 40px">Delta</div>`;
+  designer.append(library);
+  tabs.get('Two').initElement = vi.fn(() => ({
+    onSelect: vi.fn(),
+    updatePositionInConfig: vi.fn(),
+  }));
+  sort = new ElementSort({
+    settings: {readOnly: false},
+    tabElements: () =>
+      Array.from(document.querySelectorAll<HTMLElement>('.fld-tab')),
+    $libraryContainer: library,
+    $container: designer,
+    cloneLibraryElementForSelection: (element: HTMLElement) => {
+      const clone = element.cloneNode(true) as HTMLElement;
+      clone.classList.remove('unused');
+      return clone;
+    },
+  } as any);
+
+  await userEvent.dragAndDrop(library.firstElementChild!, el('Charlie'), {
+    targetPosition: {x: 20, y: 35},
+  });
+
+  expect(names('Two')).toEqual(['Charlie', 'Delta']);
+  expect(el('Delta').classList.contains('cp-drag-source')).toBe(false);
+});

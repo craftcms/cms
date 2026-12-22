@@ -437,6 +437,8 @@ export class ElementSort {
   #settle(source: HTMLElement, insert: (element: HTMLElement) => void): void {
     if (this.#isLibraryElement(source)) {
       const element = this.#designer.cloneLibraryElementForSelection(source);
+      // The library element is still faded as the drag's source.
+      element.classList.remove('cp-drag-source');
       insert(element);
       const tab = this.#tabOf(element);
       if (tab) {
