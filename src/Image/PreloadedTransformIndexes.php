@@ -23,6 +23,14 @@ class PreloadedTransformIndexes
     /** @var array<string, array<string, mixed>> */
     private array $rows = [];
 
+    /**
+     * IDs of the assets whose generated transform indexes have been loaded. Indexes that are forgotten afterward
+     * aren't loaded again.
+     *
+     * @var array<int, true>
+     */
+    private array $assetsWithLoadedIndexes = [];
+
     /** @param array<string, mixed> $row */
     public function put(ImageTransformIndex $index, array $row): void
     {
@@ -56,9 +64,27 @@ class PreloadedTransformIndexes
         unset($this->rows[$this->key($index->assetId, $index->transformString, $index->format)]);
     }
 
+    public function hasLoadedGeneratedIndexes(int $assetId): bool
+    {
+        return isset($this->assetsWithLoadedIndexes[$assetId]);
+    }
+
+    /**
+     * Records that all of the assets’ generated transform indexes have been put.
+     *
+     * @param  int[]  $assetIds
+     */
+    public function markGeneratedIndexesLoaded(array $assetIds): void
+    {
+        foreach ($assetIds as $assetId) {
+            $this->assetsWithLoadedIndexes[$assetId] = true;
+        }
+    }
+
     public function clear(): void
     {
         $this->rows = [];
+        $this->assetsWithLoadedIndexes = [];
     }
 
     private function key(?int $assetId, ?string $transformString, ?string $format): string
