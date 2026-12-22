@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Uploaders can now implement `CraftCms\Cms\Filesystem\Contracts\ChangesUploadedFiles` to accept completed files whose size differs from the original. ([#21990](https://github.com/craftcms/cms/issues/21990), [#21991](https://github.com/craftcms/cms/pull/21991))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
