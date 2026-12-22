@@ -87,8 +87,20 @@ class ElementPolicy
 
         $canonical = $element->getCanonical(true);
 
-        return Gate::forUser($user)->check('save', $canonical)
-            && $this->canChangeOwnersContent($user, $canonical);
+        if (! Gate::forUser($user)->check('save', $canonical) || ! $this->canChangeOwnersContent($user, $canonical)) {
+            return false;
+        }
+
+        // Applying a draft gives the canonical element the draft's owners (a request can set its primaryOwnerId),
+        // so check them too
+        if ($element->getIsDraft()) {
+            $published = clone $element;
+            $published->draftId = null;
+
+            return $this->canChangeOwnersContent($user, $published);
+        }
+
+        return true;
     }
 
     /**
