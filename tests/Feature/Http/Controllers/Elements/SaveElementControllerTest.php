@@ -1157,6 +1157,29 @@ describe('storeForDerivative', function () {
             ->toBe([$fixture['owner']->id]);
     });
 
+    it('doesn’t let a request move a nested draft into another owner when saving it for a derivative', function () {
+        $fixture = createSaveElementMatrixFixture();
+        $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
+
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'provisional' => true,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $fixture['owner']->id,
+            'fieldId' => $fixture['field']->id,
+            'newOwnerId' => $ownerDraft->id,
+            'primaryOwnerId' => $fixture['owner']->id,
+            'title' => 'Moved into the live entry',
+        ])->assertForbidden();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->all())
+            ->toBe([$fixture['owner']->id])
+            ->and(Entry::find()->id($blockDraft->id)->drafts()->provisionalDrafts()->status(null)->one())->not->toBeNull();
+    });
+
     it('returns no draft metadata after saving a provisional draft for a derivative', function () {
         $fixture = createSaveElementMatrixFixture();
         $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);

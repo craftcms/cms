@@ -181,6 +181,12 @@ readonly class SaveElementController
 
             Gate::authorize('save', $element);
 
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                abort(403, 'The nested element’s owner can’t be changed.');
+            }
+
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
             }
