@@ -481,7 +481,7 @@ describe('plain', () => {
 
 describe('link', () => {
   async function mountLink(decoration = ''): Promise<CraftButton> {
-    document.body.innerHTML = `<div class="frame" style="display: flex; align-items: flex-start; font: 16px/normal sans-serif; --c-size-control-sm: 24px; --c-spacing-sm: 6px; --c-text-link: rgb(200, 100, 0); ${decoration}"><craft-button variant="link" size="small" style="box-sizing: border-box">Mark as read</craft-button></div>`;
+    document.body.innerHTML = `<div class="frame" style="display: flex; align-items: flex-start; font: 16px/normal sans-serif; --c-size-control-sm: 24px; --c-form-control-spacing-inline: 12px; --c-text-link: rgb(200, 100, 0); ${decoration}"><craft-button variant="link" size="small" style="box-sizing: border-box">Mark as read</craft-button></div>`;
     const button = document.querySelector('craft-button') as CraftButton;
     await button.updateComplete;
     return button;
@@ -949,6 +949,74 @@ describe('craft-button link padding', () => {
         '<craft-button href="/" icon="arrow-right" aria-label="Go"></craft-button>'
       )
     ).toBe('0px');
+  });
+});
+
+describe('craft-button padding by size', () => {
+  const SIZES = {xsmall: 0.25, small: 0.5, medium: 1, large: 2};
+
+  it.each(
+    Object.entries(SIZES).flatMap(([size, multiple]) =>
+      ['', 'href="/"'].flatMap((href) =>
+        [
+          {vars: '--c-form-control-spacing-inline: 8px', base: 8},
+          {vars: '--c-button-spacing-inline: 20px', base: 20},
+        ].map(({vars, base}) => ({
+          size,
+          href,
+          vars,
+          expected: `${base * multiple}px`,
+        }))
+      )
+    )
+  )(
+    'pads a $size button $href $expected with $vars',
+    async ({size, href, vars, expected}) => {
+      document.body.innerHTML = `<div style="${vars}"><craft-button size="${size}" ${href}>Go</craft-button></div>`;
+      const button = document.querySelector('craft-button')!;
+      await button.updateComplete;
+      const padded = href ? button.shadowRoot!.querySelector('.link')! : button;
+      const {paddingInlineStart, paddingInlineEnd} = getComputedStyle(padded);
+
+      expect([paddingInlineStart, paddingInlineEnd]).toEqual([
+        expected,
+        expected,
+      ]);
+    }
+  );
+});
+
+describe('craft-button height by size', () => {
+  const TOKENS =
+    '--c-size-control-xs: 16px; --c-size-control-sm: 24px; --c-size-control-md: 32px; --c-size-control-lg: 44px; font: 12px/1 sans-serif';
+
+  async function box(size: string, vars: string, attributes = '') {
+    document.body.innerHTML = `<div style="${TOKENS}; ${vars}"><craft-button size="${size}" ${attributes}>${attributes ? '' : 'Go'}</craft-button></div>`;
+    const button = document.querySelector('craft-button')!;
+    await button.updateComplete;
+    const {width, height} = button.getBoundingClientRect();
+
+    return {width, height};
+  }
+
+  it.each([
+    ['xsmall', 16, 32],
+    ['small', 24, 48],
+    ['medium', 32, 64],
+    ['large', 44, 88],
+  ])(
+    'scales a %s button from %ipx to %ipx at twice the height',
+    async (size, before, after) => {
+      expect((await box(size, '')).height).toBe(before);
+      expect((await box(size, '--c-button-height: 64px')).height).toBe(after);
+      expect(
+        await box(size, '--c-button-height: 64px', 'icon="x" aria-label="Go"')
+      ).toEqual({width: after, height: after});
+    }
+  );
+
+  it('keeps a size’s own token when the button height isn’t set', async () => {
+    expect((await box('small', '--c-size-control-sm: 30px')).height).toBe(30);
   });
 });
 

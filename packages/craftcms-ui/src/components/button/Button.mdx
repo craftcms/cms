@@ -37,6 +37,17 @@ Add the boolean `inherit` property to a button placed inside a [Colorable](?path
 
 <Canvas of={ButtonStories.Sizes} />
 
+Set `--c-button-height` and `--c-button-spacing-inline` for a `medium` button, on the button or anything around it, and every other size scales with them:
+
+| Size     | Height | Inline padding |
+| -------- | ------ | -------------- |
+| `xsmall` | 0.5×   | 0.25×          |
+| `small`  | 0.75×  | 0.5×           |
+| `medium` | 1×     | 1×             |
+| `large`  | 1.375× | 2×             |
+
+Without `--c-button-height`, each size uses its own token: `--c-size-control-xs`, `-sm`, `-md` or `-lg`. Keep the height at `2rem` or more where there are `small` buttons, so they stay at least 24px tall.
+
 ## Icons
 
 <Canvas of={ButtonStories.Icons} />
