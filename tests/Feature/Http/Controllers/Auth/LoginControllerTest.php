@@ -99,7 +99,7 @@ test('showLogin includes configured OAuth buttons', function (bool $cp) {
     'control panel' => true,
 ]);
 
-test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter', function () {
+test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter and loads their web components', function () {
     Edition::set(Edition::Pro);
     Cms::config()->routing->loginPath = 'login';
 
@@ -116,14 +116,15 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
 
     $templatesDir = sys_get_temp_dir().'/craft-login-oauth-test-'.uniqid();
     File::ensureDirectoryExists($templatesDir);
-    File::put($templatesDir.'/login.twig', '{% for button in oauthLoginButtons %}{{ button }}{% endfor %}');
+    File::put($templatesDir.'/login.twig', '<head>{{ head() }}</head>{% for button in oauthLoginButtons %}{{ button }}{% endfor %}');
     Aliases::set('@templates', $templatesDir);
     TemplateMode::set(TemplateMode::Site);
 
     try {
         get('/login')
             ->assertOk()
-            ->assertSee('<craft-button href="'.site_url('oauth/test/redirect').'" variant="outline" class="w-full" data-provider="test">Continue with Test OAuth</craft-button>', escape: false);
+            ->assertSee('<craft-button href="'.site_url('oauth/test/redirect').'" variant="outline" class="w-full" data-provider="test">Continue with Test OAuth</craft-button>', escape: false)
+            ->assertSee('id="craft-web-components-translations"', escape: false);
     } finally {
         File::deleteDirectory($templatesDir);
     }

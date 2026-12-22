@@ -13,6 +13,7 @@ use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateHooks;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Session;
@@ -228,11 +229,14 @@ test('front-end users can confirm their password through the site action URL, wi
         ],
     ]);
     app(TemplateHooks::class)->register('cp.login.alternative-login-methods', fn (): string => '<button>Control panel login</button>');
+    TemplateMode::set(TemplateMode::Site);
 
     postJson('/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password')
         ->assertOk()
         ->assertJsonPath('confirmed', false)
-        ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, site_url('oauth/test/redirect')) &&
+        // Craft's own password prompt loads the control panel's web components, even on the front end
+        ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, '<craft-button href="'.site_url('oauth/test/redirect').'"') &&
             ! str_contains($html, Cms::config()->routing->cpTrigger) &&
-            ! str_contains($html, 'Control panel login'));
+            ! str_contains($html, 'Control panel login'))
+        ->assertJsonPath('alternativeLoginMethods.headHtml', '');
 });

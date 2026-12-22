@@ -67,7 +67,8 @@ readonly class LoginController extends AuthenticationController
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
                 'showResetPasswordForm' => $request->boolean('resetPassword'),
             ],
-            // Closures, so only the view that renders builds the buttons.
+            // Closures, so only the view that renders builds the buttons, in its own template mode: a site
+            // template's buttons load the site's web components, and Craft's own login screen has them already.
             // HtmlString buttons print in Twig without the `raw` filter.
             data: fn (): array => [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),

@@ -14,6 +14,7 @@ use CraftCms\Cms\View\HtmlFragment;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateGlobals;
 use CraftCms\Cms\View\TemplateHooks;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -165,13 +166,14 @@ readonly class SessionInfoController
             'staticEmail' => $loginName,
             'username' => $loginName,
         ];
-        $alternativeLoginMethods = $htmlStack->capture(
+        // Craft's own password prompt loads the control panel's web components, even on the front end
+        $alternativeLoginMethods = TemplateMode::with(TemplateMode::Cp, fn (): HtmlFragment => $htmlStack->capture(
             fn (): string => implode('', [
                 ...$oauth->getLoginButtons($isCpRequest),
                 // Skip the control panel login hook on the front end, because its context includes the control panel login URL
                 $isCpRequest ? $templateHooks->invoke('cp.login.alternative-login-methods', $context) : '',
             ]),
-        );
+        ));
 
         return $alternativeLoginMethods->isEmpty() ? null : $alternativeLoginMethods;
     }
