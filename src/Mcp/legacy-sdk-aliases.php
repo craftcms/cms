@@ -228,10 +228,10 @@ use Mcp\Server\Server;
         return;
     }
 
-    $loading = false;
+    spl_autoload_register(static function (string $class) use ($legacyClientLogger): void {
+        static $loading = false;
 
-    spl_autoload_register(static function (string $class) use (&$loading, $legacyClientLogger): void {
-        if (strcasecmp($class, ClientLogger::class) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0) {
+        if ($loading || (strcasecmp($class, ClientLogger::class) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0)) {
             return;
         }
 
