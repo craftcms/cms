@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
 
 ## 6.0.0-beta.5 - 2026-12-21
