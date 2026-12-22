@@ -1083,7 +1083,15 @@ abstract class ContentIndexViewModel extends ViewModel
             return $this->resolvedSort;
         }
 
-        return $this->resolvedSort = $this->sourceSettings()->sort($this->request->array('sort'));
+        $settings = $this->sourceSettings();
+
+        // Saved and bookmarked sorts can name any instance of a field instance group
+        return $this->resolvedSort = array_map(
+            fn (array $item): array => $settings->sourceKey !== null && is_string($item['field'] ?? null)
+                ? [...$item, 'field' => ElementSources::resolveFieldInstanceAttribute($this->elementType, $settings->sourceKey, $item['field'], $settings->fieldLayouts)]
+                : $item,
+            $settings->sort($this->request->array('sort')),
+        );
     }
 
     /**
@@ -1560,11 +1568,17 @@ abstract class ContentIndexViewModel extends ViewModel
         }
 
         $available = array_column($this->tableColumns(), 'value');
+        $settings = $this->sourceSettings();
 
-        $requested = array_values(array_unique(array_intersect(
+        // Saved columns can name any instance of a field instance group
+        $requested = array_map(
+            fn (string $column): string => $settings->sourceKey === null
+                ? $column
+                : ElementSources::resolveFieldInstanceAttribute($this->elementType, $settings->sourceKey, $column, $settings->fieldLayouts),
             array_filter($this->request->array('columns'), is_string(...)),
-            $available,
-        )));
+        );
+
+        $requested = array_values(array_unique(array_intersect($requested, $available)));
 
         return $this->visibleColumns = $requested !== []
             ? $requested
