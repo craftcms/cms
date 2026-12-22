@@ -213,6 +213,11 @@ abstract class Controller extends \yii\web\Controller
         $isLive = !app()->isDownForMaintenance();
         $test = $isLive ? self::ALLOW_ANONYMOUS_LIVE : self::ALLOW_ANONYMOUS_OFFLINE;
 
+        // Controllers may set $allowAnonymous to a bool after init(), such as in beforeAction()
+        if (is_bool($this->allowAnonymous)) {
+            $this->allowAnonymous = (int)$this->allowAnonymous;
+        }
+
         if (is_int($this->allowAnonymous)) {
             $allowAnonymous = $this->allowAnonymous;
         } else {
