@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
+- Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 
 ## 6.0.0-beta.5 - 2026-12-21
 
