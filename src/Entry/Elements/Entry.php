@@ -1119,6 +1119,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     public function setAttributesFromRequest(array $values): void
     {
+        // Existing entries can only change sections via `entries/move-to-section`, which checks the move permissions
+        if (isset($this->id)) {
+            unset($values['sectionId']);
+        }
+
         $authorIds = Arr::pull($values, 'authorIds');
         $authorId = Arr::pull($values, 'authorId');
 

@@ -150,6 +150,8 @@ readonly class ElementCanonicalChanges
 
         if ($canonical instanceof Entry) {
             $newAttributes['oldStatus'] = $canonical->oldStatus;
+            // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts with it
+            $newAttributes['sectionId'] = $canonical->sectionId;
         }
 
         foreach ($changedAttributes as $attribute) {
