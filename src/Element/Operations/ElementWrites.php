@@ -854,9 +854,11 @@ readonly class ElementWrites
                 // `dateUpdated` (e.g. whether a new revision needs to be created for an ancestor) notice that
                 // something changed, even if this nested element was saved independently of its owner.
                 // Unpublished drafts are canonical too, but they aren't part of their owner's content until
-                // they're published — which touches the owners then.
+                // they're published — which touches the owners then. Resaves that keep the element’s timestamp
+                // don’t change anything, so they leave the owners alone too.
                 if (
                     ! $element->propagating &&
+                    (! $element->resaving || $forceTouch) &&
                     $element instanceof NestedElementInterface &&
                     $element->getIsCanonical() &&
                     ! $element->getIsDraft() &&

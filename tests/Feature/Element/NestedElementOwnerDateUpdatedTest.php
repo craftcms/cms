@@ -288,6 +288,15 @@ it('attributes owner timestamp bumps to the user who saved the nested element', 
     $owner = EntryElement::find()->id($owner->id)->status(null)->one();
     expect($elementWrites->isTouchedByUser($owner, $author->id))->toBeTrue();
 
+    // Same for a resave of the nested entry by a console job, without a signed-in user
+    auth()->logout();
+    $block = EntryElement::find()->id($block->id)->status(null)->one();
+    $block->resaving = true;
+    expect(Elements::saveElement($block))->toBeTrue();
+
+    $owner = EntryElement::find()->id($owner->id)->status(null)->one();
+    expect($elementWrites->isTouchedByUser($owner, $author->id))->toBeTrue();
+
     // Someone else saves the owner directly, in the same second
     actingAs($otherUser);
     $touchedTimestamp = $owner->dateUpdated->getTimestamp();
