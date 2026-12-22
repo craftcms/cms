@@ -5,12 +5,13 @@
 - Email verification links sent before updating no longer work.
 - Duplicating an entry with the `entries/save-entry` action now requires permission to view it, and to create and save entries in its section.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
-- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too. (GHSA-2hc2-j38m-9vw6)
-- The public MCP server now only returns nested entries if one of their owners is publicly queryable too. (GHSA-2hc2-j38m-9vw6)
+- GraphQL `entries` queries now only return entries from nested-entry fields if one of their owners could be queried by the schema too.
+- The public MCP server now only returns nested entries if one of their owners is publicly queryable too.
+- The `assets/save-asset` action now requires POST requests.
 - `CraftCms\Cms\User\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::elementResolverClass()`.
 - A raw element export no longer includes users’ remember tokens.
-- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`. (GHSA-c2m3-667r-hppq)
+- Element query criteria can no longer call query builder methods such as `where()` and `orWhere()`.
 - Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
@@ -22,10 +23,8 @@
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-q578-wpmv-q265)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerabilities. (GHSA-q578-wpmv-q265, GHSA-cj8m-8358-7q6p)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-cj8m-8358-7q6p)
-- The `assets/save-asset` action now requires POST requests. (GHSA-cj8m-8358-7q6p)
 
 ## 6.0.0-beta.5 - 2026-12-21
 
