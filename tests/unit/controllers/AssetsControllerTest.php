@@ -195,6 +195,7 @@ class AssetsControllerTest extends TestCase
 
         $controller = new AssetsController('assets', Craft::$app);
         $response = $controller->actionSaveAsset();
+        $this->assertInstanceOf(Response::class, $response);
 
         self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
         self::assertSame('Changed by POST', Asset::find()->id($asset->id)->one()->title);
