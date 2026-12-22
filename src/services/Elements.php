@@ -5227,7 +5227,19 @@ SQL;
         }
 
         $canonical = $element->getCanonical(true);
-        return $this->canSave($canonical, $user) && $this->canChangeOwnersContent($canonical, $user);
+        if (!$this->canSave($canonical, $user) || !$this->canChangeOwnersContent($canonical, $user)) {
+            return false;
+        }
+
+        // Applying a draft gives the canonical element the draft's owners (a request can set its primaryOwnerId),
+        // so check them too
+        if ($element->getIsDraft()) {
+            $published = clone $element;
+            $published->draftId = null;
+            return $this->canChangeOwnersContent($published, $user);
+        }
+
+        return true;
     }
 
     /**

@@ -459,6 +459,13 @@ class ElementsTest extends TestCase
             $draftOnly->setPrimaryOwnerId($draft->id);
             self::assertTrue($this->elements->canSaveWithOwners($draftOnly, $viewer));
 
+            // A draft of it can't be applied to the live entry either
+            $draftOnlyDraft = Craft::$app->getDrafts()->createDraft($draftOnly, $viewer->id);
+            self::assertTrue($this->elements->canSaveCanonical($draftOnlyDraft, $viewer));
+            $draftOnlyDraft->setPrimaryOwnerId($owner->id);
+            self::assertFalse($this->elements->canSaveCanonical($draftOnlyDraft, $viewer));
+            self::assertTrue($this->elements->canSaveCanonical($draftOnlyDraft, User::findOne(1)));
+
             // Shared live nested entries still can't be saved directly
             self::assertFalse($this->elements->canSaveWithOwners($nested, $viewer));
             self::assertFalse($this->elements->canSaveWithOwners($nestedViaDraft, $viewer));
