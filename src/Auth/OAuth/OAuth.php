@@ -18,6 +18,7 @@ use CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUser;
 use CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUserGroups;
 use CraftCms\Cms\Auth\OAuth\Data\ButtonData;
 use CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition;
+use CraftCms\Cms\Auth\OAuth\Exceptions\MissingProviderCredentialsException;
 use CraftCms\Cms\Auth\OAuth\Exceptions\ProviderConfigurationException;
 use CraftCms\Cms\Auth\Passkeys\Passkeys;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -44,6 +45,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\Provider as SocialiteProvider;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
+use Laravel\Socialite\Exceptions\DriverMissingConfigurationException;
 use Laravel\Socialite\SocialiteManager;
 use Laravel\Socialite\Two\AbstractProvider;
 use RuntimeException;
@@ -120,6 +122,12 @@ class OAuth
                 try {
                     [$handle, $config] = $this->normalizeProviderConfigEntry($handle, $config);
                     $definition = $this->normalizeProvider($handle, $config);
+                } catch (MissingProviderCredentialsException $e) {
+                    // Unset credentials are an environment matter, so even in debug mode
+                    // the site keeps working without the provider.
+                    Log::warning($e->getMessage().' Its login button is hidden until they’re set.');
+
+                    return [];
                 } catch (ProviderConfigurationException $e) {
                     if (app()->hasDebugModeEnabled()) {
                         throw $e;
@@ -473,8 +481,9 @@ class OAuth
             return Validator::make($config, [
                 'enabled' => ['sometimes', 'boolean'],
                 'driver' => ['required', 'string', 'filled'],
-                'clientId' => ['sometimes', 'nullable', 'string', 'filled'],
-                'clientSecret' => ['sometimes', 'nullable', 'string', 'filled'],
+                // `min:1` rather than `filled`, so an unset `env()` value reaches the missing credentials check
+                'clientId' => ['sometimes', 'nullable', 'string', 'min:1'],
+                'clientSecret' => ['sometimes', 'nullable', 'string', 'min:1'],
                 'name' => ['sometimes', 'nullable', 'string', 'filled'],
                 'label' => ['sometimes', 'nullable', 'string', 'filled'],
                 'icon' => ['sometimes', 'nullable', 'string', 'filled'],
@@ -609,8 +618,25 @@ class OAuth
 
     private function assertNamedDriverSupported(ProviderDefinition $provider): void
     {
+        // Credentials can also come from `services.{driver}`, where an unset env var leaves them `null`
+        $config = $this->resolveNamedDriverConfig($provider, false);
+        $credentialKeys = ['clientId' => 'client_id', 'clientSecret' => 'client_secret'];
+        $blank = array_keys(array_filter(
+            $credentialKeys,
+            fn (string $key): bool => array_key_exists($key, $config) && blank($config[$key]),
+        ));
+
+        if ($blank !== []) {
+            throw MissingProviderCredentialsException::forProvider($provider, $blank);
+        }
+
         try {
             $this->resolveNamedDriver($provider, false);
+        } catch (DriverMissingConfigurationException $e) {
+            throw MissingProviderCredentialsException::forProvider($provider, array_keys(array_filter(
+                $credentialKeys,
+                fn (string $key): bool => ! array_key_exists($key, $config),
+            )), $e);
         } catch (Throwable $e) {
             throw new ProviderConfigurationException(sprintf(
                 'OAuth provider [%s] has an unsupported driver [%s].',
@@ -626,10 +652,10 @@ class OAuth
             return;
         }
 
-        throw new ProviderConfigurationException(sprintf(
-            'OAuth provider [%s] must define [clientId] and [clientSecret] when using a provider class.',
-            $provider->handle,
-        ));
+        throw MissingProviderCredentialsException::forProvider($provider, array_keys(array_filter([
+            'clientId' => $provider->clientId,
+            'clientSecret' => $provider->clientSecret,
+        ], fn (?string $value): bool => $value === null)));
     }
 
     /**

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
+- Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret.
 
 ## 6.0.0-beta.5 - 2026-12-21
 
