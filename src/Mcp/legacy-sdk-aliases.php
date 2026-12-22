@@ -228,27 +228,25 @@ use Mcp\Server\Server;
         return;
     }
 
-    $aliasClientLogger = static function (string $class) use (&$aliasClientLogger, $legacyClientLogger): void {
-        if (strcasecmp($class, $legacyClientLogger) === 0) {
-            class_exists(ClientLogger::class);
+    $loading = false;
 
+    spl_autoload_register(static function (string $class) use (&$loading, $legacyClientLogger): void {
+        if (strcasecmp($class, ClientLogger::class) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0) {
             return;
         }
 
-        if (strcasecmp($class, ClientLogger::class) !== 0) {
-            return;
-        }
+        $loading = true;
 
-        foreach (spl_autoload_functions() as $autoload) {
-            if ($autoload !== $aliasClientLogger && ! class_exists(ClientLogger::class, false)) {
-                $autoload($class);
+        try {
+            if (! class_exists(ClientLogger::class, false)) {
+                spl_autoload_call(ClientLogger::class);
             }
+        } finally {
+            $loading = false;
         }
 
         if (class_exists(ClientLogger::class, false)) {
             class_alias(ClientLogger::class, $legacyClientLogger, false);
         }
-    };
-
-    spl_autoload_register($aliasClientLogger, prepend: true);
+    }, prepend: true);
 })();
