@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '“{title}” silinsin mi? Bu işlem geri alınamaz.',
     'Stop' => 'Durdur',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asistan yanıt veremedi. Tekrar deneyin veya bir yöneticiden YZ bağlantısını kontrol etmesini isteyin.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Asistanın yanıtı bitmeden kesildi. Tekrar deneyin veya tek seferde daha azını isteyin.',
     'The assistant is waiting for your approval.' => 'Asistan onayınızı bekliyor.',
     'Thinking…' => 'Düşünüyor…',
     'This can delete or overwrite content or settings.' => 'Bu, içerik veya ayarları silebilir ya da üzerine yazabilir.',

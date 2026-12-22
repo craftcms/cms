@@ -56,7 +56,7 @@ class SearchTest extends TestCase
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
-        $elementIds = array_map(fn(string $key) => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
+        $elementIds = array_map(fn (string $key) => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
         $elementQuery = User::find()
             ->id($elementIds ?: null)
             ->search($searchQuery);

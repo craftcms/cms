@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Usunąć „{title}”? Tej operacji nie można cofnąć.',
     'Stop' => 'Zatrzymaj',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Asystent nie mógł odpowiedzieć. Spróbuj ponownie lub poproś administratora o sprawdzenie połączenia AI.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Odpowiedź asystenta została przerwana, zanim się zakończyła. Spróbuj ponownie lub poproś o mniej naraz.',
     'The assistant is waiting for your approval.' => 'Asystent czeka na Twoje zatwierdzenie.',
     'Thinking…' => 'Myślenie…',
     'This can delete or overwrite content or settings.' => 'Może to usunąć lub nadpisać zawartość albo ustawienia.',

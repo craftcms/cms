@@ -10,6 +10,7 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Queue\Enums\JobStatus;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Utility\Utilities;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,12 +35,15 @@ readonly class QueueController
 
     public function run(): Response
     {
+        // Every call must reach this action to start pending jobs.
+        $response = ResponseHeaders::preventCaching(response()->make());
+
         if (app()->isDownForMaintenance() || ! Cms::config()->queue->runAutomatically) {
-            return response()->make();
+            return $response;
         }
 
         if ($this->jobProgress->hasReservedJobs() || ! $this->jobProgress->hasPendingJobs()) {
-            return response()->make();
+            return $response;
         }
 
         app()->terminating(function (): void {
@@ -54,17 +58,17 @@ readonly class QueueController
             ]);
         });
 
-        return response()->make();
+        return $response;
     }
 
     public function jobInfo(): JsonResponse
     {
         $limit = $this->request->integer('limit') ?: null;
 
-        return new JsonResponse([
+        return ResponseHeaders::preventCaching(new JsonResponse([
             'total' => $this->jobProgress->getTotalJobs(),
             'jobs' => $this->jobProgress->getJobInfo($limit),
-        ]);
+        ]));
     }
 
     /**

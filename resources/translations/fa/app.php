@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => '«{title}» حذف شود؟ این کار قابل بازگشت نیست.',
     'Stop' => 'توقف',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'دستیار نتوانست پاسخ دهد. دوباره تلاش کنید یا از یک مدیر سیستم بخواهید اتصال هوش مصنوعی را بررسی کند.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'پاسخ دستیار پیش از پایان قطع شد. دوباره تلاش کنید یا هر بار درخواست کمتری بدهید.',
     'The assistant is waiting for your approval.' => 'دستیار منتظر تأیید شماست.',
     'Thinking…' => 'در حال فکر کردن…',
     'This can delete or overwrite content or settings.' => 'این کار می‌تواند محتوا یا تنظیمات را حذف یا بازنویسی کند.',

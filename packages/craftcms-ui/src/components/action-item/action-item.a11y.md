@@ -20,6 +20,7 @@ Used inside `craft-action-menu`; see `action-menu.a11y.md` for the pattern. This
 
 - [ ] Focusing the host moves focus to its internal button or link (`delegatesFocus`), which is what the menu's arrow keys rely on. Per WCAG 2.1.1 (Keyboard). Not yet verified. The menu's tests stub `focus()`.
 - [x] A disabled item stays focusable, so it's reached and announced as unavailable rather than passed over, as the APG recommends for [disabled items in menus](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols). Per WCAG 2.1.1 (Keyboard) and 4.1.2 (Name, Role, Value). Verified by `exposes a disabled button or link item as disabled, and keeps it focusable` in `action-item.test.ts`.
+- [x] While an action runs, focus stays on the item's own button: the spinner never takes it, even from a click on it. Per WCAG 2.4.7 (Focus Visible). Verified by `keeps focus on its own button when its spinner is clicked` in `action-item.browser.test.ts`.
 - [ ] Enter and Space activate a button item, and Enter activates a link item. Per WCAG 2.1.1 (Keyboard). Not yet verified.
 - [ ] A keyboard-focused item shows a visible indicator at 3:1 against the menu surface, in the light and dark themes. Per WCAG 2.4.7 (Focus Visible) and 1.4.11 (Non-text Contrast). The item sets no focus style, so this relies on the browser's default ring. Not yet verified.
 

@@ -57,7 +57,7 @@ class Category extends ElementResolver
         }
 
         $categoriesService = Craft::$app->getCategories();
-        $groupIds = array_filter(array_map(function(string $uid) use ($categoriesService) {
+        $groupIds = array_filter(array_map(function (string $uid) use ($categoriesService) {
             $group = $categoriesService->getGroupByUid($uid);
             return $group->id ?? null;
         }, $pairs['categorygroups']));

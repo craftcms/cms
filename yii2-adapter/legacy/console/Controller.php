@@ -9,6 +9,7 @@
 namespace craft\console;
 
 use craft\events\DefineConsoleActionsEvent;
+use craft\helpers\App;
 use craft\helpers\Console;
 use craft\helpers\FileHelper;
 use CraftCms\Cms\Support\Json;
@@ -152,11 +153,19 @@ class Controller extends YiiController
     }
 
     /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
+    }
+
+    /**
      * @return array<string,class-string|array{class:class-string,label:string,...}>
      */
     public function actions(): array
     {
-        return array_map(fn(array $action) => $action['action'], $this->_actions);
+        return array_map(fn (array $action) => $action['action'], $this->_actions);
     }
 
     public function options($actionID): array
@@ -480,7 +489,7 @@ class Controller extends YiiController
         $path = FileHelper::relativePath($path);
         $this->do(
             sprintf('Creating %s', $this->ansiFormat("$path/", Console::FG_CYAN)),
-            function() use ($path): void {
+            function () use ($path): void {
                 FileHelper::createDirectory($path);
             },
         );
@@ -498,7 +507,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $contents, $options): void {
+        $this->do($description, function () use ($file, $contents, $options): void {
             FileHelper::writeToFile($file, $contents, $options);
         });
     }
@@ -514,7 +523,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $value): void {
+        $this->do($description, function () use ($file, $value): void {
             Json::encodeToFile($file, $value);
         });
     }

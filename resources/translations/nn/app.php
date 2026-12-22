@@ -2072,6 +2072,7 @@ return [
     'Delete “{title}”? This can’t be undone.' => 'Vil du slette «{title}»? Dette kan ikkje angrast.',
     'Stop' => 'Stopp',
     'The assistant couldn’t reply. Try again, or ask an admin to check the AI connection.' => 'Assistenten kunne ikkje svare. Prøv igjen, eller be ein administrator om å sjekke AI-tilkoplinga.',
+    'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.' => 'Svaret frå assistenten vart avbrote før det var ferdig. Prøv igjen, eller be om mindre om gongen.',
     'The assistant is waiting for your approval.' => 'Assistenten ventar på godkjenninga di.',
     'Thinking…' => 'Tenkjer…',
     'This can delete or overwrite content or settings.' => 'Dette kan slette eller skrive over innhald eller innstillingar.',

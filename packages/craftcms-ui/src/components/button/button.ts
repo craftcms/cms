@@ -1044,8 +1044,10 @@ export default class CraftButton extends HasShortcut(Actionable(LitElement)) {
         }
       </div>
       ${
+        // Inert, so the spinner can't take focus from the button: it sits
+        // where a click lands, and the button announces loading itself.
         this.loading
-          ? html`<craft-spinner part="spinner"></craft-spinner>`
+          ? html`<craft-spinner part="spinner" inert></craft-spinner>`
           : nothing
       }
       <span class="cp-visually-hidden" role="status" data-live-region></span>

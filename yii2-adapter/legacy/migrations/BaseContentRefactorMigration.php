@@ -257,11 +257,11 @@ class BaseContentRefactorMigration extends Migration
         if (is_array($dbType) && count($dbType) > 1) {
             $dbTypeKeys = array_keys($dbType);
             $extraColumns = array_map(
-                fn(string $key) => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
+                fn (string $key) => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
                 array_slice($dbTypeKeys, 1),
             );
 
-            if (ArrayHelper::contains($extraColumns, fn(string $column) => $contentTableSchema->getColumn($column))) {
+            if (ArrayHelper::contains($extraColumns, fn (string $column) => $contentTableSchema->getColumn($column))) {
                 $columns = [$primaryColumn, ...$extraColumns];
                 foreach ($columns as $i => $column) {
                     if ($contentTableSchema->getColumn($column)) {

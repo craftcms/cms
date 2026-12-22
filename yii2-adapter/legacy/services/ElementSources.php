@@ -263,7 +263,7 @@ class ElementSources extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(ElementSourceTableAttributesResolving::class, function(ElementSourceTableAttributesResolving $event) {
+        Event::listen(ElementSourceTableAttributesResolving::class, function (ElementSourceTableAttributesResolving $event) {
             // Fire a 'defineSourceTableAttributes' event
             if (Craft::$app->getElementSources()->hasEventHandlers(self::EVENT_DEFINE_SOURCE_TABLE_ATTRIBUTES)) {
                 $yiiEvent = new DefineSourceTableAttributesEvent([
@@ -276,7 +276,7 @@ class ElementSources extends Component
             }
         });
 
-        Event::listen(ElementSourceSortOptionsResolving::class, function(ElementSourceSortOptionsResolving $event) {
+        Event::listen(ElementSourceSortOptionsResolving::class, function (ElementSourceSortOptionsResolving $event) {
             // Fire a 'defineSourceTableAttributes' event
             if (Craft::$app->getElementSources()->hasEventHandlers(self::EVENT_DEFINE_SOURCE_SORT_OPTIONS)) {
                 $yiiEvent = new DefineSourceSortOptionsEvent([

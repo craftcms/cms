@@ -410,7 +410,11 @@ export default class CraftActionItem extends HasShortcut(LitElement) {
   protected renderIcon() {
     switch (this.state) {
       case AsyncStates.Loading:
-        return html`<craft-spinner style="--size: 0.8em"></craft-spinner>`;
+        // Inert, so a click on it focuses the item's button, not the spinner.
+        return html`<craft-spinner
+          style="--size: 0.8em"
+          inert
+        ></craft-spinner>`;
       case AsyncStates.Success:
         return html`<craft-icon
           name="circle-check"

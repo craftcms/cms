@@ -24,7 +24,7 @@ class ExpiresNode extends Node
     {
         $compiler
             ->write(Deprecator::class."::log('twig:expires', ")
-            ->string('The `{% expires %}` tag is deprecated. Use `{% do ResponseHeaders.cacheControl.setPublic().setMaxAge(seconds) %}` to cache the response or `{% do ResponseHeaders.cacheControl.setPrivate().setNoStore() %}` to prevent caching.')
+            ->string('The `{% expires %}` tag is deprecated. Use `{% do ResponseHeaders.cacheControl.setPublic().setMaxAge(seconds) %}` to cache the response or `{% do ResponseHeaders.cacheControl.preventCaching() %}` to prevent caching.')
             ->raw(", \$this->getTemplateName(), {$this->getTemplateLine()});\n");
 
         $expiration = $this->hasNode('expiration') ? $this->getNode('expiration') : null;

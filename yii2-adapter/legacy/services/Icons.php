@@ -63,8 +63,8 @@ class Icons extends Component
 
     public static function registerEvents(): void
     {
-        app()->afterResolving(IconSets::class, function(IconSets $iconSets) {
-            $iconSets->defer(function(IconSets $iconSets) {
+        app()->afterResolving(IconSets::class, function (IconSets $iconSets) {
+            $iconSets->defer(function (IconSets $iconSets) {
                 $service = Craft::$app->getIcons();
 
                 if (!$service->hasEventHandlers(self::EVENT_REGISTER_ICON_SETS)) {
