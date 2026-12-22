@@ -1,5 +1,9 @@
 # Release Notes for Craft CMS 5
 
+## Unreleased
+
+- Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015))
+
 ## 5.12.8 - 2026-12-22
 
 - Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))
