@@ -11,6 +11,9 @@
 - Added `craft\gql\handlers\Language`.
 - Added `craft\fields\linktypes\BaseElementLinkType::elementResolverClass()`.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
+- Added `craft\elements\User::canChangeUsername()`.
+- Added `craft\services\Conditions::createConditionFromRequest()`.
+- Added `craft\services\Conditions::requireNoElementIdTemplates()`.
 - `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
@@ -20,9 +23,6 @@
 - Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
-- Added `craft\elements\User::canChangeUsername()`.
-- Added `craft\services\Conditions::createConditionFromRequest()`.
-- Added `craft\services\Conditions::requireNoElementIdTemplates()`.
 - Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
 - Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
 - Saving, reverting, publishing, or deleting a nested element directly (rather than within a draft) now requires permission to save its primary owner, including via GraphQL.
