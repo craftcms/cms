@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\postJson;
 
-it('runs app migrations that reference Craft tables on a fresh install', function (Closure $install) {
+beforeEach(function () {
     // RefreshDatabase's manager would run Install's afterCommit callbacks before Install's own commit.
     app()->instance('db.transactions', $transactionsManager = new DatabaseTransactionsManager);
 
@@ -34,7 +34,9 @@ it('runs app migrations that reference Craft tables on a fresh install', functio
     Cms::setIsInstalled(false);
     app(ProjectConfig::class)->reset();
     Cache::lock(ProjectConfig::MUTEX_NAME)->forceRelease();
+});
 
+it('runs app migrations that reference Craft tables on a fresh install', function (Closure $install) {
     $databasePath = app()->databasePath();
     app()->useDatabasePath(dirname(__DIR__, 2).'/Fixtures/InstallApp');
 
@@ -65,3 +67,23 @@ it('runs app migrations that reference Craft tables on a fresh install', functio
         'site' => ['name' => 'Test', 'baseUrl' => '$APP_URL', 'language' => 'en-US', 'timezone' => 'UTC'],
     ])->assertOk()],
 ]);
+
+it('keeps Craft installed and the app migration pending when an app migration fails in the web installer', function () {
+    $databasePath = app()->databasePath();
+    app()->useDatabasePath(dirname(__DIR__, 2).'/Fixtures/InstallAppFailing');
+
+    try {
+        postJson(action([InstallController::class, 'install']), [
+            'account' => ['email' => 'admin@example.com', 'username' => 'admin', 'password' => 'Password123!'],
+            'site' => ['name' => 'Test', 'baseUrl' => '$APP_URL', 'language' => 'en-US', 'timezone' => 'UTC'],
+        ])
+            ->assertBadRequest()
+            ->assertJsonPath('message', 'Craft was installed, but the app’s migrations failed: App migration failed.');
+
+        expect(Cms::isInstalled(true))->toBeTrue()
+            ->and(array_map(basename(...), app(Migrator::class)->track('content')->getPendingMigrations()))
+            ->toBe(['2026_01_01_000000_fail.php']);
+    } finally {
+        app()->useDatabasePath($databasePath);
+    }
+});
