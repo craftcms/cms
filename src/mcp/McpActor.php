@@ -5,7 +5,7 @@ namespace craft\mcp;
 use Craft;
 use craft\elements\User;
 use craft\services\Mcp as McpService;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 class McpActor
 {

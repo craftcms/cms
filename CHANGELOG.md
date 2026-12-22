@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21975](https://github.com/craftcms/cms/pull/21975))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21979](https://github.com/craftcms/cms/pull/21979))
 
 ## 5.12.7 - 2026-12-21

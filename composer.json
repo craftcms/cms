@@ -35,7 +35,7 @@
     "ext-pdo": "*",
     "ext-zip": "*",
     "bacon/bacon-qr-code": "^3.0",
-    "commerceguys/addressing": "^2.1.1",
+    "commerceguys/addressing": "^2.3.0",
     "composer/semver": "^3.3.2",
     "craftcms/plugin-installer": "~1.6.0",
     "craftcms/server-check": "~5.1.0",
@@ -48,15 +48,15 @@
     "illuminate/support": "^10.49|^11.0",
     "league/oauth2-server": "^9.0",
     "league/uri": "^7.0",
-    "mcp/sdk": "~0.9.0",
+    "mcp/sdk": "~0.10.0",
     "mikehaertl/php-shellcommand": "^1.6.3",
     "moneyphp/money": "^4.0",
     "monolog/monolog": "^3.0",
-    "phpdocumentor/reflection-docblock": "^5.3",
+    "phpdocumentor/reflection-docblock": "^5.3|^6.0",
     "phpoffice/phpspreadsheet": "^5.3",
     "pixelandtonic/graphql-php": "~14.11.10.4",
     "pixelandtonic/imagine": "~1.5.2.1",
-    "pragmarx/google2fa": "^8.0",
+    "pragmarx/google2fa": "^9.0",
     "pragmarx/recovery": "^0.2.1",
     "samdark/yii2-psr-log-target": "^1.1.3",
     "seld/cli-prompt": "^1.0.4",
@@ -75,7 +75,7 @@
     "voku/portable-ascii": "^2.0",
     "web-auth/webauthn-lib": "~5.3.18",
     "yiisoft/yii2": "~2.0.56.0",
-    "yiisoft/yii2-debug": "~2.1.28.0",
+    "yiisoft/yii2-debug": "~2.1.29.0",
     "yiisoft/yii2-queue": "~2.3.2",
     "yiisoft/yii2-symfonymailer": "^4.0.0"
   },
@@ -84,7 +84,7 @@
     "codeception/lib-innerbrowser": "4.0.1",
     "codeception/module-asserts": "^3.0.0",
     "codeception/module-datafactory": "^3.0.0",
-    "codeception/module-phpbrowser": "^3.0.0",
+    "codeception/module-phpbrowser": "^4.1",
     "codeception/module-rest": "^3.3.2",
     "codeception/module-yii2": "^1.1.9",
     "craftcms/ecs": "dev-main",
@@ -120,7 +120,10 @@
     "psr-4": {
       "craft\\": "src/",
       "yii2tech\\ar\\softdelete\\": "lib/ar-softdelete/src/"
-    }
+    },
+    "files": [
+      "src/mcp/legacy-sdk-aliases.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {

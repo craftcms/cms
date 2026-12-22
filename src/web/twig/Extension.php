@@ -1570,6 +1570,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('collect', $this->collectFunction(...), ['needs_is_sandboxed' => true]),
             new TwigFunction('combine', 'array_combine'),
             new TwigFunction('configure', Craft::configure(...)),
+            new TwigFunction('craftCommand', App::craftCommand(...)),
             new TwigFunction('cpUrl', UrlHelper::cpUrl(...)),
             new TwigFunction('create', $this->createFunction(...)),
             new TwigFunction('dataUrl', $this->dataUrlFunction(...)),
@@ -1627,7 +1628,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             // DOM event functions
             new TwigFunction('head', [$this->view, 'head']),
             new TwigFunction('beginBody', [$this->view, 'beginBody']),
-            new TwigFunction('endBody', $this->view->endBody(...)),
+            new TwigFunction('endBody', [$this->view, 'endBody']),
         ];
     }
 

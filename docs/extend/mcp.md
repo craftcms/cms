@@ -20,7 +20,7 @@ namespace mynamespace\mcp;
 
 use Craft;
 use craft\mcp\attributes\RequiresPermission;
-use Mcp\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 class MyCapabilities
 {
@@ -71,6 +71,16 @@ Approving a `PublicMcp` capability doesn’t automatically restrict it to the co
 :::
 
 To hide a capability from the current user on the authenticated and stdio servers, listen to <craft5:craft\services\Mcp::EVENT_DISCOVERING_CAPABILITY> and set `$event->allowed` to `false`. The event (a `craft\mcp\events\DiscoveringCapability`) only fires for capabilities that already passed Craft’s permission and scope checks, and it can’t hide capabilities approved for the public server.
+
+### Upgrading to `mcp/sdk` 0.10 <Since ver="5.13.0" feature="mcp/sdk 0.10" />
+
+Craft 5.13 requires version 0.10 of the MCP PHP SDK, which moved and split some classes:
+
+- **Attributes and exceptions** live under `Mcp\Server\…` (like `Mcp\Server\Capability\Attribute\McpTool`, used in the example above). The names from 0.9 (like `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`) still work, but are deprecated.
+- **Exceptions** are split into server and client classes. The aliased `Mcp\Exception\Exception`, `RuntimeException`, `LogicException`, and `InvalidArgumentException` now only match server errors—catch `Mcp\Schema\Exception\ExceptionInterface` to handle any SDK error.
+- **`Mcp\JsonRpc\MessageFactory`** has no alias, because `Mcp\Schema\MessageFactory` changed its API.
+
+Tool arguments also keep their JSON types. Parameters typed `array` still receive arrays at every level, but untyped parameters—and those typed `mixed`, `object`, or `stdClass`—now receive JSON objects as `stdClass` instead of arrays. Raw arguments (in `CallToolRequest::$arguments`, read via a `RequestContext` parameter, and those passed to a custom `ToolHandlerInterface::execute()`) keep nested JSON objects as `stdClass`, too. Type parameters as `array`, or convert values before indexing into them like arrays.
 
 ## Content
 
@@ -127,6 +137,8 @@ Element types are exposed to the `elements_*` tools by _adapters_ implementing `
 Craft::$app->get('mcp')->getElementAdapterRegistry()->register(MyElementAdapter::class);
 ```
 
+`BaseElementAdapter` handles drafts for element types whose `hasDrafts()` method returns `true`: `elements_get` and `elements_update` load and save drafts by their own IDs, and `elements_create` can create unpublished drafts. <Since ver="5.13.0" feature="Draft support in element adapters" />
+
 …or via the registry’s `EVENT_REGISTER_ADAPTERS` event:
 
 ```php
@@ -143,6 +155,10 @@ Event::on(
 );
 ```
 
+### Element Deletion Blockers <Since ver="5.13.0" feature="Replacing relations when deleting elements via MCP" />
+
+When a client passes `replaceRelationsWith` to the `elements_delete` tool, Craft moves references to the deleted element over to another one, like the control panel’s **Replace relations** action. Deletion blockers that implement `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface` take part: Craft calls their `getReplacementJobs()` method before the element is deleted, and queues the jobs it returns once it’s gone.
+
 ### Content Model Checks
 
 MCP clients can run checks that audit the content model. Add your own by implementing `craft\mcp\contentmodel\Check` and registering it:
@@ -151,12 +167,61 @@ MCP clients can run checks that audit the content model. Add your own by impleme
 Craft::$app->get('mcp')->getCheckRegistry()->register(MyCheck::class);
 ```
 
+## Configuration Types <Since ver="5.13.0" feature="Plugin configuration types for MCP" />
+
+The `configuration_*` tools (`configuration_schema`, `configuration_list`, `configuration_get`, `configuration_create`, `configuration_update`, and `configuration_delete`) let clients manage Craft’s own configuration, like sections and volumes. Plugins can add their own types of configuration by registering objects that implement `craft\mcp\configuration\ConfigurationTypeInterface`. A backed enum can implement it for a set of related types, as `craft\mcp\enums\ConfigurationType` does for Craft’s:
+
+```php
+use craft\mcp\configuration\ConfigurationTypeRegistry;
+use craft\mcp\events\RegisteringConfigurationTypes;
+use yii\base\Event;
+
+Event::on(
+    ConfigurationTypeRegistry::class,
+    ConfigurationTypeRegistry::EVENT_REGISTER_TYPES,
+    function(RegisteringConfigurationTypes $event) {
+        array_push($event->types, ...MyConfigurationType::cases());
+    }
+);
+```
+
+Prefix each type’s `handle()` with your plugin’s handle, like `my-plugin-widgets`.
+
+### Operations
+
+`capability()` returns a class with `list`, `get`, `create`, `update`, and `delete` methods. Craft calls the method named after the operation, and builds the operation’s input schema from that method’s parameters:
+
+- `lookupParameters()` names the parameters that identify a record. Clients pass exactly one of them in `identifier`. A `currentHandle` parameter is passed as `handle`.
+- `scopeParameters()` names parameters that select where records live (like `storeId`). Clients pass them in `scope` for every operation.
+- The remaining parameters of `create` and `update` are the record’s `attributes`, and those of `delete` are its `options`. If the only remaining parameter is `array $attributes`, the method receives all the attributes as that array.
+
+`list` returns records under the key from `itemsKey()`, along with their `count`. `get`, `create`, and `update` return a record under the key from `itemKey()`.
+
+### Revisions and Locks
+
+Clients can pass an `expectedRevision` to avoid overwriting someone else’s change. A record’s revision is a hash of `revisionData()`, which returns the record’s complete stored configuration: for project config records, return the record’s project config; for records stored elsewhere (like in their own database table), derive it from the item itself when the item holds the complete record.
+
+Reads don’t hold the type’s lock, so reading the record again from storage could pair the item with a newer revision. When a client passes `expectedRevision`, Craft calls `acquireLock()`, reads the record again, and refuses the change if its revision differs. It calls `releaseLock()` afterward, even when the check or the change fails.
+
+- **Project config records:** acquire the project config lock in `acquireLock()`, and leave it held in `releaseLock()`—project config releases it once it saves the change.
+- **Other records:** use a lock that your own services also acquire before saving those records, so the check excludes their writes, too.
+
+### Deletion Blockers
+
+Before `configuration_delete` deletes a record, it returns the deletion blockers the control panel would show, and waits for the client to acknowledge them. Register your record’s subject type via `craft\services\DeletionBlockers::EVENT_REGISTER_SUBJECT_TYPES`, add blockers via `EVENT_DEFINE_BLOCKERS`, and return the subject’s type and ID from `deletionSubject()`. Return `null` when the record has no blockers.
+
+### Field Layouts
+
+If a record has field layouts, return their element types from `fieldLayoutElementTypes()`, indexed by the attributes that hold them (like `['fieldLayout' => Product::class, 'variantFieldLayout' => Variant::class]`). When an update removes fields from one of them, `configuration_update` warns about conditions that still refer to those fields.
+
+The record must include each layout’s ID under its attribute (like `fieldLayout.id`), and `update` must take a parameter for each attribute with the `craft\mcp\schema\FieldLayoutConfig::Schema` schema.
+
 ## Instructions
 
 Craft sends MCP clients instructions about how to work with the project. Plugins can add their own guidance by appending strings to the `instructions` array on two events:
 
 - `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS` (`craft\mcp\events\CollectingAdminInstructions`) adds to the full instructions returned by the `info_get` tool.
-- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS` (`craft\mcp\events\CollectingServerInstructions`) adds to the short instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these, so keep them brief.
+- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS` (`craft\mcp\events\CollectingServerInstructions`) adds to the short instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these, so keep them brief. Sites can add the same kind of guidance without code, via the [`serverInstructions`](../system/mcp.md#configuration) setting. <Since ver="5.13.0" feature="The `serverInstructions` MCP setting" />
 
 ```php
 use craft\mcp\AdminInstructions;

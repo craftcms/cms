@@ -10,6 +10,7 @@ namespace craft\widgets;
 
 use Craft;
 use craft\base\Widget;
+use craft\helpers\ArrayHelper;
 use craft\helpers\Json;
 use craft\web\assets\feed\FeedAsset;
 
@@ -90,8 +91,19 @@ class Feed extends Widget
             $data = null;
         }
 
+        // Feeds cached before the proxy sent summaries and images are shown, then fetched again
+        $stale = $data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn ($item): bool => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)));
+
+        $view = Craft::$app->getView();
+        $view->registerAssetBundle(FeedAsset::class);
+
         if ($data) {
             $data['items'] = array_slice($data['items'] ?? [], 0, $this->limit);
+            $view->registerJs(
+                $stale
+                    ? "new Craft.FeedWidget($this->id, " . Json::encode($this->url) . ', ' . Json::encode($this->limit) . ', true);'
+                    : "new Craft.FeedWidget($this->id);"
+            );
         } else {
             // Fake it for now and fetch it later
             $data = [
@@ -103,8 +115,6 @@ class Feed extends Widget
                 $data['items'][] = [];
             }
 
-            $view = Craft::$app->getView();
-            $view->registerAssetBundle(FeedAsset::class);
             $view->registerJs(
                 "new Craft.FeedWidget($this->id, " .
                 Json::encode($this->url) . ', ' .
@@ -112,7 +122,7 @@ class Feed extends Widget
             );
         }
 
-        return Craft::$app->getView()->renderTemplate('_components/widgets/Feed/body.twig', [
+        return $view->renderTemplate('_components/widgets/Feed/body.twig', [
             'feed' => $data,
         ]);
     }

@@ -6523,6 +6523,24 @@ $min2ColWidth: 400px;
   }
 }
 
+// The “Enable/Disable for all sites” menu beside the element editor’s Sites pane heading
+.element-sites-fieldset {
+  position: relative;
+
+  // Center the button on the legend, which sits above the fieldset’s padding box,
+  // and line it up with the status toggles below it
+  & > .element-sites-status-actions {
+    position: absolute;
+    inset-block-end: calc(100% + var(--s));
+    inset-inline-end: calc(var(--m) - var(--padding) - var(--xs));
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    line-height: 1.2;
+    height: 1lh;
+  }
+}
+
 // The element editor’s Sites pane lists its sites without hairlines or padding between them
 // (the “Add a site” field keeps its hairline)
 .meta.element-sites-pane > .element-site-field {

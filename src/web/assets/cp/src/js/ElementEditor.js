@@ -164,6 +164,43 @@ Craft.ElementEditor = Garnish.Base.extend(
             });
         });
       }
+
+      // The pane heading may have “Enable/Disable for all sites” actions
+      this.$sitesStatusActions = $sitesPane.siblings(
+        '.element-sites-status-actions'
+      );
+      const $statusActionsBtn =
+        this.$sitesStatusActions.find('[aria-controls]');
+      if ($statusActionsBtn.length) {
+        const $menu = $(
+          document.getElementById($statusActionsBtn.attr('aria-controls'))
+        );
+        this.$sitesStatusActionItems = $menu.find('[data-site-statuses]');
+        const $lightswitches = () => this._sitesPaneLightswitches();
+
+        this.addListener(this.$sitesStatusActionItems, 'activate', (ev) => {
+          const on = $(ev.currentTarget).data('site-statuses') === 'on';
+          $lightswitches().each(function () {
+            const lightswitch = $(this).data('lightswitch');
+            if (on) {
+              lightswitch.turnOn();
+            } else {
+              lightswitch.turnOff();
+            }
+          });
+          $menu.data('disclosureMenu')?.hide();
+        });
+
+        // Keep the actions up to date as statuses change. Adding and removing sites
+        // doesn't trigger a change event, so check again before the menu opens too.
+        $sitesPane.on('change', '.lightswitch', () => {
+          this._updateSitesStatusActions();
+        });
+        this.addListener($statusActionsBtn, 'click', () => {
+          this._updateSitesStatusActions();
+        });
+      }
+
       if ($sitesPane.length && this.settings.additionalSites?.length) {
         this.$siteStatusPane = $sitesPane;
         this.sitesPaneOnly = true;
@@ -793,6 +830,33 @@ Craft.ElementEditor = Garnish.Base.extend(
         });
     },
 
+    _sitesPaneLightswitches: function () {
+      // Removed sites lose their inputs right away, before their fields finish animating out
+      return this.$sitesStatusActions
+        .siblings('.element-sites-pane')
+        .find('.lightswitch:has(input)');
+    },
+
+    // Shows the Sites pane’s “Enable/Disable for all sites” actions when there are 2+ sites,
+    // and disables the ones that wouldn't change anything
+    _updateSitesStatusActions: function () {
+      if (!this.$sitesStatusActionItems) {
+        return;
+      }
+      const $lightswitches = this._sitesPaneLightswitches();
+      const onCount = $lightswitches.filter('.on').length;
+      this.$sitesStatusActions.toggleClass('hidden', $lightswitches.length < 2);
+      this.$sitesStatusActionItems.each(function () {
+        const disabled =
+          $(this).data('site-statuses') === 'on'
+            ? onCount === $lightswitches.length
+            : !onCount;
+        $(this)
+          .toggleClass('disabled', disabled)
+          .attr('aria-disabled', disabled ? 'true' : null);
+      });
+    },
+
     _removeField: function ($field) {
       $field
         .css({
@@ -917,6 +981,7 @@ Craft.ElementEditor = Garnish.Base.extend(
       }
 
       this._showField($field);
+      this._updateSitesStatusActions();
 
       return $field;
     },
@@ -1006,6 +1071,7 @@ Craft.ElementEditor = Garnish.Base.extend(
       // Remove the inputs right away so the form is no longer considered modified
       $field.find('input').remove();
       this._removeField($field);
+      this._updateSitesStatusActions();
 
       this.siteIds = this.siteIds.filter((id) => id != site.id);
       if (this.newSiteIds) {
@@ -1305,21 +1371,23 @@ Craft.ElementEditor = Garnish.Base.extend(
      */
     getTokenizedPreviewUrl: function (url, previewParam, asPromise = true) {
       const params = {};
-      const withPreviewParam =
+      const tokenized =
         this.settings.previewParamValue &&
         (previewParam || !this.settings.isLive);
 
-      if (withPreviewParam) {
-        // Randomize the URL so CDNs don't return cached pages
-        params[previewParam || 'x-craft-preview'] =
-          this.settings.previewParamValue;
+      if (tokenized && previewParam) {
+        // Live Preview keeps the same token for the whole session, but the param value changes
+        // after each content change, so every refresh points the iframe at a new URL. That keeps
+        // CDNs from returning cached pages, and is much more reliable than calling reload() on
+        // the iframe. Keep it that way when refactoring.
+        params[previewParam] = this.settings.previewParamValue;
       }
 
       if (this.settings.siteToken) {
         params[Craft.siteToken] = this.settings.siteToken;
       }
 
-      if (!withPreviewParam) {
+      if (!tokenized) {
         const previewUrl = Craft.getUrl(url, params);
 
         if (asPromise) {

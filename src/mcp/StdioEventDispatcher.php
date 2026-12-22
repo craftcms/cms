@@ -11,9 +11,9 @@ namespace craft\mcp;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
-use Mcp\Event\ErrorEvent;
-use Mcp\Event\RequestEvent;
-use Mcp\Event\ResponseEvent;
+use Mcp\Server\Event\ErrorEvent;
+use Mcp\Server\Event\RequestEvent;
+use Mcp\Server\Event\ResponseEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**

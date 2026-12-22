@@ -6,20 +6,21 @@ namespace craft\mcp;
 
 use InvalidArgumentException;
 use LogicException;
-use Mcp\Capability\Attribute\McpPrompt;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Discovery\DiscoveryState;
-use Mcp\Capability\Discovery\DocBlockParser;
-use Mcp\Capability\Discovery\ElementMetadataResolver;
-use Mcp\Capability\Discovery\SchemaGenerator;
-use Mcp\Capability\Registry;
-use Mcp\Capability\Registry\Loader\ReflectedElementLoader;
-use Mcp\Capability\Registry\PromptReference;
-use Mcp\Capability\Registry\ResourceReference;
-use Mcp\Capability\Registry\ResourceTemplateReference;
-use Mcp\Capability\Registry\ToolReference;
+use Mcp\Server\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Discovery\DocBlockParser;
+use Mcp\Server\Capability\Discovery\ElementMetadataResolver;
+use Mcp\Server\Capability\Discovery\SchemaGenerator;
+use Mcp\Server\Capability\Registry;
+use Mcp\Server\Capability\Registry\Loader\ReflectedElementLoader;
+use Mcp\Server\Capability\Registry\PromptReference;
+use Mcp\Server\Capability\Registry\ResourceReference;
+use Mcp\Server\Capability\Registry\ResourceTemplateReference;
+use Mcp\Server\Capability\Registry\ToolReference;
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -70,10 +71,10 @@ class CapabilityRegistry
                 }
 
                 foreach ($attributes as $category => $attributeClass) {
-                    $matched = $method->getAttributes($attributeClass);
+                    $matched = $method->getAttributes($attributeClass, ReflectionAttribute::IS_INSTANCEOF);
 
                     if ($method->getName() === '__invoke') {
-                        $matched = $reflection->getAttributes($attributeClass) ?: $matched;
+                        $matched = $reflection->getAttributes($attributeClass, ReflectionAttribute::IS_INSTANCEOF) ?: $matched;
                     }
 
                     $attribute = ($matched[0] ?? null)?->newInstance();
