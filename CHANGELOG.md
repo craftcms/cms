@@ -15,6 +15,7 @@
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
+- The `assets/save-asset`, `users/require-password-reset` and `users/remove-password-reset-requirement` actions now require POST requests.
 - The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
@@ -27,10 +28,9 @@
 - Fixed a bug where saving a user could clear its password reset requirement.
 - Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-cj8m-8358-7q6p)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerability. (GHSA-cj8m-8358-7q6p)
-- The `assets/save-asset`, `users/require-password-reset` and `users/remove-password-reset-requirement` actions now require POST requests. (GHSA-cj8m-8358-7q6p)
 
 ## 5.12.7 - 2026-12-21
 
