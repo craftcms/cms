@@ -4802,7 +4802,8 @@ class Elements extends Component
             // Record who made the change before it becomes visible to activity checks
             $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
             if ($userId) {
-                Craft::$app->getCache()->set($key, $userId, 3600);
+                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                Craft::$app->getCache()->set($key, $userId, 86400);
             } else {
                 Craft::$app->getCache()->delete($key);
             }
