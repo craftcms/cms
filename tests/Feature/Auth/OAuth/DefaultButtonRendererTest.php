@@ -51,5 +51,5 @@ test('it loads the web components for the button on a site page', function () {
     ));
 
     expect($button->toHtml())->toBe('<craft-button href="https://example.com/oauth/test/redirect" variant="outline" class="w-full" data-provider="test">Sign in with Test</craft-button>')
-        ->and(app(HtmlStack::class)->headHtml())->toContain('id="craft-web-components-translations"');
+        ->and(app(HtmlStack::class)->headHtml())->toContain('id="craft-web-components"');
 });

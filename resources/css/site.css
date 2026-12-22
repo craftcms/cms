@@ -1,8 +1,40 @@
 @import '@craftcms/ui/styles/shared/variables.css' layer(craft-ui);
 @import '@craftcms/ui/styles/shared/tokens.css' layer(craft-ui);
 @import '@craftcms/ui/styles/shared/colorable.css' layer(craft-ui);
+@import '@craftcms/ui/styles/shared/brand.css' layer(craft-ui);
 
-@layer craft-ui {
-  @craft-theme-hosts craft-button, craft-icon, craft-shortcut, craft-spinner,
-    craft-visually-hidden;
+/* Unlayered, since a site's own unlayered `input` styles would beat a layer. */
+@import '@craftcms/ui/styles/shared/choice-inputs.css';
+@import '@craftcms/ui/styles/shared/date-inputs.css';
+
+craft-checkbox > input[type='checkbox'],
+craft-radio > input[type='radio'] {
+  padding: 0;
+  font: inherit;
+}
+
+:is(
+    craft-checkbox,
+    craft-combobox,
+    craft-input,
+    craft-input-color,
+    craft-input-copy,
+    craft-input-date,
+    craft-input-handle,
+    craft-input-money,
+    craft-input-password,
+    craft-input-search,
+    craft-input-time,
+    craft-radio,
+    craft-select,
+    craft-select-color,
+    craft-select-rich,
+    craft-slide-picker,
+    craft-switch,
+    craft-textarea
+  )
+  > :focus-visible {
+  outline: var(--c-focus-outline-width) var(--c-focus-outline-style)
+    var(--c-color-focus-outline);
+  outline-offset: var(--c-focus-outline-offset);
 }

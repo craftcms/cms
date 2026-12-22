@@ -99,7 +99,7 @@ test('showLogin includes configured OAuth buttons', function (bool $cp) {
     'control panel' => true,
 ]);
 
-test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter and loads their web components', function () {
+test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter and loads their web components', function (string $template) {
     Edition::set(Edition::Pro);
     Cms::config()->routing->loginPath = 'login';
 
@@ -116,7 +116,7 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
 
     $templatesDir = sys_get_temp_dir().'/craft-login-oauth-test-'.uniqid();
     File::ensureDirectoryExists($templatesDir);
-    File::put($templatesDir.'/login.twig', '<head>{{ head() }}</head>{% for button in oauthLoginButtons %}{{ button }}{% endfor %}');
+    File::put($templatesDir.'/login.twig', $template);
     Aliases::set('@templates', $templatesDir);
     TemplateMode::set(TemplateMode::Site);
 
@@ -124,11 +124,15 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
         get('/login')
             ->assertOk()
             ->assertSee('<craft-button href="'.site_url('oauth/test/redirect').'" variant="outline" class="w-full" data-provider="test">Continue with Test OAuth</craft-button>', escape: false)
-            ->assertSee('id="craft-web-components-translations"', escape: false);
+            ->assertSee('id="craft-web-components"', escape: false);
     } finally {
         File::deleteDirectory($templatesDir);
     }
-});
+})->with([
+    'with a head() tag' => '<head>{{ head() }}</head>{% for button in oauthLoginButtons %}{{ button }}{% endfor %}',
+    'with no head() tag' => '<html><head></head><body>{% for button in oauthLoginButtons %}{{ button }}{% endfor %}</body></html>',
+    'with no head' => '{% for button in oauthLoginButtons %}{{ button }}{% endfor %}',
+]);
 
 test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
     Cms::config()->routing->loginPath = 'login';

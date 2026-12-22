@@ -26,7 +26,7 @@ class ResourceDirective
         $blade->directive('endCraftHtml', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('html', true)));
         $blade->directive('craftScript', fn (string $expression): string => self::compileResource('script', $expression));
         $blade->directive('endCraftScript', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('script', true)));
-        $blade->directive('craftRegisterWebComponents', fn (string $expression = ''): string => sprintf('<?php app(\%s::class)->register(); ?>', WebComponents::class));
+        $blade->directive('craftRegisterWebComponents', fn (string $expression = ''): string => sprintf('<?php app(\%s::class)->register(%s); ?>', WebComponents::class, $expression));
     }
 
     public static function compileResource(string $method, string $expression): string

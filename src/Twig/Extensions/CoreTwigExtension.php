@@ -343,7 +343,7 @@ class CoreTwigExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('head', $this->pageLifecycle->head(...)),
             new TwigFunction('beginBody', $this->pageLifecycle->beginBody(...)),
             new TwigFunction('endBody', $this->pageLifecycle->endBody(...)),
-            new TwigFunction('registerWebComponents', fn () => app(WebComponents::class)->register()),
+            new TwigFunction('registerWebComponents', fn (array|string|null $components = null) => app(WebComponents::class)->register($components)),
         ];
     }
 

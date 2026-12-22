@@ -20,7 +20,7 @@ class ButtonRenderer implements RendersOAuthButton
      */
     public function handle(ButtonData $button): HtmlString
     {
-        app(WebComponents::class)->register();
+        app(WebComponents::class)->register('craft-button');
 
         return new HtmlString(Html::tag('craft-button', Html::encode($button->label), [
             'href' => $button->url,

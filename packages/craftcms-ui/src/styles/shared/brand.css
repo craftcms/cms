@@ -1,0 +1,104 @@
+/*
+  Derives the accent colors from one brand color, `--c-brand`. While it isn't
+  set, every value that reads it is invalid, so the var() fallbacks keep the
+  palette's own accent.
+
+  Text on the brand color is black or white, whichever has more contrast: the
+  two are equal, at 4.58:1, where the color's luminance is 0.179. The clamp()
+  steps between 0 and 1 at that luminance, which the xyz-d65 `y` channel holds.
+  Hovered and pressed fills move away from the text color, so contrast only
+  goes up.
+*/
+:root,
+[data-theme],
+:where(
+  craft-card[data-color='black'] > *,
+  craft-chip[data-color='black']:not([appearance~='plain']) > *,
+  craft-badge[fill='black'] > *,
+  craft-tooltip > [slot='content'] > *,
+  craft-info-icon > *
+) {
+  --c-brand-on: color(
+    from var(--c-brand) xyz-d65
+      calc(0.9505 * clamp(0, (0.179 - y) * 1000000, 1))
+      clamp(0, (0.179 - y) * 1000000, 1)
+      calc(1.089 * clamp(0, (0.179 - y) * 1000000, 1))
+  );
+  --c-brand-away: color(
+    from var(--c-brand) xyz-d65
+      calc(0.9505 * clamp(0, (y - 0.179) * 1000000, 1))
+      clamp(0, (y - 0.179) * 1000000, 1)
+      calc(1.089 * clamp(0, (y - 0.179) * 1000000, 1))
+  );
+  --c-brand-ink: oklch(from var(--c-brand) min(l, 0.4) min(c, 0.15) h);
+  --c-brand-edge: oklch(from var(--c-brand) min(l, 0.6) c h);
+
+  --c-color-accent-fill-loud: var(--c-brand, var(--c-color-blue-fill-loud));
+  --c-color-accent-fill-loud-hover: color-mix(
+    in oklab,
+    var(--c-brand),
+    var(--c-brand-away) 10%
+  );
+  --c-color-accent-fill-loud-active: color-mix(
+    in oklab,
+    var(--c-brand),
+    var(--c-brand-away) 20%
+  );
+  --c-color-accent-on-loud: var(--c-brand-on, var(--c-color-blue-on-loud));
+  --c-color-accent-border-loud: var(
+    --c-brand-edge,
+    var(--c-color-blue-border-loud)
+  );
+
+  --c-brand-fill-normal: color-mix(
+    in oklab,
+    var(--c-brand) 22%,
+    var(--c-surface-default)
+  );
+  --c-brand-border-normal: color-mix(
+    in oklab,
+    var(--c-brand) 45%,
+    var(--c-surface-default)
+  );
+  --c-color-accent-fill-normal: var(
+    --c-brand-fill-normal,
+    var(--c-color-blue-fill-normal)
+  );
+  --c-color-accent-on-normal: var(--c-brand-ink, var(--c-color-blue-on-normal));
+  --c-color-accent-border-normal: var(
+    --c-brand-border-normal,
+    var(--c-color-blue-border-normal)
+  );
+
+  --c-brand-fill-quiet: color-mix(
+    in oklab,
+    var(--c-brand) 12%,
+    var(--c-surface-default)
+  );
+  --c-brand-border-quiet: color-mix(
+    in oklab,
+    var(--c-brand) 30%,
+    var(--c-surface-default)
+  );
+  --c-color-accent-fill-quiet: var(
+    --c-brand-fill-quiet,
+    var(--c-color-blue-fill-quiet)
+  );
+  --c-color-accent-on-quiet: var(--c-brand-ink, var(--c-color-blue-on-quiet));
+  --c-color-accent-border-quiet: var(
+    --c-brand-border-quiet,
+    var(--c-color-blue-border-quiet)
+  );
+}
+
+[data-theme='dark'],
+:where(
+  craft-card[data-color='black'] > *,
+  craft-chip[data-color='black']:not([appearance~='plain']) > *,
+  craft-badge[fill='black'] > *,
+  craft-tooltip > [slot='content'] > *,
+  craft-info-icon > *
+) {
+  --c-brand-ink: oklch(from var(--c-brand) max(l, 0.85) min(c, 0.1) h);
+  --c-brand-edge: oklch(from var(--c-brand) max(l, 0.7) c h);
+}
