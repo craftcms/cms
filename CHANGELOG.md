@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21998](https://github.com/craftcms/cms/pull/21998))
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
 - `CraftCms\Cms\User\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21996](https://github.com/craftcms/cms/pull/21996))
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
@@ -10,6 +11,7 @@
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
 - Fixed a bug where OAuth callback URLs could reveal the control panel’s URL. ([#21988](https://github.com/craftcms/cms/pull/21988))
+- Fixed a bug where control panel resources’ source paths weren’t stored if `craft\web\AssetManager::$hashCallback` was set. ([#21998](https://github.com/craftcms/cms/pull/21998))
 
 ## 6.0.0-beta.5 - 2026-12-21
 
