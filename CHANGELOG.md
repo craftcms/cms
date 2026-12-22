@@ -7,6 +7,7 @@
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
 - Fixed a bug where OAuth callback URLs could reveal the control panel’s URL. ([#21988](https://github.com/craftcms/cms/pull/21988))
+- Fixed a bug where element indexes listed renamed field instances once per field layout in their column and sort options. ([#18209](https://github.com/craftcms/cms/issues/18209), [#21999](https://github.com/craftcms/cms/pull/21999))
 
 ## 6.0.0-beta.5 - 2026-12-21
 
