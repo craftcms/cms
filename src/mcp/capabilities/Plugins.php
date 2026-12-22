@@ -11,9 +11,9 @@ use craft\mcp\attributes\RequiresAdminChanges;
 use craft\services\Composer;
 use craft\services\Plugins as PluginService;
 use craft\services\Updates;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0
@@ -104,6 +104,10 @@ class Plugins
     ): array {
         if (!$this->generalConfig->allowUpdates) {
             throw new ToolCallException('Plugin installation through Composer is disabled by allowUpdates.');
+        }
+
+        if (($reason = $this->composer->getUnavailableReason()) !== null) {
+            throw new ToolCallException($reason);
         }
 
         if ($packageName === null || trim($packageName) === '' || $version === null || trim($version) === '') {

@@ -19,8 +19,7 @@ Craft’s server supports…
 - dynamic client registration, so clients can register themselves;
 - the authorization code grant with [PKCE](https://oauth.net/2/pkce/) (`S256` only);
 - refresh token rotation;
-
-Only public clients are supported—there are no client secrets to manage.
+- public clients, which have no secret, and confidential clients, which authenticate with one; <Since ver="5.13.0" feature="Confidential OAuth clients" />
 
 ## Setup
 
@@ -99,13 +98,21 @@ Most clients (like AI assistants) handle the flow on their own—all you need to
 
 Redirect URIs must exactly match those the client registered.
 
+### Confidential Clients <Since ver="5.13.0" feature="Confidential OAuth clients" />
+
+Clients register as public clients unless they ask otherwise. A client that can keep a secret can register as a _confidential_ client by sending `token_endpoint_auth_method` with `client_secret_post` or `client_secret_basic`. The registration response then also includes a `client_secret`, which never expires. Craft only stores its hash.
+
+Confidential clients send their secret to the token endpoint—as a `client_secret` parameter, or in an `Authorization: Basic …` header—both when exchanging an authorization code and when refreshing tokens. They still need PKCE.
+
+`client_secret_basic` isn’t available when the <config5:enableBasicHttpAuth> setting is enabled.
+
 ### Endpoints
 
 Each resource has its own registration, authorization, and token endpoints in the control panel. For a resource with the ID `mcp` and the default <config5:cpTrigger>, they are:
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/admin/oauth/mcp/register` | `POST` | Registers a client, given a JSON body with `redirect_uris` and an optional `client_name`. |
+| `/admin/oauth/mcp/register` | `POST` | Registers a client, given a JSON body with `redirect_uris`, and optionally `client_name` and `token_endpoint_auth_method`. |
 | `/admin/oauth/mcp/authorize` | `GET` | Begins an authorization code request. |
 | `/admin/oauth/mcp/token` | `POST` | Exchanges an authorization code or refresh token for new tokens. |
 
@@ -173,6 +180,6 @@ Craft offers GraphQL scopes when the GraphQL API is enabled; MCP clients authori
 
 ## GraphQL
 
-When the [GraphQL API](../development/graphql.md) is enabled, Craft registers a `graphql` resource, at the primary site’s `actions/graphql/api` endpoint. It has two access levels: `graphql:read` tokens can only run queries, and `graphql:write` tokens can also run mutations. Any active user may authorize a client.
+When the [GraphQL API](../development/graphql.md) is enabled, Craft registers a `graphql` resource, at the primary site’s `actions/graphql/api` endpoint. It has two access levels: `graphql:read` tokens can only run queries, and `graphql:write` tokens can also run mutations. Admins and users with the **Access the authenticated GraphQL API** (`accessGraphql`) permission may authorize clients and create personal access tokens for it. <Since ver="5.13.0" feature="The “Access the authenticated GraphQL API” permission" /> The resource doesn’t require control panel access.
 
 Requests authenticated with an OAuth access token or personal access token act as that user, using a schema built from the content and actions they have permission to access. Results are limited to what the user can view. [Schema tokens](../development/graphql.md#generate-tokens) continue to work as before.

@@ -8,6 +8,7 @@
 
 namespace craft\fields\data;
 
+use Closure;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
@@ -106,6 +107,11 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     private ?string $label = null;
     private ?string $filename = null;
 
+    /**
+     * @var LinkEagerLoadState|null Eager loader and eager-loaded element, shared with clones of the link
+     */
+    private ?LinkEagerLoadState $eagerLoadState = null;
+
     public function __construct(
         private readonly string $value,
         private readonly BaseLinkType $linkType,
@@ -149,12 +155,23 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     }
 
     /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
+    }
+
+    /**
      * Returns the link value.
      */
     #[AllowedInSandbox]
     public function getValue(): string
     {
         if (!isset($this->renderedValue)) {
+            $this->loadElement();
             $this->renderedValue = $this->linkType->renderValue($this->value);
         } elseif ($this->linkType instanceof BaseElementLinkType && Craft::$app->getElements()->getIsCollectingCacheInfo()) {
             // Rendering the value added the linked element to the active caches, so add it to any started since
@@ -200,6 +217,7 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
             return $this->label;
         }
 
+        $this->loadElement();
         return $this->linkType->linkLabel($this->value);
     }
 
@@ -222,7 +240,12 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     #[AllowedInSandbox]
     public function getFilename(bool $custom = true): ?string
     {
-        return $custom ? $this->filename : $this->linkType->filename($this->value);
+        if ($custom) {
+            return $this->filename;
+        }
+
+        $this->loadElement();
+        return $this->linkType->filename($this->value);
     }
 
     /**
@@ -307,7 +330,61 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
         if (!$this->linkType instanceof BaseElementLinkType) {
             return null;
         }
+
+        $this->loadElement();
+
+        if (isset($this->eagerLoadState->element)) {
+            // Include it in any active caches, as fetching it would have
+            Craft::$app->getElements()->collectCacheInfoForElement($this->eagerLoadState->element);
+            return $this->eagerLoadState->element;
+        }
+
         return $this->linkType->element($this->value);
+    }
+
+    /**
+     * Sets the callback that eager-loads this link’s element, together with the elements of the same field on other
+     * elements, the first time it’s needed.
+     *
+     * @internal
+     */
+    public function setEagerLoader(Closure $eagerLoader): void
+    {
+        $this->eagerLoadState()->loader = $eagerLoader;
+    }
+
+    /**
+     * Sets the element that was eager-loaded for this link.
+     *
+     * @internal
+     */
+    public function setEagerLoadedElement(ElementInterface $element): void
+    {
+        $state = $this->eagerLoadState();
+        $state->loader = null;
+        $state->element = $element;
+
+        if ($this->linkType instanceof BaseElementLinkType) {
+            $this->linkType::rememberElement($this->value, $element);
+        }
+    }
+
+    private function eagerLoadState(): LinkEagerLoadState
+    {
+        return $this->eagerLoadState ??= new LinkEagerLoadState();
+    }
+
+    private function loadElement(): void
+    {
+        $eagerLoader = $this->eagerLoadState?->loader;
+
+        if ($eagerLoader !== null) {
+            $this->eagerLoadState->loader = null;
+
+            if ($this->linkType instanceof BaseElementLinkType && !$this->linkType::hasFetchedElement($this->value)) {
+                $eagerLoader();
+            }
+        }
     }
 
     public function serialize(): mixed
