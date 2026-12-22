@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Craft now sends its `enableTwigSandbox` config setting to the Craft API. ([#22007](https://github.com/craftcms/cms/pull/22007))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21987](https://github.com/craftcms/cms/pull/21987))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21979](https://github.com/craftcms/cms/pull/21979))
