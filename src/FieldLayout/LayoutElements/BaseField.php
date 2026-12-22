@@ -36,10 +36,12 @@ use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use InvalidArgumentException;
@@ -423,20 +425,26 @@ abstract class BaseField extends FieldLayoutElement
         ];
 
         return [
-            Field::make(t('Instructions'), MarkdownControl::make('instructions')
-                ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
-                ->rows(1)
-                ->value($this->instructions)
-                ->placeholder($this->defaultInstructions())),
-            Field::make(t('Instructions Position'), Choice::make('instructionsPosition')
-                ->options([
-                    ['label' => $positionLabels['before'], 'value' => 'before'],
-                    ['label' => $positionLabels['after'], 'value' => 'after'],
-                ])
-                ->placeholder(t('Default ({position})', [
-                    'position' => $positionLabels[$this->defaultInstructionsPosition()],
-                ]))
-                ->value($this->instructionsPosition)),
+            Group::make('instructions-settings', [
+                Field::make(t('Text'), MarkdownControl::make('instructions')
+                    ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
+                    ->rows(1)
+                    ->value($this->instructions)
+                    ->placeholder($this->defaultInstructions()))
+                    ->width(FieldWidth::TwoThirds),
+                Field::make(t('Position'), Choice::make('instructionsPosition')
+                    ->options([
+                        ['label' => $positionLabels['before'], 'value' => 'before'],
+                        ['label' => $positionLabels['after'], 'value' => 'after'],
+                    ])
+                    ->placeholder(t('Default ({position})', [
+                        'position' => $positionLabels[$this->defaultInstructionsPosition()],
+                    ]))
+                    ->value($this->instructionsPosition))
+                    ->width(FieldWidth::Third),
+            ])
+                ->asField()
+                ->label(t('Instructions')),
         ];
     }
 

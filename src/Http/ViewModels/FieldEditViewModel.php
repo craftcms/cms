@@ -21,6 +21,7 @@ use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -74,14 +75,20 @@ class FieldEditViewModel extends ViewModel
             UiField::make(t('Handle'), $handle)
                 ->instructions(t('How you’ll refer to this field in the templates.'))
                 ->required(),
-            UiField::make(t('Default Instructions'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
+            Group::make('field-instructions', [
+                UiField::make(t('Text'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
+                    ->width(FieldWidth::TwoThirds),
+                UiField::make(t('Position'), Choice::make('instructionsPosition')
+                    ->options([
+                        ['label' => t('Before the input'), 'value' => 'before'],
+                        ['label' => t('After the input'), 'value' => 'after'],
+                    ])
+                    ->withoutPlaceholder())
+                    ->width(FieldWidth::Third),
+            ])
+                ->asField()
+                ->label(t('Default Instructions'))
                 ->instructions(t('Helper text to guide the author.')),
-            UiField::make(t('Default Instructions Position'), Choice::make('instructionsPosition')
-                ->options([
-                    ['label' => t('Before the input'), 'value' => 'before'],
-                    ['label' => t('After the input'), 'value' => 'after'],
-                ])
-                ->withoutPlaceholder()),
             UiField::make(t('Default Tip'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Default Warning'), MarkdownControl::make('warning')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Use this field’s values as search keywords'), Lightswitch::make('searchable')),
