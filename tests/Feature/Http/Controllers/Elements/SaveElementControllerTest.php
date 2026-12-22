@@ -26,7 +26,9 @@ use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Http\Controllers\Elements\DeleteElementController;
 use CraftCms\Cms\Http\Controllers\Elements\EditElementController;
+use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
 use CraftCms\Cms\Http\Controllers\Elements\SaveElementController;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
@@ -44,6 +46,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
@@ -426,6 +429,153 @@ describe('store', function () {
             'siteId' => $entry->siteId,
             'title' => 'Updated Title',
         ])->assertForbidden();
+    });
+
+    it('doesn’t let a draft authorize changes to its canonical entry’s nested entries', function () {
+        $fixture = createSaveElementMatrixFixture();
+        /** @var Entry $owner */
+        $owner = $fixture['owner'];
+        $section = $owner->getSection();
+        $viewer = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', $owner->getSite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+            ])
+            ->createElement();
+        $viewerGate = Gate::forUser($viewer);
+        $adminGate = Gate::forUser(UserModel::factory()->admin()->createElement());
+
+        // Anyone who can view the entry can create a draft of it, which shares the entry's nested entries
+        $draft = app(Drafts::class)->createDraft($owner, $viewer->id);
+        $sharedBlock = Entry::find()
+            ->id($fixture['canonicalBlock']->id)
+            ->fieldId($fixture['field']->id)
+            ->ownerId($draft->id)
+            ->status(null)
+            ->one();
+
+        // The draft lets the viewer save the shared block within it...
+        expect($viewerGate->check('save', $sharedBlock))->toBeTrue()
+            ->and($viewerGate->check('save', $fixture['canonicalBlock']))->toBeTrue()
+            // ...but not the canonical block, which is also the live entry's content
+            ->and($viewerGate->check('saveCanonical', $sharedBlock))->toBeFalse()
+            ->and($viewerGate->check('saveWithOwners', $sharedBlock))->toBeFalse()
+            ->and($viewerGate->check('saveWithOwners', $fixture['canonicalBlock']))->toBeFalse()
+            ->and($adminGate->check('saveCanonical', $sharedBlock))->toBeTrue()
+            ->and($adminGate->check('saveWithOwners', $sharedBlock))->toBeTrue();
+
+        actingAs($viewer);
+
+        $sharedBlockParams = [
+            'elementType' => Entry::class,
+            'elementId' => $sharedBlock->id,
+            'siteId' => $sharedBlock->siteId,
+            'ownerId' => $draft->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        postJson(action([SaveElementController::class, 'store']), [
+            ...$sharedBlockParams,
+            'title' => 'Changed by a viewer',
+        ])->assertForbidden();
+
+        postJson(action([DeleteElementController::class, 'destroy']), $sharedBlockParams)->assertForbidden();
+
+        $liveBlock = Entry::find()->id($sharedBlock->id)->status(null)->one();
+        expect($liveBlock)->not->toBeNull()
+            ->and($liveBlock->title)->toBe('Block 1');
+
+        // Blocks created in the draft stay editable, but can't be added to the live entry
+        $blockUid = Str::uuid()->toString();
+        $draft->setFieldValueFromRequest('matrixField', [
+            'entries' => [
+                "uid:$blockUid" => [
+                    'type' => 'matrixBlock',
+                    'title' => 'Draft block',
+                    'enabled' => true,
+                ],
+            ],
+            'sortOrder' => [$blockUid],
+        ]);
+        expect(Elements::saveElement($draft))->toBeTrue();
+
+        /** @var Entry $draftBlock */
+        $draftBlock = Entry::find()
+            ->fieldId($fixture['field']->id)
+            ->primaryOwnerId($draft->id)
+            ->status(null)
+            ->one();
+
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeTrue();
+
+        $liveOwnershipCount = fn (int $elementId): int => DB::table(Table::ELEMENTS_OWNERS)
+            ->where('elementId', $elementId)
+            ->where('ownerId', $owner->id)
+            ->count();
+        $draftBlockParams = [
+            'elementType' => Entry::class,
+            'elementId' => $draftBlock->id,
+            'siteId' => $draftBlock->siteId,
+            'ownerId' => $draft->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        // Posting the live entry as its primary owner is caught after the params are applied.
+        // (The store route keeps its controller, and the request injected into it, from the first request above.)
+        Route::getRoutes()->getByAction(SaveElementController::class.'@store')->flushController();
+        app()->forgetScopedInstances();
+        postJson(action([SaveElementController::class, 'store']), [
+            ...$draftBlockParams,
+            'primaryOwnerId' => $owner->id,
+            'title' => 'Attached by a viewer',
+        ])->assertForbidden();
+
+        expect($liveOwnershipCount($draftBlock->id))->toBe(0)
+            ->and(Entry::find()->id($draftBlock->id)->status(null)->one()->title)->toBe('Draft block');
+
+        // A draft of the block can be applied within the viewer's draft, but not into the live entry
+        $blockDraft = app(Drafts::class)->createDraft($draftBlock, $viewer->id);
+        expect($viewerGate->check('saveCanonical', $blockDraft))->toBeTrue();
+
+        // (The request is scoped, so it'd also carry over without this.)
+        app()->forgetScopedInstances();
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            ...$draftBlockParams,
+            'draftId' => $blockDraft->draftId,
+            'primaryOwnerId' => $owner->id,
+        ])->assertForbidden();
+
+        expect($liveOwnershipCount($draftBlock->id))->toBe(0);
+
+        $blockDraft->setPrimaryOwnerId($owner->id);
+        expect($viewerGate->check('saveCanonical', $blockDraft))->toBeFalse()
+            ->and($adminGate->check('saveCanonical', $blockDraft))->toBeTrue();
+
+        $draftBlock->setOwnerId($owner->id);
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse()
+            ->and($adminGate->check('saveWithOwners', $draftBlock))->toBeTrue();
+
+        $draftBlock->setOwnerId($draft->id);
+        $draftBlock->setPrimaryOwnerId($owner->id);
+        expect($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse();
+
+        // A draft's block that also belongs to the live entry is part of the live entry's content too
+        DB::table(Table::ELEMENTS_OWNERS)->insert([
+            'elementId' => $draftBlock->id,
+            'ownerId' => $owner->id,
+            'sortOrder' => 99,
+        ]);
+        $draftBlock = Entry::find()
+            ->id($draftBlock->id)
+            ->ownerId($draft->id)
+            ->status(null)
+            ->one();
+
+        expect($draftBlock->getPrimaryOwnerId())->toBe($draft->id)
+            ->and($viewerGate->check('saveWithOwners', $draftBlock))->toBeFalse()
+            ->and($adminGate->check('saveWithOwners', $draftBlock))->toBeTrue();
     });
 
     it('returns 500 when it cannot acquire a lock for an existing element', function () {
@@ -1011,6 +1161,95 @@ describe('storeForDerivative', function () {
 
         expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->all())
             ->toBe([$fixture['owner']->id]);
+    });
+
+    it('doesn’t let a request move a nested draft into another owner when saving it for a derivative', function () {
+        $fixture = createSaveElementMatrixFixture();
+        $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
+
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'provisional' => true,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $fixture['owner']->id,
+            'fieldId' => $fixture['field']->id,
+            'newOwnerId' => $ownerDraft->id,
+            'primaryOwnerId' => $fixture['owner']->id,
+            'title' => 'Moved into the live entry',
+        ])->assertForbidden();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->all())
+            ->toBe([$fixture['owner']->id])
+            ->and(Entry::find()->id($blockDraft->id)->drafts()->provisionalDrafts()->status(null)->one())->not->toBeNull();
+    });
+
+    it('doesn’t publish a nested draft in a live owner that an earlier draft save gave it', function () {
+        $fixture = createSaveElementMatrixFixture();
+        /** @var Entry $owner */
+        $owner = $fixture['owner'];
+        $section = $owner->getSection();
+        $ownerType = EntryType::find($owner->getType()->id);
+        $otherSection = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'others']);
+        /** @var Entry $otherEntry */
+        $otherEntry = EntryModel::factory()
+            ->forSection($otherSection)
+            ->forEntryType($ownerType)
+            ->createElement(['title' => 'Other Entry']);
+        $editor = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', $owner->getSite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+                sprintf('saveEntries:%s', $section->uid),
+                sprintf('savePeerEntries:%s', $section->uid),
+                sprintf('viewEntries:%s', $otherSection->uid),
+                sprintf('viewPeerEntries:%s', $otherSection->uid),
+            ])
+            ->createElement();
+        expect(Gate::forUser($editor)->check('save', $otherEntry))->toBeFalse();
+
+        $ownerDraft = app(Drafts::class)->createDraft($owner, $editor->id);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], $editor->id);
+        actingAs($editor);
+
+        $blockDraftParams = [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $owner->id,
+            'fieldId' => $fixture['field']->id,
+        ];
+
+        // Saving the draft with another live entry as its primary owner leaves that entry's ownership row behind
+        // once the draft is saved with its own primary owner again
+        postJson(action([ElementDraftsController::class, 'store']), [
+            ...$blockDraftParams,
+            'primaryOwnerId' => $otherEntry->id,
+        ])->assertOk();
+        Route::getRoutes()->getByAction(ElementDraftsController::class.'@store')->flushController();
+        app()->forgetScopedInstances();
+        postJson(action([ElementDraftsController::class, 'store']), [
+            ...$blockDraftParams,
+            'primaryOwnerId' => $owner->id,
+        ])->assertOk();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->sort()->values()->all())
+            ->toBe([$owner->id, $otherEntry->id]);
+
+        app()->forgetScopedInstances();
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            ...$blockDraftParams,
+            'newOwnerId' => $ownerDraft->id,
+            'title' => 'Published in another entry',
+        ])->assertForbidden();
+
+        expect(Entry::find()->id($blockDraft->id)->drafts()->status(null)->one())->not->toBeNull()
+            ->and(Entry::find()->fieldId($fixture['field']->id)->ownerId($otherEntry->id)->status(null)->count())->toBe(0);
     });
 
     it('returns no draft metadata after saving a provisional draft for a derivative', function () {
