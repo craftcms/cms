@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-- The Caches utility’s options now show their descriptions in info toggletips, as in Craft 5.
-- `CraftCms\Cms\Ui\Controls\Choice` options’ `info` is now always shown in a toggletip beside the label, and options can have `helpText` to show below the label instead.
-- Server-rendered `CraftCms\Cms\Ui\Controls\Choice` radios now show their options’ `info` and `helpText`.
-- `craft-checkbox-select` options’ `info` is now shown in a toggletip beside the label, and options can have `helpText` to show below the label instead.
-- Added `CraftCms\Cms\Cp\Components\Checkbox::helpText()`.
-- Fixed a bug where pressing an info icon in a checkbox’s or radio’s label also toggled it.
-- Fixed a bug where screen readers read the hidden help text of radios drawn as buttons or cards.
+- The Caches utility’s options now show their descriptions in info toggletips, as in Craft 5. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- `CraftCms\Cms\Ui\Controls\Choice` options’ `info` is now always shown in a toggletip beside the label, and options can have `helpText` to show below the label instead. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Server-rendered `CraftCms\Cms\Ui\Controls\Choice` radios now show their options’ `info` and `helpText`. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- `craft-checkbox-select` options’ `info` is now shown in a toggletip beside the label, and options can have `helpText` to show below the label instead. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Added `CraftCms\Cms\Cp\Components\Checkbox::helpText()`. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Fixed a bug where pressing an info icon in a checkbox’s or radio’s label also toggled it. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Fixed a bug where screen readers read the hidden help text of radios drawn as buttons or cards. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
 - Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 
