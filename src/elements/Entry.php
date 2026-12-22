@@ -58,6 +58,7 @@ use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
 use craft\models\EntryType;
@@ -862,6 +863,13 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     private ?int $_typeId = null;
 
     private ?int $_oldTypeId = null;
+
+    /**
+     * @var array<string,string> The layout element UIDs of fields carried over from the old entry type, mapped to
+     * their new UIDs
+     * @see handleChangedTypeId()
+     */
+    private array $_carriedOverContentUids = [];
 
     /**
      * @var string[] Date attributes whose posted values couldn’t be parsed, and so were left unchanged
@@ -2889,6 +2897,10 @@ JS;
             $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
             $record->save(false);
 
+            if ($this->_carriedOverContentUids !== [] && in_array('typeId', $dirtyAttributes)) {
+                $this->moveCarriedOverContentInOtherSites();
+            }
+
             // save authors
             if (isset($this->sectionId) && isset($this->_authorIds)) {
                 // save & add to dirty attributes
@@ -3180,6 +3192,7 @@ JS;
         $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
         $fieldsService = Craft::$app->getFields();
         $carriedOverFields = [];
+        $this->_carriedOverContentUids = [];
 
         foreach ($newFields as $newField) {
             if (isset($oldFields[$newField->handle])) {
@@ -3197,6 +3210,7 @@ JS;
                     $this->setFieldValue($newField->handle, null);
                 } elseif ($newField->layoutElement->uid !== $oldField->layoutElement->uid) {
                     $carriedOverFields[] = $newField->handle;
+                    $this->_carriedOverContentUids[$oldField->layoutElement->uid] = $newField->layoutElement->uid;
                 }
             }
         }
@@ -3206,6 +3220,39 @@ JS;
         if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
+    }
+
+    /**
+     * Moves the carried-over field values in the entry’s other sites under their new layout element UIDs, so they’re
+     * still there when the entry is propagated to those sites. (https://github.com/craftcms/cms/issues/21985)
+     */
+    private function moveCarriedOverContentInOtherSites(): void
+    {
+        $rows = (new Query())
+            ->select(['id', 'content'])
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $this->id])
+            ->andWhere(['not', ['siteId' => $this->siteId]])
+            ->andWhere(['not', ['content' => null]])
+            ->all();
+
+        foreach ($rows as $row) {
+            $content = is_string($row['content']) ? Json::decode($row['content']) : $row['content'];
+            $updated = false;
+
+            foreach ($this->_carriedOverContentUids as $oldUid => $newUid) {
+                if (isset($content[$oldUid]) && !isset($content[$newUid])) {
+                    $content[$newUid] = $content[$oldUid];
+                    $updated = true;
+                }
+            }
+
+            if ($updated) {
+                Db::update(Table::ELEMENTS_SITES, ['content' => $content], ['id' => $row['id']], updateTimestamp: false);
+            }
+        }
+
+        $this->_carriedOverContentUids = [];
     }
 
     protected function partialTemplatePathCandidates(): array

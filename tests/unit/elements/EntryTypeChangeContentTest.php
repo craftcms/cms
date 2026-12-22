@@ -9,6 +9,7 @@
 namespace crafttests\unit\elements;
 
 use Craft;
+use craft\base\Field;
 use craft\base\FieldInterface;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
@@ -21,6 +22,7 @@ use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 
 /**
@@ -42,6 +44,15 @@ class EntryTypeChangeContentTest extends TestCase
     private Section $section;
     private int $relatedId;
 
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -55,6 +66,7 @@ class EntryTypeChangeContentTest extends TestCase
         $this->textField = new PlainText();
         $this->textField->name = 'Test Text';
         $this->textField->handle = 'testText';
+        $this->textField->translationMethod = Field::TRANSLATION_METHOD_SITE;
 
         $this->entriesField = new Entries();
         $this->entriesField->name = 'Test Entries';
@@ -74,13 +86,11 @@ class EntryTypeChangeContentTest extends TestCase
         $this->section->handle = 'testTypeChange';
         $this->section->type = Section::TYPE_CHANNEL;
         $this->section->setEntryTypes([$this->typeA, $this->typeB]);
-        $this->section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
-                'enabledByDefault' => true,
-                'hasUrls' => false,
-            ]),
-        ]);
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'enabledByDefault' => true,
+            'hasUrls' => false,
+        ]), [$this->_primarySiteId(), $this->_otherSiteId()]));
         if (!$entriesService->saveSection($this->section)) {
             throw new RuntimeException('Could not save the section.');
         }
@@ -112,6 +122,33 @@ class EntryTypeChangeContentTest extends TestCase
     {
         $entry = $this->_changeType(false);
         $this->_assertValuesKept($entry);
+    }
+
+    /**
+     * Regression test for https://github.com/craftcms/cms/issues/21985
+     */
+    public function testTranslatedFieldValuesSurviveTypeChangeInOtherSites(): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->typeA->id,
+            'title' => 'Test Entry',
+        ]);
+        $entry->setFieldValue('testText', 'Hello');
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+
+        $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
+        $otherSiteEntry->setFieldValue('testText', 'Bonjour');
+        self::assertTrue(Craft::$app->getElements()->saveElement($otherSiteEntry));
+
+        $entry = $this->_fetch($entry->id);
+        $entry->setAttributesFromRequest(['typeId' => $this->typeB->id]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+
+        self::assertSame('Hello', $this->_fetch($entry->id)->getFieldValue('testText'));
+        $otherSiteEntry = $this->_fetch($entry->id, $this->_otherSiteId());
+        self::assertSame($this->typeB->id, $otherSiteEntry->typeId);
+        self::assertSame('Bonjour', $otherSiteEntry->getFieldValue('testText'), 'Translated value lost in the other site');
     }
 
     private function _changeType(bool $loadValues): Entry
@@ -160,9 +197,9 @@ class EntryTypeChangeContentTest extends TestCase
         self::assertSame('Edited', $entry->getFieldValue('testText'));
     }
 
-    private function _fetch(int $id): Entry
+    private function _fetch(int $id, ?int $siteId = null): Entry
     {
-        $entry = Entry::find()->id($id)->status(null)->one();
+        $entry = Entry::find()->id($id)->siteId($siteId ?? $this->_primarySiteId())->status(null)->one();
         self::assertNotNull($entry);
         return $entry;
     }
@@ -191,5 +228,15 @@ class EntryTypeChangeContentTest extends TestCase
         $tab->setElements(array_map(fn (FieldInterface $field): CustomField => new CustomField($field), $fields));
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
+    }
+
+    private function _primarySiteId(): int
+    {
+        return (int)Craft::$app->getSites()->getPrimarySite()->id;
+    }
+
+    private function _otherSiteId(): int
+    {
+        return (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
     }
 }
