@@ -91,6 +91,9 @@ Craft de-duplicates identical snippets, so you can safely register the same reso
 - `@craftHtml` (optionally paired with `@endCraftHtml`)
 - `@craftScript` (optionally paired with `@endCraftScript`)
 
+`@craftRegisterWebComponents`
+:   Loads Craft’s web components, such as `<craft-button>`, in the `@craftHead` hook. See the [registerWebComponents()](../twig/functions.md#registerwebcomponents) Twig function.
+
 ## Response
 
 &rarr; `CraftCms\Cms\Blade\Directives\ResponseDirective`

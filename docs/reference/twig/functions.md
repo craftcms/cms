@@ -95,6 +95,7 @@ Function | Description
 [parseEnv](#parseenv) | Parses a string as an environment variable or alias.
 [plugin](#plugin) | Returns a plugin instance by its handle.
 [raw](#raw) | Wraps the given string in a `Twig\Markup` object to prevent it from getting HTML-encoded when output.
+[registerWebComponents](#registerwebcomponents) | Loads Craft’s web components on the page.
 [renderObjectTemplate](#renderobjecttemplate) | Renders an [object template](../../system/object-templates.md).
 [seq](#seq) | Outputs the next or current number in a sequence.
 [siteUrl](#siteurl) | Generates a front-end URL.
@@ -576,6 +577,20 @@ Wraps the given string in a `Twig\Markup` object to prevent it from getting HTML
 ::: tip
 This works similarly to the [raw](https://twig.symfony.com/doc/3.x/filters/raw.html) filter, except that Twig will remember not to escape the HTML even if the variable is passed to another template/macro, whereas `|raw` filters only have an effect if used directly in an output tag.
 :::
+
+### `registerWebComponents`
+
+Loads Craft’s web components, such as `<craft-button>`, on a site page. The scripts and styles go out with [head()](#head).
+
+```twig
+{% do registerWebComponents() %}
+
+<craft-button variant="primary" href="{{ url('account') }}">My account</craft-button>
+```
+
+The components get Craft’s theme without changing your site’s own styles, including a Tailwind theme. Add `data-theme="dark"` to an element to give the components in it Craft’s dark theme.
+
+OAuth login buttons from `OAuth.getLoginButtons()` load the components themselves.
 
 ### `renderObjectTemplate`
 
