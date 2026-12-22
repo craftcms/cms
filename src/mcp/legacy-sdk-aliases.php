@@ -164,7 +164,7 @@
             $loading = false;
         }
 
-        if (class_exists($clientLogger, false)) {
+        if (class_exists($clientLogger, false) && !class_exists($legacyClientLogger, false)) {
             class_alias($clientLogger, $legacyClientLogger, false);
         }
     }, prepend: true);
