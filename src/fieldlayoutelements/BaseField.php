@@ -225,7 +225,7 @@ abstract class BaseField extends FieldLayoutElement
         $label = $this->selectorLabel();
         $icon = $this->selectorIcon();
 
-        $indicatorHtml = implode('', array_map(fn(array $indicator) => Html::tag('div', Cp::iconSvg($indicator['icon'], altText: $indicator['label']), [
+        $indicatorHtml = implode('', array_map(fn (array $indicator) => Html::tag('div', Cp::iconSvg($indicator['icon'], altText: $indicator['label']), [
             'class' => array_filter(['cp-icon', 'puny', $indicator['iconColor'] ?? null]),
             'title' => $indicator['label'],
         ]), $this->selectorIndicators()));
@@ -888,7 +888,7 @@ abstract class BaseField extends FieldLayoutElement
 
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id, $promptLabel, $attribute): string => <<<JS
+        $view->registerJsWithVars(fn ($id, $promptLabel, $attribute): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.ui.createCopyTextPrompt({

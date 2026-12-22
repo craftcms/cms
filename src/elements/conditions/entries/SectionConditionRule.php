@@ -49,7 +49,7 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
 
         return $sections
             ->keyBy('uid')
-            ->map(fn(Section $section): string => $section->name . ($this->showLabelHint() ? " ($section->handle)" : ''))
+            ->map(fn (Section $section): string => $section->name . ($this->showLabelHint() ? " ($section->handle)" : ''))
             ->all();
     }
 
@@ -60,7 +60,7 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
             $query->section('*');
         } else {
             $sections = Craft::$app->getEntries();
-            $query->sectionId($this->paramValue(fn($uid) => $sections->getSectionByUid($uid)->id ?? null));
+            $query->sectionId($this->paramValue(fn ($uid) => $sections->getSectionByUid($uid)->id ?? null));
         }
     }
 

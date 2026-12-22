@@ -57,7 +57,7 @@ class PersonalAccessTokens extends Component
     {
         parent::init();
 
-        $this->registerScopeGroup('graphql', function(): ?ScopeGroup {
+        $this->registerScopeGroup('graphql', function (): ?ScopeGroup {
             if (!Craft::$app->getConfig()->getGeneral()->enableGql) {
                 return null;
             }
@@ -67,13 +67,13 @@ class PersonalAccessTokens extends Component
                 handle: 'graphql',
                 label: Craft::t('app', 'GraphQL'),
                 scopes: $resource->scopes,
-                userScopes: fn(User $user, array $scopes) => $resource->scopesForUser($user, $scopes),
+                userScopes: fn (User $user, array $scopes) => $resource->scopesForUser($user, $scopes),
             );
         });
 
         // MCP clients the user has authorized are listed, but MCP tokens come from MCP clients, so users can’t grant
         // MCP scopes to personal access tokens.
-        $this->registerScopeGroup('mcp', function(): ?ScopeGroup {
+        $this->registerScopeGroup('mcp', function (): ?ScopeGroup {
             if (!Craft::$app->get('mcp')->getSettings()->enabled) {
                 return null;
             }
@@ -82,7 +82,7 @@ class PersonalAccessTokens extends Component
                 handle: 'mcp',
                 label: Craft::t('app', 'MCP'),
                 scopes: Craft::$app->getOAuth()->getResource('mcp')->scopes,
-                userScopes: fn(): array => [],
+                userScopes: fn (): array => [],
             );
         });
     }
@@ -132,7 +132,7 @@ class PersonalAccessTokens extends Component
      */
     public function scopeGroupsFor(User $user): array
     {
-        return array_filter($this->scopeGroups(), fn(ScopeGroup $group): bool => $group->scopesFor($user) !== []);
+        return array_filter($this->scopeGroups(), fn (ScopeGroup $group): bool => $group->scopesFor($user) !== []);
     }
 
     /**
@@ -148,7 +148,7 @@ class PersonalAccessTokens extends Component
     public function create(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
         $grantable = array_merge(...array_values(array_map(
-            fn(ScopeGroup $group): array => $group->scopesFor($user),
+            fn (ScopeGroup $group): array => $group->scopesFor($user),
             $this->scopeGroupsFor($user),
         )));
 
@@ -269,7 +269,7 @@ class PersonalAccessTokens extends Component
             $condition['id'] = $tokenId;
         }
         $rows = (new Query())->select(['id', 'scopes'])->from(Table::OAUTH_ACCESS_TOKENS)->where($condition)->pairs();
-        $ids = array_keys(array_filter($rows, fn(?string $scopes): bool => $this->groupScopes($groups, json_decode($scopes ?? '', true) ?: []) !== []));
+        $ids = array_keys(array_filter($rows, fn (?string $scopes): bool => $this->groupScopes($groups, json_decode($scopes ?? '', true) ?: []) !== []));
 
         if ($ids === []) {
             return;

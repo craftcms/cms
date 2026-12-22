@@ -126,7 +126,7 @@ class QueueHelperTest extends TestCase
     {
         $targetQueue = $queue ?? Craft::$app->getQueue();
         $captured = false;
-        $handler = function(PushEvent $event) use ($job, $expected, &$captured): void {
+        $handler = function (PushEvent $event) use ($job, $expected, &$captured): void {
             $event->handled = true;
             $captured = true;
             self::assertSame($job, $event->job);

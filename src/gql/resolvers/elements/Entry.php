@@ -35,7 +35,7 @@ class Entry extends ElementResolver
             if (isset($pairs['sections'])) {
                 $entriesService = Craft::$app->getEntries();
                 $sectionIds = array_filter(array_map(
-                    fn(string $uid) => $entriesService->getSectionByUid($uid)?->id,
+                    fn (string $uid) => $entriesService->getSectionByUid($uid)?->id,
                     $pairs['sections'],
                 ));
                 if ($sectionIds !== []) {
@@ -46,7 +46,7 @@ class Entry extends ElementResolver
             if (isset($pairs['nestedentryfields'])) {
                 $fieldsService = Craft::$app->getFields();
                 $types = array_flip($fieldsService->getNestedEntryFieldTypes());
-                $fieldIds = array_filter(array_map(function(string $uid) use ($fieldsService, $types) {
+                $fieldIds = array_filter(array_map(function (string $uid) use ($fieldsService, $types) {
                     $field = $fieldsService->getFieldByUid($uid);
                     return $field && isset($types[$field::class]) ? $field->id : null;
                 }, $pairs['nestedentryfields']));

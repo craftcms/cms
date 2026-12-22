@@ -72,6 +72,9 @@ class QueryTest extends TestCase
         parent::_after();
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function createQuery(array $queryParams = []): Query
     {
         $this->tester->haveMultiple(Session::class, 3);

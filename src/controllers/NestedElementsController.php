@@ -74,7 +74,7 @@ class NestedElementsController extends Controller
             throw new ForbiddenHttpException('User is not authorized to perform this action');
         }
 
-        $ids = array_map(fn($id): int => (int)$id, $this->request->getRequiredBodyParam('elementIds'));
+        $ids = array_map(fn ($id): int => (int)$id, $this->request->getRequiredBodyParam('elementIds'));
         $offset = $this->request->getRequiredBodyParam('offset');
 
         Craft::$app->getElements()->reorderNestedElements($this->owner, $this->nestedElements, $ids, $offset);
@@ -100,7 +100,7 @@ class NestedElementsController extends Controller
                 ->one();
         } else {
             $element = $this->nestedElements->first(
-                fn(ElementInterface $element): bool => (
+                fn (ElementInterface $element): bool => (
                     $element->id === $elementId ||
                     $element->getCanonicalId() === $elementId
                 )

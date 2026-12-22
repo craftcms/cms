@@ -65,7 +65,7 @@ class ApplyDraftOtherSiteTitleTest extends TestCase
         $this->section->handle = 'articles';
         $this->section->type = Section::TYPE_CHANNEL;
         $this->section->setEntryTypes([$this->entryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,

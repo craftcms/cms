@@ -382,13 +382,13 @@ class Updates extends Component
             Application::STATE_SENDING_RESPONSE,
             Application::STATE_END,
         ], true)) {
-            Craft::$app->onAfterRequest(fn() => $this->_refreshPendingLicenseInfo());
+            Craft::$app->onAfterRequest(fn () => $this->_refreshPendingLicenseInfo());
         } else {
-            Craft::$app->on(Application::EVENT_AFTER_REQUEST, fn() => $this->_refreshPendingLicenseInfo());
+            Craft::$app->on(Application::EVENT_AFTER_REQUEST, fn () => $this->_refreshPendingLicenseInfo());
         }
 
         // Error responses, such as 404s, end the request without triggering EVENT_AFTER_REQUEST
-        register_shutdown_function(fn() => $this->_refreshPendingLicenseInfo());
+        register_shutdown_function(fn () => $this->_refreshPendingLicenseInfo());
     }
 
     /**

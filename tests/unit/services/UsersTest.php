@@ -342,7 +342,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime): void {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function () use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -566,8 +566,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn(): bool => true,
-            'get' => fn(string $key): string => 'token-current',
+            'getHasSessionId' => fn (): bool => true,
+            'get' => fn (string $key): string => 'token-current',
         ]);
 
         try {

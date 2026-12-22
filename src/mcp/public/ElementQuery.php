@@ -55,7 +55,7 @@ readonly class ElementQuery
             'count' => count($elements),
             'limit' => $criteria['limit'],
             'offset' => $criteria['offset'],
-            'elements' => array_map(fn(ElementInterface $element): array => $this->serializer->serialize(
+            'elements' => array_map(fn (ElementInterface $element): array => $this->serializer->serialize(
                 $element,
                 fields: $fields,
                 serializeNested: $this->serializeNested(...),
@@ -126,7 +126,7 @@ readonly class ElementQuery
         $this->constrainToPublicScope($type, $query);
 
         return collect($query->all())
-            ->filter(static fn(mixed $element): bool => $element instanceof ElementInterface)
+            ->filter(static fn (mixed $element): bool => $element instanceof ElementInterface)
             ->values()
             ->all();
     }
@@ -215,7 +215,7 @@ readonly class ElementQuery
             }
 
             $siteIds = collect($requestedHandles)
-                ->map(fn(string $handle): int => $allowedIds[array_search($handle, $handles, true)])
+                ->map(fn (string $handle): int => $allowedIds[array_search($handle, $handles, true)])
                 ->all();
         }
 
@@ -307,7 +307,7 @@ readonly class ElementQuery
     private function assertPublicRelations(mixed $ids, array $siteIds): void
     {
         if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > Access::MaxLimit
-            || array_filter($ids, static fn(mixed $id): bool => !is_int($id) || $id < 1) !== []) {
+            || array_filter($ids, static fn (mixed $id): bool => !is_int($id) || $id < 1) !== []) {
             throw new ToolCallException('Public query criteria.relatedTo must be a nonempty list of at most 100 positive element IDs.');
         }
 
@@ -349,7 +349,7 @@ readonly class ElementQuery
     private function eagerLoadingPlans(mixed $paths): array
     {
         if (!is_array($paths) || !array_is_list($paths) || count($paths) > 5
-            || array_filter($paths, static fn(mixed $path): bool => !is_string($path)
+            || array_filter($paths, static fn (mixed $path): bool => !is_string($path)
                 || !preg_match('/^[a-zA-Z][a-zA-Z0-9_:]*(?:\.[a-zA-Z][a-zA-Z0-9_:]*){0,2}$/', $path)) !== []) {
             throw new ToolCallException('Public query criteria.with must contain at most five eager-loading paths, at most three levels deep.');
         }
@@ -365,7 +365,7 @@ readonly class ElementQuery
     {
         foreach ($plans as $plan) {
             $plan->siteIds = $this->access->ids('sites');
-            $plan->configureQuery = function(ElementQueryInterface $query): void {
+            $plan->configureQuery = function (ElementQueryInterface $query): void {
                 $type = $this->elementTypes->find($this->elementTypes->name($query->elementType));
 
                 if ($type === null || $type->class !== $query->elementType) {

@@ -369,7 +369,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
             }
         }
 
-        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function() use ($index): void {
+        $tempPath = TransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index): void {
             $this->storeTransformIndexData($index);
         }, $image);
 
@@ -794,6 +794,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
 
     /**
      * Returns a Query object prepped for retrieving transform indexes.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createTransformIndexQuery(): Query
     {

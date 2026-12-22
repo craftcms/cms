@@ -9,6 +9,7 @@ use craft\elements\conditions\ElementConditionInterface;
 use craft\elements\conditions\ElementConditionRuleInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use yii\base\InvalidConfigException;
 use yii\db\Schema;
 
@@ -22,6 +23,8 @@ use yii\db\Schema;
  */
 class GeneratedFieldConditionRule extends BaseTextConditionRule implements ElementConditionRuleInterface
 {
+    protected bool $caseInsensitive = true;
+
     /**
      * The generated field’s UUID.
      */
@@ -92,6 +95,10 @@ class GeneratedFieldConditionRule extends BaseTextConditionRule implements Eleme
             return true;
         }
         $value = $element->getGeneratedFieldValues()[$field['handle']] ?? null;
+        // Numbers and booleans are stored as JSON, and queries compare them as text
+        if (is_scalar($value) && !is_string($value)) {
+            $value = Json::encode($value);
+        }
         return $this->matchValue($value);
     }
 

@@ -98,7 +98,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn (FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }
@@ -147,14 +147,14 @@ class EntryTypesController extends Controller
             $response
                 ->metaSidebarHtml(Cp::metadataHtml([
                     Craft::t('app', 'ID') => $entryType->id,
-                    Craft::t('app', 'Used by') => function() use ($entryType) {
+                    Craft::t('app', 'Used by') => function () use ($entryType) {
                         $usages = $entryType->findUsages();
                         if (empty($usages)) {
                             return Html::tag('i', Craft::t('app', 'No usages'));
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels): string {
+                        $items = array_map(function (Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();
@@ -345,7 +345,7 @@ class EntryTypesController extends Controller
         $view = Craft::$app->getView();
 
         $html = $view->namespaceInputs(
-            fn() => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
+            fn () => $view->renderTemplate('_includes/forms/entry-type-select/selection-settings.twig', [
                 'entryType' => $entryType,
             ]),
             $namespace,

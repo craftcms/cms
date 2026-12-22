@@ -90,7 +90,7 @@ class Categories extends BaseRelationField
         // (e.g. via `.eagerly()`), there's no point doing this work just to throw it away.
         if (is_array($value) && $this->maintainHierarchy && $query instanceof ElementQuery) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(CancelableEvent $event, ElementQuery $query) use ($element): void {
+                ElementQuery::EVENT_BEFORE_PREPARE => function (CancelableEvent $event, ElementQuery $query) use ($element): void {
                     /** @var Category[] $categories */
                     $categories = Category::find()
                         ->siteId($this->targetSiteId($element))
@@ -105,7 +105,7 @@ class Categories extends BaseRelationField
                         $structuresService->applyBranchLimitToElements($categories, $this->branchLimit);
                     }
 
-                    $finalIds = array_map(fn(Category $category): ?int => $category->id, $categories);
+                    $finalIds = array_map(fn (Category $category): ?int => $category->id, $categories);
                     $query->where(['elements.id' => $finalIds]);
                     if ($finalIds !== []) {
                         $query->orderBy([new FixedOrderExpression('elements.id', $finalIds, Craft::$app->getDb())]);
@@ -161,7 +161,7 @@ class Categories extends BaseRelationField
         // now for each source, fill the gaps and apply branch limit
         foreach ($targetIdsBySource as $sourceId => $targetIds) {
             $categories = array_values(array_filter(array_map(
-                fn($id) => $categoriesById[$id] ?? null,
+                fn ($id) => $categoriesById[$id] ?? null,
                 $targetIds,
             )));
 
@@ -231,7 +231,7 @@ class Categories extends BaseRelationField
         }
 
         $categoriesService = Craft::$app->getCategories();
-        $groupIds = array_filter(array_map(function(string $uid) use ($categoriesService) {
+        $groupIds = array_filter(array_map(function (string $uid) use ($categoriesService) {
             $group = $categoriesService->getGroupByUid($uid);
             return $group->id ?? null;
         }, $categoryGroupUids));

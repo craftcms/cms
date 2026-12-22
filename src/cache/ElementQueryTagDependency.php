@@ -8,6 +8,7 @@
 
 namespace craft\cache;
 
+use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
 use yii\caching\TagDependency;
 
@@ -19,6 +20,9 @@ use yii\caching\TagDependency;
  */
 class ElementQueryTagDependency extends TagDependency
 {
+    /**
+     * @param ElementQuery<covariant array-key, covariant ElementInterface>|null $elementQuery
+     */
     public function __construct(public ?ElementQuery $elementQuery, array $config = [])
     {
         parent::__construct($config);

@@ -79,7 +79,7 @@ class ContentBlockTest extends TestCase
             'type' => Section::TYPE_CHANNEL,
         ]);
         $this->section->setEntryTypes([$this->entryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn (int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => false,
         ]), [$this->_primarySiteId(), $this->_otherSiteId()]));
@@ -139,7 +139,7 @@ class ContentBlockTest extends TestCase
         self::assertCount(3, $entries);
 
         $entryQueries = 0;
-        $handler = function() use (&$entryQueries): void {
+        $handler = function () use (&$entryQueries): void {
             $entryQueries++;
         };
         Event::on(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
@@ -211,7 +211,7 @@ class ContentBlockTest extends TestCase
             $ids[$key] = $entry->id;
         }
 
-        $matchingIds = function(mixed $value) use ($ids): array {
+        $matchingIds = function (mixed $value) use ($ids): array {
             $query = Entry::find()->id(array_values($ids))->siteId($this->_primarySiteId());
             Craft::configure($query, ['testBlock' => $value]);
             return $query->ids();
@@ -255,7 +255,7 @@ class ContentBlockTest extends TestCase
                 throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
             }
 
-            $matchingIds = function(mixed $value) use ($entry): array {
+            $matchingIds = function (mixed $value) use ($entry): array {
                 $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
                 Craft::configure($query, ['emptyBlock' => $value]);
                 return $query->ids();
@@ -294,7 +294,7 @@ class ContentBlockTest extends TestCase
             throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
         }
 
-        $matchingIds = function(mixed $value) use ($entry): array {
+        $matchingIds = function (mixed $value) use ($entry): array {
             $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
             Craft::configure($query, ['testBlock' => $value]);
             return $query->ids();
@@ -328,7 +328,7 @@ class ContentBlockTest extends TestCase
         $revision = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId())->one();
         self::assertSame('Text', $revision->getFieldValue('testBlock')->getFieldValue('blockText'));
 
-        $matchingIds = function(mixed $value) use ($revisionId): array {
+        $matchingIds = function (mixed $value) use ($revisionId): array {
             $query = Entry::find()->id($revisionId)->revisions()->siteId($this->_primarySiteId());
             Craft::configure($query, ['testBlock' => $value]);
             return $query->ids();

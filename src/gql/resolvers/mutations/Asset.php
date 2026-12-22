@@ -342,7 +342,7 @@ class Asset extends ElementMutationResolver
             'curl' => [
                 CURLOPT_RESOLVE => ["$host:$port:" . implode(',', $ips)],
             ],
-            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url): void {
+            RequestOptions::ON_STATS => function (TransferStats $stats) use ($url): void {
                 // Validate the IP again, in case the cURL handler isn’t in use (so CURLOPT_RESOLVE was ignored)
                 $ip = $stats->getHandlerStat('primary_ip');
                 if ($ip && !$this->urlValidator()->validateIp($ip)) {

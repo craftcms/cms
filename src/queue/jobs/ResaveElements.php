@@ -108,7 +108,7 @@ class ResaveElements extends BaseBatchedElementJob
             } else {
                 $fieldsService = Craft::$app->getFields();
                 $fields = array_map(
-                    function(string $handle) use ($fieldsService, $item) {
+                    function (string $handle) use ($fieldsService, $item) {
                         $field = $fieldsService->getFieldByHandle($handle);
                         if (!$field) {
                             return null;
@@ -120,7 +120,7 @@ class ResaveElements extends BaseBatchedElementJob
                 );
             }
 
-            $fields = array_filter($fields, fn(?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
+            $fields = array_filter($fields, fn (?FieldInterface $field): bool => $field instanceof DefaultableFieldInterface);
 
             foreach ($fields as $field) {
                 $set = true;

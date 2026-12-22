@@ -127,7 +127,7 @@ GQL);
 
         self::assertArrayNotHasKey('errors', $response, json_encode($response['errors'] ?? []));
 
-        return array_map(fn(array $entry): int => (int)$entry['id'], $response['data']['entries']);
+        return array_map(fn (array $entry): int => (int)$entry['id'], $response['data']['entries']);
     }
 
     private function _makeSection(string $handle, int $siteId): Section

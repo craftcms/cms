@@ -489,6 +489,9 @@ class Dashboard extends Component
         return $widgets;
     }
 
+    /**
+     * @return Query<array-key, array<string, mixed>>
+     */
     private function _createWidgetsQuery(): Query
     {
         return (new Query())

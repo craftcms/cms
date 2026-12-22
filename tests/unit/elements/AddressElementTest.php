@@ -50,7 +50,7 @@ class AddressElementTest extends TestCase
                 'postalCode' => '90002',
             ],
         ];
-        $addresses = array_map(fn($data): Address => new Address($data), $addressData);
+        $addresses = array_map(fn ($data): Address => new Address($data), $addressData);
 
         $plan = new EagerLoadPlan(['handle' => 'addresses']);
 
@@ -165,8 +165,8 @@ class AddressElementTest extends TestCase
         self::assertTrue($address->canDuplicate($admin));
 
         // Authorization handlers that grant access can't override the primary owner check
-        $address->on(Element::EVENT_AUTHORIZE_SAVE, fn(AuthorizationCheckEvent $event): true => $event->authorized = true);
-        $address->on(Element::EVENT_AUTHORIZE_DUPLICATE, fn(AuthorizationCheckEvent $event): true => $event->authorized = true);
+        $address->on(Element::EVENT_AUTHORIZE_SAVE, fn (AuthorizationCheckEvent $event): true => $event->authorized = true);
+        $address->on(Element::EVENT_AUTHORIZE_DUPLICATE, fn (AuthorizationCheckEvent $event): true => $event->authorized = true);
         self::assertFalse($address->canSave($user));
         self::assertFalse($address->canDuplicate($user));
     }

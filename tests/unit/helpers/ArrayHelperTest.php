@@ -139,7 +139,7 @@ class ArrayHelperTest extends TestCase
                     ['name' => 'john'],
                     ['name' => 'michael'],
                 ],
-                fn($array) => $array['name'],
+                fn ($array) => $array['name'],
                 'john',
                 true
             ));
@@ -152,7 +152,7 @@ class ArrayHelperTest extends TestCase
                     'john' => ['name' => 'john'],
                     'michael' => ['name' => 'michael'],
                 ],
-                fn($array) => $array['name'],
+                fn ($array) => $array['name'],
                 'john',
                 true,
                 false

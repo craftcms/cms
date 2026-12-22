@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - GraphQL requests authenticated with OAuth access tokens can no longer save, delete, or create drafts of nested entries owned by tags.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - The `language` GraphQL element query argument now only matches sites the GraphQL schema can read.
@@ -24,7 +23,27 @@
 - Added `craft\services\Conditions::requireNoElementIdTemplates()`.
 - Element searches and element index requests now return a 403 response if `referenceElementId` points to an element the current user can’t view.
 - Element searches and element index requests now only evaluate Twig templates and environment variables in element select condition rules when the condition config was signed by Craft.
+- Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
+- Fixed a bug where saving a user could clear its password reset requirement.
+- Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-34qg-qj27-r57g)
+- GraphQL asset mutations no longer use the `httpProxy` config setting, proxy environment variables, or custom Guzzle handlers when downloading files from URLs. (GHSA-34qg-qj27-r57g)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
+
+## 5.12.7 - 2026-12-21
+
+- Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
+- Updated Twig to 3.32.1. ([#21951](https://github.com/craftcms/cms/pull/21951))
+- Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
+- Updated pixelandtonic/graphql-php to 14.11.10.4, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution. ([#21820](https://github.com/craftcms/cms/pull/21820))
+- Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
+- Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21959](https://github.com/craftcms/cms/pull/21959))
+- Fixed a bug where `%` characters in query params with `*` wildcards acted as wildcards. ([#21966](https://github.com/craftcms/cms/pull/21966))
+- Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21966](https://github.com/craftcms/cms/pull/21966))
+- Fixed a bug where writing project config files could delete folders with two entries on file systems that don’t list `.` and `..`. ([#21934](https://github.com/craftcms/cms/issues/21934), [#21946](https://github.com/craftcms/cms/pull/21946))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
@@ -36,9 +55,13 @@
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21763](https://github.com/craftcms/cms/pull/21763))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776), [#21777](https://github.com/craftcms/cms/pull/21777))
 - Fixed a bug where MCP tools could silently drop or delete nested elements in fields other than Matrix, such as Neo. ([#21779](https://github.com/craftcms/cms/issues/21779), [#21795](https://github.com/craftcms/cms/pull/21795))
 - Fixed a bug where applying a draft could replace a blank title in another enabled site with a placeholder, rather than reporting the error. ([#21810](https://github.com/craftcms/cms/pull/21810))
 - Fixed a bug where saving an entry with an invalid Post Date or Expiry Date cleared the date rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
+- Fixed a bug where the authenticated MCP server’s setup page didn’t warn when Craft was missing OAuth signing keys. ([#21801](https://github.com/craftcms/cms/issues/21801), [#21879](https://github.com/craftcms/cms/pull/21879))
+- Fixed a bug where Link fields’ advanced attributes couldn’t be set via GraphQL or MCP, and MCP updates cleared them. ([#21800](https://github.com/craftcms/cms/issues/21800), [#21888](https://github.com/craftcms/cms/pull/21888))
+- Fixed a bug where MCP couldn’t set Link fields’ labels or advanced attributes when the fields’ GraphQL mode was “URL only”. ([#21937](https://github.com/craftcms/cms/issues/21937), [#21945](https://github.com/craftcms/cms/pull/21945))
 - Fixed a bug where Number fields saved values that weren’t numbers, such as `abc` or `12.75kg`, rather than failing validation. ([#21807](https://github.com/craftcms/cms/pull/21807))
 - Fixed an error that could occur when applying project config changes that removed a field along with plugin config that depended on it. ([#21792](https://github.com/craftcms/cms/issues/21792), [#21840](https://github.com/craftcms/cms/pull/21840))
 - Fixed a bug where `:empty:` and `:notempty:` element query params didn’t return any elements for Content Block fields. ([#21804](https://github.com/craftcms/cms/pull/21804))
@@ -48,8 +71,6 @@
 - Fixed a bug where restoring a deleted Structure section moved its nested entries to the top level. ([#21806](https://github.com/craftcms/cms/pull/21806))
 - Fixed a bug where entries moved to another section weren’t added to the new section’s other sites. ([#21806](https://github.com/craftcms/cms/pull/21806))
 - Fixed a bug where entries’ drafts and revisions kept sites their new section didn’t support after the entries were moved, and archived drafts stayed in the old section. ([#21806](https://github.com/craftcms/cms/pull/21806))
-- Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
-- Updated pixelandtonic/graphql-php to 14.11.10.4, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution. ([#21820](https://github.com/craftcms/cms/pull/21820))
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803))
@@ -67,14 +88,15 @@
 - Fixed a bug where the “All entries” source offered sort options and columns for fields from sections the user couldn’t access. ([#21867](https://github.com/craftcms/cms/pull/21867))
 - Fixed a bug where the authenticated MCP server’s OAuth login went to the front-end login page when `headlessMode` was enabled. ([#21722](https://github.com/craftcms/cms/issues/21722), [#21871](https://github.com/craftcms/cms/pull/21871))
 - Fixed a bug where deleting a row in a table field focused the table’s last row. ([#21775](https://github.com/craftcms/cms/issues/21775), [#21778](https://github.com/craftcms/cms/pull/21778))
-- Fixed a bug where pending and expired nested entries could be viewed from their URLs on the front end.
-- Fixed a bug where saving a user could clear its password reset requirement.
-- Fixed a bug where GraphQL `_count` fields could return `null` for elements outside the fragment that selected the counted field.
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-qxjg-58h2-wphv, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6)
-- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-34qg-qj27-r57g)
-- GraphQL asset mutations no longer use the `httpProxy` config setting, proxy environment variables, or custom Guzzle handlers when downloading files from URLs. (GHSA-34qg-qj27-r57g)
+- Fixed a bug where the queue runner script was truncated when `sendContentLengthHeader` was enabled. ([#21797](https://github.com/craftcms/cms/issues/21797), [#21880](https://github.com/craftcms/cms/pull/21880))
+- Fixed an error that occurred when displaying chips for elements or components whose `getStatus()` method returned `null`. ([#21780](https://github.com/craftcms/cms/issues/21780), [#21796](https://github.com/craftcms/cms/pull/21796))
+- Fixed a bug where `queue/run` and `queue/listen` held idle database connections while child processes ran jobs. ([#21868](https://github.com/craftcms/cms/pull/21868))
+- Fixed a bug where `resave` commands indexed disabled nested entries in their owners’ search keywords when `--update-search-index` was passed. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed a bug where long search keywords with multibyte characters could be indexed with a partial word at the end. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed an error that occurred when search keywords made up only of `0` words matched a search term. ([#21921](https://github.com/craftcms/cms/pull/21921))
+- Fixed a bug where the control panel’s expansion of self-closing HTML tags could change how attribute values and raw text elements were parsed. ([#21924](https://github.com/craftcms/cms/pull/21924))
+- Fixed a bug where sandboxed templates could render without the sandbox if another sandboxed render finished while they were running. ([#21951](https://github.com/craftcms/cms/pull/21951))
+- Fixed errors that occurred if login, password reset, email verification, or two-step verification params were arrays. ([#21640](https://github.com/craftcms/cms/issues/21640), [#21652](https://github.com/craftcms/cms/pull/21652))
 
 ## 5.12.6 - 2026-12-10
 

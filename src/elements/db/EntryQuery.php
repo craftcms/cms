@@ -316,7 +316,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         } elseif ($value === '*') {
             $this->sectionId = Craft::$app->getEntries()->getAllSectionIds();
-        } elseif (Db::normalizeParam($value, function($item): ?int {
+        } elseif (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getSectionByHandle($item);
             }
@@ -409,7 +409,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function type(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item): ?int {
+        if (Db::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getEntryTypeByHandle($item);
             }
@@ -545,7 +545,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $operator = QueryParam::extractOperator($value);

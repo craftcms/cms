@@ -118,18 +118,19 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * The current element query instance being prepared, for reference by fields’ `queryCondition()` methods.
      *
+     * @var self<covariant array-key, covariant ElementInterface>|null
      * @since 5.10.0
      */
     public static ?self $activeQuery = null;
 
     /**
-     * @var Query|null The query object created by [[prepare()]]
+     * @var Query<array-key, array<string, mixed>>|null The query object created by [[prepare()]]
      * @see prepare()
      */
     public ?Query $query = null;
 
     /**
-     * @var Query|null The subselect’s query object created by [[prepare()]]
+     * @var Query<array-key, array<string, mixed>>|null The subselect’s query object created by [[prepare()]]
      * @see prepare()
      */
     public ?Query $subQuery = null;
@@ -749,8 +750,8 @@ class ElementQuery extends Query implements ElementQueryInterface
             $valid = true;
         } elseif (is_array($value) && $value !== []) {
             $c = Collection::make($value);
-            if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
-                $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
+            if ($c->every(fn ($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
+                $this->draftOf = $c->map(fn ($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
                 $valid = true;
             }
         }
@@ -1062,7 +1063,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             if (empty($sites)) {
                 throw new InvalidArgumentException("Invalid language: $value");
             }
-            $this->siteId = array_map(fn(Site $site): ?int => $site->id, $sites);
+            $this->siteId = array_map(fn (Site $site): ?int => $site->id, $sites);
         } else {
             if ($not = (strtolower(reset($value)) === 'not')) {
                 array_shift($value);
@@ -1471,6 +1472,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
+     * @return Query<array-key, array<string, mixed>>
      * @throws QueryAbortedException if it can be determined that there won’t be any results
      */
     public function prepare($builder): Query
@@ -1834,7 +1836,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             $criteria += array_filter([
                 'offset' => $this->offset,
                 'limit' => $this->limit,
-            ], fn($value): bool => $value !== null);
+            ], fn ($value): bool => $value !== null);
 
             Craft::$app->getElements()->eagerLoadElements(
                 $this->eagerLoadSourceElement::class,
@@ -2092,13 +2094,14 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Prepares the element query and returns its subquery (which determines what elements will be returned).
      *
+     * @return Query<array-key, array<string, mixed>>
      * @since 4.0.3
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
     {
         $builder ??= Craft::$app->getDb()->getQueryBuilder();
 
-        /** @var Query */
+        /** @var Query<array-key, array<string, mixed>> */
         return $this->prepare($builder)->from['subquery'];
     }
 
@@ -2212,7 +2215,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         // if using an array_merge here, reverse the order so that the $behaviorVars go before $vars;
         // the properties ($var) have to take priority over custom fields ($behaviorVars);
         $fields = array_combine($vars, $vars) +
-            array_combine($behaviorVars, array_map(fn(string $var): Closure => fn() => $behavior->$var, $behaviorVars));
+            array_combine($behaviorVars, array_map(fn (string $var): Closure => fn () => $behavior->$var, $behaviorVars));
         unset($fields['query'], $fields['subQuery'], $fields['owner']);
         return $fields;
     }
@@ -2422,7 +2425,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 is_numeric($this->id) ||
                 (is_array($this->id) && count($this->id) <= 100 && ArrayHelper::isNumeric($this->id))
             ) {
-                array_push($this->_cacheTags, ...array_map(fn($id): string => "element::$id", (array)$this->id));
+                array_push($this->_cacheTags, ...array_map(fn ($id): string => "element::$id", (array)$this->id));
             } else {
                 $queryTags = $this->cacheTags();
 
@@ -2636,7 +2639,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
                 foreach ($dbTypes as $key => $dbType) {
                     $alias = $field->handle . ($key !== '*' ? ".$key" : '');
-                    $resolver = fn() => $field->getValueSql($key !== '*' ? $key : null);
+                    $resolver = fn () => $field->getValueSql($key !== '*' ? $key : null);
 
                     $this->_addToColumnMap($alias, $resolver);
 
@@ -2888,7 +2891,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
         $condition = $parser->parse($this->relatedTo, $this->siteId !== '*' ? $this->siteId : null);
@@ -2914,7 +2917,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
         $condition = $parser->parse($this->notRelatedTo, $this->siteId !== '*' ? $this->siteId : null);
@@ -3129,7 +3132,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             if ($allowNull) {
                 $levelCondition = [
                     'or',
-                    Db::parseNumericParam('structureelements.level', array_filter($this->level, fn($v): bool => $v !== null)),
+                    Db::parseNumericParam('structureelements.level', array_filter($this->level, fn ($v): bool => $v !== null)),
                     ['structureelements.level' => null],
                 ];
             } else {
@@ -3259,7 +3262,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         } elseif (is_numeric($this->siteId) || ArrayHelper::isNumeric($this->siteId)) {
             // Filter out any invalid site IDs
             $siteIds = Collection::make((array)$this->siteId)
-                ->filter(fn($siteId): bool => $sitesService->getSiteById($siteId, true) !== null)
+                ->filter(fn ($siteId): bool => $sitesService->getSiteById($siteId, true) !== null)
                 ->all();
             if (empty($siteIds)) {
                 throw new QueryAbortedException();
@@ -3440,7 +3443,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 return;
             }
         } else {
-            $orderBy = array_filter($orderBy, fn($value): bool => !$value instanceof OrderByPlaceholderExpression);
+            $orderBy = array_filter($orderBy, fn ($value): bool => !$value instanceof OrderByPlaceholderExpression);
         }
 
         // Parse orderBy keys for column mappings
@@ -3676,7 +3679,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             return $this->_columnMappingSql($str) ?? $str;
         }
 
-        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function(array $match): string {
+        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function (array $match): string {
             $mapping = $this->_columnMappingSql($match[1]);
             if ($mapping === null) {
                 return $match[0];

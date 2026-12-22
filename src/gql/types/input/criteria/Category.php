@@ -22,7 +22,7 @@ class Category extends InputObjectType
     {
         $typeName = 'CategoryCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => CategoryArguments::getArguments(...),
         ]));

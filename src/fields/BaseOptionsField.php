@@ -487,16 +487,16 @@ abstract class BaseOptionsField extends Field implements
     {
         return [
             [
-                function(ElementInterface $element): void {
+                function (ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
                     $options = $value instanceof MultiOptionsFieldData ? $value : [$value];
-                    if (ArrayHelper::contains($options, fn(OptionData $option): bool => !$option->valid)) {
+                    if (ArrayHelper::contains($options, fn (OptionData $option): bool => !$option->valid)) {
                         $element->addError($this->handle, Craft::t('yii', '{attribute} is invalid.', [
                             'attribute' => Craft::t('site', $this->name),
                         ]));
                     }
                 },
-                'when' => fn(): bool => !$this->customOptions,
+                'when' => fn (): bool => !$this->customOptions,
             ],
         ];
     }
@@ -560,7 +560,7 @@ abstract class BaseOptionsField extends Field implements
 
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn (array $option): bool => !empty($option['value'])));
 
         if ($options === []) {
             return Craft::t('app', 'Option Label');
@@ -572,7 +572,7 @@ abstract class BaseOptionsField extends Field implements
             $labels[] = array_pop($options)['label'];
         }
 
-        $labels = array_map(fn($label) => Html::encode($label), $labels);
+        $labels = array_map(fn ($label) => Html::encode($label), $labels);
 
         return implode(', ', $labels);
     }
@@ -775,8 +775,8 @@ abstract class BaseOptionsField extends Field implements
     public function getInputSchema(): array
     {
         $values = array_values(array_map(
-            static fn(array $option): string => (string) $option['value'],
-            array_filter($this->options, static fn(array $option): bool => isset($option['value'])),
+            static fn (array $option): string => (string) $option['value'],
+            array_filter($this->options, static fn (array $option): bool => isset($option['value'])),
         ));
         $itemSchema = ['type' => 'string'];
 

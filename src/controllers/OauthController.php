@@ -51,7 +51,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register', 'authorize', 'token'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn(): IpRateLimitIdentity => new IpRateLimitIdentity([
+                'user' => fn (): IpRateLimitIdentity => new IpRateLimitIdentity([
                     'limit' => 60,
                     'window' => 60,
                     'keyPrefix' => 'oauth',
@@ -63,7 +63,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register'],
                 'enableRateLimitHeaders' => false,
-                'user' => function(): ?IpRateLimitIdentity {
+                'user' => function (): ?IpRateLimitIdentity {
                     $config = Craft::$app->getConfig()->getOAuth();
                     if ($config->registrationRateLimit === false) {
                         return null;
@@ -261,14 +261,14 @@ class OauthController extends Controller
 
             $authToken = Craft::$app->getSecurity()->generateRandomString(40);
             $pending = $session->get('oauthPending', []);
-            $pending = array_filter($pending, fn(array $item): bool => $item['expires'] > time());
+            $pending = array_filter($pending, fn (array $item): bool => $item['expires'] > time());
             if (count($pending) >= 10) {
                 array_shift($pending);
             }
             $pending[$authToken] = ['request' => serialize($authorization), 'expires' => time() + 600, 'userId' => $user->id, 'resourceId' => $definition->id];
             $session->set('oauthPending', $pending);
 
-            $requested = array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $authorization->getScopes());
+            $requested = array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $authorization->getScopes());
             $choices = $definition->levelChoices($requested, $user);
             if ($choices) {
                 $requested = array_diff($requested, $definition->scopeLevels);
@@ -287,12 +287,12 @@ class OauthController extends Controller
                 'redirectHost' => $redirectUri ? $this->redirectHost($redirectUri) : null,
                 'authToken' => $authToken,
                 'consentDescription' => $definition->consentDescription,
-                'accessOptions' => array_map(fn(string $level): array => [
+                'accessOptions' => array_map(fn (string $level): array => [
                     'value' => $level,
                     'label' => $definition->scopeLabels[$level] ?? $level,
                     'description' => $definition->scopes[$level],
                 ], $choices),
-                'scopes' => array_map(fn(string $scope) => $definition->scopes[$scope], array_values($requested)),
+                'scopes' => array_map(fn (string $scope) => $definition->scopes[$scope], array_values($requested)),
                 'approveAction' => $oauth->url('approve', $resource),
                 'denyAction' => $oauth->url('deny', $resource),
             ], View::TEMPLATE_MODE_CP);
@@ -322,7 +322,7 @@ class OauthController extends Controller
                 return $this->error('temporarily_unavailable', 'Token issuance is busy. Try again.', 503);
             }
             try {
-                $response = Craft::$app->getDb()->transaction(fn() => Craft::$app->getOAuth()->server($resource)->respondToAccessTokenRequest($this->psrRequest(), new PsrResponse()));
+                $response = Craft::$app->getDb()->transaction(fn () => Craft::$app->getOAuth()->server($resource)->respondToAccessTokenRequest($this->psrRequest(), new PsrResponse()));
             } finally {
                 $mutex->release($lock);
             }
@@ -419,7 +419,7 @@ class OauthController extends Controller
     {
         $brandNames = [
             Craft::$app->getSystemName(),
-            ...array_map(fn(Site $site): string => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
+            ...array_map(fn (Site $site): string => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
         ];
 
         // The consent screen translates the system name, and could be shown in any app or site language, regardless

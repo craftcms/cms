@@ -92,7 +92,7 @@ class GqlInputSchema
         $schema['type'] = count($types) === 1 ? $types[0] : $types;
 
         if (isset($schema['enum'])) {
-            $schema['enum'] = array_values(array_filter($schema['enum'], static fn(mixed $value): bool => $value !== null));
+            $schema['enum'] = array_values(array_filter($schema['enum'], static fn (mixed $value): bool => $value !== null));
         }
 
         return $schema;
@@ -131,7 +131,7 @@ class GqlInputSchema
                         : self::withNull($field->config['inputSchema']);
                     $description = implode("\n\n", array_filter(
                         [$fieldSchema['description'] ?? null, $field->description],
-                        static fn(?string $value): bool => $value !== null && $value !== '',
+                        static fn (?string $value): bool => $value !== null && $value !== '',
                     ));
                 } else {
                     $fieldSchema = self::typeSchema($field->getType(), [...$visited, $type->name]);
@@ -141,7 +141,7 @@ class GqlInputSchema
                 $properties[$field->name] = array_filter([
                     ...$fieldSchema,
                     'description' => $description,
-                ], static fn(mixed $value): bool => $value !== null && $value !== '') ?: new stdClass();
+                ], static fn (mixed $value): bool => $value !== null && $value !== '') ?: new stdClass();
 
                 if ($field->isRequired()) {
                     $required[] = $field->name;
@@ -156,13 +156,13 @@ class GqlInputSchema
                 'minProperties' => $oneOf ? 1 : null,
                 'maxProperties' => $oneOf ? 1 : null,
                 'additionalProperties' => false,
-            ], static fn(mixed $value): bool => $value !== null && $value !== ''));
+            ], static fn (mixed $value): bool => $value !== null && $value !== ''));
         }
 
         if ($type instanceof EnumType) {
             return self::withNull([
                 'type' => 'string',
-                'enum' => array_map(static fn($value): string => $value->name, $type->getValues()),
+                'enum' => array_map(static fn ($value): string => $value->name, $type->getValues()),
             ]);
         }
 
