@@ -438,6 +438,32 @@ it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on
     expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,logger,case');
 });
 
+it('loads the autoloader after an older psr/log has loaded, as in Composer scripts', function (): void {
+    $code = <<<'PHP'
+        namespace Psr\Log {
+            interface LoggerInterface
+            {
+                public function emergency($message, array $context = array());
+            }
+        }
+        namespace {
+            require $argv[1];
+            echo 'loaded';
+        }
+        PHP;
+
+    $script = tempnam(sys_get_temp_dir(), 'craft-mcp-aliases-');
+    file_put_contents($script, "<?php\n".$code);
+
+    try {
+        $output = shell_exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($script), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
+    } finally {
+        File::delete($script);
+    }
+
+    expect($output)->toBe('loaded');
+});
+
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
     app(CapabilityRegistry::class)->register(Example::class);
     $key = passportKey();

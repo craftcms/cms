@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -32,6 +33,7 @@ use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
@@ -43,9 +45,11 @@ use CraftCms\Cms\User\Users as UsersService;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
+use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Schema;
 
 beforeEach(function () {
@@ -138,8 +142,15 @@ GRAPHQL);
  * @param  array<string, list<string>>  $generatedFieldsByEntryType
  * @return list<EagerLoadPlan>
  */
-function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryType, array $generatedFieldsByEntryType = [], array $fields = []): array
-{
+function eagerLoadPlansForMatrixQuery(
+    string $query,
+    array $layoutFieldsByEntryType,
+    array $generatedFieldsByEntryType = [],
+    array $fields = [],
+    array $scope = ['elements.drafts:read', 'elements.revisions:read', 'usergroups.everyone:read'],
+): array {
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
     $blocks = new class(['handle' => 'blocks', 'context' => 'global']) extends Matrix
     {
         public Closure $fragmentEntityResolver;
@@ -165,6 +176,7 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
 
         $entryType = new EntryType(['handle' => $handle]);
         $entryType->setFieldLayout($fieldLayout);
+        $fieldLayout->provider = $entryType;
         $entryTypes[$handle] = $entryType;
     }
 
@@ -176,6 +188,8 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+    // Other element types' field layouts, such as addresses'
+    Fields::shouldReceive('getLayoutsByType')->andReturn(collect());
     Elements::partialMock()->shouldReceive('getAllElementTypes')->andReturn([]);
 
     $document = Parser::parse($query);
@@ -214,6 +228,16 @@ function summarizeEagerLoadPlans(array $plans): array
         'nested' => summarizeEagerLoadPlans($plan->nested),
         ...($plan->count ? ['count' => true] : []),
     ], $plans);
+}
+
+/**
+ * Returns the summary of a count plan that matches nothing, as built-in relations the schema doesn't define get.
+ *
+ * @return array{handle: string, alias: string, criteria: array<string, mixed>, nested: list<mixed>, count: true}
+ */
+function countsNothing(string $handle): array
+{
+    return ['handle' => $handle, 'alias' => $handle, 'criteria' => ['id' => ['and', 1, 2]], 'nested' => [], 'count' => true];
 }
 
 function draftsNamedEntriesField(int $id, string $handle): Entries
@@ -382,6 +406,273 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
             ['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => [], 'nested' => []],
         ]]],
     ],
+]);
+
+it('doesn’t eager-load or count special nodes the schema doesn’t define', function () {
+    // The schema can't query users, drafts, or revisions
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry {
+            _count(field: "author") authorsCount: _count(field: "authors") author(email: "x*", admin: true) { id }
+            draftsCount: _count(field: "drafts") drafts(title: "x*") { id draftCreator(email: "x*") { id } }
+            revisions(title: "x*") { id revisionCreator(email: "x*") { id } } currentRevision(title: "x*") { id }
+            childrenCount: _count(field: "children") children(title: "x*") { id }
+        } }',
+        [],
+        scope: [],
+    );
+
+    // Special nodes that every schema defines are still eager-loaded and counted, and the others count nothing
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'nested' => []],
+        countsNothing('author'),
+        countsNothing('authors'),
+        countsNothing('drafts'),
+        ['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'nested' => [], 'count' => true],
+    ]);
+});
+
+it('doesn’t let a custom field named like a special node bypass the schema', function (string $query, array $expectedPlans) {
+    $draftsField = draftsNamedEntriesField(101, 'drafts');
+
+    // The schema can't query drafts
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'custom' => ['drafts' => $draftsField],
+        'plain' => [],
+    ], fields: [$draftsField], scope: ['usergroups.everyone:read']);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'drafts attribute' => [
+        '{ entry { _count(field: "drafts") drafts(title: "x*") { id } } }',
+        [countsNothing('drafts')],
+    ],
+    'drafts attribute in a Matrix fragment' => [
+        '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [countsNothing('drafts')]]],
+    ],
+    'custom field in a Matrix fragment' => [
+        '{ entry { blocks { ... on custom_Entry { _count(field: "drafts") drafts(id: 1) { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            // Elements outside the fragment count the field within what the schema allows
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+]);
+
+it('doesn’t eager-load a Link field named like a special node', function (string $query, array $scope) {
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'link' => ['drafts' => new Link(['id' => 107, 'handle' => 'drafts', 'context' => 'global'])],
+    ], scope: $scope);
+
+    // No plan, selected or counted, may carry the node's arguments
+    $flatten = function (array $plans) use (&$flatten): array {
+        $all = [];
+        foreach ($plans as $plan) {
+            $all[] = $plan;
+            array_push($all, ...$flatten($plan['nested']));
+        }
+
+        return $all;
+    };
+    $withArguments = array_filter($flatten(summarizeEagerLoadPlans($plans)), fn (array $plan): bool => ($plan['criteria']['id'] ?? null) === 1);
+
+    expect($withArguments)->toBe([]);
+})->with([
+    'root fragment' => ['{ entry { ... on link_Entry { _count(field: "drafts") drafts(id: 1) { url } } } }'],
+    'Matrix fragment' => ['{ entry { blocks { ... on link_Entry { _count(field: "drafts") drafts(id: 1) { url } } } } }'],
+])->with([
+    'schema without drafts' => [['usergroups.everyone:read']],
+    'schema with drafts' => [['elements.drafts:read', 'usergroups.everyone:read']],
+]);
+
+it('doesn’t eager-load or count user photos for schemas that can’t query the photo volume', function () {
+    $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry { people { _count(field: "photo") photo(filename: "x*") { id } } } }',
+        [],
+        fields: [$people],
+        scope: ['usergroups.everyone:read'],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'people', 'alias' => 'people', 'criteria' => [], 'nested' => [countsNothing('photo')]],
+    ]);
+});
+
+it('scopes a selected layout field named like another element type’s built-in relation', function (string $query, array $expectedPlans) {
+    $relatedField = draftsNamedEntriesField(102, 'related');
+    $scopedField = draftsNamedEntriesField(105, 'scopedItems');
+    $renamedField = clone $relatedField;
+    $renamedField->handle = 'relatedItems';
+    $shadowField = new class(['id' => 106, 'handle' => 'shadow', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [6]];
+        }
+    };
+
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'rename' => ['relatedItems' => $renamedField],
+        // `relatedItems` is another field's handle in the `rename` layout
+        'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
+        // `related` is another field's global handle
+        'shadow' => ['related' => $shadowField],
+        // No field has `photo` as its global handle
+        'photo' => ['photo' => draftsNamedEntriesField(107, 'relatedPhotos')],
+    ], fields: [$relatedField]);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'layout handle named like a built-in relation of another element type' => [
+        '{ entry { _count(field: "photo") photo(id: 1) { id } } }',
+        [
+            ['handle' => 'photo', 'alias' => 'photo', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'photo', 'alias' => 'photo', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
+    ],
+]);
+
+it('eager-loads custom fields named like built-in relations of other element types', function (string $query, array $expectedPlans) {
+    $images = new class(['id' => 103, 'handle' => 'images', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    $contactAddresses = new class(['id' => 105, 'handle' => 'contactAddresses', 'context' => 'global']) extends Addresses
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    // The schema can't query users, but it can query the user photo volume
+    $plans = eagerLoadPlansForMatrixQuery($query, [], fields: [
+        draftsNamedEntriesField(101, 'author'),
+        draftsNamedEntriesField(102, 'uploader'),
+        $images,
+        $people,
+        $contactAddresses,
+    ], scope: ['volumes.'.ProjectConfig::get('users.photoVolumeUid').':read']);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'author on related assets' => [
+        '{ entry { images { _count(field: "author") author(id: 1) { id } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => [
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+    'author on the children of related assets' => [
+        '{ entry { images { children { _count(field: "author") author(id: 1) { id } } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => [
+            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [
+                ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+                ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            ]],
+        ]]],
+    ],
+    'uploader on entries' => [
+        '{ entry { _count(field: "uploader") uploader(id: 1) { id } } }',
+        [
+            ['handle' => 'uploader', 'alias' => 'uploader', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'uploader', 'alias' => 'uploader', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ],
+    ],
+    // On the element types that have them, the built-in relations are still left out
+    'author on entries' => [
+        '{ entry { _count(field: "author") author(id: 1) { id } } }',
+        [countsNothing('author')],
+    ],
+    'author on addresses' => [
+        '{ entry { contactAddresses { _count(field: "author") author(id: 1) { id } } } }',
+        [['handle' => 'contactAddresses', 'alias' => 'contactAddresses', 'criteria' => [], 'nested' => [
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => []],
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+    'uploader on the photos of related users' => [
+        '{ entry { people { photo { _count(field: "uploader") uploader(id: 1) { id } } } } }',
+        [['handle' => 'people', 'alias' => 'people', 'criteria' => [], 'nested' => [
+            ['handle' => 'photo', 'alias' => 'photo', 'criteria' => [], 'nested' => [countsNothing('uploader')]],
+        ]]],
+    ],
+    'uploader on related assets' => [
+        '{ entry { images { _count(field: "uploader") uploader(id: 1) { id } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => [countsNothing('uploader')]]],
+    ],
+]);
+
+it('resolves fields queried on a union of entry types as entry fields', function (Type $memberType) {
+    $contacts = new class(['id' => 110, 'handle' => 'contacts', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['groupId' => [5]];
+        }
+    };
+    $fieldLayout = Mockery::mock(FieldLayout::class);
+    $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $handle === 'addresses' ? $contacts : null);
+    $fieldLayout->shouldReceive('getGeneratedFields')->andReturn([]);
+    $entryType = new EntryType(['handle' => 'news']);
+    $entryType->setFieldLayout($fieldLayout);
+    $fieldLayout->provider = $entryType;
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
+    EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect([$entryType]));
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+
+    $document = Parser::parse('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id } } }');
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'newsEntries', 'type' => Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]))]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['newsEntries'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
+        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => []],
+        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => [], 'count' => true],
+    ]);
+})->with([
+    'entry type' => fn () => new ObjectType(['name' => 'news_Entry', 'fields' => []]),
+    'type implementing the entry interface' => fn () => new ObjectType([
+        'name' => 'other_Thing',
+        'fields' => [],
+        'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
+    ]),
 ]);
 
 /**
@@ -560,6 +851,9 @@ it('keeps the and and not operators of a Users field’s group argument', functi
 ]);
 
 it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria, ?array $expectedUserCriteria = null) {
+    // Users only count their own photos for schemas that can read the photo volume
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['volumes.'.ProjectConfig::get('users.photoVolumeUid').':read']]));
+
     $images = new class(['handle' => 'images', 'context' => 'global']) extends Assets
     {
         public function getEagerLoadingGqlConditions(): array
