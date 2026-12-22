@@ -99,8 +99,11 @@ Follow the `releasing` skill.
 - Release from the branch the changes landed on: `5.x`, or `4.x` for 4.x
   releases.
 - The version is `version` in `src/config/app.php`. The Finish commit bumps it.
-- New minor versions are developed on a next-minor branch, such as `5.13`, with
-  its own `CHANGELOG-WIP.md`. `6.x` is the next major version.
+- Bug fixes target `5.x`. Improvements and features, including performance
+  improvements that fix nothing broken, target the next-minor branch, such as
+  `5.13`, with release notes in its own `CHANGELOG-WIP.md`. Retarget a PR,
+  including a community PR, that's on the wrong one, as the `pr` skill's
+  "Target branch" section describes. `6.x` is the next major version.
 - After a release, merge `5.x` into the next-minor branch, then that branch
   into `6.x`.
 - Unreleased security fixes are on `5.x-internal` in craftcms/cms-internal.
@@ -117,9 +120,11 @@ that was never released, say why in the PR body.
 When explicitly instructed to merge a PR, follow the `merging-pull-requests`
 skill. Translation files are in `src/translations/`.
 
-Never close or comment on GitHub issues or discussions on your own, including
-after merging the pull request that fixes them. Do either only when asked to
-for that issue or discussion.
+Never close or comment on GitHub issues or discussions on your own. The
+exception: after you merge a PR into a branch other than the default, close the
+issues it fixes, without commenting, as the `pr` skill's "Closing fixed issues"
+section describes. Otherwise, do either only when asked to for that issue or
+discussion.
 
 ### Copilot reviews
 
