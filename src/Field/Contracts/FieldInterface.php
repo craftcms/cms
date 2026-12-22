@@ -55,6 +55,9 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
     /** @var string|null The field’s default tip text */
     public ?string $tip { get; set; }
 
+    /** @var string How the field’s tip is styled: `info` (with an icon) or `plain` (like instructions) */
+    public string $tipStyle { get; set; }
+
     /** @var string|null The field’s default warning text */
     public ?string $warning { get; set; }
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fields’ “Default Tip” setting and field layout elements’ “Tip” setting now have a style: “Info” or “Plain”, which looks like instructions. Field layout elements’ tip style overrides the field’s. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Field layout elements no longer have an “Instructions Position” setting. Instructions are always displayed before the input, and a plain tip can be used for text below it. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Added `CraftCms\Cms\Field\Field::$tipStyle` and `CraftCms\Cms\Field\Contracts\FieldInterface::$tipStyle`. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$tipStyle`, `tipStyle()`, and `defaultTipStyle()`. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Added `CraftCms\Cms\Cp\Components\Field::tipStyle()`, and `tipStyle()` to `CraftCms\Cms\Ui\Nodes\Field` and `CraftCms\Cms\Ui\Nodes\Group`. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Added the `tip-style` attribute to `craft-field` and the other `@craftcms/ui` form controls. ([#21973](https://github.com/craftcms/cms/pull/21973))
+- Deprecated `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$instructionsPosition` and `instructionsPosition()`. ([#21973](https://github.com/craftcms/cms/pull/21973))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
 
 ## 6.0.0-beta.5 - 2026-12-21

@@ -43,7 +43,7 @@ Default Instructions
 :   Text displayed to authors in the field layout. Basic Markdown formatting is supported. _You can override this in a field layout._
 
 Default Tip
-:   A tip displayed below the field’s input, wherever it’s used. _You can override this in a field layout._
+:   A tip displayed below the field’s input, wherever it’s used. Its style is **Info**, with an icon, or **Plain**, which looks like instructions. _You can override both in a field layout._
 
 Default Warning
 :   A warning displayed below the field’s input, wherever it’s used. _You can override this in a field layout._
@@ -192,7 +192,7 @@ Field instance settings let you control how and when they’re displayed:
 - **Label** – Override the field’s default label, or hide it entirely.
 - **Handle** – Override the field’s handle.
 - **Instructions** – Override the field’s default instructions.
-- **Tip** + **Warning** – Override the field’s default tip or warning. Leave these blank to use the global field’s **Default Tip** and **Default Warning**, which are shown as placeholders.
+- **Tip** + **Warning** – Override the field’s default tip or warning. Leave these blank to use the global field’s **Default Tip** and **Default Warning**, which are shown as placeholders. Choose **Default** for the tip’s style to use the global field’s, which the option names.
 - **Visibility Conditions** – Add element and/or user [conditions](#conditions) to control when the field will appear in the form. (Hidden fields are implicitly read-only.)
 - **Editability Conditions** – Add element and/or user [conditions](#conditions) to control when the field will be editable.
 

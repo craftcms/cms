@@ -38,6 +38,7 @@
     instructionsPosition?: 'before' | 'after';
     tip?: string;
     tipHtml?: string;
+    tipStyle?: 'info' | 'plain';
     warning?: string;
     warningHtml?: string;
     layoutUid?: string;
@@ -124,6 +125,7 @@
           : (node.props.instructions ?? undefined)
       "
       :instructions-position="node.props.instructionsPosition"
+      :tip-style="node.props.tipStyle"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),

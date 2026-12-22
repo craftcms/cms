@@ -52,8 +52,8 @@ function persistedEntryLayout(): FieldLayoutModel
                 'uid' => 'field-title',
                 'label' => 'Headline',
                 'instructions' => 'Keep it short.',
-                'instructionsPosition' => 'after',
                 'tip' => 'Use sentence case.',
+                'tipStyle' => 'plain',
                 'warning' => 'This appears publicly.',
                 'required' => true,
                 'readonly' => true,
@@ -111,8 +111,8 @@ it('compiles persisted entry layout intent into a UI payload', function () {
         ->and($payload->nodes[0]->children[0]->props)->toMatchArray([
             'label' => 'Headline',
             'instructions' => 'Keep it short.',
-            'instructionsPosition' => 'after',
             'tip' => 'Use sentence case.',
+            'tipStyle' => 'plain',
             'warning' => 'This appears publicly.',
             'required' => true,
             'layoutUid' => 'field-title',
@@ -142,7 +142,7 @@ it('compiles persisted entry layout intent into a UI payload', function () {
     expect($crawler->filter('section[data-ui-tab="tab-content"]'))->toHaveCount(1)
         ->and($field)->toHaveCount(1)
         ->and($field->attr('class'))->toContain('width-50')
-        ->and($field->attr('instructions-position'))->toBe('after')
+        ->and($field->attr('tip-style'))->toBe('plain')
         ->and($field->text())->toContain('Use sentence case.')
         ->and($field->text())->toContain('This appears publicly.')
         ->and($crawler->filter('[data-ui-node="content-note"] strong')->text())->toBe('Editorial note');

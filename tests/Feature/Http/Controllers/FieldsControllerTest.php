@@ -359,6 +359,7 @@ it('refreshes the complete field UI when its type changes', function () {
             'type' => RadioButtons::class,
             'name' => 'Options',
             'handle' => 'options',
+            'tipStyle' => 'plain',
             'searchable' => true,
             'translationMethod' => 'custom',
             'settings' => [],
@@ -370,6 +371,7 @@ it('refreshes the complete field UI when its type changes', function () {
         ->assertJsonPath('ui.values.type', RadioButtons::class)
         ->assertJsonPath('ui.values.oldType', RadioButtons::class)
         ->assertJsonPath('ui.values.name', 'Options')
+        ->assertJsonPath('ui.values.tipStyle', 'plain')
         ->assertJsonPath('ui.values.searchable', true)
         ->assertJsonPath('ui.refreshable', true);
 });

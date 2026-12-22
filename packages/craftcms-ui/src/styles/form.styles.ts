@@ -130,6 +130,16 @@ export const baseFieldStyles = css`
     margin-block-start: var(--c-spacing-xs, 0.25rem);
   }
 
+  /* A plain tip reads like help text, with no icon to pad its text from. */
+  .field-notice--plain {
+    --c-callout-text-padding-inline: 0;
+  }
+
+  .field-notice--plain::part(base) {
+    border-inline-width: 0;
+    color: var(--c-text-quiet);
+  }
+
   ::slotted([slot='after']) {
     margin-block-start: var(--c-spacing-sm);
   }

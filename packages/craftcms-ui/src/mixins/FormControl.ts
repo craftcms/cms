@@ -30,6 +30,9 @@ export type AriaReferenceConfig = {idPrefix?: string};
 
 type NoticeKind = 'tip' | 'warning';
 
+/** How the tip notice is styled: `info` (with an icon) or `plain` (like help text). */
+export type TipStyle = 'info' | 'plain';
+
 /** The mixin's surface, as a type: Lit's pattern for typing protected members. */
 export declare class FormControlInterface {
   label: string;
@@ -37,6 +40,7 @@ export declare class FormControlInterface {
   labelSrOnly: boolean;
   readOnly: boolean;
   disabled: boolean;
+  tipStyle: TipStyle;
   labelledBy: string | null;
   describedBy: string | null;
   readonly _inputId: string;
@@ -192,6 +196,9 @@ export const FormControl = <T extends Constructor<LitElement>>(Base: T) => {
 
     /** Whether the control is disabled. */
     @property({type: Boolean, reflect: true}) disabled = false;
+
+    /** How the `tip` notice is styled: `info` (with an icon) or `plain` (like help text). */
+    @property({attribute: 'tip-style'}) tipStyle: TipStyle = 'info';
 
     /**
      * Ids of elements elsewhere that label the control, such as a table
@@ -830,11 +837,12 @@ export const FormControl = <T extends Constructor<LitElement>>(Base: T) => {
       }
 
       const isTip = kind === 'tip';
+      const isPlain = isTip && this.tipStyle === 'plain';
 
       return html`
         <craft-callout
-          class="field-notice"
-          variant=${isTip ? 'info' : 'warning'}
+          class="field-notice ${isPlain ? 'field-notice--plain' : ''}"
+          variant=${isPlain ? 'neutral' : isTip ? 'info' : 'warning'}
           appearance="plain"
           padding="none"
         >

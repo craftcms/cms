@@ -77,6 +77,8 @@ class Field extends ViewComponent
 
     protected string|Stringable|null $tip = null;
 
+    protected string $tipStyle = 'info';
+
     protected string|Stringable|null $warning = null;
 
     protected string|Htmlable|Stringable|ViewComponent|null $labelExtra = null;
@@ -232,6 +234,14 @@ class Field extends ViewComponent
         return $this;
     }
 
+    /** @param 'info'|'plain' $style `plain` styles the tip like the instructions. */
+    public function tipStyle(string $style): static
+    {
+        $this->tipStyle = $style;
+
+        return $this;
+    }
+
     /** Warning notice; supports inline markdown. */
     public function warning(string|Stringable|null $warning): static
     {
@@ -363,6 +373,7 @@ class Field extends ViewComponent
             'has-errors' => $this->normalizedErrors() !== [],
             'instructions-position' => $this->instructionsPosition === 'after' ? 'after' : null,
             'instructions-sr-only' => $this->instructionsSrOnly,
+            'tip-style' => $this->tipStyle === 'plain' ? 'plain' : null,
         ];
     }
 

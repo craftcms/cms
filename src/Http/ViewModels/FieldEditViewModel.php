@@ -21,6 +21,7 @@ use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -76,7 +77,19 @@ class FieldEditViewModel extends ViewModel
                 ->required(),
             UiField::make(t('Default Instructions'), MarkdownControl::make('instructions')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
                 ->instructions(t('Helper text to guide the author.')),
-            UiField::make(t('Default Tip'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
+            Group::make('field-tip', [
+                UiField::make(t('Text'), MarkdownControl::make('tip')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1))
+                    ->width(FieldWidth::TwoThirds),
+                UiField::make(t('Style'), Choice::make('tipStyle')
+                    ->options([
+                        ['label' => t('Info'), 'value' => 'info'],
+                        ['label' => t('Plain'), 'value' => 'plain'],
+                    ])
+                    ->withoutPlaceholder())
+                    ->width(FieldWidth::Third),
+            ])
+                ->asField()
+                ->label(t('Default Tip')),
             UiField::make(t('Default Warning'), MarkdownControl::make('warning')->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)->rows(1)),
             UiField::make(t('Use this field’s values as search keywords'), Lightswitch::make('searchable')),
         ];
@@ -142,6 +155,7 @@ class FieldEditViewModel extends ViewModel
                 'handle' => $this->field->handle ?? '',
                 'instructions' => $this->field->instructions ?? '',
                 'tip' => $this->field->tip ?? '',
+                'tipStyle' => $this->field->tipStyle,
                 'warning' => $this->field->warning ?? '',
                 'searchable' => $this->field->searchable,
                 'translationMethod' => $translationMethod,

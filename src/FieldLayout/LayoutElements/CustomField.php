@@ -862,6 +862,12 @@ class CustomField extends BaseField
     }
 
     #[Override]
+    protected function defaultTipStyle(): string
+    {
+        return $this->_field->tipStyle ?? parent::defaultTipStyle();
+    }
+
+    #[Override]
     protected function defaultWarning(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->_originalWarning ? t($this->_originalWarning, category: 'site') : null;

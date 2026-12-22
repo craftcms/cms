@@ -109,6 +109,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     /** @var string|null The field’s default tip text */
     public ?string $tip = null;
 
+    /** @var string How the field’s tip is styled: `info` (with an icon) or `plain` (like instructions) */
+    public string $tipStyle = 'info';
+
     /** @var string|null The field’s default warning text */
     public ?string $warning = null;
 
@@ -504,6 +507,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                         ->withoutTrashed('dateDeleted'),
                 ]),
             ],
+            'tipStyle' => ['required', Rule::in(['info', 'plain'])],
             'translationMethod' => [
                 'required',
                 Rule::in([

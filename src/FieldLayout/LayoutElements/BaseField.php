@@ -22,6 +22,7 @@ use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Ai;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -36,10 +37,12 @@ use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\Nodes\Action;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\CopyAttribute;
 use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use InvalidArgumentException;
@@ -65,6 +68,9 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * @var string Whether the instructions should be displayed before or after the input.
+     *
+     * @deprecated in 6.0.0. Instructions are always displayed before the input. Use a plain [[tipStyle]] for text
+     * after the input.
      */
     public string $instructionsPosition = 'before';
 
@@ -72,6 +78,11 @@ abstract class BaseField extends FieldLayoutElement
      * @var string|null The field’s tip text
      */
     public ?string $tip = null;
+
+    /**
+     * @var string|null How the tip is styled (`info` or `plain`), or `null` for the default style.
+     */
+    public ?string $tipStyle = null;
 
     /**
      * @var string|null The field’s warning text
@@ -90,6 +101,12 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         parent::__construct($config);
+    }
+
+    #[Override]
+    public function fields(): array
+    {
+        return Arr::except(parent::fields(), 'instructionsPosition');
     }
 
     /**
@@ -423,24 +440,38 @@ abstract class BaseField extends FieldLayoutElement
                 ->rows(1)
                 ->value($this->instructions)
                 ->placeholder($this->defaultInstructions())),
-            Field::make(t('Instructions Position'), Choice::make('instructionsPosition')
-                ->options([
-                    ['label' => t('Before the input'), 'value' => 'before'],
-                    ['label' => t('After the input'), 'value' => 'after'],
-                ])
-                ->value($this->instructionsPosition)),
         ];
     }
 
     /** @return list<Node> */
     protected function noticeSettingsNodes(UiContext $context): array
     {
+        $styleLabels = [
+            'info' => t('Info'),
+            'plain' => t('Plain'),
+        ];
+
         return [
-            Field::make(t('Tip'), MarkdownControl::make('tip')
-                ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
-                ->rows(1)
-                ->value($this->tip)
-                ->placeholder($this->defaultTip())),
+            Group::make('tip-settings', [
+                Field::make(t('Text'), MarkdownControl::make('tip')
+                    ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
+                    ->rows(1)
+                    ->value($this->tip)
+                    ->placeholder($this->defaultTip()))
+                    ->width(FieldWidth::TwoThirds),
+                Field::make(t('Style'), Choice::make('tipStyle')
+                    ->options([
+                        ['label' => $styleLabels['info'], 'value' => 'info'],
+                        ['label' => $styleLabels['plain'], 'value' => 'plain'],
+                    ])
+                    ->placeholder(t('Default ({style})', [
+                        'style' => $styleLabels[$this->defaultTipStyle()],
+                    ]))
+                    ->value($this->tipStyle))
+                    ->width(FieldWidth::Third),
+            ])
+                ->asField()
+                ->label(t('Tip')),
             Field::make(t('Warning'), MarkdownControl::make('warning')
                 ->toolbarButtons(MarkdownField::DEFAULT_TOOLBAR_BUTTONS)
                 ->rows(1)
@@ -489,8 +520,8 @@ abstract class BaseField extends FieldLayoutElement
                 $context->element !== null ? $this->translationDescription($context->element, $static) : null,
             )
             ->instructions($this->instructionsText($context->element, $static))
-            ->instructionsPosition($this->instructionsPosition)
             ->tip($this->tipText($context->element, $static))
+            ->tipStyle($this->tipStyle ?: $this->defaultTipStyle())
             ->warning($this->warningText($context->element, $static))
             ->required(! $static && $this->required)
             ->status(
@@ -947,13 +978,16 @@ abstract class BaseField extends FieldLayoutElement
         return $this;
     }
 
+    /**
+     * @deprecated in 6.0.0. Instructions are always displayed before the input. Use a plain [[tipStyle()]] for text
+     * after the input.
+     */
     public function instructionsPosition(string $position): static
     {
-        if (! in_array($position, ['before', 'after'], true)) {
-            throw new InvalidArgumentException("Invalid instructions position: $position");
-        }
-
-        $this->instructionsPosition = $position;
+        Deprecator::log(
+            'BaseField::instructionsPosition()',
+            '`BaseField::instructionsPosition()` has been deprecated. Instructions are always displayed before the input. Use `tipStyle(\'plain\')` for text after the input.',
+        );
 
         return $this;
     }
@@ -961,6 +995,20 @@ abstract class BaseField extends FieldLayoutElement
     public function tip(?string $tip): static
     {
         $this->tip = $tip;
+
+        return $this;
+    }
+
+    /**
+     * Sets how the tip is styled: `info` (with an icon), `plain` (like instructions), or `null` for the default style.
+     */
+    public function tipStyle(?string $style): static
+    {
+        if ($style !== null && ! in_array($style, ['info', 'plain'], true)) {
+            throw new InvalidArgumentException("Invalid tip style: $style");
+        }
+
+        $this->tipStyle = $style;
 
         return $this;
     }
@@ -1089,6 +1137,14 @@ abstract class BaseField extends FieldLayoutElement
     protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns how the tip is styled (`info` or `plain`) when [[tipStyle]] is null.
+     */
+    protected function defaultTipStyle(): string
+    {
+        return 'info';
     }
 
     /**

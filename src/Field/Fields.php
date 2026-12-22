@@ -72,6 +72,7 @@ use function CraftCms\Cms\t;
  *     handle:string|null,
  *     instructions:string|null,
  *     tip?:string|null,
+ *     tipStyle?:string,
  *     warning?:string|null,
  *     searchable?:bool,
  *     translationMethod:string,
@@ -611,6 +612,7 @@ class Fields
             'handle' => $field->handle,
             'instructions' => $field->instructions,
             'tip' => $field->tip,
+            'tipStyle' => $field->tipStyle,
             'warning' => $field->warning,
             'searchable' => $field->searchable,
             'translationMethod' => $field->translationMethod,
@@ -947,6 +949,7 @@ class Fields
                     $layoutElement->handle = $this->layoutElementOverride($persistingField->handle, $outgoingField->handle, $layoutElement->handle);
                     $layoutElement->instructions = $this->layoutElementOverride($persistingField->instructions, $outgoingField->instructions, $layoutElement->instructions);
                     $layoutElement->tip = $this->layoutElementOverride($persistingField->tip, $outgoingField->tip, $layoutElement->tip);
+                    $layoutElement->tipStyle = $this->layoutElementOverride($persistingField->tipStyle, $outgoingField->tipStyle, $layoutElement->tipStyle);
                     $layoutElement->warning = $this->layoutElementOverride($persistingField->warning, $outgoingField->warning, $layoutElement->warning);
 
                     // Lets saveLayout() update any condition rules that reference the outgoing field
@@ -1601,6 +1604,9 @@ class Fields
                 $fieldRecord->tip = $data['tip'] ?? null;
                 $fieldRecord->warning = $data['warning'] ?? null;
             }
+            if ($this->hasTipStyleColumn()) {
+                $fieldRecord->tipStyle = $data['tipStyle'] ?? 'info';
+            }
             $fieldRecord->searchable = (bool) $searchable;
             $fieldRecord->translationMethod = $data['translationMethod'];
             $fieldRecord->translationKeyFormat = $data['translationKeyFormat'];
@@ -1799,7 +1805,18 @@ class Fields
             ->when($this->hasTipAndWarningColumns(), fn (Builder $query) => $query->addSelect([
                 'fields.tip',
                 'fields.warning',
-            ]));
+            ]))
+            ->when($this->hasTipStyleColumn(), fn (Builder $query) => $query->addSelect('fields.tipStyle'));
+    }
+
+    /**
+     * Returns whether the `fields` table has its `tipStyle` column yet.
+     *
+     * @todo Remove after the next breakpoint.
+     */
+    private function hasTipStyleColumn(): bool
+    {
+        return DB::getReadSchemaBuilder()->hasColumn(Table::FIELDS, 'tipStyle');
     }
 
     /**

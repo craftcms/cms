@@ -236,6 +236,7 @@ it('can create a field config from a field', function () {
         'handle' => 'plainText',
         'instructions' => null,
         'tip' => null,
+        'tipStyle' => 'info',
         'warning' => null,
         'searchable' => false,
         'translationMethod' => 'none',
@@ -380,18 +381,22 @@ it('rejects a field handle that another field in the same context uses', functio
         ->and(FieldModel::count())->toBe(2);
 });
 
-it('saves a field’s default tip and warning', function () {
+it('saves a field’s default tip, tip style and warning', function () {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
         'handle' => 'plainText',
         'tip' => 'A tip.',
+        'tipStyle' => 'plain',
         'warning' => 'A warning.',
     ]));
 
     $record = FieldModel::firstOrFail();
+    $this->fields->refreshFields();
 
     expect($record->tip)->toBe('A tip.')
+        ->and($record->tipStyle)->toBe('plain')
+        ->and($this->fields->getFieldById($record->id)->tipStyle)->toBe('plain')
         ->and($record->warning)->toBe('A warning.');
 });
 

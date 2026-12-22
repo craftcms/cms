@@ -117,6 +117,7 @@
     instructionsSrOnly?: boolean;
     tip?: string;
     tipHtml?: string;
+    tipStyle?: 'info' | 'plain';
     warning?: string;
     warningHtml?: string;
     layoutUid?: string;
@@ -603,6 +604,7 @@
         : (resolvedNode.props.instructions ?? undefined)
     "
     :instructions-position="resolvedNode.props.instructionsPosition"
+    :tip-style="resolvedNode.props.tipStyle"
     :instructions-sr-only="resolvedNode.props.instructionsSrOnly || undefined"
     .required="Boolean(resolvedNode.props.required)"
     .readOnly="control.mode === 'readOnly'"
