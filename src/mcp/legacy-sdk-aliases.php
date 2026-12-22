@@ -41,7 +41,6 @@
         'Mcp\\Capability\\Formatter\\PromptResultFormatter' => \Mcp\Server\Capability\Formatter\PromptResultFormatter::class,
         'Mcp\\Capability\\Formatter\\ResourceResultFormatter' => \Mcp\Server\Capability\Formatter\ResourceResultFormatter::class,
         'Mcp\\Capability\\Formatter\\ToolResultFormatter' => \Mcp\Server\Capability\Formatter\ToolResultFormatter::class,
-        'Mcp\\Capability\\Logger\\ClientLogger' => \Mcp\Server\Capability\Logger\ClientLogger::class,
         'Mcp\\Capability\\Registry' => \Mcp\Server\Capability\Registry::class,
         'Mcp\\Capability\\Registry\\Container' => \Mcp\Server\Capability\Registry\Container::class,
         'Mcp\\Capability\\Registry\\ElementReference' => \Mcp\Server\Capability\Registry\ElementReference::class,
@@ -113,7 +112,6 @@
         'Mcp\\Capability\\Discovery\\DiscoveryState',
         'Mcp\\Capability\\Registry',
         'Mcp\\Capability\\RegistryInterface',
-        'Mcp\\Capability\\Logger\\ClientLogger',
     ];
     $lazy = [];
 
@@ -137,4 +135,37 @@
             class_alias($class, $alias);
         }
     });
+
+    // ClientLogger extends psr/log's AbstractLogger, which can't load while Composer's older psr/log is loaded during
+    // its scripts, so alias the old name as soon as mcp/sdk loads ClientLogger instead.
+    $clientLogger = \Mcp\Server\Capability\Logger\ClientLogger::class;
+    $legacyClientLogger = 'Mcp\\Capability\\Logger\\ClientLogger';
+
+    if (class_exists($clientLogger, false)) {
+        class_alias($clientLogger, $legacyClientLogger);
+
+        return;
+    }
+
+    spl_autoload_register(static function (string $class) use ($clientLogger, $legacyClientLogger): void {
+        static $loading = false;
+
+        if ($loading || (strcasecmp($class, $clientLogger) !== 0 && strcasecmp($class, $legacyClientLogger) !== 0)) {
+            return;
+        }
+
+        $loading = true;
+
+        try {
+            if (!class_exists($clientLogger, false)) {
+                spl_autoload_call($clientLogger);
+            }
+        } finally {
+            $loading = false;
+        }
+
+        if (class_exists($clientLogger, false) && !class_exists($legacyClientLogger, false)) {
+            class_alias($clientLogger, $legacyClientLogger, false);
+        }
+    }, prepend: true);
 })();

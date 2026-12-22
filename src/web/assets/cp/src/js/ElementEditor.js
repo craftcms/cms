@@ -2722,13 +2722,16 @@ Craft.ElementEditor = Garnish.Base.extend(
 
                 if (this.isFullPage) {
                   // if the element has been updated upstream, show a notification about it
+                  // (ignoring timestamps from this user's own nested element saves)
                   const elementUpdated =
                     this.settings.updatedTimestamp &&
-                    this.settings.updatedTimestamp !== data.updatedTimestamp;
+                    this.settings.updatedTimestamp !== data.updatedTimestamp &&
+                    !data.updatedBySelf;
                   const canonicalUpdated =
                     this.settings.canonicalUpdatedTimestamp &&
                     this.settings.canonicalUpdatedTimestamp !==
-                      data.canonicalUpdatedTimestamp;
+                      data.canonicalUpdatedTimestamp &&
+                    !data.canonicalUpdatedBySelf;
 
                   if (elementUpdated || canonicalUpdated) {
                     const $reloadBtn = Craft.ui.createButton({
