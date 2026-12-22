@@ -10,9 +10,11 @@ namespace crafttests\unit\services;
 
 use Craft;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
+use craft\helpers\DateTimeHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -296,5 +298,85 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
             $revisionInnerBlockEntry->getFieldValue('blockText'),
             'Expected the new revision to capture the updated nested content, not the stale original.',
         );
+    }
+
+    /**
+     * Resaving an owner or its nested element without touching its `dateUpdated` timestamp (e.g. via a
+     * Resave Elements job) shouldn’t forget which user’s nested element save produced that timestamp.
+     */
+    public function testResavingOwnerKeepsTouchAttribution(): void
+    {
+        $user = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity($user);
+
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+        sleep(1);
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        $page->resaving = true;
+        self::assertTrue($this->elements->saveElement($page));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+        // Same for a resave of the nested entry by a console job, without a signed-in user
+        Craft::$app->getUser()->setIdentity(null);
+        $block = Entry::find()->id($block->id)->status(null)->one();
+        $block->resaving = true;
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+    }
+
+    /**
+     * A nested element save without a signed-in user (e.g. from a console command) in the same second as
+     * an author’s save shouldn’t leave the owner’s timestamp attributed to that author.
+     */
+    public function testGuestNestedSaveClearsTouchAttribution(): void
+    {
+        $user = User::find()->admin()->one();
+        Craft::$app->getUser()->setIdentity($user);
+
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+
+        sleep(1);
+        DateTimeHelper::pause();
+        try {
+            self::assertTrue($this->elements->saveElement($block));
+            $page = Entry::find()->id($page->id)->status(null)->one();
+            $touchedTimestamp = $page->dateUpdated->getTimestamp();
+            self::assertTrue($this->elements->isTouchedByUser($page, $user->id));
+
+            Craft::$app->getUser()->setIdentity(null);
+            $block = Entry::find()->id($block->id)->status(null)->one();
+            self::assertTrue($this->elements->saveElement($block));
+        } finally {
+            DateTimeHelper::resume();
+        }
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertSame($touchedTimestamp, $page->dateUpdated->getTimestamp());
+        self::assertFalse($this->elements->isTouchedByUser($page, $user->id));
     }
 }
