@@ -16,6 +16,7 @@
 - Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Added `CraftCms\Cms\Gql\Handlers\RelationArgumentHandler::elementResolverClass()`.
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21976](https://github.com/craftcms/cms/pull/21976))
+- The legacy `craft\web\Request` component now ignores `X-Forwarded-*`, `Client-IP` and other proxy headers unless the request comes from a proxy trusted by Laravel’s `trustProxies` middleware setting, matching Laravel’s own request.
 - Fixed a PHP error that occurred when Composer scripts loaded the autoloader, which broke `composer install` and `composer update`. ([#21981](https://github.com/craftcms/cms/issues/21981), [#21931](https://github.com/craftcms/cms/pull/21931))
 - Fixed a bug where changing an entry’s type could clear its shared fields’ values in other sites. ([#21985](https://github.com/craftcms/cms/issues/21985), [#21989](https://github.com/craftcms/cms/pull/21989))
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
@@ -31,6 +32,7 @@
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-c2m3-667r-hppq, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4, GHSA-2hc2-j38m-9vw6, GHSA-5h64-wr3c-4qf2, GHSA-g33q-mxr8-pxr6, GHSA-63hf-p926-g3jq)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) CSRF vulnerabilities. (GHSA-q578-wpmv-q265, GHSA-cj8m-8358-7q6p)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) header spoofing vulnerability. (GHSA-785c-rg85-qx2x)
 
 ## 6.0.0-beta.5 - 2026-12-21
 
