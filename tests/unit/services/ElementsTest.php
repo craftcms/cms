@@ -466,6 +466,22 @@ class ElementsTest extends TestCase
             self::assertFalse($this->elements->canSaveCanonical($draftOnlyDraft, $viewer));
             self::assertTrue($this->elements->canSaveCanonical($draftOnlyDraft, User::findOne(1)));
 
+            // A draft's nested entry that also belongs to the live entry is part of the live entry's content too
+            Db::insert(Table::ELEMENTS_OWNERS, [
+                'elementId' => $draftOnly->id,
+                'ownerId' => $owner->id,
+                'sortOrder' => 99,
+            ]);
+            $draftOnlyShared = Entry::find()
+                ->id($draftOnly->id)
+                ->ownerId($draft->id)
+                ->siteId($owner->siteId)
+                ->status(null)
+                ->one();
+            self::assertSame($draft->id, $draftOnlyShared->getPrimaryOwnerId());
+            self::assertFalse($this->elements->canSaveWithOwners($draftOnlyShared, $viewer));
+            self::assertTrue($this->elements->canSaveWithOwners($draftOnlyShared, User::findOne(1)));
+
             // Shared live nested entries still can't be saved directly
             self::assertFalse($this->elements->canSaveWithOwners($nested, $viewer));
             self::assertFalse($this->elements->canSaveWithOwners($nestedViaDraft, $viewer));

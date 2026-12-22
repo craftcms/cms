@@ -1583,6 +1583,12 @@ JS, [
                 throw new ForbiddenHttpException('User not authorized to save this element.');
             }
 
+            // Removing its draft data makes the element part of its owners' content, so the request can't change them
+            // (a posted primaryOwnerId could otherwise put it in a live owner the derivative doesn't authorize)
+            if ($element->getPrimaryOwnerId() !== $owner->id || $element->getOwnerId() !== $owner->id) {
+                throw new ForbiddenHttpException('The nested element’s owner can’t be changed.');
+            }
+
             if ($element->enabled && $element->getEnabledForSite()) {
                 $element->setScenario(Element::SCENARIO_LIVE);
             }
