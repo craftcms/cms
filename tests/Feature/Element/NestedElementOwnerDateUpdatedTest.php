@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -233,4 +234,58 @@ it('leaves the owner’s dateUpdated alone when an unpublished nested draft is s
 
     $refetchedOwner = EntryElement::find()->id($owner->id)->status(null)->one();
     expect($refetchedOwner->dateUpdated->getTimestamp())->toBe($originalOwnerDateUpdated);
+});
+
+it('attributes owner timestamp bumps to the user who saved the nested element', function () {
+    $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'touchBlock', 'hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $matrixField = Field::factory()->create([
+        'handle' => 'touchMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockEntryType->id]],
+    ]);
+    Fields::refreshFields();
+
+    $ownerEntryType = EntryTypeModel::factory()->withField($matrixField)->create(['handle' => 'touchOwner']);
+    EntryTypes::refreshEntryTypes();
+    $section = Section::factory()->withEntryTypes($ownerEntryType)->create();
+    Sections::refreshSections();
+
+    $ownerModel = EntryModel::factory()->forSection($section)->forEntryType($ownerEntryType)->create();
+    $owner = EntryElement::find()->id($ownerModel->id)->status(null)->one();
+
+    $block = new EntryElement([
+        'fieldId' => $matrixField->id,
+        'ownerId' => $owner->id,
+        'typeId' => $blockEntryType->id,
+        'siteId' => $owner->siteId,
+        'title' => 'Block',
+    ]);
+    expect(Elements::saveElement($block))->toBeTrue();
+
+    $author = User::factory()->admin()->create();
+    $otherUser = User::factory()->admin()->create();
+    $elementWrites = app(ElementWrites::class);
+
+    // Keep the nested save and the direct owner save in the same second
+    $this->travel(1)->seconds();
+    $this->freezeSecond();
+
+    actingAs($author);
+    $block->title = 'Block edited';
+    expect(Elements::saveElement($block))->toBeTrue();
+
+    $owner = EntryElement::find()->id($owner->id)->status(null)->one();
+    expect($elementWrites->isTouchedByUser($owner, $author->id))->toBeTrue()
+        ->and($elementWrites->isTouchedByUser($owner, $otherUser->id))->toBeFalse();
+
+    // Someone else saves the owner directly, in the same second
+    actingAs($otherUser);
+    $touchedTimestamp = $owner->dateUpdated->getTimestamp();
+    expect(Elements::saveElement($owner))->toBeTrue();
+
+    $owner = EntryElement::find()->id($owner->id)->status(null)->one();
+    expect($owner->dateUpdated->getTimestamp())->toBe($touchedTimestamp)
+        ->and($elementWrites->isTouchedByUser($owner, $author->id))->toBeFalse();
 });
