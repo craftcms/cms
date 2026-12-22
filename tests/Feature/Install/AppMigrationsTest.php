@@ -47,6 +47,7 @@ it('runs app migrations that reference Craft tables on a fresh install', functio
             ->toEqual(DB::table('elements')->pluck('id')->all())
             ->not->toBeEmpty()
             ->and(Schema::getForeignKeys('grades'))->toHaveCount(1)
+            ->and(Schema::hasTable('app_notes'))->toBeTrue()
             ->and(app(Migrator::class)->track('content')->getPendingMigrations())->toBe([]);
     } finally {
         app()->useDatabasePath($databasePath);

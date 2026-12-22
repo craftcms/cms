@@ -21,11 +21,9 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use CraftCms\Cms\Validation\Rules\LanguageRule;
 use CraftCms\Cms\Validation\Rules\TimezoneRule;
-use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -279,11 +277,7 @@ readonly class InstallController
             $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
 
             if ($skeletonMigrations !== []) {
-                Artisan::call(MigrateCommand::class, [
-                    '--force' => true,
-                    '--path' => $skeletonMigrations,
-                    '--realpath' => true,
-                ]);
+                $migrator->track('content')->run($skeletonMigrations);
             }
 
             $migrator->track('craft')->runMigration($migration, 'up');
@@ -305,9 +299,7 @@ readonly class InstallController
         }
 
         try {
-            Artisan::call(MigrateCommand::class, [
-                '--force' => true,
-            ]);
+            $migrator->track('content')->run();
         } catch (Throwable $e) {
             return new JsonResponse([
                 'message' => "Craft was installed, but the app’s migrations failed: {$e->getMessage()}",

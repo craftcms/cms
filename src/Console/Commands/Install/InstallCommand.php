@@ -17,7 +17,6 @@ use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Validation\Rules\EnvValueRule;
 use Illuminate\Console\Command;
-use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -203,12 +202,8 @@ class InstallCommand extends Command
         $skeletonMigrations = $migrator->getSkeletonMigrationFiles();
 
         if ($skeletonMigrations !== []) {
-            PromptTask::run('Running initial migrations', function (Logger $logger) use ($skeletonMigrations): void {
-                $this->callSilent(MigrateCommand::class, [
-                    '--force' => true,
-                    '--path' => $skeletonMigrations,
-                    '--realpath' => true,
-                ]);
+            PromptTask::run('Running initial migrations', function (Logger $logger) use ($migrator, $skeletonMigrations): void {
+                $migrator->track('content')->run($skeletonMigrations);
                 $logger->success('Initial migrations completed.');
             }, keepSummary: true, output: $this->output);
         }
@@ -229,10 +224,8 @@ class InstallCommand extends Command
             $logger->success('Done.');
         }, keepSummary: true, output: $this->output);
 
-        PromptTask::run('Running app migrations', function (Logger $logger): void {
-            $this->callSilent(MigrateCommand::class, [
-                '--force' => true,
-            ]);
+        PromptTask::run('Running app migrations', function (Logger $logger) use ($migrator): void {
+            $migrator->track('content')->run();
             $logger->success('App migrations completed.');
         }, keepSummary: true, output: $this->output);
 
