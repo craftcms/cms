@@ -61,15 +61,16 @@ readonly class LoginController extends AuthenticationController
             inertiaProps: [
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 // Craft's own login screen loads the control panel's web components, even on the front end
-                'oauthLoginButtons' => array_map(
+                'oauthLoginButtons' => fn (): array => array_map(
                     static fn (HtmlString $button): string => (string) $button,
                     $oauth->getLoginButtons(asWebComponents: true),
                 ),
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
                 'showResetPasswordForm' => $request->boolean('resetPassword'),
             ],
-            // HtmlString buttons print in Twig without the `raw` filter
-            data: [
+            // Closures, so only the view that renders builds the buttons.
+            // HtmlString buttons print in Twig without the `raw` filter.
+            data: fn (): array => [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
                 'oauthLoginButtons' => $oauth->getLoginButtons(),
             ],
