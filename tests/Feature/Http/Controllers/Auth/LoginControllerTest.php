@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
@@ -20,6 +21,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Hashing\HashManager;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Sleep;
@@ -69,8 +72,11 @@ test('showLogin shows the CP login form for guests with site Inertia middleware'
             ->has('craft'));
 });
 
-test('showLogin includes configured OAuth buttons', function () {
+test('showLogin includes configured OAuth buttons', function (bool $cp) {
     Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
     app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
@@ -81,12 +87,46 @@ test('showLogin includes configured OAuth buttons', function () {
         ],
     ]);
 
-    get(cp_url(CpAuthPath::Login->value))
+    // Without a site template, the front-end login page is Craft's own, which loads web components
+    get($cp ? cp_url(CpAuthPath::Login->value) : '/login')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/Login')
-            ->where('oauthLoginButtons.0', fn (string $button) => str_contains($button, 'Continue with Test OAuth') &&
-                str_contains($button, 'oauth/test/redirect')));
+            ->where('oauthLoginButtons.0', fn (string $button) => str_starts_with($button, '<craft-button href="'.($cp ? cp_url('oauth/test/redirect') : site_url('oauth/test/redirect')).'"') &&
+                str_contains($button, 'Continue with Test OAuth')));
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
+
+test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter', function () {
+    Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    app(GeneralConfig::class)->users->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+            'label' => 'Continue with Test OAuth',
+        ],
+    ]);
+
+    $templatesDir = sys_get_temp_dir().'/craft-login-oauth-test-'.uniqid();
+    File::ensureDirectoryExists($templatesDir);
+    File::put($templatesDir.'/login.twig', '{% for button in oauthLoginButtons %}{{ button }}{% endfor %}');
+    Aliases::set('@templates', $templatesDir);
+    TemplateMode::set(TemplateMode::Site);
+
+    try {
+        get('/login')
+            ->assertOk()
+            ->assertSee('<craft-button href="'.site_url('oauth/test/redirect').'" variant="outline" class="w-full" data-provider="test">Continue with Test OAuth</craft-button>', escape: false);
+    } finally {
+        File::deleteDirectory($templatesDir);
+    }
 });
 
 test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {

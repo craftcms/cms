@@ -147,11 +147,14 @@ class OAuth
     }
 
     /**
+     * @param  bool|null  $isCpRequest  Whether the buttons link to the control panel’s redirect routes. Defaults to
+     *                                  whether this is a control panel request. The `context` query param doesn't
+     *                                  count, so a site page can’t be made to reveal control panel URLs.
      * @return HtmlString[]
      */
     public function getLoginButtons(?bool $isCpRequest = null): array
     {
-        $isCpRequest ??= $this->isCpRequest();
+        $isCpRequest ??= request()->isCpRequest();
 
         return $this->getProviderDefinitions()
             ->map(function (ProviderDefinition $provider) use ($isCpRequest): ?HtmlString {

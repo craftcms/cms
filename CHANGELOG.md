@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Added the `registerWebComponents()` Twig function and `@craftRegisterWebComponents` Blade directive, which load Craft’s web components on site pages.
+- Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#21933](https://github.com/craftcms/cms/pull/21933))
+- Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#21933](https://github.com/craftcms/cms/pull/21933))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
