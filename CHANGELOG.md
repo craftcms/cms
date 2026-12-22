@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed a bug where Single sections added by project config, including when installing from existing project config, didn’t get an entry. ([#21932](https://github.com/craftcms/cms/pull/21932))
+- Fixed an error that occurred when a controller set `$allowAnonymous` to a boolean after initialization. ([#21977](https://github.com/craftcms/cms/issues/21977), [#21980](https://github.com/craftcms/cms/pull/21980))
 - Fixed an error that occurred on the login page when an OAuth provider was missing its client ID or secret. ([#21986](https://github.com/craftcms/cms/pull/21986))
 
 ## 6.0.0-beta.5 - 2026-12-21
@@ -1272,9 +1273,9 @@
 - Fixed a bug where element cards’ titles, chip attributes, and status badges had no space between them, and chip attributes were cut off on cover cards. ([#20947](https://github.com/craftcms/cms/pull/20947))
 - Fixed a bug where entry cards in element indexes didn’t show entries’ statuses. ([#20932](https://github.com/craftcms/cms/issues/20932), [#20942](https://github.com/craftcms/cms/pull/20942))
 - Fixed a bug where the card layout preview showed a status when the entry type’s “Show the Status field” setting was off. ([#20932](https://github.com/craftcms/cms/issues/20932), [#20945](https://github.com/craftcms/cms/pull/20945))
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. (GHSA-53c3-ggrg-m3hg)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-2xwp-6jjc-hfmm)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-r4pw-6wr6-6rm8)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SSRF vulnerability. ([GHSA-53c3-ggrg-m3hg](https://github.com/craftcms/cms/security/advisories/GHSA-53c3-ggrg-m3hg))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. ([GHSA-2xwp-6jjc-hfmm](https://github.com/craftcms/cms/security/advisories/GHSA-2xwp-6jjc-hfmm))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. ([GHSA-r4pw-6wr6-6rm8](https://github.com/craftcms/cms/security/advisories/GHSA-r4pw-6wr6-6rm8))
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability.
 
 ## 6.0.0-beta.1 - 2026-11-10
