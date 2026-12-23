@@ -993,8 +993,12 @@ class ElementSources
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
                                 // The handle was overridden, so combine it with any other instances of the same field
-                                // (from other layouts) that share its label and handle
-                                $groupedFieldInstances["$field->uid - {$layoutElement->label()} - $layoutElement->handle"] ??= $layoutElement;
+                                // (from other layouts) that share its label and handle. The label is untranslated, so
+                                // the grouping doesn't depend on the control panel language.
+                                $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
+                                    ? (Fields::getFieldByUid($field->uid)->name ?? $field->name)
+                                    : $layoutElement->label;
+                                $groupedFieldInstances["$field->uid - $label - $layoutElement->handle"] ??= $layoutElement;
                             }
                         }
                     }

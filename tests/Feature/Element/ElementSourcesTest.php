@@ -28,10 +28,16 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
+use Yiisoft\Translator\CategorySource;
+use Yiisoft\Translator\InMemoryMessageSource;
+use Yiisoft\Translator\IntlMessageFormatter;
+
+use function CraftCms\Cms\t;
 
 beforeEach(function () {
     $this->elementSources = app(ElementSources::class);
@@ -472,4 +478,22 @@ it('offers one column for a renamed field instance placed in several field layou
     $attributes = $this->elementSources->getTableAttributesForFieldLayouts($layouts);
 
     expect($attributes->pluck('label')->all())->toEqualCanonicalizing(['Plain Text', 'Plain Text 2', 'Other Text']);
+});
+
+it('keeps renamed field instances apart when their labels translate to the same text', function () {
+    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
+    Fields::refreshFields();
+    $messages = new InMemoryMessageSource;
+    $messages->write('site', 'de', ['Headline' => 'Titel', 'Title' => 'Titel']);
+    I18N::addCategorySources(new CategorySource('site', $messages, new IntlMessageFormatter));
+    app()->setLocale('de');
+
+    $layouts = collect(['Headline', 'Title'])
+        ->map(fn (string $label) => FieldLayoutModel::factory()->withContentTab([
+            new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => $label]),
+        ])->create())
+        ->map(fn (FieldLayoutModel $layout) => Fields::getLayoutById($layout->id));
+
+    expect(t('Headline', category: 'site'))->toBe('Titel')
+        ->and($this->elementSources->getTableAttributesForFieldLayouts($layouts)->pluck('label')->all())->toBe(['Titel', 'Titel']);
 });
