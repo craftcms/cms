@@ -154,6 +154,11 @@ readonly class PasswordController
 
         abort_if(is_null($user), 400, 'User not found');
 
+        // Even if they have administrateUsers permissions, only an admin should be able to change this for another admin
+        if ($user->admin) {
+            $this->requireAdmin();
+        }
+
         $user->passwordResetRequired = $required;
 
         if (! $elements->saveElement($user, false)) {

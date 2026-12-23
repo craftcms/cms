@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -82,3 +83,21 @@ test('requires a user who can access the control panel', function (string $actio
 
     expect(Cache::has('licensedDomain'))->toBeFalse();
 })->with(['headers', 'processResponseHeaders']);
+
+test('processResponseHeaders does not apply headers on a GET request', function () {
+    $user = UserModel::factory()->admin()->createElement();
+    UserPermissions::saveUserPermissions($user->id, ['accessCp']);
+    actingAs($user);
+    // Tests run as a console app, which caches the trial info under the control panel's host
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+
+    getJson(action([ApiController::class, 'processResponseHeaders']).'?'.http_build_query([
+        'headers' => [
+            'X-Craft-Allow-Trials' => '1',
+            'X-Craft-License-Domain' => 'example.com',
+        ],
+    ]))->assertClientError();
+
+    expect(Cache::has('editionTestableDomain@cms.example.com'))->toBeFalse()
+        ->and(Cache::has('licensedDomain'))->toBeFalse();
+});

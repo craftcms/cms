@@ -605,6 +605,13 @@ body:not(.dragging) .fld-tab .tab.draggable {
   background-color: var(--c-surface-overlay);
 }
 
+/* The library hides elements that are already in the layout and can't be
+   added twice. The `hidden` utility is layered, so it loses to the display
+   above. */
+.fld-element.hidden {
+  display: none;
+}
+
 body:not(.dragging) .fld-element {
   cursor: move;
   cursor: grab;
