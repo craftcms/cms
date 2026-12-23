@@ -28,15 +28,29 @@ readonly class EndpointConflicts
      */
     public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods, ?string $controller = null): ?string
     {
-        $path = '/'.trim($endpoint, '/');
+        return $this->findIn($this->router->getRoutes()->getRoutes(), $endpoint, $marker, $label, $methods, $controller);
+    }
+
+    /**
+     * Checks several endpoints against the same routes without rebuilding Laravel's cached routes for each check.
+     *
+     * @internal
+     *
+     * @param  Route[]  $routes
+     * @param  list<string>  $methods
+     * @param  class-string|null  $controller
+     */
+    public function findIn(array $routes, string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods, ?string $controller = null): ?string
+    {
+        $paths = ['/'.trim($endpoint, '/')];
         $triggers = self::triggers();
 
-        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+        foreach ($routes as $route) {
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too. Static routes match before the endpoint's routes, so they would take its requests.
             // Settings → Routes routes yield to endpoints, through ProjectConfigRouteValidator.
             if (
-                self::matchingPaths($route, [$path], $triggers) === []
+                self::matchingPaths($route, $paths, $triggers) === []
                 || $route->isFallback
                 || ($route->defaults[$marker] ?? false) === true
                 || $route->getControllerClass() === ProjectConfigRouteController::class
@@ -94,14 +108,21 @@ readonly class EndpointConflicts
         // `graphql.{format?}` matches `graphql`
         $literal = $parameter === false ? $uri : substr($uri, 0, (int) strrpos(substr($uri, 0, $parameter), '/'));
         $literal = trim($literal, '/');
-        $paths = array_filter($paths, fn (string $path): bool => str_starts_with(ltrim($path, '/'), $literal));
+        $matched = [];
+        $regex = null;
 
-        if ($paths === []) {
-            return [];
+        foreach ($paths as $path) {
+            $trimmed = ltrim($path, '/');
+            if (! str_starts_with($trimmed, $literal)) {
+                continue;
+            }
+
+            $regex ??= $route->toSymfonyRoute()->compile()->getRegex();
+            if (preg_match($regex, '/'.$trimmed) === 1) {
+                $matched[] = $path;
+            }
         }
 
-        $regex = $route->toSymfonyRoute()->compile()->getRegex();
-
-        return array_values(array_filter($paths, fn (string $path): bool => preg_match($regex, '/'.ltrim($path, '/')) === 1));
+        return $matched;
     }
 }

@@ -192,28 +192,23 @@ class UserPermissions
             return $this->getPermissionsByGroupId($group->id);
         }
 
-        return collect($this->canonicalPermissionNames($this->storedGroupPermissionsByUserId($userId)));
+        $permissions = $this->groupPermissionsQuery($userId)->pluck('p.name')->all();
+
+        return collect($this->canonicalPermissionNames($permissions));
     }
 
-    /**
-     * The names of the group permissions a given user has, as they're stored.
-     *
-     * @return string[]
-     */
-    private function storedGroupPermissionsByUserId(int $userId): array
+    private function groupPermissionsQuery(int $userId): Builder
     {
         $query = $this->createUserPermissionsQuery()
             ->join(Table::USERPERMISSIONS_USERGROUPS.' as p_g', 'p_g.permissionId', 'p.id');
 
         if (Edition::get() === Edition::Team) {
-            $query->where('p_g.groupId', UserGroups::getTeamGroup()->id);
-        } else {
-            $query
-                ->join(Table::USERGROUPS_USERS.' as g_u', 'g_u.groupId', 'p_g.groupId')
-                ->where('g_u.userId', $userId);
+            return $query->where('p_g.groupId', UserGroups::getTeamGroup()->id);
         }
 
-        return $query->pluck('p.name')->all();
+        return $query
+            ->join(Table::USERGROUPS_USERS.' as g_u', 'g_u.groupId', 'p_g.groupId')
+            ->where('g_u.userId', $userId);
     }
 
     /**
@@ -333,25 +328,16 @@ class UserPermissions
             return collect();
         }
 
-        return collect($this->canonicalPermissionNames($this->storedDirectPermissionsByUserId($userId)));
+        $permissions = $this->directPermissionsQuery($userId)->pluck('p.name')->all();
+
+        return collect($this->canonicalPermissionNames($permissions));
     }
 
-    /**
-     * The names of the permissions assigned directly to a given user, as they're stored.
-     *
-     * @return string[]
-     */
-    private function storedDirectPermissionsByUserId(int $userId): array
+    private function directPermissionsQuery(int $userId): Builder
     {
-        if (Edition::get()->value < Edition::Pro->value) {
-            return [];
-        }
-
         return $this->createUserPermissionsQuery()
             ->join(Table::USERPERMISSIONS_USERS.' as p_u', 'p_u.permissionId', 'p.id')
-            ->where('p_u.userId', $userId)
-            ->pluck('p.name')
-            ->all();
+            ->where('p_u.userId', $userId);
     }
 
     public function validatePermission(string $permission): bool
@@ -412,12 +398,17 @@ class UserPermissions
      */
     private function permissionMap(int $userId): array
     {
-        return $this->permissionMapsByUserId[$userId] ??= array_fill_keys(
-            array_map(Str::lower(...), isset($this->permissionsByUserId[$userId])
-                ? $this->permissionsByUserId[$userId]->all()
-                : $this->storedPermissionsByUserId($userId)),
-            true,
-        );
+        if (isset($this->permissionMapsByUserId[$userId])) {
+            return $this->permissionMapsByUserId[$userId];
+        }
+
+        $permissions = $this->permissionsByUserId[$userId] ?? $this->storedPermissionsByUserId($userId);
+        $map = [];
+        foreach ($permissions as $permission) {
+            $map[Str::lower($permission)] = true;
+        }
+
+        return $this->permissionMapsByUserId[$userId] = $map;
     }
 
     /**
@@ -427,10 +418,13 @@ class UserPermissions
      */
     private function storedPermissionsByUserId(int $userId): array
     {
-        return [
-            ...$this->storedGroupPermissionsByUserId($userId),
-            ...$this->storedDirectPermissionsByUserId($userId),
-        ];
+        $query = $this->groupPermissionsQuery($userId);
+
+        if (Edition::get()->value >= Edition::Pro->value) {
+            $query->unionAll($this->directPermissionsQuery($userId));
+        }
+
+        return $query->pluck('p.name')->all();
     }
 
     /**
@@ -443,7 +437,7 @@ class UserPermissions
     {
         Edition::require(Edition::Pro);
 
-        $storedPermissions = $this->storedDirectPermissionsByUserId($userId);
+        $storedPermissions = $this->directPermissionsQuery($userId)->pluck('p.name')->all();
 
         // Delete any existing user permissions
         DB::table(Table::USERPERMISSIONS_USERS)
