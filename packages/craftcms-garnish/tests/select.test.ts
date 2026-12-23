@@ -120,6 +120,27 @@ describe('Select', () => {
     select.destroy();
   });
 
+  it('marks the card an item wraps active, and not one nested in its body', () => {
+    const item = document.createElement('li');
+    const card = document.createElement('craft-card');
+    const nested = document.createElement('craft-card');
+    card.append(nested);
+    item.append(card);
+    document.body.append(item);
+    const select = new Select({multi: true, checkboxMode: true});
+    select.addItems([item]);
+
+    select.selectItem(item);
+    expect([
+      card.hasAttribute('active'),
+      nested.hasAttribute('active'),
+    ]).toEqual([true, false]);
+
+    select.deselectItem(item);
+    expect(card.hasAttribute('active')).toBe(false);
+    select.destroy();
+  });
+
   it('selects an item on click', () => {
     const a = makeItem();
     const select = new Select({multi: true});

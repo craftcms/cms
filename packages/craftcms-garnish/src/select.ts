@@ -150,11 +150,16 @@ const closestItemDirectionProps = {
 /** What a selectable `craft-card` reports when its checkbox is toggled. */
 type CardSelectionEvent = CustomEvent<{selected: boolean; shiftKey: boolean}>;
 
+/** The `craft-card` an item is, or wraps as a direct child. */
+function itemCard(item: Element): Element | null {
+  return item.localName === 'craft-card'
+    ? item
+    : item.querySelector(':scope > craft-card');
+}
+
 /** Gives a selected card its selected look, which its `active` attribute draws. */
 function setActive(item: Element, active: boolean): void {
-  if (item.localName === 'craft-card') {
-    item.toggleAttribute('active', active);
-  }
+  itemCard(item)?.toggleAttribute('active', active);
 }
 
 /** Checks a checkbox affordance that holds its own state, as a native or custom checkbox does. */
@@ -905,9 +910,7 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
   onCardSelectionChange(ev: CardSelectionEvent, item: HTMLElement): void {
     // Only the item's own card: one nested in its body belongs to another list.
     const card = ev.target as Element;
-    const ownCard =
-      item.localName === 'craft-card' ? item : item.querySelector('craft-card');
-    if (card !== ownCard) {
+    if (card !== itemCard(item)) {
       return;
     }
 
