@@ -856,6 +856,36 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
       expect(failures).toEqual([]);
     }
   );
+
+  it.each(['an unselected', 'a selected'])(
+    'keeps a subtitle at 4.5:1 in %s card of every color',
+    async (state) => {
+      const colors = [null, ...paletteColors];
+      document.body.innerHTML = `<div data-theme="${theme}" style="background: var(--c-surface-default)">${colors
+        .map(
+          (color) => `
+            <craft-card data-case="${color ?? 'uncolored'}" ${color ? `data-color="${color}"` : ''} ${state === 'a selected' ? 'active' : ''}>
+              <span slot="label">Block</span>
+              <span slot="subtitle">Preview</span>
+            </craft-card>`
+        )
+        .join('')}</div>`;
+      const cards = [...document.querySelectorAll<CraftCard>('craft-card')];
+      await Promise.all(cards.map((card) => card.updateComplete));
+
+      const failures = cards.flatMap((card) => {
+        const subtitle = card.querySelector('[slot="subtitle"]')!;
+        const ratio = contrast(
+          getComputedStyle(subtitle).color,
+          backdropOf(subtitle)
+        );
+
+        return ratio < 4.5 ? [`${card.dataset.case}: ${ratio.toFixed(2)}`] : [];
+      });
+
+      expect(failures).toEqual([]);
+    }
+  );
 });
 
 const GRAY_IMAGE = `data:image/svg+xml,${encodeURIComponent(

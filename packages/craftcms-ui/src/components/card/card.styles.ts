@@ -291,15 +291,14 @@ export default css`
     margin-block-start: calc((var(--c-size-control-sm) - 1cap) / 2);
   }
 
-  /* Takes the room the label leaves, on one line. Mixed from the header's own
-     text color, so it stays readable on colored and selected headers. */
+  /* Takes the room the label leaves, on one line. It keeps the header's text
+     color, which is paired with every header fill; faded, it isn't. */
   .card__subtitle::slotted(*) {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: color-mix(in oklab, currentColor 75%, transparent);
   }
 
   /* A heading label looks like any other. */
