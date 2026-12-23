@@ -674,21 +674,17 @@ readonly class Navigation
                 $headingId = $this->sourceItemId($indexUri, 'heading-'.($source['handle'] ?? Str::slug($heading)));
                 $headingIds[$headingId] = ($headingIds[$headingId] ?? 0) + 1;
 
-                // A blank heading separates a trailing run of un-configured
-                // sources rather than naming one, so it closes the open group
-                // instead of starting an empty one.
-                $group =
-                    $heading === ''
-                        ? null
-                        : new NavItem()
-                            ->id($headingIds[$headingId] > 1 ? "$headingId-{$headingIds[$headingId]}" : $headingId)
-                            ->label($heading)
-                            ->group(true)
-                            ->subnav([]);
+                // A blank heading still starts a group, without a label, so
+                // the sources after it don't look like part of the group
+                // above. Craft puts sources missing from customized sources,
+                // such as new sections', under one.
+                $group = new NavItem()
+                    ->id($headingIds[$headingId] > 1 ? "$headingId-{$headingIds[$headingId]}" : $headingId)
+                    ->label($heading)
+                    ->group(true)
+                    ->subnav([]);
 
-                if ($group !== null) {
-                    $items[] = $group;
-                }
+                $items[] = $group;
 
                 continue;
             }

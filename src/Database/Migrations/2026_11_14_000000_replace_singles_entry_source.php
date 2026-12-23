@@ -339,7 +339,13 @@ return new class extends Migration
             if ($source['type'] === ElementSources::TYPE_HEADING) {
                 // Singles had no heading of their own.
                 if (($source['handle'] ?? null) !== SectionType::Single->value) {
-                    $sources[] = ['type' => ElementSources::TYPE_HEADING, 'heading' => $source['heading']];
+                    // With its handle, so new sections still go under it, as
+                    // they did while the sources were never saved.
+                    $sources[] = array_filter([
+                        'type' => ElementSources::TYPE_HEADING,
+                        'heading' => $source['heading'],
+                        'handle' => $source['handle'] ?? null,
+                    ], fn ($value) => $value !== null);
                 }
 
                 continue;

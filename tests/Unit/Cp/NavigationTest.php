@@ -433,6 +433,43 @@ it('drops a heading whose members all turned out to be unusable', function () {
     expect($entries->subnav)->toBe([]);
 });
 
+it('sets sources under a blank heading apart from the group above it', function () {
+    $this->totalEditableSections = 1;
+
+    $sources = Mockery::mock(ElementSources::class);
+    $sources->shouldReceive('getPages')->andReturn(collect(['Entries']));
+    $sources->shouldReceive('getPageSettings')->andReturn([]);
+    $sources->shouldReceive('getSources')->andReturn(collect([
+        ['type' => ElementSources::TYPE_HEADING, 'heading' => 'Structures'],
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => 'section:abc', 'label' => 'Pages', 'data' => ['handle' => 'pages']],
+        // How ElementSources appends sources missing from customized
+        // sources, such as a new section's.
+        ['type' => ElementSources::TYPE_HEADING, 'heading' => ''],
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => 'section:def', 'label' => 'News', 'data' => ['handle' => 'news']],
+    ]));
+
+    $navigation = new Navigation(
+        Request::create('/admin/content/entries'),
+        Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
+        Mockery::mock(Utilities::class, [
+            'getAuthorizedUtilityTypes' => new Collection,
+        ]),
+        Cms::config(),
+        $sources,
+        cpSettings(),
+        noCustomNavigations(),
+        new NavCustomizer,
+    );
+
+    $children = findNavItem($navigation->getTree(), 'Entries')->subnav;
+
+    expect(array_map(fn ($item) => [$item->label, $item->group, array_column($item->subnav ?: [], 'label')], $children))
+        ->toBe([
+            ['Structures', true, ['Pages']],
+            ['', true, ['News']],
+        ]);
+});
+
 it('carries a plugin’s own icon into its settings nav item', function () {
     $settings = Mockery::mock(Settings::class, [
         'sectionName' => 'System',

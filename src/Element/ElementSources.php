@@ -265,6 +265,46 @@ class ElementSources
                 ! isset($nativeSourceKeys[$s['key']])
             ));
 
+            // A heading saved with its handle is still the element type's own,
+            // as saved for sources that were never customized, so a missing
+            // source listed under it goes at the end of its group, as it would
+            // with no saved sources. Customizing the sources drops handles.
+            $nativeHeadingHandle = null;
+
+            foreach ($nativeSources as $i => $s) {
+                if ($s['type'] === self::TYPE_HEADING) {
+                    $nativeHeadingHandle = $s['handle'] ?? null;
+
+                    continue;
+                }
+
+                if ($nativeHeadingHandle === null || ! isset($missingSources[$i])) {
+                    continue;
+                }
+
+                $heading = Arr::last(array_keys($sources), fn (int $j) => (
+                    $sources[$j]['type'] === self::TYPE_HEADING &&
+                    ($sources[$j]['handle'] ?? null) === $nativeHeadingHandle
+                ));
+
+                if ($heading === null) {
+                    continue;
+                }
+
+                $position = $heading + 1;
+
+                while (
+                    isset($sources[$position]) &&
+                    $sources[$position]['type'] !== self::TYPE_HEADING &&
+                    ($sources[$position]['page'] ?? null) === ($sources[$heading]['page'] ?? null)
+                ) {
+                    $position++;
+                }
+
+                array_splice($sources, $position, 0, [[...$s, 'page' => $sources[$heading]['page'] ?? null]]);
+                unset($missingSources[$i]);
+            }
+
             if (! empty($missingSources)) {
                 // If there are any headings, add a blank heading
                 if (Arr::first($sources, fn (array $source) => $source['type'] === self::TYPE_HEADING)) {

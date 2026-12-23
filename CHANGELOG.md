@@ -8,6 +8,8 @@
 - Fixed a bug where scheduled releases could stop publishing for a day after Laravel’s scheduler was stopped mid-run. ([#21296](https://github.com/craftcms/cms/pull/21296))
 - Fixed remote image transforms and the Yii adapter’s deferred file cleanup failing when Swoole or OpenSwoole is loaded.
 - Fixed an error that occurred when the configuration was cached and `.env` defined a variable more than once. ([#21305](https://github.com/craftcms/cms/issues/21305), [#21308](https://github.com/craftcms/cms/pull/21308))
+- Fixed a bug where new sections appeared under the last entry source heading on sites upgraded from Craft 5 with singles, rather than with the other sections of their type. ([#21307](https://github.com/craftcms/cms/issues/21307))
+- Fixed a bug where sections added after entry sources were customized appeared under the last heading in the control panel navigation, rather than set apart under a blank heading. ([#21307](https://github.com/craftcms/cms/issues/21307))
 
 ## 6.0.0-beta.3 - 2026-12-01
 

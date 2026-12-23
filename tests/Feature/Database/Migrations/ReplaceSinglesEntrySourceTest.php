@@ -19,6 +19,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -258,6 +259,38 @@ it('gives sections created afterward enabled sources on the first page shown', f
     expect($sources->keys()->all())->not->toContain("section:{$this->home->uid}")
         ->and($sources["section:$contact->uid"]['page'])->toBe('Entries')
         ->and($sources["section:$events->uid"]['page'])->toBe('Entries');
+});
+
+it('keeps grouping new sections by type until the sources are customized, as Craft 5 did', function () {
+    Section::factory()->create(['type' => SectionType::Structure, 'handle' => 'pages']);
+    Sections::refreshSections();
+    saveOldEntrySources(null);
+    runReplaceSinglesEntrySourceMigration();
+
+    actingAs(User::find()->one());
+    Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'blog']);
+    Section::factory()->create(['type' => SectionType::Structure, 'handle' => 'docs']);
+    Sections::refreshSections();
+    app()->forgetScopedInstances();
+
+    $outline = fn () => app(ElementSources::class)->getSources(Entry::class)
+        ->map(fn (array $source) => $source['type'] === ElementSources::TYPE_HEADING
+            ? "# {$source['heading']}"
+            : Sections::getSectionByUid(Str::after($source['key'], 'section:'))?->handle ?? $source['key'])
+        ->values()
+        ->all();
+
+    expect(array_slice($outline(), 2))->toBe(['# Channels', 'news', 'blog', '# Structures', 'pages', 'docs']);
+
+    // Saved from Customize Sources, they're customized: Craft 5 put a new
+    // section after them, under a blank heading.
+    app(ElementSources::class)->saveSources(Entry::class, app(ElementSources::class)->getSources(Entry::class, withDisabled: true)->all());
+    Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'events']);
+    Sections::refreshSections();
+    Entry::forgetSources();
+    app()->forgetScopedInstances();
+
+    expect(array_slice($outline(), 2))->toBe(['# Channels', 'news', 'blog', '# Structures', 'pages', 'docs', '# ', 'events']);
 });
 
 it('points fields restricted to the Singles source at the custom source', function () {
