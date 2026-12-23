@@ -1042,6 +1042,23 @@ it('makes non-plain small chips as tall as a medium button, thumbnail included',
   expect(heights[2]).toBeLessThan(32);
 });
 
+it('keeps medium and large chips as tall as their buttons in larger text', async () => {
+  await import('../../styles/cp.css');
+  document.body.innerHTML = ['medium', 'large']
+    .map(
+      (size) =>
+        `<div style="font: 16px/1.5 sans-serif"><craft-chip size="${size}">Label<div slot="suffix" style="block-size: 24px">×</div></craft-chip></div>`
+    )
+    .join('');
+  const heights = [];
+  for (const chip of document.querySelectorAll('craft-chip')) {
+    await chip.updateComplete;
+    heights.push(box(chip.shadowRoot!.querySelector('.cp-chip')!).height);
+  }
+
+  expect(heights).toEqual([32, 44]);
+});
+
 it('steps the thumbnail up from small to medium to large', async () => {
   await import('../../styles/cp.css');
   document.body.innerHTML = ['small', 'medium', 'large']

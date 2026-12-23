@@ -1,7 +1,10 @@
 import {css} from 'lit';
+import {controlHeightStyles} from '@src/styles/control-height.styles';
 import {tintedHost} from '@src/styles/tinted.styles';
 
 export default css`
+  ${controlHeightStyles}
+
   /*
    * A label link is decorated like any other link. ::slotted() only reaches a
    * link slotted straight into the chip; one nested a level down (inside a
@@ -98,15 +101,21 @@ export default css`
   /* As tall as a small suffix button, so adding one doesn't change the
      chip's height. */
   .cp-chip--small .cp-chip__body {
-    min-height: var(--c-size-control-sm);
+    min-height: var(--_control-sm);
   }
 
   /* Medium and large are as tall as a button of the same size, so the two
      line up side by side. */
   .cp-chip--medium {
     --_chip-spacing: 0.5em;
-    --_thumb-size: var(--c-size-control-md);
-    min-height: var(--c-size-control-md);
+    --_thumb-size: var(--_control-md);
+    min-height: var(--_control-md);
+    line-height: 1.25;
+  }
+
+  /* Room for a small button without growing the chip. */
+  .cp-chip--medium:not(.cp-chip--stacked) .cp-chip__suffix {
+    padding-block: 0;
   }
 
   /* Outside the plain appearance, small chips are as tall as a medium
@@ -114,25 +123,25 @@ export default css`
      keeps from the chip's edges. */
   .cp-chip--small:not(.cp-chip--plain) {
     --_thumb-size: calc(
-      var(--c-size-control-md) - var(--_border-width) * 2 -
+      var(--_control-md) - var(--_border-width) * 2 -
         var(--_chip-block-padding) * 2
     );
-    min-height: var(--c-size-control-md);
+    min-height: var(--_control-md);
   }
 
   .cp-chip--xsmall {
     --_thumb-size: calc(
-      var(--c-size-control-sm) - var(--_border-width) * 2 -
+      var(--_control-sm) - var(--_border-width) * 2 -
         var(--_chip-block-padding) * 2
     );
-    min-height: var(--c-size-control-sm);
+    min-height: var(--_control-sm);
     font-size: var(--c-text-sm);
   }
 
   .cp-chip--large {
     --_chip-spacing: 1em;
     --_thumb-size: calc(40rem / 16);
-    min-height: var(--c-size-control-lg);
+    min-height: var(--_control-lg);
   }
 
   /* Thumbnail sizes, overriding the one the chip's size gives it: two
