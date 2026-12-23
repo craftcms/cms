@@ -153,6 +153,11 @@
     id: Id,
     event: CustomEvent<{selected: boolean; shiftKey: boolean}>
   ): void {
+    // Only the item's own card: one nested in its body belongs to another list.
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
     props.selection.setChecked(id, event.detail.selected, {
       shiftKey: event.detail.shiftKey,
     });
