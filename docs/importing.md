@@ -249,7 +249,7 @@ All of them carry `importPlan` and `runId`. Failures are tracked across jobs thr
 
 Every importer extends `BaseImporter`, whose abstract `targetClass()` names what it imports
 into. Each importer also owns its settings: `settingsUi()`, `refreshSettingsUi()` and
-`getSettingsRules()` drive the step slideout in the CP and its validation. `settingsUi()` returns
+`getSettingsRules()` drive the step slideout in the control panel and its validation. `settingsUi()` returns
 a list of [UI](ui.md) nodes, which the step’s UI wraps in a `settings` `Scope`.
 
 - **`ElementImporter`** is abstract. Each importable element type is represented by its own
