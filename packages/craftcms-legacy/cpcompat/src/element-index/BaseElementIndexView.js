@@ -97,7 +97,10 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             }
 
             // The selection may have refused the change; show what it kept.
-            ev.target.selected = this.elementSelect.isSelected($item);
+            // A card shows it as `active`, a chip as `selected`.
+            ev.target[
+              ev.target.localName === 'craft-card' ? 'active' : 'selected'
+            ] = this.elementSelect.isSelected($item);
           }
         );
 
@@ -540,11 +543,15 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
     },
 
     onSelectionChange: function () {
-      // Selectable chips show the selection with their own checkbox.
+      // Selectable chips and cards show the selection with their own checkbox.
       for (const item of this.elementSelect?.$items ?? []) {
+        const selected = this.elementSelect.isSelected(item);
+        $(item).find('craft-chip[selectable]').prop('selected', selected);
+        // A card may be the element itself.
         $(item)
-          .find('craft-chip[selectable]')
-          .prop('selected', this.elementSelect.isSelected(item));
+          .children('craft-card[selectable]')
+          .addBack('craft-card[selectable]')
+          .prop('active', selected);
       }
 
       this.settings.onSelectionChange();
