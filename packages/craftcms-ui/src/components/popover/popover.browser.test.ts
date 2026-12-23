@@ -204,6 +204,29 @@ describe('when focus moves', () => {
 
     expect(popover.open).toBe(true);
   });
+
+  it('stays open, and checks a checkbox, when its label is clicked inside a focusable container', async () => {
+    const popover = await openWith(`
+      <main tabindex="-1">
+        <craft-popover>
+          <craft-button slot="invoker" type="button">Open</craft-button>
+          <div slot="content-body">
+            <h2 tabindex="-1">Columns</h2>
+            <label><input type="checkbox" /> Include sensitive data</label>
+          </div>
+        </craft-popover>
+      </main>
+    `);
+
+    page.getByRole('heading', {name: 'Columns'}).element().focus();
+    await userEvent.click(page.getByText('Include sensitive data'));
+    await popover.updateComplete;
+
+    expect(popover.open).toBe(true);
+    await expect
+      .element(page.getByRole('checkbox', {name: 'Include sensitive data'}))
+      .toBeChecked();
+  });
 });
 
 it('leaves a click outside a select’s open list to close only the list', async () => {
