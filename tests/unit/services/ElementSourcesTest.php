@@ -50,7 +50,7 @@ class ElementSourcesTest extends TestCase
         $language = Craft::$app->language;
         $i18n->translations['site'] = new MessageSource([
             'forceTranslation' => true,
-            'on missingTranslation' => function (MissingTranslationEvent $event) {
+            'on missingTranslation' => function (MissingTranslationEvent $event): void {
                 $event->translatedMessage = ['Headline' => 'Titel', 'Title' => 'Titel'][$event->message] ?? $event->message;
             },
         ]);
