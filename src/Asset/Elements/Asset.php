@@ -3500,14 +3500,14 @@ CSS,
         }
 
         $value = match ($attribute) {
-            'title' => $metadata->title !== $this->title ? $metadata->title : null,
-            'altText' => $metadata->altText !== $this->alt ? $metadata->altText : null,
-            'keywords' => $metadata->keywords !== [] ? implode(', ', $metadata->keywords) : null,
-            'dateTaken' => $metadata->dateTaken !== null ? $this->dateTakenText($metadata->dateTaken) : null,
-            default => $metadata->$attribute,
+            'title' => $metadata->title !== $this->title ? Html::encode($metadata->title) : null,
+            'altText' => $metadata->altText !== $this->alt ? Html::encode($metadata->altText) : null,
+            'keywords' => $metadata->keywords !== [] ? Html::encode(implode(', ', $metadata->keywords)) : null,
+            'dateTaken' => $metadata->dateTaken !== null ? I18N::getFormatter()->patternHtml($this->dateTakenText($metadata->dateTaken)) : null,
+            default => $metadata->$attribute !== null ? Html::encode($metadata->$attribute) : null,
         };
 
-        return Html::encode($value ?? '');
+        return $value ?? '';
     }
 
     /**

@@ -91,7 +91,7 @@ beforeEach(() => {
       error: shallowRef(null),
       httpStatus: shallowRef(null),
       modified: shallowRef([]),
-      savedAt: shallowRef(null),
+      savedAtHtml: shallowRef(null),
       status: shallowRef('idle'),
     },
     addToRelease: vi.fn(),

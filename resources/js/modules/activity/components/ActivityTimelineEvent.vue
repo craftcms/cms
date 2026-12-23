@@ -3,6 +3,7 @@
   import '@craftcms/ui/components/timeline-item/timeline-item';
   import {computed, useSlots} from 'vue';
   import type {ActivityEvent} from '@/modules/activity/composables/useActivityTimeline';
+  import ActivityTime from './ActivityTime.vue';
   import ActivityTimelineActor from './ActivityTimelineActor.vue';
   import ActivityTimelineChanges from './ActivityTimelineChanges.vue';
 
@@ -103,12 +104,7 @@
 
       <div slot="meta" class="activity-timeline__meta">
         <slot name="meta-start" />
-        <time
-          :datetime="event.occurredAt"
-          :title="event.formattedOccurredAt.full"
-        >
-          {{ event.formattedOccurredAt.time }}
-        </time>
+        <ActivityTime :event="event" />
       </div>
     </craft-timeline-item>
   </article>

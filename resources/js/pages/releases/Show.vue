@@ -17,10 +17,10 @@
   import ReleasePreview from '@/modules/releases/components/ReleasePreview.vue';
   import ReleaseStatusBadge from '@/modules/releases/components/ReleaseStatusBadge.vue';
   import {openUiModal} from '@/modules/ui/open-ui-modal';
-  import {
-    formatReleaseDate,
-    type ReleasePreviewPayload,
-  } from '@/modules/releases/types';
+  import type {ReleasePreviewPayload} from '@/modules/releases/types';
+  import ReleaseDate from '@/modules/releases/components/ReleaseDate.vue';
+  import TranslatedPhrase from '@/common/components/TranslatedPhrase.vue';
+  import {phrasePart} from '@/common/utils/phrase';
   import type {FormAction} from '@/common/types';
   import type {UiPayload} from '@/modules/ui/types';
 
@@ -164,18 +164,20 @@
     <LayoutSlot name="content-toolbar-meta">
       <ReleaseStatusBadge :status="release.status" />
       <span v-if="release.status === 'published' && release.publishedAt">
-        {{
-          t('Published {date}', {
-            date: formatReleaseDate(release.publishedAt),
-          })
-        }}
+        <TranslatedPhrase
+          :text="t('Published {date}', {date: phrasePart('date')})"
+        >
+          <template #date
+            ><ReleaseDate :value="release.publishedAt"
+          /></template>
+        </TranslatedPhrase>
       </span>
       <span v-else-if="release.targetDate && release.status !== 'scheduled'">
-        {{
-          t('Targeted for {date}', {
-            date: formatReleaseDate(release.targetDate),
-          })
-        }}
+        <TranslatedPhrase
+          :text="t('Targeted for {date}', {date: phrasePart('date')})"
+        >
+          <template #date><ReleaseDate :value="release.targetDate" /></template>
+        </TranslatedPhrase>
       </span>
       <span v-if="readinessSummary">{{ readinessSummary }}</span>
     </LayoutSlot>

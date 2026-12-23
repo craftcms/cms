@@ -27,6 +27,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
@@ -35,6 +36,7 @@ use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Nodes\ActionMenu as UiActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -566,6 +568,17 @@ describe('getMetadata', function () {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toHaveKey('Updated at');
+    });
+
+    test('marks Created at and Updated at with the formatting locale’s language', function () {
+        Cms::config()->timezone('UTC');
+        $this->entry->dateCreated = Date::parse('2026-11-09 14:05:00', 'UTC');
+        $this->entry->dateUpdated = Date::parse('2026-11-10 09:30:00', 'UTC');
+
+        $metadata = I18N::withLocale('en-US', 'el-GR', fn () => $this->entry->getMetadata());
+
+        expect($metadata['Created at'])->toBe("<span lang=\"el-GR\">9/11/2026, 2:05\u{202F}μ.μ.</span> UTC")
+            ->and($metadata['Updated at'])->toBe("<span lang=\"el-GR\">10/11/2026, 9:30\u{202F}π.μ.</span> UTC");
     });
 
     test('triggers ElementMetadataResolving event', function () {

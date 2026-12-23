@@ -5,11 +5,14 @@
    */
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
+  import TranslatedPhrase from '@/common/components/TranslatedPhrase.vue';
+  import {phrasePart} from '@/common/utils/phrase';
   import type {AutosaveStatus} from '@/modules/elements/composables/useElementAutosave';
 
   const props = defineProps<{
     status: AutosaveStatus;
-    savedAt?: string | null;
+    /** When it was saved, such as “at 2:05 PM”, as HTML from the server. */
+    savedAtHtml?: string | null;
     error?: string | null;
     httpStatus?: number | null;
   }>();
@@ -23,8 +26,8 @@
       case 'saving':
         return t('Saving…');
       case 'saved':
-        return props.savedAt
-          ? t('Saved {timestamp}', {timestamp: props.savedAt})
+        return props.savedAtHtml
+          ? t('Saved {timestamp}', {timestamp: phrasePart('timestamp')})
           : t('Saved');
       case 'failed':
         return props.error ?? t('Couldn’t save draft.');
@@ -65,7 +68,10 @@
         style="--size: 1em"
         slot="icon"
       ></craft-spinner>
-      {{ message }}
+      <TranslatedPhrase :text="message">
+        <!-- Encoded by the server, with its time marked with its language -->
+        <template #timestamp><span v-html="savedAtHtml"></span></template>
+      </TranslatedPhrase>
       <code v-if="errorCode" class="text-xs">{{ errorCode }}</code>
     </craft-callout>
 

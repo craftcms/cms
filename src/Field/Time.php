@@ -169,7 +169,9 @@ class Time extends Field implements InlineEditableFieldInterface, InputSchemaFie
             return '';
         }
 
-        return I18N::getFormatter()->asTime($value, Locale::LENGTH_SHORT);
+        $formatter = I18N::getFormatter();
+
+        return $formatter->patternHtml($formatter->asTime($value, Locale::LENGTH_SHORT));
     }
 
     #[Override]

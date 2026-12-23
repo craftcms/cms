@@ -120,6 +120,25 @@ it('shows only the affected ranges for the release’s major version, or all of 
   ]);
 });
 
+it('joins the affected ranges in the interface language, not the formatting locale’s', async () => {
+  const craft = window.Craft;
+  window.Craft = {
+    ...craft,
+    language: 'en',
+    formattingLocale: 'de-DE',
+  } as typeof window.Craft;
+
+  try {
+    await mount({version: '5.2.0', advisories});
+
+    expect(container!.textContent).toContain(
+      '>= 5.0.0-RC1, < 5.1.0 or >= 5.1.0, < 5.2.0'
+    );
+  } finally {
+    window.Craft = craft;
+  }
+});
+
 it('returns focus to the badge when Escape or the close button closes it', async () => {
   const invoker = await mount({version: '5.2.0', advisories});
   const popover = container!.querySelector('craft-popover')!;

@@ -23,6 +23,7 @@ use CraftCms\Cms\Http\Controllers\Elements\ActivityTimelineController;
 use CraftCms\Cms\Http\Requests\ActivityCommentRequest;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
@@ -221,6 +222,24 @@ it('formats timeline dates in the viewer preferred timezone', function () {
         ->assertJsonPath('events.0.formattedOccurredAt.dateLabel', 'Aug 26, 2026')
         ->assertJsonPath('events.0.formattedOccurredAt.time', '12:30 AM')
         ->assertJsonPath('events.0.formattedOccurredAt.full', 'August 26, 2026 at 12:30:00 AM GMT+2');
+});
+
+it('gives the language of each timeline date and time that isn’t in the control panel’s', function () {
+    Users::saveUserPreferences(User::findOne(), ['timeZone' => 'UTC']);
+    Date::setTestNow(new DateTimeImmutable('2026-11-04 14:05:00', new DateTimeZone('UTC')));
+    app(Activities::class)->record(new ElementUpdated(subject: $this->entry));
+
+    I18N::withLocale('en', 'ro-MD', fn () => postJson(action(ActivityTimelineController::class), [
+        'elementType' => Entry::class,
+        'elementId' => $this->entry->id,
+        'siteId' => $this->entry->siteId,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('events.0.formattedOccurredAt.dateLabel', '4 nov. 2026')
+        ->assertJsonPath('events.0.formattedOccurredAt.dateLang', 'ro-MD')
+        ->assertJsonPath('events.0.formattedOccurredAt.time', '14:05')
+        ->assertJsonPath('events.0.formattedOccurredAt.timeLang', null)
+        ->assertJsonPath('events.0.formattedOccurredAt.fullLang', 'ro-MD');
 });
 
 it('limits embedded timelines and returns every event for the full timeline', function () {

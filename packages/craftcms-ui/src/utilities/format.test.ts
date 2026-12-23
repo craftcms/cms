@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatDate,
   formatNumber,
+  formattingLang,
   formattingLocale,
 } from './format.js';
 
@@ -136,6 +137,83 @@ describe('formattingLocale', () => {
     document.documentElement.lang = 'fr';
 
     expect(formattingLocale()).toBe('fr');
+  });
+});
+
+describe('formattingLang', () => {
+  afterEach(() => {
+    delete (window as WindowWithCraft).Craft;
+  });
+
+  function setLocales(language: string, formattingLocale: string) {
+    (window as WindowWithCraft).Craft = {
+      setCookie: () => {},
+      language,
+      formattingLocale,
+    };
+  }
+
+  test('marks text with letters in the formatting locale’s language', () => {
+    setLocales('en', 'ro-MD');
+
+    expect(formattingLang('9 noiembrie 2026')).toBe('ro-MD');
+  });
+
+  test('leaves numeric dates and times unmarked', () => {
+    setLocales('en', 'ro-MD');
+
+    expect(formattingLang('09.11.2026, 14:05')).toBeUndefined();
+  });
+
+  test.for<[string, string, string]>([
+    ['en', 'es-MX', '9/11/2026, 7:03 p.m.'],
+    ['en', 'ko-KR', 'PM 7:03'],
+    ['es', 'en-US', '11/9/2026, 7:03 AM'],
+  ])(
+    'leaves a %s interface’s %s time unmarked when its only letters are an AM or PM marker written the same in that language',
+    ([language, locale, text]) => {
+      setLocales(language, locale);
+
+      expect(formattingLang(text)).toBeUndefined();
+    }
+  );
+
+  test.for<[string, string, string]>([
+    ['en', 'el-GR', '9/11/2026, 7:03 μ.μ.'],
+    ['en', 'es-MX', '9 nov 2026, 7:03 p.m.'],
+    // The marker’s letters inside a word are still a word
+    ['es', 'en-AU', 'pmpm 7:03 pm'],
+  ])(
+    'still marks a %s interface’s %s time with words of its own',
+    ([language, locale, text]) => {
+      setLocales(language, locale);
+
+      expect(formattingLang(text)).toBe(locale);
+    }
+  );
+
+  test('reads language IDs written with underscores', () => {
+    setLocales('en_US', 'ro_MD');
+
+    expect(formattingLang('9 noiembrie 2026')).toBe('ro-MD');
+  });
+
+  test('leaves text unmarked, rather than failing, when a language ID can’t be read', () => {
+    setLocales('en', 'not a locale');
+
+    expect(formattingLang('9 noiembrie 2026')).toBeUndefined();
+  });
+
+  test('leaves text unmarked when only the region differs', () => {
+    setLocales('en', 'en-GB');
+
+    expect(formattingLang('9 November 2026')).toBeUndefined();
+  });
+
+  test('takes another formatting locale, without its extensions', () => {
+    setLocales('en', 'en-US');
+
+    expect(formattingLang('9 nov. 2026', 'ro-MD-u-ca-gregory')).toBe('ro-MD');
   });
 });
 

@@ -65,6 +65,8 @@ class ElementRevisionsController
             ->paginate($tableRequest->limit(), pageName: $pageParam, page: $tableRequest->page())
             ->appends($tableRequest->except($pageParam));
 
+        $formatter = I18N::getFormatter();
+
         $table = Table::make('revisions')
             ->columns([
                 ['key' => 'revision', 'label' => t('Revision')],
@@ -72,7 +74,7 @@ class ElementRevisionsController
                 ['key' => 'creator', 'label' => t('Created by')],
                 ['key' => 'notes', 'label' => t('Notes')],
             ])
-            ->rows($paginator->getCollection()->map(function (ElementInterface $revision) use ($elementHtml): array {
+            ->rows($paginator->getCollection()->map(function (ElementInterface $revision) use ($elementHtml, $formatter): array {
                 $creator = $revision->getCreator();
 
                 return [
@@ -83,7 +85,7 @@ class ElementRevisionsController
                     ],
                     'dateCreated' => ['html' => Html::tag(
                         'time',
-                        Html::encode(I18N::getFormatter()->asDatetime($revision->dateCreated, Locale::LENGTH_SHORT, withTimeZone: true)),
+                        $formatter->dateTimeHtml($revision->dateCreated, Locale::LENGTH_SHORT, true),
                         ['datetime' => $revision->dateCreated->format(DateTimeInterface::ATOM)],
                     )],
                     'creator' => $creator ? ['html' => $elementHtml->elementChipHtml($creator)] : null,

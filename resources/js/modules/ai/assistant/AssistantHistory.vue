@@ -77,7 +77,11 @@
       </craft-action-item>
       <hr v-if="groups.length" />
       <template v-for="group in groups" :key="group.heading">
-        <div role="presentation" class="assistant-history__heading">
+        <div
+          role="presentation"
+          class="assistant-history__heading"
+          :lang="group.lang ?? undefined"
+        >
           {{ group.heading }}
         </div>
         <craft-action-item

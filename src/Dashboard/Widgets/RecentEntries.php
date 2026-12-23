@@ -303,7 +303,7 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
         return 'craft:widget-recent-entries';
     }
 
-    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, authors: list<array{id: int|null, name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>}>} */
+    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, dateLang: ?string, authors: list<array{id: int|null, name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>}>} */
     public function props(): array
     {
         // Entries pulled from a single section don't need it named, as the default title already does.
@@ -320,6 +320,7 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
                     : null,
                 'dateCreated' => $entry->dateCreated?->format(DATE_ATOM),
                 'dateLabel' => $entry->dateCreated ? I18N::getFormatter()->asTimestamp($entry->dateCreated, Locale::LENGTH_MEDIUM) : null,
+                'dateLang' => $entry->dateCreated ? I18N::getFormatter()->timestampLang($entry->dateCreated, Locale::LENGTH_MEDIUM) : null,
                 'authors' => Edition::get() !== Edition::Solo
                     ? array_values(array_map(fn (User $author): array => [
                         'id' => $author->id,

@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use DateInterval;
 use DateTimeInterface;
@@ -34,8 +35,20 @@ class Formatter
 
     public const string FORMAT_WIDTH_LONG = 'long';
 
+    /** Where a date or time written from a pattern goes in a timestamp’s phrase, until it’s put in. */
+    private const string PATTERN_MARKER = "\u{E000}";
+
     public ?string $locale {
         get => $this->locale ?? app()->getLocale();
+    }
+
+    /**
+     * The locale that words are written in, such as “Today”, “on Monday” or “2 hours ago”. The control panel sets
+     * it to the user’s language, as their formatting locale only picks the conventions dates and numbers follow.
+     * Defaults to {@see self::$locale}.
+     */
+    public ?string $textLocale {
+        get => $this->textLocale ?? $this->locale;
     }
 
     public string $timeZone {
@@ -68,6 +81,9 @@ class Formatter
 
     /** @var array<string, IntlDateFormatter> */
     private array $dateFormatters = [];
+
+    /** @var array<string, list<string>> */
+    private array $sharedDayPeriods = [];
 
     public function asCurrency(mixed $value, ?string $currency = null, bool $stripZeros = false): string
     {
@@ -235,25 +251,25 @@ class Formatter
 
         $parts = [];
         if ($interval->y > 0) {
-            $parts[] = t('{delta, plural, =1{1 year} other{# years}}', ['delta' => $interval->y], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 year} other{# years}}', ['delta' => $interval->y], locale: $this->textLocale);
         }
         if ($interval->m > 0) {
-            $parts[] = t('{delta, plural, =1{1 month} other{# months}}', ['delta' => $interval->m], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 month} other{# months}}', ['delta' => $interval->m], locale: $this->textLocale);
         }
         if ($interval->d > 0) {
-            $parts[] = t('{delta, plural, =1{1 day} other{# days}}', ['delta' => $interval->d], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 day} other{# days}}', ['delta' => $interval->d], locale: $this->textLocale);
         }
         if ($interval->h > 0) {
-            $parts[] = t('{delta, plural, =1{1 hour} other{# hours}}', ['delta' => $interval->h], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 hour} other{# hours}}', ['delta' => $interval->h], locale: $this->textLocale);
         }
         if ($interval->i > 0) {
-            $parts[] = t('{delta, plural, =1{1 minute} other{# minutes}}', ['delta' => $interval->i], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 minute} other{# minutes}}', ['delta' => $interval->i], locale: $this->textLocale);
         }
         if ($interval->s > 0) {
-            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
         }
         if ($interval->s === 0 && empty($parts)) {
-            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
             $isNegative = false;
         }
 
@@ -318,7 +334,7 @@ class Formatter
 
         if ($value instanceof DateInterval) {
             return CarbonInterval::instance($value)
-                ->locale($this->locale)
+                ->locale($this->textLocale)
                 ->forHumans(CarbonInterface::DIFF_RELATIVE_TO_NOW, false, 1);
         }
 
@@ -341,7 +357,7 @@ class Formatter
         $dateNow = Date::instance($dateNow)->setTimezone($this->timeZone);
 
         return $dateThen
-            ->locale($this->locale)
+            ->locale($this->textLocale)
             ->diffForHumans($dateNow, CarbonInterface::DIFF_RELATIVE_TO_NOW);
     }
 
@@ -357,7 +373,7 @@ class Formatter
             return t('{nFormatted} {n, plural, =1{byte} other{bytes}}', [
                 'n' => $bytes,
                 'nFormatted' => $this->asDecimal($bytes, 0),
-            ], locale: $this->locale);
+            ], locale: $this->textLocale);
         }
 
         $units = $this->sizeFormatBase === 1024
@@ -371,7 +387,7 @@ class Formatter
         return t("{nFormatted} {n, plural, =1{{$unit[0]}} other{{$unit[1]}}}", [
             'n' => abs($value),
             'nFormatted' => $this->asDecimal($value, $decimals),
-        ], locale: $this->locale);
+        ], locale: $this->textLocale);
     }
 
     public function asShortSize(string|int|float|null $bytes, ?int $decimals = null): string
@@ -385,7 +401,7 @@ class Formatter
         if ($bytes < $this->sizeFormatBase) {
             return t('{nFormatted} B', [
                 'nFormatted' => $this->asDecimal($bytes, 0),
-            ], locale: $this->locale);
+            ], locale: $this->textLocale);
         }
 
         $units = $this->sizeFormatBase === 1024
@@ -397,7 +413,7 @@ class Formatter
 
         return t("{nFormatted} {$units[(int) $index]}", [
             'nFormatted' => $this->asDecimal($value, $decimals),
-        ], locale: $this->locale);
+        ], locale: $this->textLocale);
     }
 
     public function asTime(int|string|DateTimeInterface $value, ?string $format = null, bool $withTimeZone = false): string
@@ -474,31 +490,92 @@ class Formatter
 
     public function asTimestamp(int|string|DateTimeInterface $value, ?string $format = null, bool $withPreposition = false): string
     {
+        [$phrase, $pattern] = $this->timestampPhrase($value, $format, $withPreposition);
+
+        return $pattern === null ? $phrase : str_replace(self::PATTERN_MARKER, $pattern, $phrase);
+    }
+
+    /**
+     * Returns a timestamp as [[asTimestamp()]] does, as HTML: the part written from one of this formatter’s
+     * patterns, such as the time in “at 2:05 PM”, is marked with its language when it needs one (see
+     * [[patternLang()]]), and the words around it are left in the text locale’s.
+     */
+    public function timestampHtml(int|string|DateTimeInterface $value, ?string $format = null, bool $withPreposition = false): string
+    {
+        [$phrase, $pattern] = $this->timestampPhrase($value, $format, $withPreposition);
+        $html = Html::encode($phrase);
+
+        return $pattern === null ? $html : str_replace(self::PATTERN_MARKER, $this->patternHtml($pattern), $html);
+    }
+
+    /**
+     * Returns a timestamp’s phrase, with [[PATTERN_MARKER]] where the date or time written from a pattern goes, and
+     * that date or time; or the timestamp in words, and null.
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    private function timestampPhrase(int|string|DateTimeInterface $value, ?string $format, bool $withPreposition): array
+    {
         $format ??= $this->defaultDateFormat;
         [$dateTime, $hasTimeInfo] = $this->parseDate($value, $format, false);
 
         if (is_string($dateTime)) {
-            return $dateTime;
+            return [$dateTime, null];
+        }
+
+        $words = $this->timestampWords($dateTime, $hasTimeInfo, $withPreposition);
+
+        if ($words !== null) {
+            return [$words, null];
         }
 
         if ($dateTime->isToday()) {
-            if (! $hasTimeInfo) {
-                return $withPreposition
-                    ? t('today', locale: $this->locale)
-                    : t('Today', locale: $this->locale);
+            return [
+                $withPreposition ? t('at {time}', ['time' => self::PATTERN_MARKER], locale: $this->textLocale) : self::PATTERN_MARKER,
+                $this->asTime($dateTime, $format),
+            ];
+        }
+
+        return [
+            $withPreposition ? t('on {date}', ['date' => self::PATTERN_MARKER], locale: $this->textLocale) : self::PATTERN_MARKER,
+            $this->asDate($dateTime, $format),
+        ];
+    }
+
+    /**
+     * Returns the language tag to mark {@see self::asTimestamp()}’s output with, for a timestamp without a preposition.
+     * It’s null for one written in words, such as “Yesterday” or “Monday”.
+     *
+     * @see self::patternLang()
+     */
+    public function timestampLang(int|string|DateTimeInterface $value, ?string $format = null): ?string
+    {
+        [$dateTime, $hasTimeInfo] = $this->parseDate($value, $format ?? $this->defaultDateFormat, false);
+
+        if (is_string($dateTime) || $this->timestampWords($dateTime, $hasTimeInfo, false) !== null) {
+            return null;
+        }
+
+        return $this->patternLang($this->asTimestamp($value, $format));
+    }
+
+    /** The words for a timestamp that’s recent enough to have them, or null for one to write from a pattern. */
+    private function timestampWords(CarbonInterface $dateTime, bool $hasTimeInfo, bool $withPreposition): ?string
+    {
+        if ($dateTime->isToday()) {
+            if ($hasTimeInfo) {
+                return null;
             }
 
-            $time = $this->asTime($dateTime, $format);
-
             return $withPreposition
-                ? t('at {time}', ['time' => $time], locale: $this->locale)
-                : $time;
+                ? t('today', locale: $this->textLocale)
+                : t('Today', locale: $this->textLocale);
         }
 
         if ($dateTime->isYesterday()) {
             return $withPreposition
-                ? t('yesterday', locale: $this->locale)
-                : t('Yesterday', locale: $this->locale);
+                ? t('yesterday', locale: $this->textLocale)
+                : t('Yesterday', locale: $this->textLocale);
         }
 
         if (
@@ -506,18 +583,100 @@ class Formatter
             && $dateTime->isBefore(Date::now($this->timeZone)->addDays(6)->endOfDay())
         ) {
             $day = (int) $dateTime->format('w');
-            $dayName = new Locale($this->locale)->getWeekDayName($day);
+            $dayName = new Locale($this->textLocale)->getWeekDayName($day);
 
             return $withPreposition
-                ? t('on {day}', ['day' => $dayName], locale: $this->locale)
+                ? t('on {day}', ['day' => $dayName], locale: $this->textLocale)
                 : $dayName;
         }
 
-        $date = $this->asDate($dateTime, $format);
+        return null;
+    }
 
-        return $withPreposition
-            ? t('on {date}', ['date' => $date], locale: $this->locale)
-            : $date;
+    /**
+     * Returns the language tag to mark a date or time written from one of this formatter’s patterns with, such as
+     * “4 noiembrie 2026”, so screen readers read it in that language: the formatting locale’s, when its language
+     * differs from the one words are written in and the text has letters. Numeric dates and times, such as
+     * “04.11.2026”, read the same either way, so they get none, as do times whose only letters are an AM or PM
+     * marker written the same in the language words are written in, such as Spanish “7:03 p.m.” for English.
+     */
+    public function patternLang(string $formatted): ?string
+    {
+        $tag = self::languageTag($this->locale);
+
+        if (
+            Locale::languageId($tag) === Locale::languageId(self::languageTag($this->textLocale))
+            || ! preg_match('/\p{L}/u', (string) preg_replace(
+                array_map(fn (string $marker): string => '/(?<!\p{L})'.preg_quote($marker, '/').'(?!\p{L})/u', $this->sharedDayPeriods()),
+                '',
+                $formatted,
+            ))
+        ) {
+            return null;
+        }
+
+        return $tag;
+    }
+
+    /**
+     * Returns the formatting locale’s AM and PM markers that the text locale writes the same, ignoring case, dots and
+     * spaces, such as Spanish “p.m.” and English “PM”.
+     *
+     * @return list<string>
+     */
+    private function sharedDayPeriods(): array
+    {
+        $key = "$this->locale|$this->textLocale";
+
+        return $this->sharedDayPeriods[$key] ??= (function (): array {
+            $markers = fn (string $locale): array => array_map(
+                fn (int $hour): string => (string) new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, 'a')
+                    ->format(gmmktime($hour, 0, 0, 1, 1, 2026)),
+                [0, 12],
+            );
+            $normalize = fn (string $marker): string => mb_strtolower((string) preg_replace('/[.\s]/u', '', $marker));
+            $own = array_map($normalize, $markers((string) $this->textLocale));
+
+            return array_values(array_filter(
+                $markers($this->locale),
+                fn (string $marker): bool => $marker !== '' && in_array($normalize($marker), $own, true),
+            ));
+        })();
+    }
+
+    /**
+     * Returns a date or time written from one of this formatter’s patterns as HTML, in a `<span>` marked with its
+     * language when it needs one (see [[patternLang()]]).
+     */
+    public function patternHtml(string $formatted): string
+    {
+        $lang = $this->patternLang($formatted);
+
+        return $lang === null ? Html::encode($formatted) : Html::tag('span', Html::encode($formatted), ['lang' => $lang]);
+    }
+
+    /**
+     * Returns a date and time as HTML, written as [[asDateTime()]] writes it, marked with its language when it needs
+     * one (see [[patternHtml()]]). The time zone abbreviation added after it, such as “UTC” or “CET”, isn’t written
+     * in any one language, so it’s left out of the mark, and doesn’t make a numeric date need one.
+     */
+    public function dateTimeHtml(int|string|DateTimeInterface $value, ?string $format = null, bool $withTimeZone = false): string
+    {
+        $formatted = $this->asDateTime($value, $format);
+        $withZone = $withTimeZone ? $this->asDateTime($value, $format, true) : $formatted;
+
+        // A pattern with its own time zone field writes it in the formatting locale’s language, so it’s kept in
+        if ($withZone === $formatted || ! str_starts_with($withZone, "$formatted ")) {
+            return $this->patternHtml($withZone);
+        }
+
+        return $this->patternHtml($formatted).Html::encode(substr($withZone, strlen($formatted)));
+    }
+
+    /** A locale ID as a plain BCP 47 language tag, without keywords such as `@calendar=persian`. */
+    private static function languageTag(string $locale): string
+    {
+        return str_replace('_', '-', explode('@', $locale, 2)[0]);
     }
 
     public function willBeMisrepresented(mixed $value): bool

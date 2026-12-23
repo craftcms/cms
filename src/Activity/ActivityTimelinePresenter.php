@@ -156,9 +156,12 @@ class ActivityTimelinePresenter
             'occurredAt' => $root->occurredAt->toIso8601String(),
             'formattedOccurredAt' => [
                 'date' => $occurredAt->toDateString(),
-                'dateLabel' => $formatter->asDate($occurredAt, Locale::LENGTH_MEDIUM),
-                'time' => $formatter->asTime($occurredAt, Locale::LENGTH_SHORT),
-                'full' => $formatter->asDateTime($occurredAt, Locale::LENGTH_LONG, true),
+                'dateLabel' => $dateLabel = $formatter->asDate($occurredAt, Locale::LENGTH_MEDIUM),
+                'dateLang' => $formatter->patternLang($dateLabel),
+                'time' => $time = $formatter->asTime($occurredAt, Locale::LENGTH_SHORT),
+                'timeLang' => $formatter->patternLang($time),
+                'full' => $full = $formatter->asDateTime($occurredAt, Locale::LENGTH_LONG, true),
+                'fullLang' => $formatter->patternLang($full),
             ],
             'actor' => [
                 'type' => $event->actorType,

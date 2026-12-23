@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
@@ -17,6 +18,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -167,6 +169,25 @@ describe('index', function () {
                 ->has('ui.nodes.0.props.rows', 2)
                 ->where('ui.nodes.0.props.pagination.total', 4)
                 ->where('ui.nodes.0.props.pagination.last_page', 2));
+    });
+
+    it('marks each revision’s date with the formatting locale’s language', function () {
+        Cms::config()->timezone('UTC');
+        $entry = EntryModel::factory()
+            ->forSection($this->section)
+            ->forEntryType($this->entryType)
+            ->createElement(['title' => 'Dated', 'slug' => 'dated']);
+        $entry->title = 'Dated again';
+        Elements::saveElement($entry);
+
+        // Greek writes “π.μ.” or “μ.μ.” in every short date and time
+        I18N::withLocale('en-US', 'el-GR', fn () => get(cp_url("revisions/$entry->id-$entry->slug"))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('ui.nodes.0.props.rows.0.dateCreated.html', fn (string $html): bool => (bool) preg_match(
+                    '/^<time datetime="[^"]+"><span lang="el-GR">[^<]+\x{202F}[πμ]\.μ\.<\/span> UTC<\/time>$/u',
+                    $html,
+                ))));
     });
 
     it('returns 400 when the element type does not support revisions', function () {

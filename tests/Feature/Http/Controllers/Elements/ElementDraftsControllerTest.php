@@ -30,6 +30,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -653,6 +654,20 @@ describe('store', function () {
             // …and both describe the moment the draft was actually saved, rather than agreeing on
             // an instant that’s a timezone offset away from it.
             ->and(abs($response->json('updatedTimestamp') - now()->getTimestamp()))->toBeLessThan(30);
+    });
+
+    it('marks the saved time with the formatting locale’s language, apart from the words around it', function () {
+        $entry = EntryModel::factory()->createElement([
+            'title' => 'Canonical Title',
+            'slug' => 'canonical-title',
+        ]);
+
+        $response = I18N::withLocale('de-DE', 'el-GR', fn () => postJson(
+            cp_url('actions/elements/save-draft'),
+            elementDraftsControllerPayload($entry, ['title' => 'Draft Title', 'slug' => 'draft-title']),
+        )->assertOk());
+
+        expect($response->json('timestampHtml'))->toMatch('/^\S+ <span lang="el-GR">\d{1,2}:\d{2}\x{202F}[πμ]\.μ\.<\/span>$/u');
     });
 
     it('forbids saving a peer draft without save permission', function () {
