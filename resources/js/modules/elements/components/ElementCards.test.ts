@@ -2,6 +2,7 @@ import {createApp, h, nextTick} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import ElementCards from './ElementCards.vue';
 import {useSelectable} from '@/common/composables/useSelectable';
+import {cardOf} from '@/test/card-select';
 
 vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
@@ -91,9 +92,9 @@ describe('ElementCards', () => {
     const {root} = mount();
     await nextTick();
 
-    const labels = [
-      ...root.querySelectorAll('li craft-checkbox label[slot="label"]'),
-    ].map((el) => el.textContent);
+    const labels = [...root.querySelectorAll('li')].map(
+      (item) => cardOf(item).selectLabel
+    );
 
     expect(labels).toEqual(['Select Homepage', 'Select Untitled entry']);
   });

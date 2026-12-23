@@ -365,6 +365,7 @@
       :view="model.view"
       :toolbar-as-form="false"
       table-appearance="plain"
+      card-size="small"
       :quick-edit="quickEdit"
       :footer-active="queryState.selection.hasSelection.value"
       :item-behavior="{
@@ -483,10 +484,6 @@
 
   .nested-index :deep(.element-index__footer) {
     position: static;
-  }
-
-  .nested-index :deep(craft-card::part(body)) {
-    padding: var(--c-spacing-md);
   }
 
   .nested-index :deep(.card-grid:not(.card-grid--single)) {

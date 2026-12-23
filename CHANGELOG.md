@@ -2,10 +2,27 @@
 
 ## Unreleased
 
+- Element cards without a title now have a header bar.
+- Added the `selectable`, `select-label` and `select-disabled` attributes to `<craft-card>`.
+- Added the `modified` attribute to `<craft-card>`.
+- `<craft-card>` now gets all of its styles, including those for its `data-color`, from the component rather than the control panel’s stylesheet.
+- Added the `header-content` and `footer-content` slots to `<craft-card>`, and the `header-content` and `label` slots to `<craft-pane>`.
+- Added the `collapsible` attribute to `<craft-card>`.
+- Added the `size` attribute to `<craft-card>`.
+- Added the `subtitle` slot to `<craft-card>`.
+- `<craft-pane>`’s title now matches the control panel’s third-level heading style.
+- Added the `heading-level` attribute to `<craft-card>`.
+- `<craft-card>`’s `label` part is now also named `title`, and `<craft-pane>`’s `title` part is now also named `label`.
+- Deprecated `<craft-card>`’s `header` slot. `header-content` should be used instead.
+- `<craft-card>` and `<craft-pane>` no longer render a header or footer for slots that hold only empty wrappers.
+- `<craft-pane>`’s header now has the same block padding as its footer.
+- Element cards no longer have `thumb-start` or `thumb-end` classes.
+- Added `CraftCms\Cms\Cp\Html\ElementHtml::cardLabelHtml()`.
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))
 - Fixed a bug where horizontal rules in field layouts had no spacing around them in element edit forms. ([#22026](https://github.com/craftcms/cms/issues/22026), [#22027](https://github.com/craftcms/cms/pull/22027))
+- Fixed a bug where dashboard widgets could get stray `id`, `data` and `widget` attributes.
 
 ## 6.0.0-beta.6 - 2026-12-22
 

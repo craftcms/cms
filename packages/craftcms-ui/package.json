@@ -30,7 +30,7 @@
     "prestorybook": "pnpm run build:manifest",
     "watch:manifest": "pnpm run build:manifest --watch",
     "storybook": "run-p -l watch:manifest storybook:dev",
-    "storybook:dev": "storybook dev -p 6006",
+    "storybook:dev": "node ./scripts/storybook-dev.js",
     "prebuild:storybook": "pnpm run build:manifest",
     "build:storybook": "storybook build",
     "build:manifest": "custom-elements-manifest analyze --litelement --outdir dist",

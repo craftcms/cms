@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
-  import '@craftcms/ui/components/disclosure/disclosure';
   import {computed, shallowRef} from 'vue';
   import Modal from '@/common/components/Modal.vue';
   import ActivityTimelineChangeList from './ActivityTimelineChangeList.vue';
@@ -22,41 +21,37 @@
 </script>
 
 <template>
+  <!-- A short list opens in place; a long one opens in a modal, so the card
+    stays collapsed to its header. -->
   <craft-card
+    v-if="showInline"
+    size="small"
     data-color="white"
     class="activity-timeline__changes"
-    :class="{'activity-timeline__changes--collapsible': showInline}"
+    :label="changeCountLabel(changes.length)"
+    collapsible
+    collapsed
   >
-    <craft-disclosure v-if="showInline" appearance="plain">
-      <craft-button
-        slot="invoker"
-        type="button"
-        variant="plain"
-        size="small"
-        flush="inline"
-        icon="chevron-right"
-        icon-position="suffix"
-      >
-        {{ changeCountLabel(changes.length) }}
-      </craft-button>
-      <ActivityTimelineChangeList
-        slot="content"
-        class="activity-timeline__change-list"
-        :changes="changes"
-      />
-    </craft-disclosure>
+    <ActivityTimelineChangeList :changes="changes" />
+  </craft-card>
 
-    <div v-else class="activity-timeline__changes-summary">
-      <span>{{ changeCountLabel(changes.length) }}</span>
-      <craft-button
-        type="button"
-        size="small"
-        variant="outline"
-        @click="modalActive = true"
-      >
-        {{ t('Expand') }}
-      </craft-button>
-    </div>
+  <craft-card
+    v-else
+    size="small"
+    data-color="white"
+    class="activity-timeline__changes"
+    :label="changeCountLabel(changes.length)"
+    collapsed
+  >
+    <craft-button
+      slot="actions"
+      type="button"
+      size="small"
+      variant="outline"
+      @click="modalActive = true"
+    >
+      {{ t('Expand') }}
+    </craft-button>
   </craft-card>
 
   <Teleport to="body">
@@ -85,32 +80,6 @@
 
 <style scoped>
   .activity-timeline__changes {
-    --c-card-padding-inline: var(--c-spacing-md);
-    --c-card-padding-block: calc(
-      var(--c-spacing-md) - var(--c-spacing-sm) - 1px
-    );
     font-size: 0.875em;
-  }
-
-  .activity-timeline__changes--collapsible {
-    craft-disclosure {
-      display: flex;
-      flex-direction: column;
-    }
-
-    [slot='invoker'] {
-      align-self: start;
-    }
-  }
-
-  .activity-timeline__change-list {
-    margin-block-start: var(--c-spacing-sm);
-  }
-
-  .activity-timeline__changes-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--c-spacing-sm);
   }
 </style>

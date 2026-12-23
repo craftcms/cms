@@ -128,29 +128,39 @@
           </h3>
 
           <craft-tabs :label="t('AI assistants')" sync-location-hash="false">
-            <template v-for="client in clients" :key="client.name">
+            <template v-for="(client, index) in clients" :key="client.name">
               <craft-tab slot="tab">{{ client.name }}</craft-tab>
               <div slot="panel">
                 <div class="mcp-endpoint__panel">
                   <p>{{ client.instructions }}</p>
-                  <figure
+                  <!-- A slotted <figcaption> can't caption a <figure>, so the
+                       pane takes the figure role and is labelled by its caption. -->
+                  <craft-pane
                     v-if="client.snippet"
+                    variant="code"
+                    padding="lg"
                     class="mcp-endpoint__snippet"
                     data-theme="dark"
+                    role="figure"
+                    :aria-labelledby="`mcp-endpoint-caption-${index}`"
                   >
-                    <figcaption class="mcp-endpoint__snippet-header">
-                      <span>{{ client.caption }}</span>
-                      <craft-copy-button
-                        :value="client.snippet"
-                        :tooltip-label="t('Copy')"
-                      ></craft-copy-button>
-                    </figcaption>
+                    <span
+                      :id="`mcp-endpoint-caption-${index}`"
+                      slot="label"
+                      class="mcp-endpoint__snippet-caption"
+                      >{{ client.caption }}</span
+                    >
+                    <craft-copy-button
+                      slot="header-actions"
+                      :value="client.snippet"
+                      :tooltip-label="t('Copy')"
+                    ></craft-copy-button>
                     <CodeHighlight
                       class="mcp-endpoint__snippet-code"
                       :language="client.language ?? 'shell'"
                       :code="client.snippet"
                     />
-                  </figure>
+                  </craft-pane>
                 </div>
               </div>
             </template>
@@ -234,28 +244,31 @@
     padding-block-start: var(--c-spacing-md);
   }
 
+  /* data-theme paints the host's own background, so it needs the pane's
+     corners too. */
   .mcp-endpoint__snippet {
-    margin: 0;
-    overflow: hidden;
-    border: 1px solid transparent;
-    border-radius: var(--c-radius-lg);
+    --c-pane-radius: var(--c-radius-lg);
+    border-radius: var(--c-pane-radius);
+    margin-block-end: 0;
   }
 
-  .mcp-endpoint__snippet-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--c-spacing-md);
-    padding-inline: var(--c-spacing-lg) var(--c-spacing-sm);
+  .mcp-endpoint__snippet::part(header) {
+    padding-inline-end: var(--c-spacing-sm);
+    min-block-size: 0;
     padding-block: var(--c-spacing-xs);
-    color: var(--c-text-quiet);
+  }
+
+  .mcp-endpoint__snippet::part(body) {
+    padding-block: var(--c-spacing-md);
+  }
+
+  .mcp-endpoint__snippet-caption {
+    color: var(--c-text-default);
     font-family: var(--c-font-mono);
     font-size: var(--text-xs);
-    border-block-end: 1px solid currentColor;
-    border-block-end-color: var(--c-color-neutral-border-quiet);
   }
 
-  .mcp-endpoint__snippet-header craft-copy-button::part(button) {
+  .mcp-endpoint__snippet craft-copy-button::part(button) {
     justify-content: center;
     min-inline-size: 1.75rem;
     min-block-size: 1.75rem;
@@ -264,9 +277,6 @@
   }
 
   .mcp-endpoint__snippet-code {
-    margin: 0;
-    padding-block: var(--c-spacing-md);
-    padding-inline: var(--c-spacing-lg);
     font-family: var(--c-font-mono);
     font-size: var(--text-sm);
     line-height: 1.6;
@@ -278,11 +288,5 @@
     padding-block-start: var(--c-spacing-lg);
     color: var(--c-text-quiet);
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
-  }
-
-  @media (forced-colors: active) {
-    .mcp-endpoint__snippet-header {
-      border-block-end-color: CanvasText;
-    }
   }
 </style>

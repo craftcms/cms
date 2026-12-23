@@ -7,16 +7,13 @@
 </script>
 
 <template>
-  <CodeHighlight language="json" :value="data" class="var-dump" />
+  <craft-pane variant="code" padding="md">
+    <CodeHighlight language="json" :value="data" class="var-dump" />
+  </craft-pane>
 </template>
 
-<style scoped lang="scss">
+<style scoped>
   .var-dump {
     font-size: 0.7rem;
-    padding: var(--c-spacing-md);
-    border: 1px solid var(--c-color-neutral-border-quiet);
-    background-color: var(--c-color-neutral-fill-quiet);
-    border-radius: var(--c-radius-md);
-    overflow: auto;
   }
 </style>

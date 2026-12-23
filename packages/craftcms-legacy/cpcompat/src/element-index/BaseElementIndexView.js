@@ -87,6 +87,9 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             }
 
             const {selected, shiftKey} = ev.originalEvent.detail;
+            // Selecting a range focuses the item's first control. The checkbox
+            // keeps focus instead, so Space can clear it again.
+            const checkbox = ev.target.shadowRoot?.activeElement;
 
             if (selected && shiftKey) {
               this.elementSelect.selectRange($item, true);
@@ -96,8 +99,13 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
               this.elementSelect.deselectItem($item);
             }
 
+            checkbox?.focus({preventScroll: true});
+
             // The selection may have refused the change; show what it kept.
-            ev.target.selected = this.elementSelect.isSelected($item);
+            // A card shows it as `active`, a chip as `selected`.
+            ev.target[
+              ev.target.localName === 'craft-card' ? 'active' : 'selected'
+            ] = this.elementSelect.isSelected($item);
           }
         );
 
@@ -215,6 +223,11 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             'aria-checked': 'true',
           });
           $element.find('craft-chip[selectable]').prop('selected', true);
+          // A card may be the element itself.
+          $element
+            .find('craft-card[selectable]')
+            .addBack('craft-card[selectable]')
+            .prop({active: true, selectDisabled: true});
 
           // remove other focusable elements from the tab order
           this.disableFocusableElements($element);
@@ -224,6 +237,10 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
         if (!this.canSelectElement($element)) {
           $element.find('.checkbox').remove();
           $element.find('craft-chip[selectable]').removeAttr('selectable');
+          $element
+            .find('craft-card[selectable]')
+            .addBack('craft-card[selectable]')
+            .removeAttr('selectable');
         }
       }
     },
@@ -531,11 +548,15 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
     },
 
     onSelectionChange: function () {
-      // Selectable chips show the selection with their own checkbox.
+      // Selectable chips and cards show the selection with their own checkbox.
       for (const item of this.elementSelect?.$items ?? []) {
+        const selected = this.elementSelect.isSelected(item);
+        $(item).find('craft-chip[selectable]').prop('selected', selected);
+        // A card may be the element itself.
         $(item)
-          .find('craft-chip[selectable]')
-          .prop('selected', this.elementSelect.isSelected(item));
+          .children('craft-card[selectable]')
+          .addBack('craft-card[selectable]')
+          .prop('active', selected);
       }
 
       this.settings.onSelectionChange();

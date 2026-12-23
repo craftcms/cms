@@ -1180,3 +1180,16 @@ it('adds the element type’s mandatory fields to the layout it applies settings
     expect(array_column($response->json('config.elements'), 'type'))
         ->toEqualCanonicalizing([LabelField::class, AddressField::class, CountryCodeField::class]);
 });
+
+it('heads the card preview with the name and icon its form sends', function () {
+    $header = fn (array $data) => new Crawler('<div>'.$this->postJson(action([FieldsController::class, 'renderCardPreview']), [
+        'fieldLayoutConfig' => ['type' => Entry::class, 'tabs' => []],
+        ...$data,
+    ])->assertOk()->json('previewHtml').'</div>')->filter('craft-card > [slot="header-content"]');
+
+    $sent = $header(['appearance' => ['name' => ' Article ', 'icon' => 'newspaper']]);
+
+    expect($sent->filter('[data-card-label]')->text())->toBe('Article')
+        ->and($sent->filter('craft-icon')->attr('name'))->toBe('newspaper')
+        ->and($header([])->children()->count())->toBe(0);
+});

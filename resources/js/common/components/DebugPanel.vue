@@ -22,7 +22,8 @@
       <VarDump
         v-if="open"
         :data="data"
-        class="max-h-[50vh] max-w-[600px] overflow-scroll absolute transform -translate-full"
+        class="max-w-[600px] absolute transform -translate-full"
+        style="--c-pane-max-block-size: 50vh"
       />
       <craft-button v-if="open" icon type="button" @click="open = false">
         <craft-icon

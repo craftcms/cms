@@ -206,7 +206,6 @@ describe('elementCardHtml', function () {
             ->createElementWithFields()->element;
         $layout = $entry->getFieldLayout();
         $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
-        $attributes = $this->elementHtml->elementCardAttributes($entry);
         $inline = $this->elementHtml->elementCardHtml($entry);
         $separate = $this->elementHtml->elementCardThumbHtml($entry);
 
@@ -214,11 +213,9 @@ describe('elementCardHtml', function () {
             ->not->toContainTag('craft-thumbnail');
 
         if ($supportedMode === 'fit') {
-            expect($attributes['class'])->toContain('thumb-end');
             expect($inline)->toContainTag('craft-thumbnail', ['mode' => 'fit', 'sizes' => 'calc(120rem/16)']);
             expect($separate)->toContainTag('craft-thumbnail', ['mode' => 'fit', 'sizes' => 'calc(120rem/16)']);
         } else {
-            expect($attributes['class'])->not->toContain('thumb-end');
             expect($inline)->not->toContainTag('craft-thumbnail');
             expect($separate)->toBe('');
         }
@@ -232,6 +229,12 @@ describe('elementCardHtml', function () {
         'the current user, with only Edit' => [fn () => User::findOne(1), true],
         'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
     ]);
+
+    it('puts the card’s title bar in its header', function () {
+        $html = $this->elementHtml->elementCardHtml(Entry::factory()->createElement(), ['showActionMenu' => true]);
+
+        expect($html)->toContainTag('div', ['slot' => 'header-content']);
+    });
 
     it('renders hidden input in field context', function () {
         $user = User::findOne(1);
@@ -430,8 +433,21 @@ describe('elementCardHtml', function () {
             ->and($parts[0]->thumbHtml)->toContain('<svg')
             ->and($parts[1]->thumbHtml)->toContain('<svg')
             ->and([...get_object_vars($parts[1]), 'thumbHtml' => null])->toBe([...get_object_vars($parts[0]), 'thumbHtml' => null])
-            ->and($parts[0]->actionsHtml)->not->toContain('role="checkbox"')
-            ->and($html)->toContain('role="checkbox"');
+            ->and($parts[0]->attributes)->not->toHaveKey('selectable')
+            ->and($html)->not->toContain('<craft-checkbox');
+    });
+
+    it('lets a selectable card draw its own labelled checkbox', function () {
+        $user = User::findOne(1);
+
+        expect($this->elementHtml->elementCardHtml($user, ['selectable' => true]))
+            ->toContainTag('craft-card', [
+                'selectable' => true,
+                'select-label' => "Select {$user->getUiLabel()}",
+            ])
+            ->not->toContain('<craft-checkbox')
+            ->and($this->elementHtml->elementCardHtml($user))
+            ->not->toContain('selectable');
     });
 });
 

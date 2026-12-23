@@ -120,7 +120,7 @@ describe('refreshElementInstances()', () => {
 
   it('keeps a card’s actions and active state while its title changes', async () => {
     const card = (title: string, actions: string, attrs = '') =>
-      `<craft-card id="card-1" class="element card" data-type="${ENTRY}" data-id="7" data-site-id="1" data-settings='{"ui":"card"}' ${attrs}><div class="card-titlebar"><div class="card-titlebar-label">${title}</div><div class="card-actions-container"><div class="card-actions">${actions}</div></div></div><div class="card-main">${title} body</div></craft-card>`;
+      `<craft-card id="card-1" class="element card" data-type="${ENTRY}" data-id="7" data-site-id="1" data-settings='{"ui":"card"}' ${attrs}><div class="card-titlebar" slot="header-content"><div class="card-titlebar-label">${title}</div><div class="card-actions-container"><div class="card-actions">${actions}</div></div></div><div class="card-main">${title} body</div></craft-card>`;
     document.body.innerHTML = card(
       'Old',
       '<div role="checkbox" class="checkbox"></div><button class="edit-btn">Edit</button>',
@@ -128,12 +128,12 @@ describe('refreshElementInstances()', () => {
     );
     const el = document.querySelector('craft-card')!;
     const container = el.querySelector('.card-actions-container')!;
-    const titlebar = el.querySelector('.card-titlebar')!;
+    const titlebar = el.querySelector('[slot="header-content"]')!;
     respondWith(() => card('New', '<div class="checkbox"></div>'));
 
     await refreshElementInstances(7);
 
-    expect(el.querySelector('.card-titlebar')).toBe(titlebar);
+    expect(el.querySelector('[slot="header-content"]')).toBe(titlebar);
     expect(el.querySelector('.card-actions-container')).toBe(container);
     expect(el.querySelector('.edit-btn')).not.toBeNull();
     expect(el.querySelector('.card-titlebar-label')!.textContent).toBe('New');

@@ -36,7 +36,7 @@ export const REFRESH_EVENT = 'craft:refresh-element-instances';
 const PAGE_OWNED_PARTS = [
   ':scope > [slot="prefix"]',
   ':scope > [slot="suffix"]',
-  ':scope > .card-titlebar > .card-actions-container',
+  ':scope > [slot="header-content"] > .card-actions-container',
   ':scope > input',
 ];
 
@@ -381,11 +381,7 @@ function syncAttributes(target: Element, replacement: Element): void {
 }
 
 function isServerStateClass(name: string): boolean {
-  return (
-    name === 'error' ||
-    name.startsWith('cp-color-') ||
-    name.startsWith('thumb-')
-  );
+  return name === 'error' || name.startsWith('cp-color-');
 }
 
 /**

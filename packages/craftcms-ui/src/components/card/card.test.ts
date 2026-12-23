@@ -56,6 +56,55 @@ describe('craft-card header/footer presence', () => {
   });
 });
 
+describe('craft-card slot names shared with craft-pane', () => {
+  it('fills the header bar from header-content, keeping the checkbox', async () => {
+    const element = await createCard(
+      {selectable: ''},
+      '<div slot="header-content">Custom</div>Body'
+    );
+    const slot = shadow(
+      element,
+      '.card__header slot[name="header-content"]'
+    ) as HTMLSlotElement;
+
+    expect(slot.assignedElements().map((el) => el.textContent)).toEqual([
+      'Custom',
+    ]);
+    expect(shadow(element, '.card__select-input')).not.toBeNull();
+  });
+
+  it('still fills the header from the deprecated header slot', async () => {
+    const element = await createCard({}, '<div slot="header">Old</div>Body');
+
+    const slot = shadow(
+      element,
+      '.card__header slot[name="header"]'
+    ) as HTMLSlotElement;
+
+    expect(slot.assignedElements().map((el) => el.textContent)).toEqual([
+      'Old',
+    ]);
+  });
+
+  it('renders the footer for footer-content', async () => {
+    const element = await createCard(
+      {},
+      'Body<div slot="footer-content">Meta</div>'
+    );
+
+    expect(shadow(element, '.card__footer')).not.toBeNull();
+  });
+
+  it('renders the label as a heading only with heading-level', async () => {
+    const plain = await createCard({label: 'Entry'});
+    const heading = await createCard({label: 'Entry', 'heading-level': '3'});
+
+    expect(shadow(plain, '.card__label-text')?.tagName).toBe('SPAN');
+    expect(shadow(heading, '.card__label-text')?.tagName).toBe('H3');
+    expect(shadow(heading, '.card__label-text')?.textContent).toBe('Entry');
+  });
+});
+
 describe('craft-card thumbnail', () => {
   const thumb = '<img slot="thumbnail" src="data:," alt="">Body';
 
@@ -99,5 +148,99 @@ describe('craft-card thumbnail', () => {
 
     expect(shadow(element, '.card--has-thumbnail')).toBeNull();
     expect(shadow(element, '.card-body__thumb')!.hidden).toBe(true);
+  });
+});
+
+describe('craft-card subtitle', () => {
+  it('brings in the header on its own', async () => {
+    const element = await createCard(
+      {},
+      '<span slot="subtitle">Dec 10, 2026</span>Body'
+    );
+
+    expect(shadow(element, '.frame__header')).not.toBeNull();
+  });
+
+  it("sits outside a collapsible card's toggle", async () => {
+    const element = await createCard(
+      {label: '5.12.6', collapsible: ''},
+      '<span slot="subtitle">Dec 10, 2026</span>Body'
+    );
+    const slot = shadow(element, 'slot[name="subtitle"]') as HTMLSlotElement;
+
+    expect(slot.assignedElements()[0]?.textContent).toBe('Dec 10, 2026');
+    expect(slot.closest('.card__toggle')).toBeNull();
+  });
+});
+
+describe('craft-card collapsible', () => {
+  const toggle = (element: CraftCard) =>
+    shadow(element, '.card__toggle') as HTMLButtonElement | null;
+
+  it('wraps the label in a toggle only when collapsible', async () => {
+    const plain = await createCard({label: 'Changes'});
+    expect(toggle(plain)).toBeNull();
+
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    expect(toggle(element)?.textContent).toContain('Changes');
+    expect(toggle(element)?.getAttribute('aria-controls')).toBe('body');
+    expect(shadow(element, '#body')).not.toBeNull();
+  });
+
+  it('collapses and expands from the toggle, firing craft-hide and craft-show', async () => {
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    const events: string[] = [];
+    element.addEventListener('craft-hide', () => events.push('hide'));
+    element.addEventListener('craft-show', () => events.push('show'));
+
+    toggle(element)!.click();
+    await element.updateComplete;
+    expect(element.collapsed).toBe(true);
+    expect(element.hasAttribute('collapsed')).toBe(true);
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('false');
+
+    toggle(element)!.click();
+    await element.updateComplete;
+    expect(element.collapsed).toBe(false);
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('true');
+    expect(events).toEqual(['hide', 'show']);
+  });
+
+  it('starts collapsed when told to', async () => {
+    const element = await createCard({
+      label: 'Changes',
+      collapsible: '',
+      collapsed: '',
+    });
+
+    expect(toggle(element)!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts the toggle inside the heading with heading-level', async () => {
+    const element = await createCard({
+      label: 'Changes',
+      collapsible: '',
+      'heading-level': '3',
+    });
+
+    expect(toggle(element)?.parentElement?.tagName).toBe('H3');
+  });
+
+  it('toggles a slotted label too', async () => {
+    const element = await createCard(
+      {collapsible: ''},
+      '<span slot="label">3 changes</span>Body'
+    );
+    const slot =
+      toggle(element)?.querySelector<HTMLSlotElement>('slot[name="label"]');
+
+    expect(slot?.assignedElements()[0]?.textContent).toBe('3 changes');
+  });
+
+  it('focuses its toggle', async () => {
+    const element = await createCard({label: 'Changes', collapsible: ''});
+    element.focus();
+
+    expect(element.shadowRoot!.activeElement).toBe(toggle(element));
   });
 });

@@ -459,22 +459,34 @@ readonly class ElementHtml
     public function elementCardHtml(ElementInterface $element, array $config = []): string
     {
         $config = $this->normalizeCardConfig($element, $config);
+        $parts = $this->elementCardParts($element, $config);
 
-        return $this->elementCardPartsHtml(
-            $this->elementCardParts($element, $config),
-            $config['selectable'] ? $config['id'] : null,
-        );
+        if ($config['selectable']) {
+            $parts->attributes += [
+                'selectable' => true,
+                'select-label' => t('Select {label}', ['label' => $element->getUiLabel()]),
+            ];
+        }
+
+        return $this->elementCardPartsHtml($parts);
     }
 
     /**
      * Renders an element card from its parts, the way {@see elementCardHtml()} does.
      *
-     * @param  string|null  $checkboxCardId  The card ID to label a selection checkbox with, if the card is selectable
+     * @param  string|null  $checkboxCardId  Makes the card `selectable` when set. Give the card a `select-label`
+     *                                       attribute to name its checkbox.
      */
     public function elementCardPartsHtml(ElementCardParts $parts, ?string $checkboxCardId = null): string
     {
-        return Html::beginTag('craft-card', $parts->attributes).
-            $this->cardTitlebarHtml($parts->labelHtml, $parts->actionsHtml, $checkboxCardId).
+        $attributes = $parts->attributes;
+
+        if ($checkboxCardId !== null) {
+            $attributes['selectable'] ??= true;
+        }
+
+        return Html::beginTag('craft-card', $attributes).
+            $this->cardTitlebarHtml($parts->labelHtml, $parts->actionsHtml).
             $this->cardMainHtml($parts->contentHtml, $parts->thumbHtml, $parts->thumbAlignment).
             $parts->footerHtml.
             Html::endTag('craft-card');
@@ -546,7 +558,9 @@ readonly class ElementHtml
     /**
      * Renders the header (titlebar) portion of an element’s card.
      *
-     * Accepts the same `$config` settings as {@see elementCardHtml()}.
+     * Accepts the same `$config` settings as {@see elementCardHtml()}. A
+     * `selectable` header carries its own checkbox; a whole card draws one with
+     * its `selectable` attribute instead.
      */
     /** @param array<string, mixed> $config */
     public function elementCardHeaderHtml(ElementInterface $element, array $config = []): string
@@ -571,7 +585,8 @@ readonly class ElementHtml
      * `$contentHtml` should come from {@see elementCardContentHtml()} with
      * `withThumb` disabled.
      *
-     * @param  array<string, mixed>  $attributes  From {@see elementCardAttributes()}
+     * @param  array<string, mixed>  $attributes  From {@see elementCardAttributes()}. Give a `selectable` card a
+     *                                            `select-label` to name its checkbox.
      */
     public function composeElementCardHtml(
         array $attributes,
@@ -587,8 +602,12 @@ readonly class ElementHtml
             $attributes['thumb-alignment'] = $thumbAlignment;
         }
 
+        if ($selectable) {
+            $attributes['selectable'] = true;
+        }
+
         return Html::beginTag('craft-card', $attributes).
-            $this->cardTitlebarHtml($labelHtml, $actionsHtml, $selectable ? (string) $attributes['id'] : null).
+            $this->cardTitlebarHtml($labelHtml, $actionsHtml).
             ($thumbHtml !== '' ? Html::tag('div', $thumbHtml, ['slot' => 'thumbnail']) : '').
             $contentHtml.
             $footerHtml.
@@ -637,13 +656,22 @@ readonly class ElementHtml
         ];
     }
 
-    private function cardTitlebarHtml(string $labelHtml, string $actionsHtml, ?string $checkboxCardId): string
+    private function cardTitlebarHtml(string $labelHtml, string $actionsHtml, ?string $checkboxCardId = null): string
     {
-        return Html::beginTag('div', ['class' => 'card-titlebar']).
-            $labelHtml.
+        // `card-titlebar` is kept for Craft 5 scripts; core selects `[slot="header-content"]`.
+        return Html::beginTag('div', [
+            'class' => ['card-titlebar', 'flex', 'gap-2', 'items-start', 'justify-between', 'w-full'],
+            'slot' => 'header-content',
+        ]).
+            ($checkboxCardId !== null
+                ? Html::tag('div', $this->componentCheckboxHtml(sprintf('%s-label', $checkboxCardId)).$labelHtml, [
+                    // A checkbox is a line tall, so it lines up with a wrapping label's first line.
+                    'class' => ['flex', 'gap-2', 'grow-1', 'items-start', 'min-w-0'],
+                ])
+                : $labelHtml).
+            // Craft 5 handlers match these two tags verbatim, so cp.css lays them out.
             Html::beginTag('div', ['class' => 'card-actions-container']).
             Html::beginTag('div', ['class' => 'card-actions']).
-            ($checkboxCardId !== null ? $this->componentCheckboxHtml(sprintf('%s-label', $checkboxCardId)) : '').
             $actionsHtml.
             Html::endTag('div'). // .card-actions
             Html::endTag('div'). // .card-actions-container
@@ -660,15 +688,22 @@ readonly class ElementHtml
     public function elementCardLabelHtml(ElementInterface $element, array $config = []): string
     {
         $icon = $element instanceof Iconic ? $element->getIcon() : null;
-        $title = $element->getCardTitle();
 
+        return $this->cardLabelHtml($icon, $element->getCardTitle()).
+            $this->cardModifiedStatusHtml($element);
+    }
+
+    /**
+     * Renders a card header's icon and title, as element cards show them.
+     */
+    public function cardLabelHtml(?string $icon, ?string $title): string
+    {
         return Html::beginTag('div', [
             'class' => ['flex', 'flex-nowrap', 'gap-1', 'grow-1', 'items-center'],
         ]).
             ($icon ? Html::tag('craft-icon', '', ['name' => $icon]) : '').
             ($title ? Html::tag('div', Html::encode($title), ['class' => 'card-titlebar-label', 'data-card-label' => true]) : '').
-            Html::endTag('div'). // .flex
-            $this->cardModifiedStatusHtml($element);
+            Html::endTag('div'); // .flex
     }
 
     /**
@@ -1084,19 +1119,11 @@ readonly class ElementHtml
         $coverUrl = $coverAsset?->getCardCoverUrl();
         $luminance = $coverUrl !== null ? $coverAsset->analysis?->colors?->luminance : null;
 
-        $thumb = $elementThumb?->getHtml(120, ImageTransformMode::Fit);
-        $thumbAlignment = $element->getFieldLayout()?->getCardThumbAlignment() ?? 'end';
-
-        if ($thumb) {
-            if ($thumbAlignment) {
-                $classes[] = 'thumb-'.$thumbAlignment;
-            }
-        }
-
         return Arr::merge(
             $this->baseElementAttributes($element, $config),
             [
                 'class' => $classes,
+                'modified' => $this->nestedElementIsNew($element) !== null,
                 'cover-src' => $coverUrl,
                 'luminance' => $luminance ?: null,
                 'style' => array_filter([
@@ -1176,6 +1203,12 @@ readonly class ElementHtml
      * it.) Nothing is changed in an owner's first revision.
      */
     private function nestedElementIsNew(ElementInterface $element): ?bool
+    {
+        // Both a card's attributes and its label ask, and the answer can take queries.
+        return once(fn (): ?bool => $this->resolveNestedElementIsNew($element));
+    }
+
+    private function resolveNestedElementIsNew(ElementInterface $element): ?bool
     {
         if (
             ! $element instanceof NestedElementInterface ||
@@ -1505,15 +1538,15 @@ readonly class ElementHtml
 
     private function componentCheckboxHtml(string $labelId): string
     {
-        return Html::tag('div', attributes: [
-            'class' => 'checkbox',
+        // `checkbox` is the class selection scripts look for.
+        return Html::tag('craft-checkbox', Html::tag('input', '', [
+            'type' => 'checkbox',
+            'slot' => 'input',
             'title' => t('Select'),
-            'role' => 'checkbox',
-            'tabindex' => '0',
-            'aria' => [
-                'checked' => 'false',
-                'labelledby' => $labelId,
-            ],
+            'aria' => ['labelledby' => $labelId],
+        ]), [
+            'class' => 'checkbox',
+            'label-sr-only' => true,
         ]);
     }
 

@@ -754,13 +754,20 @@ class FieldsController
             'cardElements' => ['nullable', 'array'],
             'showThumb' => ['nullable', 'boolean'],
             'thumbAlignment' => ['nullable', 'string'],
+            'appearance' => ['nullable', 'array'],
+            'appearance.name' => ['nullable', 'string', 'max:255'],
+            'appearance.icon' => ['nullable', 'string', 'max:255'],
         ]);
 
         $fieldLayoutConfig = $request->input('fieldLayoutConfig');
         $fieldLayout = $fields->createLayout($fieldLayoutConfig);
+        $appearance = $request->has('appearance') ? [
+            'name' => $request->string('appearance.name')->trim()->value(),
+            'icon' => $request->string('appearance.icon')->trim()->value(),
+        ] : null;
 
         return new JsonResponse([
-            'previewHtml' => app(CardDesigner::class)->previewHtml($fieldLayout),
+            'previewHtml' => app(CardDesigner::class)->previewHtml($fieldLayout, appearance: $appearance),
         ]);
     }
 

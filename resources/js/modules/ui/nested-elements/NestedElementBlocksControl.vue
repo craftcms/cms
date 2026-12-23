@@ -440,11 +440,13 @@
               name="triangle-exclamation"
               :aria-label="t('Error')"
             />
-
-            <div data-matrix-block-preview v-if="isCollapsed(uid)">
-              {{ previewText(uid) }}
-            </div>
           </div>
+        </template>
+
+        <template #subtitle="{id: uid}">
+          <span v-if="isCollapsed(uid)" data-matrix-block-preview>{{
+            previewText(uid)
+          }}</span>
         </template>
 
         <template #actions="{id: uid}">

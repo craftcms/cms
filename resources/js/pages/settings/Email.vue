@@ -35,9 +35,7 @@
     <UiPage :ui="ui" :submit="submit" />
 
     <CpContainer>
-      <craft-pane appearance="raised">
-        <h2 class="cp-h2 mb-3">{{ t('Send a test email') }}</h2>
-
+      <craft-pane appearance="raised" :label="t('Send a test email')">
         <div class="grid gap-3">
           <CraftInput
             :label="t('To')"

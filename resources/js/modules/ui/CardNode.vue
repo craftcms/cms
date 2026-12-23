@@ -33,7 +33,7 @@
 
 <template>
   <craft-card :data-ui-node="node.uid">
-    <span v-if="node.props.label" slot="label" class="font-medium">
+    <span v-if="node.props.label" slot="label">
       {{ node.props.label }}
     </span>
     <div v-if="actions.length" slot="actions" class="card-actions">

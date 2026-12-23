@@ -573,9 +573,9 @@ export default css`
     .cp-chip {
     --c-text-default: var(--color-slate-900);
     --c-indicator-ring: initial;
-    --c-color-fill-quiet: var(--c-chip-fill, var(--c-surface-white));
+    --c-color-fill-quiet: var(--c-chip-fill, var(--c-surface-raised));
     --c-color-on-quiet: var(--c-chip-text, var(--c-text-default));
-    background-color: var(--c-chip-fill, var(--c-surface-white));
+    background-color: var(--c-chip-fill, var(--c-surface-raised));
     border-color: var(--c-chip-border-color, var(--c-border-raised));
     color: var(--c-chip-text, var(--c-text-default));
   }

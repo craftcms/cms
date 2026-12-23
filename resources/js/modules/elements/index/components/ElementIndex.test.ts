@@ -4,6 +4,7 @@ import ElementIndex from './ElementIndex.vue';
 import {useDetachedElementIndex} from '../composables/useDetachedElementIndex';
 import {indexData} from '../fixtures/indexData';
 import type {ElementIndexModel} from '../types/model';
+import {cardOf} from '@/test/card-select';
 
 vi.mock('./ElementIndexToolbar.vue', () => ({default: {render: () => null}}));
 vi.mock('@inertiajs/vue3', async (importOriginal) => ({
@@ -65,13 +66,7 @@ it('keeps range selection across table and cards, skips disabled rows, and clear
   await settleControls();
   const cards = host.querySelectorAll('li');
   expect(cards).toHaveLength(5);
-  expect(
-    (
-      cards[2]!.querySelector('craft-checkbox') as HTMLElement & {
-        disabled: boolean;
-      }
-    ).disabled
-  ).toBe(true);
+  expect(cardOf(cards[2]!).selectDisabled).toBe(true);
   cards[4]!.dispatchEvent(
     new MouseEvent('click', {bubbles: true, shiftKey: true})
   );
@@ -89,7 +84,7 @@ it('keeps range selection across table and cards, skips disabled rows, and clear
 
 async function settleControls() {
   await Promise.all(
-    Array.from(host.querySelectorAll('craft-checkbox')).map(
+    Array.from(host.querySelectorAll('craft-checkbox, craft-card')).map(
       (element) =>
         (element as HTMLElement & {updateComplete: Promise<boolean>})
           .updateComplete

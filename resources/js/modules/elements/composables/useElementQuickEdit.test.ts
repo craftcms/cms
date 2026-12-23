@@ -81,7 +81,7 @@ function renderCard() {
   list.innerHTML = `
     <li class="element" data-id="5" tabindex="0">
       <craft-card data-editable data-cp-url="${CP_URL}">
-        <div slot="header"><craft-checkbox></craft-checkbox></div>
+        <div slot="header-content"><craft-checkbox></craft-checkbox></div>
         <div class="card-body">Hello</div>
       </craft-card>
     </li>

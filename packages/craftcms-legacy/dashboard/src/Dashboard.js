@@ -437,7 +437,9 @@ import './dashboard.scss';
         );
       this.$heading = $header.children('.widget-heading');
       this.$title = this.$heading.find('> h2');
-      this.$subtitle = this.$heading.find('> h5, > .widget-subtitle');
+      this.$subtitle = this.$heading
+        .find('> h5, > .widget-subtitle')
+        .add($header.children('[slot="subtitle"]'));
       this.$bodyContainer = $pane.children('.body');
 
       this.setSettings(settingsHtml, initSettingsFn, settingsUi);

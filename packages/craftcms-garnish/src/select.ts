@@ -147,6 +147,32 @@ const closestItemDirectionProps = {
  * @fires selectionChange - (RAF-deferred) whenever the selected set changes.
  * @fires focusItem - `{item}` when keyboard/pointer focus moves to an item.
  */
+/** What a selectable `craft-card` reports when its checkbox is toggled. */
+type CardSelectionEvent = CustomEvent<{selected: boolean; shiftKey: boolean}>;
+
+/** The `craft-card` an item is, or wraps as a direct child. */
+function itemCard(item: Element): Element | null {
+  return item.localName === 'craft-card'
+    ? item
+    : item.querySelector(':scope > craft-card');
+}
+
+/** Gives a selected card its selected look, which its `active` attribute draws. */
+function setActive(item: Element, active: boolean): void {
+  itemCard(item)?.toggleAttribute('active', active);
+}
+
+/** Checks a checkbox affordance that holds its own state, as a native or custom checkbox does. */
+function setChecked(checkbox: Element, checked: boolean): void {
+  const target =
+    'checked' in checkbox && typeof checkbox.checked === 'boolean'
+      ? checkbox
+      : checkbox.querySelector('input[type=checkbox]');
+  if (target) {
+    (target as HTMLInputElement).checked = checked;
+  }
+}
+
 export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
   /** Default {@link SelectSettings}. */
   static readonly defaults: SelectSettings = {
@@ -651,6 +677,17 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
       }
 
       if (checkbox) {
+        // The item's selection decides whether a native checkbox is checked,
+        // not the checkbox's own click.
+        this.addListener(checkbox, 'click', (ev: GarnishEvent) => {
+          const target = (ev as unknown as MouseEvent).target;
+          if (
+            target instanceof HTMLInputElement &&
+            target.type === 'checkbox'
+          ) {
+            (ev as unknown as MouseEvent).preventDefault();
+          }
+        });
         this.addListener(checkbox, 'keydown', (ev: GarnishEvent) => {
           const kev = ev as unknown as KeyboardEvent;
           if (
@@ -666,6 +703,11 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
 
       this.addListener(item, 'keydown', (ev: GarnishEvent) => {
         this.onKeyDown(ev as unknown as KeyboardEvent, item);
+      });
+
+      // A selectable card draws its checkbox in its shadow root, and reports it.
+      this.addListener(item, 'craft-selection-change', (ev: GarnishEvent) => {
+        this.onCardSelectionChange(ev as unknown as CardSelectionEvent, item);
       });
 
       this.$items.push(item);
@@ -704,6 +746,7 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
       if (selectionChanged) {
         for (const item of elements) {
           item.classList.remove(this.settings!.selectedClass);
+          setActive(item, false);
         }
         this.onSelectionChange();
       }
@@ -861,6 +904,35 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
     } else {
       this.deselectItem(item);
     }
+  }
+
+  /** A selectable card's checkbox was toggled: toggle its item, or extend a range. */
+  onCardSelectionChange(ev: CardSelectionEvent, item: HTMLElement): void {
+    // Only the item's own card: one nested in its body belongs to another list.
+    const card = ev.target as Element;
+    if (card !== itemCard(item)) {
+      return;
+    }
+
+    // Selecting focuses the item: the card, or without `makeFocusable` the
+    // first control in its light DOM. The checkbox keeps focus instead, so
+    // Space can clear it again.
+    const checkbox = card.shadowRoot?.activeElement;
+
+    if (ev.detail.shiftKey && this.first !== null) {
+      this.selectRange(item, true);
+    } else if (ev.detail.selected) {
+      this.selectItem(item, true);
+    } else if (this.isSelected(item)) {
+      this.deselectItem(item);
+    }
+
+    if (checkbox instanceof HTMLElement) {
+      checkbox.focus({preventScroll: true});
+    }
+
+    // The card checked or cleared itself; the selection may not have followed.
+    setActive(card, this.isSelected(item));
   }
 
   /** Keyboard navigation/selection over the items (arrows, space, ctrl+A). */
@@ -1056,12 +1128,14 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
   private _selectItems(items: HTMLElement[]): void {
     for (const item of items) {
       item.classList.add(this.settings!.selectedClass);
+      setActive(item, true);
 
       if (this.settings!.checkboxClass) {
         for (const checkbox of item.querySelectorAll(
           `.${this.settings!.checkboxClass}`
         )) {
           checkbox.setAttribute('aria-checked', 'true');
+          setChecked(checkbox, true);
         }
       }
 
@@ -1076,12 +1150,14 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
   private _deselectItems(items: HTMLElement[]): void {
     for (const item of items) {
       item.classList.remove(this.settings!.selectedClass);
+      setActive(item, false);
 
       if (this.settings!.checkboxClass) {
         for (const checkbox of item.querySelectorAll(
           `.${this.settings!.checkboxClass}`
         )) {
           checkbox.setAttribute('aria-checked', 'false');
+          setChecked(checkbox, false);
         }
       }
 

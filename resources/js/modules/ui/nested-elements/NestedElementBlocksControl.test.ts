@@ -8,6 +8,7 @@ import {
 } from '@/modules/elements/nested-owner';
 import type {ActionItems} from '@/common/types';
 import type {UiControlPayload} from '../types';
+import {cardCheckbox, cardOf, toggleCard} from '@/test/card-select';
 
 // These tests are about which items NestedElementBlocksControl composes, so
 // stand in for the action menu and record the props each block's menu is
@@ -77,17 +78,6 @@ import '@craftcms/ui/components/checkbox/checkbox';
 import NestedElementBlocksControl from './NestedElementBlocksControl.vue';
 import {FieldActionItems} from '../runtime';
 import {isBlockCollapsed} from '@/modules/matrix/collapsed-blocks';
-
-/**
- * Checks a `craft-checkbox` the way a browser does: the click that carries the
- * modifier keys, then the input's `change`.
- */
-function check(box: Element, shiftKey = false): void {
-  box.dispatchEvent(new MouseEvent('click', {bubbles: true, shiftKey}));
-  const input = box.querySelector('input')!;
-  input.checked = true;
-  input.dispatchEvent(new Event('change', {bubbles: true}));
-}
 
 describe('NestedElementBlocksControl', () => {
   let app: ReturnType<typeof createApp> | undefined;
@@ -535,9 +525,11 @@ describe('NestedElementBlocksControl', () => {
     await nextTick();
 
     const header = (): Element =>
-      container!.querySelector('[data-matrix-block] [slot="header"]')!;
+      container!.querySelector('[data-matrix-block] [slot="label"]')!;
     const dblclick = (target: Element): void => {
-      target.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+      target.dispatchEvent(
+        new MouseEvent('dblclick', {bubbles: true, composed: true})
+      );
     };
 
     dblclick(header().querySelector('[data-matrix-block-titlebar]')!);
@@ -551,7 +543,9 @@ describe('NestedElementBlocksControl', () => {
     expect(isBlockCollapsed('block-a')).toBe(true);
 
     // The checkbox shares the titlebar, but double-clicking it isn't a fold.
-    dblclick(header().querySelector('craft-checkbox')!);
+    dblclick(
+      await cardCheckbox(container!.querySelector('[data-matrix-block]')!)
+    );
     await nextTick();
 
     expect(isBlockCollapsed('block-a')).toBe(true);
@@ -574,16 +568,26 @@ describe('NestedElementBlocksControl', () => {
     await nextTick();
 
     const header = container!.querySelector(
-      '[data-matrix-block] [slot="header"]'
+      '[data-matrix-block] [slot="label"]'
     )!;
     const press = (target: Element, detail: number): boolean =>
       target.dispatchEvent(
-        new MouseEvent('mousedown', {bubbles: true, cancelable: true, detail})
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          detail,
+        })
       );
 
     expect(press(header, 1)).toBe(true);
     expect(press(header, 2)).toBe(false);
-    expect(press(header.querySelector('craft-checkbox')!, 2)).toBe(true);
+    expect(
+      press(
+        await cardCheckbox(container!.querySelector('[data-matrix-block]')!),
+        2
+      )
+    ).toBe(true);
   });
 
   it('keeps Craft 5 class names off its blocks', async () => {
@@ -668,11 +672,10 @@ describe('NestedElementBlocksControl', () => {
       sortOrder: ['draft-a', 'draft-b'],
     });
     await nextTick();
-    const checkbox = (uid: string) =>
-      container!.querySelector<HTMLInputElement>(
-        `[data-id="${uid}"] craft-checkbox input`
-      )!;
-    checkbox('draft-b').focus();
+    const card = (uid: string) =>
+      cardOf(container!.querySelector(`[data-id="${uid}"]`)!);
+    const checkbox = (uid: string) => cardCheckbox(card(uid));
+    (await checkbox('draft-b')).focus();
 
     state.value = {
       entries: {'saved-a': block, 'saved-b': block},
@@ -680,11 +683,16 @@ describe('NestedElementBlocksControl', () => {
     };
     await nextTick();
     await nextTick();
+    // Focus goes back once the new card has drawn its checkbox.
+    await flushPromises();
 
-    expect(document.activeElement).toBe(checkbox('saved-b'));
+    expect(document.activeElement).toBe(card('saved-b'));
+    expect(card('saved-b').shadowRoot!.activeElement).toBe(
+      await checkbox('saved-b')
+    );
 
     // The next block takes a deleted one's place, but not its focus.
-    checkbox('saved-a').focus();
+    (await checkbox('saved-a')).focus();
     state.value = {entries: {'saved-b': block}, sortOrder: ['saved-b']};
     await nextTick();
     await nextTick();
@@ -832,8 +840,8 @@ describe('NestedElementBlocksControl', () => {
 
       expect(item('block-a', 'delete')?.label).toBe('Delete');
 
-      for (const box of container!.querySelectorAll('craft-checkbox')) {
-        check(box);
+      for (const block of container!.querySelectorAll('[data-matrix-block]')) {
+        await toggleCard(block);
       }
       await nextTick();
 
@@ -1222,7 +1230,7 @@ describe('NestedElementBlocksControl', () => {
     }
 
     async function selectFirst(): Promise<void> {
-      check(container!.querySelector('[data-matrix-block] craft-checkbox')!);
+      await toggleCard(container!.querySelector('[data-matrix-block]')!);
       await nextTick();
     }
 
@@ -1565,9 +1573,9 @@ describe('NestedElementBlocksControl', () => {
     });
     await nextTick();
 
-    const boxes = container!.querySelectorAll('craft-checkbox');
+    const boxes = container!.querySelectorAll('[data-matrix-block]');
     for (const box of [boxes[0]!, boxes[2]!]) {
-      check(box);
+      await toggleCard(box);
     }
     await nextTick();
 
@@ -1623,12 +1631,11 @@ describe('NestedElementBlocksControl', () => {
     });
     await nextTick();
 
-    const boxes = container!.querySelectorAll(
-      '[data-matrix-block] craft-checkbox'
-    );
-    expect(boxes).toHaveLength(2);
+    const blocks = [...container!.querySelectorAll('[data-matrix-block]')];
+    const boxes = await Promise.all(blocks.map((block) => cardCheckbox(block)));
+    expect(boxes.filter(Boolean)).toHaveLength(2);
 
-    check(boxes[0]!);
+    await toggleCard(blocks[0]!);
     await nextTick();
 
     expect(
@@ -1680,9 +1687,9 @@ describe('NestedElementBlocksControl', () => {
     await nextTick();
 
     const blocks = [...container!.querySelectorAll('[data-matrix-block]')];
-    check(blocks[0]!.querySelector('craft-checkbox')!);
+    await toggleCard(blocks[0]!);
     await nextTick();
-    check(blocks[1]!.querySelector('craft-checkbox')!, true);
+    await toggleCard(blocks[1]!, true, {shiftKey: true});
     await nextTick();
 
     expect(blocks[0]!.hasAttribute('data-selected')).toBe(true);

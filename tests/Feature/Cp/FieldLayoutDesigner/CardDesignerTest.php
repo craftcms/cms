@@ -6,6 +6,8 @@ use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cp\Enums\Theme;
 use CraftCms\Cms\Cp\FieldLayoutDesigner\CardDesigner;
+use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Assets;
@@ -188,12 +190,36 @@ it('shows the thumb style setting, and thumb alignment unless there’s no thumb
 it('gives only entry cards a header in the preview, for their entry type’s label', function (string $type, bool $header) {
     $card = new Crawler('<div>'.app(CardDesigner::class)->previewHtml(new FieldLayout(['type' => $type])).'</div>')->filter('craft-card');
 
-    expect($card->filter('[slot="header"]')->count())->toBe($header ? 1 : 0);
+    expect($card->filter('[slot="header-content"]')->count())->toBe($header ? 1 : 0);
 })->with([
     'entry type' => [Entry::class, true],
     'asset volume' => [Asset::class, false],
     'user fields' => [User::class, false],
 ]);
+
+it('renders the preview header as element cards render theirs', function () {
+    $html = app(CardDesigner::class)->previewHtml(
+        new FieldLayout(['type' => Entry::class]),
+        appearance: ['name' => 'News & <Views>', 'icon' => 'newspaper'],
+    );
+    $header = new Crawler("<div>$html</div>")->filter('craft-card > [slot="header-content"]');
+
+    $expected = new Crawler('<div>'.app(ElementHtml::class)->cardLabelHtml('newspaper', 'News & <Views>').'</div>')->filter('div')->first();
+
+    expect($header->html())->toBe($expected->html())
+        ->and($header->filter('[data-card-label]')->text())->toBe('News & <Views>');
+});
+
+it('heads the preview with the saved entry type until its form sends one', function () {
+    $layout = new FieldLayout(['type' => Entry::class]);
+    $layout->provider = new EntryType(['name' => 'Article', 'handle' => 'article', 'icon' => 'pen']);
+    $header = fn (?array $appearance) => new Crawler('<div>'.app(CardDesigner::class)->previewHtml($layout, appearance: $appearance).'</div>')
+        ->filter('craft-card > [slot="header-content"]');
+
+    expect($header(null)->filter('[data-card-label]')->text())->toBe('Article')
+        ->and($header(null)->filter('craft-icon')->attr('name'))->toBe('pen')
+        ->and($header(['name' => '', 'icon' => ''])->children()->count())->toBe(0);
+});
 
 it('offers the entry type icon as a thumb source only for entry types', function (string $type, bool $offered) {
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html(new FieldLayout(['type' => $type])).'</div>');

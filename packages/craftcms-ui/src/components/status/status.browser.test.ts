@@ -57,7 +57,6 @@ it.each(['pending', 'expired'])(
 
 const surfaces = [
   '--c-surface-default',
-  '--c-surface-white',
   '--c-surface-sunken',
   '--c-surface-page',
   '--c-surface-details',

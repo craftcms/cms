@@ -22,7 +22,7 @@
 
   --c-leading-normal: 1.5;
 
-  /* White cards, chips, badges, and Matrix blocks. */
+  /* Deprecated: use `--c-surface-raised`. Nothing in core reads it. */
   --c-surface-white: var(--c-surface-raised);
 
   /* A white dot's ring, so it stands off a white surface. */
@@ -398,7 +398,12 @@
    colors again (see scripts/utils.js). Keep them in step with the values above;
    the dark theme leaves them be. */
 :where(
-  craft-card:is([data-color='white'], [data-color='gray'], [data-color='slate'])
+  craft-card:is(
+    [data-color='white'],
+    [data-color='gray'],
+    [data-color='slate'],
+    :not([data-color])
+  )
 ) {
   --c-text-default: var(--color-slate-900);
   --c-text-quiet: var(--color-slate-600);
@@ -440,7 +445,13 @@
     color-mix(in oklab, var(--color-base-100), var(--color-base-50) 30%),
     var(--color-black) 15%
   );
-  --c-surface-raised: var(--c-surface-default);
+  /* As light as a raised surface can get with quiet text at 4.5:1 and form
+     controls' borders at 3:1 on it, so it lifts off the page. */
+  --c-surface-raised: color-mix(
+    in oklab,
+    var(--c-surface-default),
+    var(--color-white) 10%
+  );
   --c-surface-sunken: color-mix(
     in oklab,
     var(--color-base-50),
@@ -496,13 +507,8 @@
   --c-element-gray-border-loud: var(--c-color-gray-border-loud);
   --c-element-gray-on-loud: var(--c-color-gray-on-loud);
   --c-color-border-quiet-transparency: 40%;
-  /* As light as white surfaces can get with quiet text at 4.5:1 and form
-     controls' borders at 3:1 on them. */
-  --c-surface-white: color-mix(
-    in oklab,
-    var(--c-surface-raised),
-    var(--color-white) 10%
-  );
+  /* Deprecated: use `--c-surface-raised`. */
+  --c-surface-white: var(--c-surface-raised);
   /* White is a shade of gray here, so a white dot is solid, like a gray one. */
   --c-indicator-white-ring: var(--c-color-white-fill-loud);
 

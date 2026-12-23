@@ -92,7 +92,6 @@
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
     "@craftcms/graphiql": "workspace:*",
     "@craftcms/ui": "workspace:*",
-    "@headlessui/vue": "^1.7.23",
     "@inertiajs/core": "^3.11.0",
     "@inertiajs/vite": "^3.11.0",
     "@inertiajs/vue3": "^3.11.0",

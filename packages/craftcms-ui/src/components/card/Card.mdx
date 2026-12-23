@@ -12,13 +12,15 @@ It holds an optional header, an optional thumbnail column, body content, and an 
 
 Use a card when the content is a block a person reads or acts on as a unit — an element in an index view, a settings group, a summary panel.
 For a compact reference to a single entity in a list, use [Chip](?path=/docs/components-chip--docs) instead.
+For how a card differs from a pane, see [Card or Pane?](?path=/docs/components-cards-and-panes-card-or-pane--docs).
 
 ## Regions
 
 A card has four regions, and each one is only rendered when there is something to put in it.
+A slot that holds only empty `div` or `span` wrappers counts as empty, so a wrapper whose contents a framework renders conditionally doesn't leave an empty bar behind.
 A card with body content alone is a plain bordered surface with no header or footer chrome.
 
-The header appears as soon as the `label` attribute is set, or the `header`, `label`, or `actions` slot is filled:
+The header appears as soon as the `label` attribute is set, or the `header-content`, `label`, or `actions` slot is filled:
 
 <Canvas of={CardStories.WithLabel} sourceState="shown" />
 
@@ -26,7 +28,7 @@ The `actions` slot sits at the end of the header:
 
 <Canvas of={CardStories.WithActions} sourceState="shown" />
 
-The footer appears only when the `footer` slot is filled:
+The footer appears only when the `footer-content` slot is filled. `footer` does the same:
 
 <Canvas of={CardStories.WithFooter} sourceState="shown" />
 
@@ -38,8 +40,11 @@ Fill the `label` slot to replace the label text while keeping the header's layou
 
 <Canvas of={CardStories.CustomLabel} sourceState="shown" />
 
-Fill the `header` slot to replace the region outright.
-The default `label`/`actions` layout is not rendered at all, so anything you slot is responsible for its own arrangement:
+Fill the `header-content` slot to replace what's in the header.
+The default `label`/`actions` layout is not rendered at all, so anything you slot is responsible for its own arrangement.
+The header bar stays, with a `selectable` card's checkbox in it.
+`header-content` and `footer-content` work the same way on `craft-pane`.
+The `header` slot is a deprecated name for `header-content`:
 
 <Canvas of={CardStories.CustomHeader} sourceState="shown" />
 
@@ -66,7 +71,7 @@ Which one comes from the luminance, separately for the header (the top of the im
 Behind them is a fixed black or white, strong enough that they stay legible over any pixel, so the luminance only decides which looks better.
 A cover card's `data-color` only colors its border, in the page's theme, as a normal card's would be. What's laid over the image keeps the white or black that the image calls for.
 
-When the header has text, from the `label` attribute or slot, the `badge` slot, or a `[data-card-label]` element in the `header` slot, it gets a bar of its own, the height of a normal card's header, blurred and filled with black or white:
+When the header has text, from the `label` attribute or slot, the `badge` slot, or a `[data-card-label]` element in the `header-content` slot, it gets a bar of its own, the height of a normal card's header, blurred and filled with black or white:
 
 <Canvas of={CardStories.Cover} sourceState="shown" />
 
@@ -109,11 +114,51 @@ Element index views bind it to row selection:
 <Canvas of={CardStories.Active} sourceState="shown" />
 
 `active` is presentational.
-It does not make the card focusable or announce a selection, so a selectable list is responsible for its own control and its own semantics.
+It does not make the card focusable or announce a selection, so pair it with a checkbox, as `selectable` draws.
+
+## Selectable
+
+`selectable` draws a checkbox at the start of the header, before the label, centered on the label's first line as the actions are.
+It's checked while the card is `active`. Toggling it sets `active` and fires `craft-selection-change`, whose `detail` holds `selected` and the click's `shiftKey`.
+Presses on the checkbox stay with it, so a list that selects on a click of the card doesn't toggle it twice.
+
+The card doesn't keep track of a selection: the list does, along with ranges, select-all, and the keyboard.
+Name the checkbox for what the card stands for with `select-label`, so a list doesn't read as a run of identical checkboxes. `select-disabled` disables it.
+
+<Canvas of={CardStories.Selectable} sourceState="shown" />
+
+## Collapsible
+
+`collapsible` turns the label into a button, with a chevron before it, that collapses the card to its header and expands it again.
+Each toggle sets `collapsed` and fires `craft-show` or `craft-hide`, as `craft-disclosure` does, so the card can be bound to state that lives elsewhere.
+Set `collapsed` as well to start it closed.
+With `heading-level`, the heading holds the toggle, so it stays in the document outline.
+`focus()` on a collapsible card focuses its toggle.
+
+The badge and actions stay outside the toggle, so they work whether the card is open or not.
+`header-content` replaces the toggle along with the rest of the header.
+
+<Canvas of={CardStories.Collapsible} sourceState="shown" />
+
+## Subtitle
+
+The `subtitle` slot holds secondary text after the label, on the same line, such as a release's date or a preview of a collapsed card's content.
+It takes whatever room the label leaves and is cut off with an ellipsis past that.
+On a `collapsible` card it sits outside the toggle, so it isn't part of the toggle's name.
+
+<Canvas of={CardStories.Subtitle} sourceState="shown" />
+
+## Size
+
+`size="small"` is for cards in tight spots, such as a sidebar or under a timeline event.
+Its header is just tall enough for a small button, its header and footer text is `--c-text-sm`, and its body is padded `md` on every side rather than growing with the card.
+`padding` and the `--c-card-padding-*` properties still win over it.
+
+<Canvas of={CardStories.Small} sourceState="shown" />
 
 ## Styling
 
-`padding` sets the spacing of every padded region from the shared spacing scale, the same as [Pane](?path=/docs/components-pane--docs) and [Callout](?path=/docs/components-callout--docs):
+`padding` sets the spacing of every padded region from the shared spacing scale, the same as [Pane](?path=/docs/components-cards-and-panes-pane--docs) and [Callout](?path=/docs/components-callout--docs):
 
 ```html
 <craft-card label="Entry" padding="lg"></craft-card>
@@ -143,10 +188,10 @@ The card draws its own chrome but leaves attributes on the host alone, so an `id
 A card is a container, not a control.
 It has no implicit role and does not receive focus, so the content decides the semantics.
 
-- **Give the card a heading if it is one.** The `label` renders as plain text, not a heading element. When a card is a section of a page, slot a real heading into `label` so it lands in the document outline.
+- **Give the card a heading if it is one.** The `label` renders as plain text, not a heading element. When a card is a section of a page, set `heading-level` so the label renders as a heading at that level and lands in the document outline. It keeps the label's look. A heading slotted into `label` works too.
 - **Name the header actions.** An icon-only button in the `actions` slot needs an `aria-label`; the card's label does not name it.
 - **Keep a decorative thumbnail decorative.** Artwork that only repeats the label takes `alt=""` or `aria-hidden`. If it carries meaning the text does not, give it a name of its own.
-- **Don't rely on `active` alone.** It changes only fill and border colors. Pair a selection with a checkbox, text, or another cue, and expose the selected state on the control that sets it.
+- **Don't rely on `active` alone.** It changes only fill and border colors. Use `selectable`, or pair a selection with text or another cue, and expose the selected state on the control that sets it.
 - **Expose `collapsed` on its toggle.** The card has no toggle of its own. The button that collapses it needs `aria-expanded`.
 - **Say what a cover image shows in the content.** The image is decorative, with an empty `alt`, so the card's title or other content has to carry its meaning.
 - **Pass the luminance whenever it's known.** Without it, a cover card uses white text, which stays legible but may suit a light image less well than black.

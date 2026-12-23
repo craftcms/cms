@@ -1,10 +1,18 @@
 <script setup lang="ts">
-  import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+  import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    resolveComponent,
+    shallowRef,
+  } from 'vue';
   import {t} from '@craftcms/ui';
   import {useResizeObserver} from '@vueuse/core';
   import type {DashboardWidget} from './types';
   import {provideWidgetColor} from './useWidgetColor';
   import {provideWidgetHeader} from './useWidgetHeader';
+  import {declaredProps} from './declaredProps';
 
   const props = defineProps<{
     widget: DashboardWidget;
@@ -34,6 +42,35 @@
       header.ownTitles.value > 0 ||
       !(props.widget.title || props.widget.subtitle || props.widget.hasSettings)
   );
+
+  /**
+   * The props the widget's component declares, once it's loaded, so it's only
+   * given those of `id`, `data`, and `widget`. The rest would land on its card
+   * as attributes. Null when they can't be known, and it's given all three.
+   */
+  const propNames = shallowRef<ReadonlySet<string> | null>();
+  if (props.widget.component) {
+    const names = declaredProps(resolveComponent(props.widget.component));
+    if (names instanceof Promise) {
+      void names.then((loaded) => (propNames.value = loaded));
+    } else {
+      propNames.value = names;
+    }
+  }
+  const componentProps = computed(() => {
+    const offered: Record<string, unknown> = {
+      id: props.widget.id,
+      data: props.widget.data,
+      widget: props.widget,
+    };
+    const names = propNames.value;
+
+    return names
+      ? Object.fromEntries(
+          Object.entries(offered).filter(([name]) => names.has(name))
+        )
+      : offered;
+  });
 
   const container = ref<HTMLElement>();
 
@@ -75,63 +112,61 @@
     <!-- The legacy Craft.Widget API finds the card inside .front. -->
     <div class="front">
       <component
-        v-if="ready && widget.id > 0 && widget.component"
+        v-if="
+          ready && widget.id > 0 && widget.component && propNames !== undefined
+        "
         :is="widget.component"
-        :id="widget.id"
-        :data="widget.data"
-        :widget="widget"
+        v-bind="componentProps"
         @ready="emit('resize')"
       >
         <template #header>
-          <!-- A title row at the top of the card's body, rather than a
-             header bar: the widget's title, and its settings button beside
-             the title's first line. With neither, it's bare, with no band,
-             so buttons the widget adds still have somewhere to go. -->
-          <div
-            class="widget-header"
-            :class="{'widget-header--bare': headerIsBare}"
-          >
-            <div
-              v-if="
-                (widget.title || widget.subtitle) && !header.ownTitles.value
-              "
-              class="widget-heading"
-            >
+          <!-- The card's header: the widget's title, and its settings button.
+               When the widget shows a title of its own, or has no title or
+               settings, the buttons sit in the card's top corner instead,
+               with no header, so buttons the widget adds still have somewhere
+               to go. -->
+          <template v-if="!header.ownTitles.value">
+            <!-- Wrapped as the legacy widget API expects to find it. -->
+            <div v-if="widget.title" slot="label" class="widget-heading">
               <h2
-                v-if="widget.title"
                 :id="`widget-heading-${widget.id}`"
                 class="widget-title cp-h3"
               >
                 {{ widget.title }}
               </h2>
-              <p v-if="widget.subtitle" class="widget-subtitle">
-                {{ widget.subtitle }}
-              </p>
             </div>
-            <div class="widget-header-actions">
-              <!-- Buttons the widget adds (see WidgetHeaderActions.vue). -->
-              <span
-                :ref="
-                  (element) =>
-                    (header.actionsTarget.value =
-                      (element as HTMLElement | null) ?? null)
-                "
-                class="widget-header-added-actions"
-              ></span>
-              <craft-button
-                v-if="widget.hasSettings"
-                class="widget-settings-button"
-                type="button"
-                icon="gear"
-                variant="plain"
-                flush="inline-end block"
-                :aria-label="t('Widget settings')"
-                :aria-describedby="
-                  widget.title ? `widget-heading-${widget.id}` : undefined
-                "
-                @click="emit('openSettings')"
-              ></craft-button>
-            </div>
+            <span v-if="widget.subtitle" slot="subtitle">{{
+              widget.subtitle
+            }}</span>
+          </template>
+          <div
+            :slot="headerIsBare ? undefined : 'actions'"
+            class="widget-header-actions"
+            :class="{'widget-header-actions--bare': headerIsBare}"
+          >
+            <!-- Buttons the widget adds (see WidgetHeaderActions.vue). -->
+            <span
+              :ref="
+                (element) =>
+                  (header.actionsTarget.value =
+                    (element as HTMLElement | null) ?? null)
+              "
+              class="widget-header-added-actions"
+            ></span>
+            <craft-button
+              v-if="widget.hasSettings"
+              class="widget-settings-button"
+              type="button"
+              icon="gear"
+              variant="plain"
+              size="small"
+              :flush="headerIsBare ? 'inline-end block' : undefined"
+              :aria-label="t('Widget settings')"
+              :aria-describedby="
+                widget.title ? `widget-heading-${widget.id}` : undefined
+              "
+              @click="emit('openSettings')"
+            ></craft-button>
           </div>
         </template>
       </component>
@@ -163,74 +198,46 @@
     opacity: 1;
   }
 
-  /* The title row the widget's component renders at the top of its card's
-     body (see the header slot above). */
-  /* A header band across the top of the card, with a hairline below. It
-     reaches past the card body's padding (see card.styles.ts) to the card's
-     edges, and is a header bar's height, 46px, unless the title wraps. */
-  .widget-header {
-    --_card-padding: clamp(
-      var(--c-spacing-lg),
-      2cqi + var(--c-spacing-md),
-      calc(var(--c-spacing) * 6)
-    );
-    --_line-size: var(--widget-title-line-size, calc(var(--c-text-md) * 1.25));
-    display: flex;
-    align-items: flex-start;
-    gap: var(--c-spacing-md);
-    box-sizing: border-box;
-    min-block-size: calc(46rem / 16 + 1px);
-    margin-block: calc(var(--_card-padding) * -1) var(--_card-padding);
-    margin-inline: calc(var(--_card-padding) * -1);
-    padding-block: calc((46rem / 16 - var(--_line-size)) / 2);
-    padding-inline: var(--_card-padding);
-    border-block-end: 1px solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
-  }
-
   .widget-heading {
-    flex: 1;
     min-width: 0;
+    margin-block-start: 0;
   }
 
+  /* Centered on the header's buttons, as card.styles.ts centers a heading
+     label, which its wrapper keeps it from doing itself. */
   .widget-title {
-    line-height: 1.25;
+    margin-block: calc((var(--c-size-control-sm) - 1cap) / 2) 0;
+    text-box: trim-both cap alphabetic;
+    margin-inline: 0;
     overflow-wrap: anywhere;
   }
 
-  .widget-subtitle {
-    margin: 0;
-    font-size: var(--c-text-sm);
-    color: var(--c-text-quiet);
-  }
-
-  /* A widget that shows a title of its own (see useWidgetHeader()) leaves
-     this one out. Its buttons sit in the card's top corner, inset like the
-     card body's content, with no band. */
-  .widget-header--bare {
-    position: absolute;
-    z-index: 1;
-    inset-block-start: var(--_card-padding);
-    inset-inline-end: var(--_card-padding);
-    min-block-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
+  .widget-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--c-spacing-xs);
   }
 
   .widget-header-added-actions {
     display: contents;
   }
 
-  /* As tall as the title's first line, so the button centers on it however
-     many lines the title wraps to. A widget that shows a title of its own
-     can set --widget-title-line-size to that title's line height. */
-  .widget-header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--c-spacing-xs);
-    flex: none;
-    block-size: var(--_line-size);
-    margin-inline-start: auto;
+  /* A widget that shows a title of its own (see useWidgetHeader()), or has
+     no title or settings, has no header. Its buttons sit in the card's top
+     corner, inset like the card body's content, as tall as the title's first
+     line, so they center on it however many lines it wraps to. A widget
+     that shows a title of its own can set --widget-title-line-size to that
+     title's line height. */
+  .widget-header-actions--bare {
+    --_card-padding: clamp(
+      var(--c-spacing-lg),
+      2cqi + var(--c-spacing-md),
+      calc(var(--c-spacing) * 6)
+    );
+    position: absolute;
+    z-index: 1;
+    inset-block-start: var(--_card-padding);
+    inset-inline-end: var(--_card-padding);
+    block-size: var(--widget-title-line-size, calc(var(--c-text-md) * 1.25));
   }
 </style>

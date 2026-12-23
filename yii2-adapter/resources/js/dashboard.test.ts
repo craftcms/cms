@@ -69,7 +69,7 @@ it('lets an HTML plugin open and close its settings through the Yii API after re
     type: 'Example',
     name: 'Example',
     title: 'Plugin widget',
-    subtitle: null,
+    subtitle: 'Plugin subtitle',
     colspan: 1,
     maxColspan: 4,
     color: 'gray',
@@ -114,6 +114,7 @@ it('lets an HTML plugin open and close its settings through the Yii API after re
     const api = legacyWindow.dashboard.widgets[1];
     expect(api.$bodyContainer.find('button').text()).toBe('Configure plugin');
     expect(api.$title.text()).toBe('Plugin widget');
+    expect(api.$subtitle.text()).toBe('Plugin subtitle');
     expect(api.$settingsBtn.length).toBe(1);
     const configure = host.querySelector('button')!;
     configure.addEventListener('click', () => api.showSettings());

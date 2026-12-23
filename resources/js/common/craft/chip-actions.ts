@@ -35,7 +35,7 @@ export function addActionsToChip(
   }
 
   const container = el.querySelector(
-    ':scope > [slot="suffix"], :scope > .chip-content > .chip-actions, :scope > .card-titlebar > .card-actions-container > .card-actions'
+    ':scope > [slot="suffix"], :scope > .chip-content > .chip-actions, :scope > [slot="header-content"] > .card-actions-container > .card-actions'
   );
 
   let actionMenu = container?.querySelector(':scope > craft-action-menu');

@@ -88,10 +88,15 @@ function mount(): HTMLElement {
   return host;
 }
 
-/** Each card’s toggle, and whether its change is showing. */
-function cards(host: HTMLElement): {toggle: HTMLElement; open: boolean}[] {
+/** Each card, its toggle, and whether its change is showing. */
+function cards(
+  host: HTMLElement
+): {card: HTMLElement; toggle: HTMLElement; open: boolean}[] {
   return [...host.querySelectorAll('article')].map((article) => ({
-    toggle: article.querySelector<HTMLElement>('h3 button')!,
+    card: article.querySelector<HTMLElement>('craft-card')!,
+    toggle: article
+      .querySelector('craft-card')!
+      .shadowRoot!.querySelector<HTMLElement>('h3 .card__toggle')!,
     open: article
       .querySelector<HTMLElement>('craft-text-diff')!
       .checkVisibility(),
@@ -127,7 +132,10 @@ it('shows changes until they’re applied, then collapses them, after reloads to
     expect(cards(host).map(({open}) => open)).toEqual([false, true])
   );
   expect(cards(host)[0]!.toggle.getAttribute('aria-expanded')).toBe('false');
-  expect(document.activeElement).toBe(cards(host)[0]!.toggle);
+  expect(document.activeElement).toBe(cards(host)[0]!.card);
+  expect(cards(host)[0]!.card.shadowRoot!.activeElement).toBe(
+    cards(host)[0]!.toggle
+  );
 
   unmount();
   host = mount();

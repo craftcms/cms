@@ -1,13 +1,14 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html, nothing} from 'lit';
+import {ifDefined} from 'lit/directives/if-defined.js';
 import {Color} from '../../constants/colors';
 
 import type CraftCard from './card.js';
 import './card.js';
 import '../button/button.js';
-import '../checkbox/checkbox.js';
 import '../icon/icon.js';
+import '../badge/badge.js';
 import type {Luminance} from './cover.js';
 
 /**
@@ -210,28 +211,19 @@ const coverCard = ({
     cover-src="${photo(id)}"
     .luminance="${luminance}"
     ?active="${active}"
+    selectable
+    select-label="Select Photo ${id}"
   >
-    <div
-      slot="header"
-      style="display: flex; align-items: center; justify-content: space-between; gap: var(--c-spacing-sm); inline-size: 100%;"
-    >
-      <div
-        style="display: flex; align-items: center; gap: var(--c-spacing-sm);"
-      >
-        <craft-checkbox label-sr-only .checked="${active}">
-          <label slot="label">Select Photo ${id}</label>
-        </craft-checkbox>
-        ${label ? html`<span data-card-label>${label}</span>` : nothing}
-      </div>
-      <craft-button
-        icon="ellipsis"
-        variant="plain"
-        inherit
-        size="small"
-        flush
-        aria-label="Actions"
-      ></craft-button>
-    </div>
+    ${label ? html`<span slot="label">${label}</span>` : nothing}
+    <craft-button
+      slot="actions"
+      icon="ellipsis"
+      variant="plain"
+      inherit
+      size="small"
+      flush
+      aria-label="Actions"
+    ></craft-button>
     <a href="#">Photo ${id}</a>
     <div>photo-${id}.jpg · 800×600</div>
   </craft-card>
@@ -261,7 +253,7 @@ const coverGrid = (...cards: unknown[]) => html`
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 const meta = {
-  title: 'Components/Card',
+  title: 'Components/Cards and Panes/Card',
   component: 'craft-card',
   // The default render binds every arg — attributes and slots — so every
   // control drives the story. Stories below vary the args, not the render.
@@ -306,15 +298,15 @@ export const CustomLabel: Story = {
   },
 };
 
-/** The `header` slot replaces the whole default label/actions header. */
+/** The `header-content` slot replaces the default label/actions content. */
 export const CustomHeader: Story = {
   args: {
-    'header-slot': `<div style="display: flex; align-items: center; justify-content: space-between; inline-size: 100%;">
+    'header-content-slot': `<div style="display: flex; align-items: center; justify-content: space-between; inline-size: 100%;">
   <strong>Custom header</strong>
   <em>anything goes here</em>
 </div>`,
     'default-slot':
-      'When the header slot is filled, the default label/actions layout is replaced entirely.',
+      'When the header-content slot is filled, the default label/actions layout is replaced entirely. The header bar stays.',
   },
 };
 
@@ -369,23 +361,149 @@ export const Active: Story = {
 };
 
 /**
- * `data-color` tints the card with a palette color. On a colored card, links
- * take the card's text color and are underlined, losing the underline on
- * hover.
+ * `selectable` draws a checkbox at the start of the header. Toggling it sets
+ * `active` and fires `craft-selection-change`; the list keeps track of what's
+ * selected, including ranges with Shift.
+ */
+export const Selectable: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
+    >
+      <craft-card selectable select-label="Select Homepage">
+        <a slot="label" href="#">Homepage</a>
+        <craft-button
+          slot="actions"
+          icon="ellipsis"
+          variant="plain"
+          size="small"
+          aria-label="Actions"
+        ></craft-button>
+        The checkbox and actions center on the label's first line.
+      </craft-card>
+      <craft-card selectable select-label="Select About us" active>
+        <a slot="label" href="#">About us</a>
+        Checked while the card is active.
+      </craft-card>
+      <craft-card selectable select-label="Select Contact" data-color="indigo">
+        <a slot="label" href="#">Contact</a>
+        On a colored card, the checkbox takes the header's text color.
+      </craft-card>
+      <craft-card selectable select-label="Select Archive" select-disabled>
+        <a slot="label" href="#">Archive</a>
+        <code>select-disabled</code> disables the checkbox.
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
+ * `collapsible` turns the label into a toggle, with a chevron before it, that
+ * collapses the card to its header and expands it again.
+ */
+export const Collapsible: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
+    >
+      <craft-card label="2 changes" collapsible>
+        Title: Activity log → Activity timeline
+      </craft-card>
+      <craft-card
+        label="Pricing › Summary"
+        collapsible
+        collapsed
+        heading-level="3"
+      >
+        <craft-badge slot="badge" fill="success" size="small"
+          >Applied</craft-badge
+        >
+        Our plans → Simple plans for every team
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
+ * The `subtitle` slot holds secondary text after the label, such as a date or
+ * a collapsed card's preview, cut off with an ellipsis when there isn't room.
+ */
+export const Subtitle: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div style="display: grid; gap: 1rem; max-width: 420px">
+      <craft-card label="5.12.6" data-color="red" collapsible collapsed>
+        <span slot="subtitle">Dec 10, 2026</span>
+        <craft-badge slot="badge" fill="danger" size="small"
+          >Critical</craft-badge
+        >
+        Fixed a high-severity vulnerability.
+      </craft-card>
+      <craft-card label="Text block" collapsed>
+        <span slot="subtitle"
+          >Craft 6 brings some of our biggest accessibility improvements yet,
+          from faster ways to find what you need to clearer focus states.</span
+        >
+      </craft-card>
+    </div>
+  `,
+};
+
+/**
+ * `size="small"` beside the default: a shorter header with smaller text, and
+ * `md` body padding, for cards in tight spots.
+ */
+export const Small: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem; align-items: start"
+    >
+      ${['medium', 'small'].map(
+        (size) => html`
+          <div style="display: grid; gap: 0.5rem">
+            <craft-card size=${size} label="1 of 2 approved">
+              Ada Lovelace approved.
+            </craft-card>
+            <craft-card size=${size} label="2 changes" collapsible collapsed>
+              Title: Activity log → Activity timeline
+            </craft-card>
+            <craft-card size=${size} label="Allow create_entry?" collapsible>
+              <craft-button slot="actions" variant="primary" size="small"
+                >Approve</craft-button
+              >
+              The assistant wants to create an entry.
+            </craft-card>
+          </div>
+        `
+      )}
+    </div>
+  `,
+};
+
+/**
+ * `data-color` tints the card with a palette color, shown beside its `active`
+ * state. On a colored card, links take the card's text color and are
+ * underlined, losing the underline on hover.
  */
 export const Colors: Story = {
   parameters: {controls: {disable: true}},
   render: () => html`
     <div
-      style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem"
+      style="display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 1rem"
     >
-      ${Object.entries(Color).map(
+      ${[['None', undefined] as const, ...Object.entries(Color)].map(
         ([name, value]) =>
-          html`<craft-card data-color="${value}">
-            <a slot="label" href="#">${name}</a>
-            Body text with <a href="#">a link</a>.
-            <span slot="footer">Footer <a href="#">link</a></span>
-          </craft-card>`
+          [false, true].map(
+            (active) =>
+              html`<craft-card data-color=${ifDefined(value)} ?active=${active}>
+                <a slot="label" href="#">${name}${active ? ', active' : ''}</a>
+                Body text with <a href="#">a link</a>.
+                <span slot="footer">Footer <a href="#">link</a></span>
+              </craft-card>`
+          )
       )}
     </div>
   `,

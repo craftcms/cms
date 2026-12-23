@@ -2,7 +2,12 @@ import {beforeEach, describe, expect, test} from 'vite-plus/test';
 import {html, LitElement} from 'lit';
 import {customElement} from 'lit/decorators.js';
 
-import {hasSlotted, LightDomController} from './LightDomController';
+import {
+  hasSlotted,
+  hasVisibleSlotted,
+  LightDomController,
+  showsContent,
+} from './LightDomController';
 import {mutate} from '../../test/mutations';
 
 @customElement('light-dom-host')
@@ -107,5 +112,45 @@ describe('LightDomController', () => {
     await mutate(host, () => host.append(document.createElement('p')));
 
     expect(host.changes).toBe(after);
+  });
+});
+
+describe('showsContent', () => {
+  const el = (markup: string) => {
+    const host = document.createElement('div');
+    host.innerHTML = markup;
+    return host.firstElementChild!;
+  };
+
+  test.each([
+    ['text', '<div>Label</div>', true],
+    ['an element other than a wrapper', '<craft-button></craft-button>', true],
+    ['a control inside wrappers', '<div><span><input></span></div>', true],
+    ['an empty wrapper', '<div></div>', false],
+    ['whitespace', '<span>  </span>', false],
+    ['a comment', '<div><!-- off --></div>', false],
+    ['nested empty wrappers', '<div><span></span></div>', false],
+  ])('%s', (_, markup, expected) => {
+    expect(showsContent(el(markup))).toBe(expected);
+  });
+});
+
+describe('hasVisibleSlotted', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('ignores an empty wrapper in the named slot', () => {
+    const host = mount(
+      '<light-dom-host><div slot="footer"></div></light-dom-host>'
+    );
+    expect(hasVisibleSlotted(host, 'footer')).toBe(false);
+  });
+
+  test('finds content in any of the named slots', () => {
+    const host = mount(
+      '<light-dom-host><div slot="footer"></div><p slot="meta">Hi</p></light-dom-host>'
+    );
+    expect(hasVisibleSlotted(host, 'footer', 'meta')).toBe(true);
   });
 });

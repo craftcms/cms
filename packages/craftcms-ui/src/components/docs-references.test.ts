@@ -37,9 +37,10 @@ function docPages(): Array<{component: string; mdx: string; stories: string}> {
     const dir = join(COMPONENTS, component.name);
     const files = readdirSync(dir);
     const mdx = files.find((file) => file.endsWith('.mdx'));
+    // A component's own stories; other stories files beside them, such as
+    // edge cases or comparisons, aren't what its docs page imports.
     const stories = files.find(
-      (file) =>
-        file.endsWith('.stories.ts') && !file.endsWith('.edge-cases.stories.ts')
+      (file) => file === `${component.name}.stories.ts`
     );
 
     if (mdx && stories) {

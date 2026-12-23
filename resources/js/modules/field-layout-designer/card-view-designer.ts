@@ -33,6 +33,7 @@ export class CardViewDesigner extends Base {
   alwaysShowThumbAlignmentBtns = false;
   hasThumbAlignment = false;
   abortController: AbortController | null = null;
+  headerTimeout: ReturnType<typeof setTimeout> | null = null;
   attribute: any = null;
   previewCardObserver = new ResizeObserver(() => this.snapPreviewCard());
   /**
@@ -126,6 +127,10 @@ export class CardViewDesigner extends Base {
     this.disablePreviewLinks();
     this.syncIconThumbOption();
     this.syncPreviewAppearance();
+    // The first render can't know the owner's name and icon: they're in its form.
+    if (!this.previewHeaderMatches()) {
+      void this.updatePreview();
+    }
     this.observePreviewCard();
     this.themeObserver.observe(document.documentElement, {
       attributeFilter: ['data-theme'],
@@ -219,6 +224,7 @@ export class CardViewDesigner extends Base {
         missing = nowMissing;
         this.syncIconThumbOption();
         this.syncPreviewAppearance();
+        this.scheduleHeaderUpdate();
       }
       if (nowMissing === 0) {
         this.appearanceControlObserver?.disconnect();
@@ -244,8 +250,46 @@ export class CardViewDesigner extends Base {
     ) {
       this.syncIconThumbOption();
       this.syncPreviewAppearance();
+      this.scheduleHeaderUpdate();
     }
   };
+
+  /**
+   * Re-renders the preview once the owner's name or icon settle, so its header
+   * comes from the server as its elements' cards do.
+   */
+  scheduleHeaderUpdate(): void {
+    // A request in flight carries the values from when it was sent, so its
+    // response could replace a header that matches now.
+    if (!this.abortController && this.previewHeaderMatches()) {
+      return;
+    }
+
+    if (this.headerTimeout) {
+      clearTimeout(this.headerTimeout);
+    }
+    this.headerTimeout = setTimeout(() => {
+      this.headerTimeout = null;
+      void this.updatePreview();
+    }, 250);
+  }
+
+  /** Whether the preview's header already shows the owner's name and icon. */
+  previewHeaderMatches(): boolean {
+    const header = this.$previewContainer?.querySelector(
+      'craft-card > [slot="header-content"]'
+    );
+    if (!header || !this.appearanceControl('name')) {
+      return true;
+    }
+
+    return (
+      (header.querySelector('[data-card-label]')?.textContent ?? '') ===
+        this.appearanceValue('name') &&
+      (header.querySelector('craft-icon')?.getAttribute('name') ?? '') ===
+        this.appearanceValue('icon')
+    );
+  }
 
   /** The value of the Name, Color, or Icon control, or `''` if there isn't one. */
   appearanceValue(key: 'name' | 'color' | 'icon'): string {
@@ -281,9 +325,9 @@ export class CardViewDesigner extends Base {
   }
 
   /**
-   * Gives the preview card the owner's color, and its icon and name in the
-   * header, as the cards of its elements get them, falling back to a card
-   * with no color of its own and an empty header.
+   * Gives the preview card the owner's color, as the cards of its elements get
+   * it, falling back to a card with no color of its own. The server renders
+   * its header, from the name and icon sent with each preview request.
    */
   syncPreviewAppearance(): void {
     const card = this.$previewContainer?.querySelector('craft-card');
@@ -299,7 +343,6 @@ export class CardViewDesigner extends Base {
       return;
     }
 
-    const name = this.appearanceValue('name');
     // "No color" is the color select's `__blank__` option: no color of the
     // card's own, as the cards of elements without a color have.
     const color = this.appearanceValue('color').replace(/^__blank__$/, '');
@@ -316,32 +359,6 @@ export class CardViewDesigner extends Base {
     }
 
     this.syncPreviewIconThumb(card, chip, icon, color);
-
-    const header = card.querySelector(':scope > [slot="header"]');
-    if (!header) {
-      return;
-    }
-
-    header.replaceChildren();
-    if (!icon && !name) {
-      return;
-    }
-
-    const label = document.createElement('div');
-    label.className = 'flex flex-nowrap gap-1 grow-1 items-center';
-    if (icon) {
-      const iconElement = document.createElement('craft-icon');
-      iconElement.setAttribute('name', icon);
-      label.append(iconElement);
-    }
-    if (name) {
-      const nameElement = document.createElement('div');
-      nameElement.className = 'card-titlebar-label';
-      nameElement.setAttribute('data-card-label', '');
-      nameElement.textContent = name;
-      label.append(nameElement);
-    }
-    header.append(label);
   }
 
   /**
@@ -452,7 +469,10 @@ export class CardViewDesigner extends Base {
       this.abortController.abort();
     }
 
-    this.abortController = new AbortController();
+    // Each request keeps its own controller: one a newer request superseded
+    // leaves the loading state and the preview to that newer one.
+    const controller = new AbortController();
+    this.abortController = controller;
 
     let response;
     try {
@@ -470,8 +490,16 @@ export class CardViewDesigner extends Base {
                 .querySelector('craft-generated-fields-table')
                 ?.serialize() ?? [],
           },
+          ...(this.appearanceControl('name')
+            ? {
+                appearance: {
+                  name: this.appearanceValue('name'),
+                  icon: this.appearanceValue('icon'),
+                },
+              }
+            : {}),
         },
-        {signal: this.abortController.signal}
+        {signal: controller.signal}
       );
     } catch (e: any) {
       if (!isCancel(e)) {
@@ -480,12 +508,14 @@ export class CardViewDesigner extends Base {
       }
       // otherwise the request was canceled by a newer preview — ignore.
     } finally {
-      this.$previewContainer.classList.remove('loading');
-      announce(t('Loading complete'));
-      this.abortController = null;
+      if (this.abortController === controller) {
+        this.$previewContainer.classList.remove('loading');
+        announce(t('Loading complete'));
+        this.abortController = null;
+      }
     }
 
-    if (response) {
+    if (response && !controller.signal.aborted) {
       // The new card keeps the old one's snapped height until it's snapped
       // itself, so it doesn't show at its natural height for a frame first,
       // with a cover card's content a few pixels higher.
@@ -661,6 +691,9 @@ export class CardViewDesigner extends Base {
    */
   override destroy(): void {
     this.abortController?.abort();
+    if (this.headerTimeout) {
+      clearTimeout(this.headerTimeout);
+    }
     this.previewCardObserver.disconnect();
     this.themeObserver.disconnect();
     this.appearanceControlObserver?.disconnect();

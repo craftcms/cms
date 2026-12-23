@@ -1,10 +1,8 @@
 <script setup lang="ts" generic="Id extends SelectableId = SelectableId">
   // Leaf modules, not the barrel — the barrel boots every `craft-*` element.
   import '@craftcms/ui/components/card/card';
-  import '@craftcms/ui/components/checkbox/checkbox';
   import '@craftcms/ui/components/reorder-button/reorder-button';
-  import {t} from '@craftcms/ui';
-  import {computed, ref} from 'vue';
+  import {computed} from 'vue';
   import DragShadow from '@/common/components/DragShadow.vue';
   import {
     useReorderableItems,
@@ -116,22 +114,52 @@
   }
 
   /**
-   * The checkbox's change event carries no modifier keys, so the shift state is
-   * taken from the click that preceded it and used to extend the range.
-   *
-   * Captured on the list rather than the checkbox: the capture phase runs before
-   * any handler on the way down, so the state is already right by the time the
-   * checkbox reports — whichever order it chooses to fire in.
+   * Passes on a press in a card's header: on what the list put in it, or on
+   * the header's own space around that.
    */
-  const pendingShiftKey = ref(false);
+  function onHeaderEvent(
+    name: 'header-mousedown' | 'header-dblclick',
+    id: Id,
+    event: MouseEvent
+  ): void {
+    const card = event.currentTarget as Element;
+    const target = event.target;
+    const parts = card.querySelectorAll(
+      ':scope > :is([slot="label"], [slot="subtitle"], [slot="actions"])'
+    );
+    const inHeader =
+      target instanceof Node && target !== card
+        ? [...parts].some((part) => part.contains(target))
+        : event
+            .composedPath()
+            .some(
+              (node) =>
+                node instanceof Element &&
+                node.getAttribute('part')?.split(' ').includes('header')
+            );
 
-  function rememberShift(event: MouseEvent): void {
-    pendingShiftKey.value = event.shiftKey;
+    if (!inHeader) {
+      return;
+    }
+
+    if (name === 'header-mousedown') {
+      emit('header-mousedown', id, event);
+    } else {
+      emit('header-dblclick', id, event);
+    }
   }
 
-  function onCheckboxChange(id: Id, event: Event): void {
-    props.selection.setChecked(id, (event.target as HTMLInputElement).checked, {
-      shiftKey: pendingShiftKey.value,
+  function onSelectionChange(
+    id: Id,
+    event: CustomEvent<{selected: boolean; shiftKey: boolean}>
+  ): void {
+    // Only the item's own card: one nested in its body belongs to another list.
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    props.selection.setChecked(id, event.detail.selected, {
+      shiftKey: event.detail.shiftKey,
     });
   }
 
@@ -202,7 +230,7 @@
 </script>
 
 <template>
-  <component :is="tag" :class="listClass" @click.capture="rememberShift">
+  <component :is="tag" :class="listClass">
     <component
       :is="itemTag"
       v-for="(id, index) in ids"
@@ -233,57 +261,48 @@
       <craft-card
         v-bind="cardAttrs?.(id, index)"
         .active="selection.isSelected(id)"
+        .selectable="selectable"
+        .selectLabel="selectLabel?.(id, index) ?? null"
+        .selectDisabled="
+          readOnly || interactionsDisabled || !selection.canSelect(id)
+        "
+        @craft-selection-change="onSelectionChange(id, $event)"
+        @mousedown="onHeaderEvent('header-mousedown', id, $event)"
+        @dblclick="onHeaderEvent('header-dblclick', id, $event)"
       >
         <!-- Slot content carries its own `slot="thumbnail"`, so a consumer can
              render nothing per item rather than an empty region. -->
         <slot name="thumbnail" :id="id" :index="index" />
 
-        <div
-          slot="header"
-          class="flex gap-2 items-center justify-between w-full"
-          @mousedown="emit('header-mousedown', id, $event)"
-          @dblclick="emit('header-dblclick', id, $event)"
-        >
-          <div class="flex gap-2 items-center">
-            <craft-checkbox
-              v-if="selectable"
-              class="checkbox"
-              label-sr-only
-              .checked="selection.isSelected(id)"
-              .disabled="
-                readOnly || interactionsDisabled || !selection.canSelect(id)
-              "
-              @change="onCheckboxChange(id, $event)"
-            >
-              <label slot="label">{{
-                selectLabel?.(id, index) ?? t('Select')
-              }}</label>
-            </craft-checkbox>
-            <slot name="label" :id="id" :index="index" />
-          </div>
+        <div slot="label" class="flex gap-2 items-start min-w-0">
+          <slot name="label" :id="id" :index="index" />
+        </div>
 
-          <div class="flex items-center" data-card-actions>
-            <slot name="actions" :id="id" :index="index" />
-            <span
-              v-if="sortable"
-              :ref="(el: unknown) => setHandleRef(el as HTMLElement, id)"
-              class="drag-handle"
-              data-drag-handle
-            >
-              <craft-reorder-button
-                class="move-btn"
-                .disabled="interactionsDisabled || ids.length < 2"
-                :position="getRowPosition(index)"
-                :orientation="reorderOrientation"
-                @craft-reorder="
-                  (event: CustomEvent<{direction: 'up' | 'down'}>) => {
-                    event.stopPropagation();
-                    move(index, event.detail.direction === 'up' ? -1 : 1);
-                  }
-                "
-              />
-            </span>
-          </div>
+        <div v-if="$slots.subtitle" slot="subtitle">
+          <slot name="subtitle" :id="id" :index="index" />
+        </div>
+
+        <div slot="actions" class="flex items-center" data-card-actions>
+          <slot name="actions" :id="id" :index="index" />
+          <span
+            v-if="sortable"
+            :ref="(el: unknown) => setHandleRef(el as HTMLElement, id)"
+            class="drag-handle"
+            data-drag-handle
+          >
+            <craft-reorder-button
+              class="move-btn"
+              .disabled="interactionsDisabled || ids.length < 2"
+              :position="getRowPosition(index)"
+              :orientation="reorderOrientation"
+              @craft-reorder="
+                (event: CustomEvent<{direction: 'up' | 'down'}>) => {
+                  event.stopPropagation();
+                  move(index, event.detail.direction === 'up' ? -1 : 1);
+                }
+              "
+            />
+          </span>
         </div>
 
         <slot :id="id" :index="index" />

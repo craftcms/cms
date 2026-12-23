@@ -77,3 +77,29 @@ export class LightDomController implements ReactiveController {
 export function hasSlotted(host: Element, ...names: string[]): boolean {
   return Array.from(host.children).some((child) => names.includes(child.slot));
 }
+
+const isWrapper = (el: Element) =>
+  el.tagName === 'DIV' || el.tagName === 'SPAN';
+
+/**
+ * Whether an element shows anything: text, or something other than empty
+ * wrappers, such as a checkbox, button, or icon. A framework that renders a
+ * slot's wrapper unconditionally leaves it empty when its contents are off.
+ */
+export function showsContent(el: Element): boolean {
+  return (
+    !!el.textContent?.trim() ||
+    !isWrapper(el) ||
+    Array.from(el.querySelectorAll('*')).some((child) => !isWrapper(child))
+  );
+}
+
+/**
+ * Whether any of the named slots has content that shows. Use it for chrome
+ * such as a header bar, which shouldn't render around empty wrappers.
+ */
+export function hasVisibleSlotted(host: Element, ...names: string[]): boolean {
+  return Array.from(host.children).some(
+    (child) => names.includes(child.slot) && showsContent(child)
+  );
+}

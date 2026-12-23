@@ -18,23 +18,6 @@
   --c-status-disabled-border: var(--c-status-expired-border);
 }
 
-/* The UI label a folded-up block shows in place of its fields, set off from the
-   entry type name by a hairline. */
-[data-matrix-block] > craft-card [data-matrix-block-preview] {
-  position: relative;
-  padding-inline-start: var(--c-spacing-sm);
-  margin-inline-start: var(--c-spacing-sm);
-
-  &::before {
-    content: '';
-    height: 60%;
-    inset-block-start: 15%;
-    border-inline-start: 1px solid color-mix(transparent, currentcolor);
-    position: absolute;
-    inset-inline-start: 0;
-  }
-}
-
 /* The block's controls sit side by side, with the drag handle pulled toward the
    header's end — as far as it can go before the card would clip its focus
    ring. */

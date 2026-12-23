@@ -42,17 +42,23 @@ export default css`
   /* A neutral card re-resolves the tokens a tinted card recolors (see
      tokens.css). The selected tab's indicator has no token of its own to go
      back to, so it's cleared, leaving tabs their default. */
-  :host(:is([data-color='white'], [data-color='gray'], [data-color='slate'])) {
+  :host(
+    :is(
+      [data-color='white'],
+      [data-color='gray'],
+      [data-color='slate'],
+      :not([data-color])
+    )
+  ) {
     --c-tab-indicator-fill-active: initial;
   }
 
+  /* Selection shows in the header and border; the body stays as it is. */
   :host([active]) .card {
-    color: var(--c-color-on-quiet);
-    background-color: color-mix(var(--c-color-fill-quiet), transparent 40%);
     border-color: var(--c-color-border-loud);
 
-    .card__header,
-    .card__footer {
+    /* Only the header takes the selected bar; the footer stays as it is. */
+    .card__header {
       background-color: var(--c-color-fill-loud);
       border-color: var(--c-color-border-loud);
       color: var(--c-color-on-loud);
@@ -62,16 +68,19 @@ export default css`
       --c-color-fill-quiet: var(--c-color-fill-loud);
       --c-color-border-quiet: var(--c-color-border-loud);
       --c-color-on-quiet: var(--c-color-on-loud);
+      /* The link color can't contrast with every selected bar, so links take
+         the bar's text color, underlined, as they do on a tinted card. */
+      --c-text-link: currentColor;
+      --c-link-decoration: underline;
+      --c-link-decoration-hover: none;
     }
   }
 
   /* No status color can contrast with both the page and a selected header's
-     fill, so status dots there take a ring in the header's text color. White
-     and black headers keep their surface colors, which the dots already
-     contrast with. */
-  :host([active]:not([data-color='white'], [data-color='black'])) .card {
-    .card__header,
-    .card__footer {
+     fill, so status dots there take a ring in the header's text color. Black
+     headers keep their surface color, which the dots already contrast with. */
+  :host([active]:not([data-color='black'])) .card {
+    .card__header {
       --c-status-ring: var(--c-color-on-loud);
     }
   }
@@ -87,10 +96,8 @@ export default css`
     }
   }
 
-  :host([data-color]:not([data-color='white'])[active]) .card,
-  :host(:not([data-color])[active]) .card {
-    .card__header,
-    .card__footer {
+  :host([active]) .card {
+    .card__header {
       --c-checkbox-checked-fill: var(--c-color-on-loud);
       --c-checkbox-checked-mark: var(--c-color-fill-loud);
     }
@@ -102,10 +109,13 @@ export default css`
       var(--c-color-fill-quiet, var(--c-color-neutral-fill-quiet)),
       transparent 70%
     );
-    border: var(--c-card-border-width, 1px) solid
-      var(--c-color-border-quiet, var(--c-color-neutral-border-quiet));
-    border-radius: var(--c-card-radius, var(--c-radius-md));
-    box-shadow: var(--c-card-shadow, var(--c-shadow-sm));
+    --_frame-border-width: var(--c-card-border-width, 1px);
+    --_frame-border-color: var(
+      --c-color-border-quiet,
+      var(--c-color-neutral-border-quiet)
+    );
+    --_frame-radius: var(--c-card-radius, var(--c-radius-md));
+    --_frame-shadow: var(--c-card-shadow, var(--c-shadow-sm));
     position: relative;
     box-sizing: border-box;
     height: 100%;
@@ -114,33 +124,22 @@ export default css`
     container: card / inline-size;
   }
 
-  /* Without a color, a card has no fill of its own: its border and text come
-     from the colors around it, so in a colored card or block it takes that
-     color, as what's in it does, and elsewhere the neutral ones. */
-  :host(:not([data-color]):not([active])) .card {
-    color: var(--c-text-default);
-    background-color: transparent;
-  }
-
-  :host(:not([data-color]):not([active])) .card__header,
-  :host(:not([data-color]):not([active])) .card__footer {
-    background-color: transparent;
-  }
-
-  :host(:not([data-color])[active]) .card {
-    --c-color-fill-loud: var(--c-card-fill-selected);
-    --c-color-border-loud: var(--c-card-border-selected);
-    --c-color-on-loud: var(--c-card-text-selected);
-  }
-
-  :host([data-color='white']) .card {
-    --c-color-fill-quiet: var(--c-surface-white);
-    --c-color-fill-loud: var(--c-surface-white);
+  /* A card without a color is a white one. */
+  :host(:is([data-color='white'], :not([data-color]))) .card {
+    --c-color-fill-quiet: var(--c-surface-raised);
+    --c-color-fill-loud: var(--c-surface-raised);
     --c-color-border-quiet: var(--c-border-raised);
     --c-color-border-loud: var(--c-border-raised-selected);
     --c-color-on-quiet: var(--c-text-default);
     --c-color-on-loud: var(--c-text-default);
     box-shadow: var(--c-card-shadow, var(--c-shadow-xs));
+  }
+
+  /* Selected, its header and border take the neutral selected colors. */
+  :host(:is([data-color='white'], :not([data-color]))[active]) .card {
+    --c-color-fill-loud: var(--c-card-fill-selected);
+    --c-color-border-loud: var(--c-card-border-selected);
+    --c-color-on-loud: var(--c-card-text-selected);
   }
 
   /* Black's quiet fill is dark under light text, so the translucent body would
@@ -158,35 +157,31 @@ export default css`
   }
 
   /* Black's loud fill is the same as its quiet one, so with the body filled
-     too, selection shows in the border, as a white card's does. */
+     too, selection shows in the border. */
   :host([data-color='black'][active]) .card {
     border-color: var(--c-color-accent-border-normal);
   }
 
   /* White fills the whole card, not just the header over a translucent body. */
-  :host([data-color='white']:not([active])) .card {
+  :host(:is([data-color='white'], :not([data-color]))) .card {
     background-color: var(--c-color-fill-quiet);
   }
 
-  :host([data-color='white']:not([active])) .card__header,
-  :host([data-color='white']:not([active])) .card__footer {
-    background-color: transparent;
-  }
-
-  :host([data-color='white']) .card .card__header,
-  :host([data-color='white']) .card .card__footer {
+  :host(:is([data-color='white'], :not([data-color]))) .card .card__header,
+  :host(:is([data-color='white'], :not([data-color]))) .card .card__footer {
     border-color: var(--c-table-border-color);
   }
 
-  :host([data-color='white'][active]) .card {
-    background-color: var(--c-color-accent-fill-quiet);
-    border-color: var(--c-color-accent-border-normal);
-  }
-
-  :host([data-color='white'][active]) .card .card__header,
-  :host([data-color='white'][active]) .card .card__footer {
-    background-color: transparent;
-    border-color: var(--c-color-accent-border-quiet);
+  /* Colored cards fill their header and footer with the color's quiet fill.
+     White ones have no quiet fill of their own, so they take a neutral one.
+     Cover cards back their header for their image. */
+  :host(:is([data-color='white'], :not([data-color])):not([active]))
+    .card:not(.card--cover)
+    .card__header,
+  :host(:is([data-color='white'], :not([data-color])))
+    .card:not(.card--cover)
+    .card__footer {
+    background-color: var(--c-card-header-fill-white);
   }
 
   /* Checkboxes match the header's other controls, which take its text color. */
@@ -198,21 +193,31 @@ export default css`
     );
   }
 
+  /* The header and footer are inset tighter than the body. */
   .card__header,
   .card__footer {
+    --_frame-header-inset: var(--c-card-padding-inline, var(--c-spacing-md));
+    --_frame-footer-inset-inline: var(
+      --c-card-padding-inline,
+      var(--c-spacing-md)
+    );
+    --_frame-footer-inset-block: var(
+      --c-card-padding-block,
+      var(--c-spacing-sm)
+    );
+    --_frame-divider-color: var(--c-color-border-quiet);
     font-size: 0.875em;
-    padding-block: var(--c-card-padding-block, var(--c-spacing-sm));
-    padding-inline: var(--c-card-padding-inline, var(--c-spacing-md));
     background-color: var(--c-color-fill-quiet);
-    border-width: 0;
-    border-color: var(--c-color-border-quiet);
-    border-style: solid;
   }
 
+  /* The footer sits inside the card's border, so its corners curve a border's
+     width tighter than the card's. */
   .card__footer {
-    border-block-start-width: 1px;
-    border-end-start-radius: var(--c-card-radius, var(--c-radius-md));
-    border-end-end-radius: var(--c-card-radius, var(--c-radius-md));
+    --_inner-radius: calc(
+      var(--c-card-radius, var(--c-radius-md)) - var(--c-card-border-width, 1px)
+    );
+    border-end-start-radius: var(--_inner-radius);
+    border-end-end-radius: var(--_inner-radius);
   }
 
   /* Collapsed: only the header is left, so it takes the whole card's shape —
@@ -232,49 +237,183 @@ export default css`
   }
 
   .card__header {
-    /* Room for a small button, like other header bars, so a header is the
-       same height with or without actions. With the card's top border and the
-       header's own bottom border, it's a header bar's height. */
-    --_header-height: calc(
-      var(--c-size-header) - var(--c-card-border-width, 1px)
+    min-block-size: var(--c-card-header-min-height, var(--_header-height));
+  }
+
+  /* Just tall enough for a small button, which header actions are. */
+  :host([size='small']) .card__header {
+    --c-size-header: calc(var(--c-size-control-sm) + var(--c-spacing-xs) * 2);
+  }
+
+  :host([size='small']) :is(.card__header, .card__footer) {
+    font-size: var(--c-text-sm);
+  }
+
+  :host([size='small']) .card-body {
+    --_body-padding: var(--c-spacing-md);
+  }
+
+  /* The checkbox is as far from the header's start as from its top and
+     bottom. */
+  .card__header--selectable {
+    padding-inline-start: calc(
+      (var(--_header-height) - 1px - var(--c-checkbox-size)) / 2
     );
-    min-height: var(--c-card-header-min-height, var(--_header-height));
-    padding-block: calc(
-      (var(--_header-height) - 1px - var(--c-size-control-sm)) / 2
-    );
-    border-block-end-width: 1px;
+  }
+
+  /* The checkbox, or an empty strut without one, comes first, a header
+     control's height. The label's first line is centered on it, and the
+     actions sit beside it, however far the label wraps. */
+  .card__header-row {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    align-items: flex-start;
+    gap: var(--c-spacing-md);
   }
 
-  /* Without a label, a header is just its controls, floating over the card, as
-     a cover card's are. Its border stays, transparent, so nothing moves. In a
-     selected card its controls match the body, rather than a selected bar. */
-  :host .card.card--bare-header .card__header.card__header {
-    background-color: transparent;
-    border-color: transparent;
+  .card__header-row ::slotted(:is([slot='header-content'], [slot='header'])) {
+    flex: 1;
+    min-width: 0;
   }
 
-  :host([active]) .card.card--bare-header .card__header.card__header {
+  /* Down far enough to center the first line on a header control. Trimmed
+     text is as tall as its capitals, so it's centered by those. */
+  slot[name='header-content']::slotted(*),
+  slot[name='header']::slotted(*),
+  .card__subtitle::slotted(*),
+  .card__label::slotted(:not(:is(h1, h2, h3, h4, h5, h6, label))) {
+    margin-block-start: calc((var(--c-size-control-sm) - 1lh) / 2);
+  }
+
+  .card__label-text,
+  .card__label::slotted(:is(h1, h2, h3, h4, h5, h6, label)) {
+    margin-block-start: calc((var(--c-size-control-sm) - 1cap) / 2);
+  }
+
+  /* Takes the room the label leaves, on one line. It keeps the header's text
+     color, which is paired with every header fill; faded, it isn't. */
+  .card__subtitle::slotted(*) {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A heading label looks like any other. */
+  .card__label-text {
+    margin-block-end: 0;
+    margin-inline: 0;
+    font: inherit;
+  }
+
+  /* A collapsible card's toggle holds its chevron and label, and is no more
+     than a plain label to look at. */
+  .card__toggle-heading {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    font: inherit;
+  }
+
+  .card__toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--c-spacing-sm);
+    min-width: 0;
+    padding-block: 0;
+    /* Room for the inset focus ring after the label. */
+    padding-inline: 0 var(--c-spacing-sm);
+    border: 0;
+    background: none;
     color: inherit;
-    --c-color-fill-quiet: inherit;
-    --c-color-border-quiet: inherit;
-    --c-color-on-quiet: inherit;
-    --c-checkbox-border-color: var(
-      --c-color-on-quiet,
-      var(--c-color-neutral-on-quiet)
-    );
-    --c-checkbox-checked-fill: initial;
-    --c-checkbox-checked-mark: initial;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
   }
 
-  :host([data-color]:not([data-color='white'])[active])
-    .card.card--bare-header
-    .card__header.card__header {
-    --c-checkbox-checked-fill: var(--c-color-on-quiet);
-    --c-checkbox-checked-mark: var(--c-color-fill-quiet);
+  /* Drawn inside the toggle: it starts at the card's edge, which would clip a
+     ring outside it. */
+  .card__toggle:focus-visible {
+    outline: var(--c-focus-outline-width, 2px)
+      var(--c-focus-outline-style, solid) var(--c-color-focus-outline);
+    outline-offset: calc(var(--c-focus-outline-width, 2px) * -1);
+    border-radius: var(--c-radius-sm);
+  }
+
+  /* The chevron's own box insets it from the card's edge, as the checkbox's
+     padding does. */
+  .card__header--collapsible {
+    padding-inline-start: 0;
+  }
+
+  /* A header control's height, like the checkbox, with the icon in the middle.
+     It points down while the card is open, and toward the end of the line
+     while it's collapsed. */
+  .card__chevron {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--c-size-control-sm);
+    inline-size: var(--c-size-control-sm);
+    rotate: 90deg;
+    transition: rotate 150ms ease;
+  }
+
+  :host([collapsed]) .card__chevron {
+    rotate: 0deg;
+  }
+
+  :host([collapsed]) .card__chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card__chevron {
+      transition: none;
+    }
+  }
+
+  .card__header-row .card__header__suffix {
+    min-block-size: var(--c-size-control-sm);
+    margin-inline-start: auto;
+  }
+
+  .card__select,
+  .card__header-strut {
+    display: flex;
+    align-items: center;
+    block-size: var(--c-size-control-sm);
+    flex: none;
+  }
+
+  .card__header-strut {
+    inline-size: 0;
+    margin-inline-end: calc(var(--c-spacing-md) * -1);
+  }
+
+  .card__select-input {
+    margin-block: 0;
+  }
+
+  /* On a cover card it's drawn like the header's other controls. */
+  .card--cover .card__select-input {
+    --c-checkbox-border-color: var(--_cover-ink);
+    --c-checkbox-checked-fill: var(--_cover-ink);
+    --c-checkbox-checked-mark: var(--_cover-solid);
+    box-shadow: 0 0 0 1px var(--_cover-backing, transparent);
+  }
+
+  .card--cover:not(.card--cover-bar) .card__select-input {
+    backdrop-filter: blur(var(--blur-md, 12px));
+  }
+
+  .card--cover .card__select-input:focus-visible {
+    outline: var(--c-focus-outline-width) solid var(--_cover-ink-solid);
+    outline-offset: var(--c-focus-outline-width);
+    box-shadow: 0 0 0 var(--c-focus-outline-width) var(--_cover-solid);
   }
 
   .card__label-text,
@@ -305,9 +444,9 @@ export default css`
     --_body-padding-block: var(--c-card-padding-block, var(--_body-padding));
     /* Fields in the card mark changes along its edge. */
     --c-field-indicator-inset: var(--_body-padding-inline);
+    --_frame-body-inset-inline: var(--_body-padding-inline);
+    --_frame-body-inset-block: var(--_body-padding-block);
     gap: var(--c-spacing-md);
-    padding-inline: var(--_body-padding-inline);
-    padding-block: var(--_body-padding-block);
   }
 
   .card-body--thumb-start {
@@ -549,6 +688,36 @@ export default css`
 
     :host .card--cover .card-body.card-body::before {
       display: none;
+    }
+  }
+
+  /* Modified: a bar down the inline-start edge, drawn over the card's border
+     so it's flush with the outer edge. On the card itself, as the header can
+     be a containing block of its own, such as a cover card's header bar. */
+  :host([modified]) .card {
+    overflow-clip-margin: border-box;
+  }
+
+  :host([modified]) .card::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--c-card-border-width, 1px) * -1);
+    z-index: 1;
+    border-radius: inherit;
+    border-inline-start: 2px solid var(--c-field-modified-indicator);
+    pointer-events: none;
+  }
+
+  /* A cover card's border is drawn inside its edge, so the bar already sits on it. */
+  :host([modified]) .card.card--cover::after {
+    inset: 0;
+  }
+
+  @media (forced-colors: active) {
+    :host([modified]) .card::after {
+      /* The bar is the only visual sign of the status */
+      forced-color-adjust: none;
+      border-inline-start-color: Highlight;
     }
   }
 `;

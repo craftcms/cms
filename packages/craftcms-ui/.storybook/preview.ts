@@ -7,6 +7,7 @@ import './preview.css';
 import {withThemeByDataAttribute} from '@storybook/addon-themes';
 import {ThemedDocsContainer} from './themed-docs-container';
 import './syntax-highlighting';
+import {renderedMarkup} from './source';
 
 /**
  * Gives an arg named for a property and its attribute's arg (`hideIcon` and
@@ -40,8 +41,28 @@ function syncPropertyAndAttributeArgs(
   return synced;
 }
 
+/** The CP's surfaces, as backgrounds that follow the theme. */
+const SURFACES = [
+  'default',
+  'raised',
+  'sunken',
+  'form',
+  'overlay',
+  'page',
+  'details',
+];
+
 const preview: Preview = {
   parameters: {
+    backgrounds: {
+      options: Object.fromEntries(
+        SURFACES.map((name) => [
+          name,
+          {name: `Surface: ${name}`, value: `var(--c-surface-${name})`},
+        ])
+      ),
+    },
+
     controls: {
       expanded: true,
       matchers: {
@@ -55,6 +76,7 @@ const preview: Preview = {
       // markup is available from the story view and not only from the docs
       // page. Stories that pin `docs.source.code` supply that value here too.
       codePanel: true,
+      source: {transform: renderedMarkup},
       container: ThemedDocsContainer,
     },
 

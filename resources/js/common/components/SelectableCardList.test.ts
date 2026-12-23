@@ -1,11 +1,11 @@
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, describe, expect, it} from 'vite-plus/test';
-import '@craftcms/ui/components/checkbox/checkbox';
 import SelectableCardList from './SelectableCardList.vue';
 import {
   useSelectable,
   type Selectable,
 } from '@/common/composables/useSelectable';
+import {cardCheckbox, cardOf, toggleCard} from '@/test/card-select';
 
 describe('SelectableCardList', () => {
   let app: ReturnType<typeof createApp> | undefined;
@@ -52,26 +52,19 @@ describe('SelectableCardList', () => {
     await nextTick();
 
     expect(container!.querySelectorAll('li')).toHaveLength(3);
-    expect(container!.querySelectorAll('craft-checkbox')).toHaveLength(3);
+    expect(
+      [...container!.querySelectorAll('craft-card')].map(
+        (card) => (card as HTMLElement & {selectable: boolean}).selectable
+      )
+    ).toEqual([true, true, true]);
     expect(container!.querySelectorAll('.drag-handle')).toHaveLength(3);
   });
-
-  /**
-   * The way a browser does it: the click lands first (carrying the modifier
-   * keys), then the checkbox settles and reports.
-   */
-  function check(box: Element, {shiftKey = false} = {}): void {
-    box.dispatchEvent(new MouseEvent('click', {bubbles: true, shiftKey}));
-    const input = box.querySelector('input')!;
-    input.checked = true;
-    input.dispatchEvent(new Event('change', {bubbles: true}));
-  }
 
   it('selects through the checkbox and marks the item', async () => {
     const {selection} = mount(['a', 'b']);
     await nextTick();
 
-    check(container!.querySelectorAll('craft-checkbox')[0]!);
+    await toggleCard(container!.querySelectorAll('craft-card')[0]!);
     await nextTick();
 
     expect(selection.isSelected('a')).toBe(true);
@@ -82,13 +75,26 @@ describe('SelectableCardList', () => {
     const {selection} = mount(['a', 'b', 'c']);
     await nextTick();
 
-    const boxes = container!.querySelectorAll('craft-checkbox');
-    check(boxes[0]!);
+    const cards = container!.querySelectorAll('craft-card');
+    await toggleCard(cards[0]!);
     await nextTick();
-    check(boxes[2]!, {shiftKey: true});
+    await toggleCard(cards[2]!, true, {shiftKey: true});
     await nextTick();
 
     expect([...selection.selectedIds.value].sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('leaves the selection alone when a card nested in an item is toggled', async () => {
+    const {selection} = mount(['a', 'b']);
+    await nextTick();
+
+    const nested = document.createElement('craft-card');
+    nested.setAttribute('selectable', '');
+    container!.querySelectorAll('craft-card')[0]!.append(nested);
+    await toggleCard(nested);
+    await nextTick();
+
+    expect(selection.selectedIds.value).toEqual([]);
   });
 
   it('reports a reorder from the handle button', async () => {
@@ -111,8 +117,12 @@ describe('SelectableCardList', () => {
 
     // The checkbox reports through its own handler; the card's click must not
     // also fire and collapse the selection to that one item.
-    const box = container!.querySelectorAll('craft-checkbox')[0]!;
-    box.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    const box = await cardCheckbox(container!.querySelectorAll('li')[0]!);
+    // Only the click's routing is under test, not the toggle it would cause.
+    box.addEventListener('click', (event) => event.preventDefault());
+    box.dispatchEvent(
+      new MouseEvent('click', {bubbles: true, cancelable: true, composed: true})
+    );
     await nextTick();
 
     expect(selection.selectedIds.value).toEqual([]);
@@ -197,9 +207,11 @@ describe('SelectableCardList', () => {
     });
     await nextTick();
 
-    const labels = [
-      ...container!.querySelectorAll('craft-checkbox label[slot="label"]'),
-    ].map((el) => el.textContent);
+    const labels = await Promise.all(
+      [...container!.querySelectorAll('li')].map(async (item) =>
+        (await cardCheckbox(item)).getAttribute('aria-label')
+      )
+    );
 
     expect(labels).toEqual(['Select item a-0', 'Select item b-1']);
   });
@@ -208,9 +220,11 @@ describe('SelectableCardList', () => {
     mount(['a']);
     await nextTick();
 
+    expect(cardOf(container!.querySelector('li')!).selectLabel).toBeNull();
     expect(
-      container!.querySelector('craft-checkbox label[slot="label"]')!
-        .textContent
+      (await cardCheckbox(container!.querySelector('li')!)).getAttribute(
+        'aria-label'
+      )
     ).toBe('Select');
   });
 });

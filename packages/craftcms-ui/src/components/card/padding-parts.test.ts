@@ -14,8 +14,8 @@ async function mount(template: unknown): Promise<CraftCard> {
 }
 
 function parts(card: CraftCard): string[] {
-  return [...(card.shadowRoot?.querySelectorAll('[part]') ?? [])].map((el) =>
-    el.getAttribute('part')!
+  return [...(card.shadowRoot?.querySelectorAll('[part]') ?? [])].flatMap(
+    (el) => el.getAttribute('part')!.split(/\s+/)
   );
 }
 
@@ -33,6 +33,7 @@ test('exposes the same regions craft-pane does', async () => {
       'base',
       'header',
       'label',
+      'title',
       'actions',
       'body',
       'footer',

@@ -7,9 +7,10 @@ import {Paddable} from '@src/mixins/Paddable.js';
 import hostStyles from '@src/styles/host.styles.js';
 import {t} from '@src/utilities/translate.js';
 import {
-  hasSlotted,
+  hasVisibleSlotted,
   LightDomController,
 } from '@src/controllers/LightDomController';
+import frameStyles from '@src/styles/frame.styles.js';
 import styles from './pane.styles.js';
 
 export const PaneAppearance = {
@@ -77,8 +78,13 @@ const OVERFLOW_TOLERANCE = 1;
  * @slot - The pane's body content, wrapped in the padded body region.
  * @slot header - The full header region. Replaces the default
  *   title/header-actions layout when provided, padding included.
- * @slot title - Title content shown at the start of the header; defaults to an
- *   `<h1>` containing the `label` attribute.
+ * @slot header-content - The contents of the header region. Replaces the
+ *   default title/header-actions layout while keeping the header bar, as
+ *   `craft-card`'s does.
+ * @slot label - Title content shown at the start of the header; defaults to a
+ *   heading, at `heading-level`, containing the `label` attribute. The same
+ *   name as `craft-card`'s label slot.
+ * @slot title - The same as `label`, which takes precedence over it.
  * @slot header-actions - Action content shown at the end of the header.
  * @slot body - The full body region. Replaces the padded body wrapper (and the
  *   default slot inside it) when provided.
@@ -104,7 +110,8 @@ const OVERFLOW_TOLERANCE = 1;
  *   also the scroll container, so it takes `tabindex="0"`, `role="region"`, an
  *   `aria-label`, and the focus ring while the content overflows.
  * @csspart header - The default header region.
- * @csspart title - The `title` slot within the header.
+ * @csspart title - The title slot within the header.
+ * @csspart label - The same as `title`, by `craft-card`'s name for it.
  * @csspart header-actions - The wrapper around the `header-actions` slot.
  * @csspart body - The default padded body region.
  * @csspart footer - The default footer region.
@@ -132,15 +139,17 @@ const OVERFLOW_TOLERANCE = 1;
  * @cssproperty --c-pane-padding - Fallback spacing used when the `padding`
  *   attribute is absent. Defaults to `--c-spacing-lg`.
  * @cssproperty --c-pane-title-font-size - Font size of the default heading
- *   title. Defaults to `1.125rem`.
+ *   title. Defaults to `--c-text-md`.
  * @cssproperty --c-pane-title-line-height - Line height of the default title.
+ *   Defaults to `1.25`.
  * @cssproperty --c-pane-title-font-weight - Font weight of the default title.
+ *   Defaults to `600`.
  */
 export default class CraftPane extends Paddable(LitElement, {
   customProperty: '--_pane-spacing',
   defaultValue: 'lg',
 }) {
-  static override styles: CSSResultGroup = [hostStyles, styles];
+  static override styles: CSSResultGroup = [hostStyles, frameStyles, styles];
 
   /**
    * Surface treatment.
@@ -241,13 +250,15 @@ export default class CraftPane extends Paddable(LitElement, {
   }
 
   private _syncSlotPresence() {
-    this._hasSlottedHeader = hasSlotted(
+    this._hasSlottedHeader = hasVisibleSlotted(
       this,
       'header',
+      'header-content',
       'title',
+      'label',
       'header-actions'
     );
-    this._hasSlottedFooter = hasSlotted(
+    this._hasSlottedFooter = hasVisibleSlotted(
       this,
       'footer',
       'footer-content',
@@ -391,7 +402,7 @@ export default class CraftPane extends Paddable(LitElement, {
 
     return html`
       <div
-        class="cp-pane"
+        class="cp-pane frame"
         part="base"
         style="${styleMap(this.paddingStyles)}"
         tabindex="${this._scrollable ? '0' : nothing}"
@@ -401,20 +412,24 @@ export default class CraftPane extends Paddable(LitElement, {
         ${
           showHeader
             ? html`<slot name="header">
-                <div class="cp-pane__header" part="header">
-                  <slot name="title" part="title">
-                    ${this.label ? this._renderTitle() : nothing}
+                <div class="cp-pane__header frame__header" part="header">
+                  <slot name="header-content">
+                    <slot name="label" part="label title">
+                      <slot name="title">
+                        ${this.label ? this._renderTitle() : nothing}
+                      </slot>
+                    </slot>
+                    <div class="cp-pane__header-actions" part="header-actions">
+                      <slot name="header-actions"></slot>
+                    </div>
                   </slot>
-                  <div class="cp-pane__header-actions" part="header-actions">
-                    <slot name="header-actions"></slot>
-                  </div>
                 </div>
               </slot>`
             : nothing
         }
 
         <slot name="body">
-          <div class="cp-pane__body" part="body">
+          <div class="cp-pane__body frame__body" part="body">
             <slot></slot>
           </div>
         </slot>
@@ -422,7 +437,7 @@ export default class CraftPane extends Paddable(LitElement, {
         ${
           this._hasSlottedFooter
             ? html`<slot name="footer">
-                <div class="cp-pane__footer" part="footer">
+                <div class="cp-pane__footer frame__footer" part="footer">
                   <slot name="footer-content">
                     <slot name="feedback"></slot>
                     <div class="cp-pane__spacer"></div>

@@ -743,56 +743,6 @@ craft-field[data-highlighted] {
   --c-color-on-loud: var(--c-element-gray-on-loud);
 }
 
-/* Every element card and Matrix block gets a filled header bar, not only
-   colored ones. Core leaves the header of an uncolored card transparent, and a
-   white card's transparent over its white body, so only a border marks where
-   the element starts; the bar anchors each block and shows where it begins.
-
-   Each colored card publishes its header color, which inherits into what's
-   nested in it until another colored card sets its own. An uncolored card
-   doesn't set it, so it passes its container's on too. */
-craft-card[data-color]:not([data-color='white']) {
-  --cp-element-header-fill: var(--c-color-fill-quiet);
-}
-
-craft-card[data-color='white'] {
-  --cp-element-header-fill: var(--c-card-header-fill-white);
-}
-
-/* Cover cards are left alone while their image is shown, as they back their
-   header for the text they've chosen for the image. */
-
-/* An uncolored card takes the header color of the element it's in, and at
-   the top level --c-card-header-fill-neutral. Its body stays transparent. */
-:is([data-matrix-block], [data-element-id], .element)
-  > craft-card:not([data-color]):not([active]):not(
-    :has(> [data-cover])
-  )::part(header) {
-  background-color: var(
-    --cp-element-header-fill,
-    var(--c-card-header-fill-neutral)
-  );
-}
-
-/* A white card's header is --c-card-header-fill-white. */
-:is([data-matrix-block], [data-element-id], .element)
-  > craft-card[data-color='white']:not([active]):not(
-    :has(> [data-cover])
-  )::part(header) {
-  background-color: var(--cp-element-header-fill);
-}
-
-/* Selected, a white card's body takes the accent's quiet fill, and its header
-   a step stronger, so it keeps a visible header as every other selected card
-   does. */
-:is([data-matrix-block], [data-element-id], .element)
-  > craft-card[data-color='white'][active]:not(
-    :has(> [data-cover])
-  )::part(header) {
-  background-color: var(--c-card-header-fill-white-selected);
-  color: var(--c-color-accent-on-normal);
-}
-
 /* Asset thumbnail tiles are a light shade of whatever they sit on, so they
    read as their own layer rather than a bare border, and take the tint of a
    colored block they're in. Black tiles keep their dark backing, which
@@ -808,42 +758,21 @@ craft-chip[prefix-placement='block-start']:has(craft-thumbnail):not(
   );
 }
 
-/* A nested element's "modified" status: a bar down the card's inline-start
-   edge, as a modified field has. The status badge in the card's header holds
-   its sr-only label. The bar is drawn on the card itself, as the header can be
-   a containing block of its own, such as a cover card's blurred header bar.
-   It's drawn on the layer a cover card draws its border on. */
+/* A card's actions sit in a box a line tall, so the buttons center on the
+   label's first line. */
+craft-card .card-actions-container,
+craft-card .card-actions {
+  display: flex;
+  align-items: center;
+}
+
+craft-card .card-actions-container {
+  height: 1lh;
+}
+
+/* A modified card's status badge holds only its sr-only label. */
 craft-card .status-badge {
   display: contents;
-}
-
-craft-card:has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base) {
-  /* Lets the bar cover the card's border, so it's flush with the outer edge */
-  overflow-clip-margin: border-box;
-}
-
-craft-card:has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base)::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--c-card-border-width, 1px) * -1);
-  z-index: 1;
-  border-radius: inherit;
-  border-inline-start: 2px solid var(--c-field-modified-indicator);
-  pointer-events: none;
-}
-
-/* A cover card's border is drawn inside its edge, so the bar already sits on it */
-craft-card:has(> [data-cover]):has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base)::after {
-  inset: 0;
 }
 
 /* A comparison's earlier side, such as the previous revision in “Compare
@@ -853,23 +782,8 @@ craft-card:has(> [data-cover]):has(
   display: none;
 }
 
-[data-change-side='from']
-  craft-card:has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base)::after {
+[data-change-side='from'] craft-card[modified]::part(base)::after {
   content: none;
-}
-
-@media (forced-colors: active) {
-  craft-card:has(
-      > [slot='header'] .status-badge.modified,
-      > .card-titlebar > .status-badge.modified
-    )::part(base)::after {
-    /* The bar is the only visual sign of the status */
-    forced-color-adjust: none;
-    border-inline-start-color: Highlight;
-  }
 }
 
 /* A UI Group's label, over its section. */
