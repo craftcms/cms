@@ -669,9 +669,9 @@ readonly class ElementHtml
                     'class' => ['flex', 'gap-2', 'grow-1', 'items-start', 'min-w-0'],
                 ])
                 : $labelHtml).
-            // A line tall, so the buttons center on the label's first line.
-            Html::beginTag('div', ['class' => ['card-actions-container', 'flex', 'h-lh', 'items-center']]).
-            Html::beginTag('div', ['class' => ['card-actions', 'flex', 'items-center']]).
+            // Craft 5 handlers match these two tags verbatim, so cp.css lays them out.
+            Html::beginTag('div', ['class' => 'card-actions-container']).
+            Html::beginTag('div', ['class' => 'card-actions']).
             $actionsHtml.
             Html::endTag('div'). // .card-actions
             Html::endTag('div'). // .card-actions-container

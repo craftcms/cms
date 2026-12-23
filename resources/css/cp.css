@@ -758,6 +758,18 @@ craft-chip[prefix-placement='block-start']:has(craft-thumbnail):not(
   );
 }
 
+/* A card's actions sit in a box a line tall, so the buttons center on the
+   label's first line. */
+craft-card .card-actions-container,
+craft-card .card-actions {
+  display: flex;
+  align-items: center;
+}
+
+craft-card .card-actions-container {
+  height: 1lh;
+}
+
 /* A modified card's status badge holds only its sr-only label. */
 craft-card .status-badge {
   display: contents;
