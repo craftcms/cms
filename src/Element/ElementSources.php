@@ -993,12 +993,8 @@ class ElementSources
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
                                 // The handle was overridden, so combine it with any other instances of the same field
-                                // (from other layouts) that share its label and handle. The label is untranslated, so
-                                // the grouping doesn't depend on the control panel language.
-                                $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
-                                    ? (Fields::getFieldByUid($field->uid)->name ?? $field->name)
-                                    : $layoutElement->label;
-                                $groupedFieldInstances["$field->uid - $label - $layoutElement->handle"] ??= $layoutElement;
+                                // (from other layouts) that share its label and handle
+                                $groupedFieldInstances[$this->fieldInstanceColumnKey($layoutElement)] ??= $layoutElement;
                             }
                         }
                     }
@@ -1041,6 +1037,24 @@ class ElementSources
         }
 
         return collect($attributes);
+    }
+
+    /**
+     * Returns the key that combines a custom field instance with an overridden handle with the instances in other
+     * field layouts that share one table column: the same field, label, and handle.
+     *
+     * The label is untranslated, so the grouping doesn't depend on the control panel language.
+     *
+     * @internal
+     */
+    public function fieldInstanceColumnKey(CustomField $layoutElement): string
+    {
+        $field = $layoutElement->getField();
+        $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
+            ? (Fields::getFieldByUid($field->uid)->name ?? $field->name)
+            : $layoutElement->label;
+
+        return "$field->uid - $label - $layoutElement->handle";
     }
 
     /**

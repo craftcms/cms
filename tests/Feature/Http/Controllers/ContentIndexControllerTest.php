@@ -1490,6 +1490,29 @@ it('offers only the fields of the sections All entries lists', function () {
         );
 });
 
+it('offers a renamed field instance column on All entries when a listed section shares it', function () {
+    $field = FieldModel::factory()->create(['name' => 'Shared', 'handle' => 'shared', 'type' => PlainText::class]);
+    $section = fn () => Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'sharedText', 'label' => 'Shared text']),
+    ]))->create())->create();
+    // The column takes its key from the unlisted section's instance, which comes first
+    $section();
+    $listed = $section();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$listed->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->where('label', 'Shared text')->count() === 1)
+            ->where('sortOptions', fn ($options) => collect($options)->where('label', 'Shared text')->isNotEmpty())
+        );
+});
+
 it('labels a field with its own name where a layout hides its label', function () {
     $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
     $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
