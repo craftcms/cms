@@ -10,6 +10,7 @@
   import {computed, shallowRef, useTemplateRef} from 'vue';
   import {run} from '@actions/Export/ExportPlansController';
   import type {ActionItemButton, FormAction} from '@/common/types';
+  import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import UiPage from '@/pages/Ui.vue';
   import ExportRunsPanel from '@/modules/export/ExportRunsPanel.vue';
   import {useRunUpdates, type ExportRun} from '@/modules/export/runs';
@@ -48,8 +49,9 @@
     });
   }
 
+  /** Beside Save, for those who can edit the plan. A read-only page has no save form, so its button goes in the footer's own slot. */
   const additionalButtons = computed<ActionItemButton[]>(() =>
-    props.runTarget
+    props.runTarget && props.submit
       ? [
           {
             label: t('Run plan'),
@@ -65,6 +67,15 @@
 </script>
 
 <template>
+  <LayoutSlot v-if="runTarget && !submit" name="additional-buttons">
+    <craft-button
+      type="button"
+      icon="play"
+      .disabled="starting"
+      @click="startRun"
+      >{{ t('Run plan') }}</craft-button
+    >
+  </LayoutSlot>
   <ExportRunsPanel
     v-if="runs"
     :runs="runs.latest"
