@@ -391,7 +391,10 @@ export default class CraftCard extends Paddable(LitElement, {
           continue;
         }
 
-        const inBody = child.slot === '' || child.slot === 'footer';
+        const inBody =
+          child.slot === '' ||
+          child.slot === 'footer' ||
+          child.slot === 'footer-content';
         child.setAttribute(
           'data-theme',
           inBody ? cover.body.theme : cover.header.theme
@@ -450,6 +453,16 @@ export default class CraftCard extends Paddable(LitElement, {
     event.stopPropagation();
   }
 
+  /**
+   * Space ticks the checkbox. A list listening for Space on the card, as
+   * Garnish's does, would cancel that and might select nothing in its place.
+   */
+  #onSelectKeydown(event: KeyboardEvent): void {
+    if (event.key === ' ') {
+      event.stopPropagation();
+    }
+  }
+
   #onSelectChange(event: Event): void {
     const {checked} = event.target as HTMLInputElement;
 
@@ -477,6 +490,7 @@ export default class CraftCard extends Paddable(LitElement, {
         @mousedown=${this.#onSelectPress}
         @mouseup=${this.#onSelectPress}
         @dblclick=${this.#onSelectPress}
+        @keydown=${this.#onSelectKeydown}
         @change=${this.#onSelectChange}
     /></span>`;
   }

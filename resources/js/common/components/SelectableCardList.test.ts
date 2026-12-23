@@ -84,6 +84,19 @@ describe('SelectableCardList', () => {
     expect([...selection.selectedIds.value].sort()).toEqual(['a', 'b', 'c']);
   });
 
+  it('leaves the selection alone when a card nested in an item is toggled', async () => {
+    const {selection} = mount(['a', 'b']);
+    await nextTick();
+
+    const nested = document.createElement('craft-card');
+    nested.setAttribute('selectable', '');
+    container!.querySelectorAll('craft-card')[0]!.append(nested);
+    await toggleCard(nested);
+    await nextTick();
+
+    expect(selection.selectedIds.value).toEqual([]);
+  });
+
   it('reports a reorder from the handle button', async () => {
     const {reorders} = mount(['a', 'b', 'c']);
     await nextTick();
