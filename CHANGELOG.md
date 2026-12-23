@@ -4,6 +4,7 @@
 
 - Fixed bugs where “This entry has been updated.” notices could appear after an entry was resaved, or not appear after a nested entry was saved without a signed-in user. ([#22016](https://github.com/craftcms/cms/pull/22016))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22017](https://github.com/craftcms/cms/pull/22017))
+- Fixed a bug where element indexes could combine table columns for renamed field instances whose labels were translated to the same text. ([#22020](https://github.com/craftcms/cms/pull/22020))
 
 ## 5.12.8 - 2026-12-22
 
