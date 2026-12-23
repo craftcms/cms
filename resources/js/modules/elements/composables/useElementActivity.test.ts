@@ -79,6 +79,36 @@ describe('useElementActivity', () => {
     expect(activity.staleType.value).toBe('element');
   });
 
+  it('ignores stamps from the user’s own nested element saves', async () => {
+    const activity = mount();
+
+    // Saving a nested entry in a slideout bumps the owner's stamps
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: canonicalStamp + 60,
+        canonicalUpdatedTimestamp: canonicalStamp + 60,
+        updatedBySelf: true,
+        canonicalUpdatedBySelf: true,
+      },
+    });
+    await activity.poll();
+
+    expect(activity.isStale.value).toBe(false);
+
+    // A later change by someone else is still reported
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: canonicalStamp + 120,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll();
+
+    expect(activity.isStale.value).toBe(true);
+  });
+
   it('stays quiet while nothing changes', async () => {
     const activity = mount();
 

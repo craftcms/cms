@@ -156,3 +156,55 @@ it('leaves no space between a gapless layout’s fields', async () => {
     expect(d!.left).toBe(c!.right);
   });
 });
+
+it('spaces a separator from the fields around it like a row of fields', async () => {
+  const container = document.createElement('div');
+  container.style.width = '800px';
+  container.style.setProperty('--c-field-group-gap', '30px');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes: [
+            {
+              ...tab('content', 'Content'),
+              children: [
+                textField('a'),
+                textField('b'),
+                {
+                  type: 'CraftCms\\Cms\\Ui\\Nodes\\Separator',
+                  component: 'craft:separator',
+                  uid: 'rule',
+                  props: {},
+                },
+                textField('c'),
+              ],
+            },
+          ],
+          values: {},
+          errors: [],
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+
+  const box = (element: Element) => element.getBoundingClientRect();
+
+  await vi.waitFor(() => {
+    const fields = [...container.querySelectorAll('craft-field')];
+    expect(fields).toHaveLength(3);
+    const [a, b, c] = fields.map(box);
+    const rule = box(container.querySelector('hr')!);
+
+    expect(b!.top - a!.bottom).toBe(30);
+    expect(rule.top - b!.bottom).toBe(30);
+    expect(c!.top - rule.bottom).toBe(30);
+  });
+});

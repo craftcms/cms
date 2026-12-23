@@ -396,26 +396,19 @@ class AssetsHelper
 
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
+     *
+     * Settings that are 0 or negative mean “no limit”, so they’re ignored. If none of them set a limit, `PHP_INT_MAX` is returned.
      */
     public static function getMaxUploadSize(): float|int
     {
-        $maxUpload = PHP::sizeToBytes(ini_get('upload_max_filesize'));
-        $maxPost = PHP::sizeToBytes(ini_get('post_max_size'));
-        $memoryLimit = PHP::sizeToBytes(ini_get('memory_limit'));
+        $limits = array_filter([
+            PHP::sizeToBytes(ini_get('upload_max_filesize')),
+            PHP::sizeToBytes(ini_get('post_max_size')),
+            PHP::sizeToBytes(ini_get('memory_limit')),
+            PHP::sizeToBytes(Cms::config()->assets->maxUploadFileSize),
+        ], fn ($limit): bool => $limit > 0);
 
-        $uploadInBytes = min($maxUpload, $maxPost);
-
-        if ($memoryLimit > 0) {
-            $uploadInBytes = min($uploadInBytes, $memoryLimit);
-        }
-
-        $configLimit = Cms::config()->assets->maxUploadFileSize;
-
-        if ($configLimit) {
-            return min($uploadInBytes, $configLimit);
-        }
-
-        return $uploadInBytes;
+        return $limits !== [] ? min($limits) : PHP_INT_MAX;
     }
 
     /** The asset limit, independent of the size of individual upload requests. */
