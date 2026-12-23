@@ -152,6 +152,19 @@ function unwatchFieldsets(root: Node, sync: () => void): void {
  * @csspart spinner - Spinner that shows when the button is in a loading state.
  * @csspart link - The anchor element rendered when the button has an href.
  *
+ * @cssproperty [--c-button-radius=var(--c-form-control-radius)] - Corner radius.
+ * @cssproperty [--c-button-height=var(--c-form-control-height)] - Minimum height of
+ *   a button without a `size`. When it's set, the other sizes use a multiple of
+ *   it: 0.5 for `xsmall`, 0.75 for `small`, 1.375 for `large`. Otherwise they
+ *   use the same multiples of `--c-form-control-height`.
+ * @cssproperty [--c-button-width=var(--c-form-control-height)] - Minimum width of a
+ *   button without a `size`.
+ * @cssproperty [--c-button-spacing-inline=var(--c-form-control-spacing-inline)] -
+ *   Inline (horizontal) padding of a button without a `size`. The other sizes
+ *   use a multiple of it: 0.25 for `xsmall`, 0.5 for `small`, 2 for `large`.
+ * @cssproperty [--c-button-border-width=1px] - Border width.
+ * @cssproperty [--c-button-border-style=solid] - Border style.
+ *
  * @event craft-toggle - Fired when a `toggle` button is activated. `detail.active`
  *   is the state being asked for. Cancelable — `active` is owned by whoever set
  *   it, and the button never changes it itself.

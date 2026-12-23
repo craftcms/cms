@@ -17,12 +17,18 @@ export function actionHeaders(): Record<string, string> {
   // The body-end sync script records what the page has loaded on the `Craft`
   // global (see PHP's RegisteredClientAssets); fall back to the Cp config.
   const craftGlobal = (window as {Craft?: Record<string, unknown>}).Craft;
+  const cpGlobal = typeof Cp === 'undefined' ? undefined : Cp;
   const registeredAssetBundles =
     (craftGlobal?.registeredAssetBundles as string[] | undefined) ??
-    Cp.registeredAssetBundles;
+    cpGlobal?.registeredAssetBundles;
   const registeredJsFiles =
     (craftGlobal?.registeredJsFiles as string[] | undefined) ??
-    Cp.registeredJsFiles;
+    cpGlobal?.registeredJsFiles;
+
+  // Site pages have no record of what they've loaded.
+  if (!registeredAssetBundles && !registeredJsFiles) {
+    return {};
+  }
 
   let headers: Record<string, string> = {
     'X-Registered-Asset-Bundles': [...new Set(registeredAssetBundles)].join(
@@ -64,7 +70,9 @@ actionClient.interceptors.request.use(async (config) => {
     config.url = getActionUrl(config.url);
 
     if (config.url.startsWith('/')) {
-      config.baseURL = new URL(getActionUrl()).origin;
+      config.baseURL = ConfigService.getInstance().get('actionUrl')
+        ? new URL(getActionUrl()).origin
+        : window.location.origin;
     }
   }
 

@@ -9,7 +9,7 @@ export default css`
   }
 
   :host([small]) .input-group__input {
-    --c-input-height: var(--c-size-control-sm);
+    --c-input-height: var(--_control-sm);
   }
 
   .input-group__input {

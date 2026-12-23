@@ -120,7 +120,7 @@ export default class CraftSwitchButton extends LitElement {
         }
 
         :host {
-          --c-switch-height: var(--c-size-control-sm);
+          --c-switch-height: calc(24rem / 16);
           --c-switch-thumb-offset: 5px;
           --c-switch-thumb-height: calc(
             var(--c-switch-height) - var(--c-switch-thumb-offset)
@@ -140,7 +140,7 @@ export default class CraftSwitchButton extends LitElement {
         }
 
         :host([size='small']) {
-          --c-switch-height: var(--c-size-control-xs);
+          --c-switch-height: calc(16rem / 16);
           --c-switch-thumb-offset: 4px;
         }
 
@@ -150,7 +150,6 @@ export default class CraftSwitchButton extends LitElement {
 
         .switch-button__track {
           ${baseFormControlStyles}
-          --tw-inset-shadow-color: var(--color-slate-300);
           background-color: var(--c-color-neutral-fill-quiet);
           border-radius: var(--c-radius-full);
           min-height: unset;

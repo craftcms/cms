@@ -2,7 +2,7 @@ import {ConfigService} from '@craftcms/ui/services/Config';
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, nextTick} from 'vue';
 import CpLink from '@/common/components/CpLink.vue';
-import {handleControlPanelLinks} from './inertia-links';
+import {handleControlPanelLinks, visitControlPanelLink} from './inertia-links';
 
 const visit = vi.hoisted(() => vi.fn());
 
@@ -43,6 +43,20 @@ function click(html: string, init: MouseEventInit = {}): boolean {
 
   return event.defaultPrevented;
 }
+
+it('leaves links to the browser on pages that don’t know the control panel’s URL', () => {
+  ConfigService.getInstance().initialize({});
+  stop();
+  const handle = vi.fn(visitControlPanelLink);
+  document.addEventListener('click', handle);
+
+  try {
+    expect(click(`<a href="${cpUrl}/entries">Entries</a>`)).toBe(false);
+    expect(handle).toHaveReturned();
+  } finally {
+    document.removeEventListener('click', handle);
+  }
+});
 
 it.each([
   ['another page', `${cpUrl}/assets/images`],

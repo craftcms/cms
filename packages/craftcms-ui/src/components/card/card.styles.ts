@@ -239,9 +239,7 @@ export default css`
       var(--c-size-header) - var(--c-card-border-width, 1px)
     );
     min-height: var(--c-card-header-min-height, var(--_header-height));
-    padding-block: calc(
-      (var(--_header-height) - 1px - var(--c-size-control-sm)) / 2
-    );
+    padding-block: calc((var(--_header-height) - 1px - 24rem / 16) / 2);
     border-block-end-width: 1px;
     display: flex;
     justify-content: space-between;
@@ -394,8 +392,7 @@ export default css`
         var(--_cover-edge)
     );
     padding-block-start: calc(
-      (var(--_header-height) - 1px - var(--c-size-control-sm)) / 2 +
-        var(--_cover-edge)
+      (var(--_header-height) - 1px - 24rem / 16) / 2 + var(--_cover-edge)
     );
     padding-inline: calc(
       var(--c-card-padding-inline, var(--c-spacing-md)) + var(--_cover-edge)
@@ -463,7 +460,7 @@ export default css`
 
   :host .card.card--cover-bar .card__header.card__header {
     background-color: var(--_header-fill);
-    backdrop-filter: blur(var(--blur-md, 12px));
+    backdrop-filter: blur(12px);
     border-color: var(--_header-rule);
   }
 

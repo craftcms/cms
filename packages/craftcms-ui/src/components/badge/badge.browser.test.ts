@@ -101,18 +101,18 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
 });
 
 it.each([
-  ['small', '--c-size-control-xs'],
-  ['medium', '--c-size-control-sm'],
-])('makes a %s labeled badge as tall as %s', async (size, token) => {
+  ['small', '', 16],
+  ['medium', '', 24],
+  ['small', '--c-badge-height: 18px', 18],
+])('sizes a %s labeled badge with "%s"', async (size, css, height) => {
   document.body.innerHTML = `
-    <span class="probe" style="display: block; block-size: var(${token})"></span>
-    <craft-badge size="${size}" no-prefix>3/10</craft-badge>`;
+    <craft-badge size="${size}" style="${css}" no-prefix>3/10</craft-badge>`;
   const badge = document.querySelector('craft-badge')!;
   await badge.updateComplete;
 
   expect(
     badge.shadowRoot!.querySelector('.badge')!.getBoundingClientRect().height
-  ).toBe(document.querySelector('.probe')!.getBoundingClientRect().height);
+  ).toBe(height);
 });
 
 it.each([

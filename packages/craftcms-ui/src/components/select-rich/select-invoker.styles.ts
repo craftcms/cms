@@ -49,7 +49,10 @@ export default css`
 
   :host([plain]) {
     justify-content: center;
-    inline-size: var(--c-input-height, var(--c-size-control-md));
+    inline-size: var(
+      --c-input-height,
+      var(--c-form-control-height, var(--c-size-control-md))
+    );
     padding-inline: 0;
     border-color: transparent;
     background-color: transparent;

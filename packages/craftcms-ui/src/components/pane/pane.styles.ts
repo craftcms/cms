@@ -73,7 +73,7 @@ export default css`
     --_pane-background: var(--c-pane-background, var(--c-surface-sunken));
     --_pane-border-color: transparent;
     --_pane-shadow: var(--c-shadow-sunken);
-    --c-form-control-border-color: var(--color-slate-500);
+    --c-form-control-border-color: var(--c-border-strong);
   }
 
   /* Variants --------------------------------------------------------------- */
@@ -166,7 +166,7 @@ export default css`
     padding-inline: var(--_pane-spacing);
     padding-block: max(
       0px,
-      calc((var(--_header-height) - 1px - var(--c-size-control-sm)) / 2)
+      calc((var(--_header-height) - 1px - 24rem / 16) / 2)
     );
     position: sticky;
     inset-block-start: 0;

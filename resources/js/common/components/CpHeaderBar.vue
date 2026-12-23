@@ -255,7 +255,7 @@
   /* As tall as the edition badge beside it, with text as large, the same
      corners, and its text as far from its edges. */
   .cp-header-bar__bridged {
-    --c-size-control-xs: 18px;
+    --c-badge-height: 18px;
     --c-text-xs: 10px;
     --c-color-fill-quiet: transparent;
     --c-color-border-quiet: color-mix(

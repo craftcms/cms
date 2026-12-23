@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Auth;
 
+use Closure;
 use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
@@ -114,9 +115,9 @@ abstract readonly class AuthenticationController
 
     /**
      * @param  array<string, mixed>|null  $inertiaProps
-     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|Closure(): array<string, mixed>  $data
      */
-    protected function renderViewWithFallback(string $inertiaComponent, ?array $inertiaProps = null, array $data = []): View|InertiaResponse|Response
+    protected function renderViewWithFallback(string $inertiaComponent, ?array $inertiaProps = null, array|Closure $data = []): View|InertiaResponse|Response
     {
         return $this->views->render(
             request: request(),

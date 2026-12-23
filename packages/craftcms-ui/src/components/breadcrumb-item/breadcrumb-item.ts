@@ -49,7 +49,7 @@ export default class CraftBreadcrumbItem extends LitElement {
       .label {
         display: inline-flex;
         align-items: center;
-        font-weight: var(--font-weight-medium);
+        font-weight: var(--c-font-weight-medium);
         color: inherit;
         text-decoration: none;
       }
@@ -71,7 +71,7 @@ export default class CraftBreadcrumbItem extends LitElement {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font-weight: var(--font-weight-light);
+        font-weight: var(--c-font-weight-light);
       }
 
       a.label:hover {
@@ -85,9 +85,9 @@ export default class CraftBreadcrumbItem extends LitElement {
       /* With the crumb's gap, its margin puts as much space before it as the
          list's gap puts after it (see craft-breadcrumbs), centering it. */
       slot[name='separator']::slotted(*) {
-        color: var(--color-slate-300);
+        color: var(--c-breadcrumb-separator-color);
         font-size: var(--c-text-base);
-        font-weight: var(--font-weight-light);
+        font-weight: var(--c-font-weight-light);
         margin-block: 0;
         margin-inline: var(--c-spacing-sm) 0;
       }

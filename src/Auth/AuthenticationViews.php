@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Auth;
 
+use Closure;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
 use CraftCms\Cms\Route\TemplateRoute;
 use CraftCms\Cms\Site\Sites;
@@ -28,31 +29,31 @@ readonly class AuthenticationViews
 
     /**
      * @param  array<string, mixed>|null  $inertiaProps
-     * @param  array<string, mixed>  $templateData
+     * @param  array<string, mixed>|Closure(): array<string, mixed>  $templateData  A closure is only called when a view uses the data.
      */
     public function render(
         Request $request,
         string $inertiaComponent,
         ?array $inertiaProps = null,
-        array $templateData = [],
+        array|Closure $templateData = [],
     ): View|InertiaResponse|Response {
         if (! $request->isCpRequest()) {
             $path = $request->isActionRequest() ? $request->craftPath() : $this->sites->getRequestPath($request);
 
             if ($this->templates->exists($path, TemplateMode::Site)) {
-                return new TemplateRoute($path, $templateData, publicOnly: false)->handle($request);
+                return new TemplateRoute($path, value($templateData), publicOnly: false)->handle($request);
             }
         }
 
         TemplateMode::set(TemplateMode::Cp);
 
         if ($request->isCpRequest()) {
-            return Inertia::render($inertiaComponent, $inertiaProps ?? $templateData);
+            return Inertia::render($inertiaComponent, $inertiaProps ?? value($templateData));
         }
 
         return $this->inertia->handle(
             $request,
-            fn (Request $request): Response => Inertia::render($inertiaComponent, $inertiaProps ?? $templateData)->toResponse($request),
+            fn (Request $request): Response => Inertia::render($inertiaComponent, $inertiaProps ?? value($templateData))->toResponse($request),
         );
     }
 }

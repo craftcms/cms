@@ -70,6 +70,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\Enums\Position;
 use CraftCms\Cms\View\PageLifecycle;
 use CraftCms\Cms\View\TemplateGlobals;
+use CraftCms\Cms\View\WebComponents;
 use DirectoryIterator;
 use DOMDocument;
 use GuzzleHttp\Client as GuzzleClient;
@@ -342,6 +343,7 @@ class CoreTwigExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('head', $this->pageLifecycle->head(...)),
             new TwigFunction('beginBody', $this->pageLifecycle->beginBody(...)),
             new TwigFunction('endBody', $this->pageLifecycle->endBody(...)),
+            new TwigFunction('registerWebComponents', fn (array|string|null $components = null) => app(WebComponents::class)->register($components)),
         ];
     }
 

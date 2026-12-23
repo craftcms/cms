@@ -191,8 +191,8 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
           justify-content: center;
           gap: 0;
           box-sizing: border-box;
-          min-height: var(--c-size-control-md);
-          min-width: var(--c-size-control-md);
+          min-height: var(--c-form-control-height, var(--c-size-control-md));
+          min-width: var(--c-form-control-height, var(--c-size-control-md));
           padding-inline: var(--c-form-control-spacing-inline);
           border: 1px solid var(--c-form-control-border-color);
           border-radius: 0;

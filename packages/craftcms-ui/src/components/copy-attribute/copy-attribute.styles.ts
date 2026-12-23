@@ -11,7 +11,7 @@ export default css`
   }
 
   .copy-attribute {
-    font-family: var(--font-mono);
+    font-family: var(--c-font-mono);
     font-size: var(--c-copy-attribute-font-size, var(--c-text-sm));
     flex-wrap: nowrap;
     display: inline-flex;

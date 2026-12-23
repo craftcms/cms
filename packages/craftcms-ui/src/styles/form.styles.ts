@@ -1,4 +1,5 @@
 import {css} from 'lit';
+import {controlHeightStyles} from './control-height.styles';
 
 /**
  * Base styles for the form control itself — the native `<input>`/`<select>`/
@@ -32,7 +33,10 @@ export const baseFormControlStyles = css`
   background-color: var(--c-input-fill, var(--c-form-control-fill));
   box-shadow: var(--c-input-shadow);
   box-sizing: border-box;
-  min-height: var(--c-input-height, var(--c-size-control-md));
+  min-height: var(
+    --c-input-height,
+    var(--c-form-control-height, var(--c-size-control-md))
+  );
 `;
 
 /**
@@ -79,11 +83,14 @@ export const baseComboboxStyles = css`
   width: 100%;
   height: 100%;
   appearance: none;
+  padding-block: 0;
   padding-inline: var(--c-input-spacing-inline)
     calc(var(--c-input-spacing-inline) * 1.5 + 1em);
 `;
 
 export const baseFieldStyles = css`
+  ${controlHeightStyles}
+
   :host([invalid]) {
     color: var(--c-color-danger-on-normal);
 
@@ -95,7 +102,7 @@ export const baseFieldStyles = css`
   ::slotted(label) {
     line-height: 1;
     font-weight: var(--c-field-label-font-weight, 600);
-    font-size: var(--c-field-label-font-size, var(--text-sm));
+    font-size: var(--c-field-label-font-size, var(--c-text-base));
   }
 
   /* The label and help text only render when there's something to show
@@ -139,15 +146,15 @@ export const inputStyles = css`
   ${baseFieldStyles}
 
   :host {
-    --_control-height: var(--c-input-height, var(--c-size-control-md));
+    --_control-height: var(--c-input-height, var(--_control-md));
   }
 
   :host([size~='small']) {
-    --_control-height: var(--c-input-height, var(--c-size-control-sm));
+    --_control-height: var(--c-input-height, var(--_control-sm));
   }
 
   :host([size~='large']) {
-    --_control-height: var(--c-input-height, var(--c-size-control-lg));
+    --_control-height: var(--c-input-height, var(--_control-lg));
     --_spacing-block: var(--c-textarea-spacing-block, var(--c-spacing-lg));
   }
 
@@ -157,8 +164,8 @@ export const inputStyles = css`
   }
 
   :host([size~='large']) ::slotted([slot='input']) {
+    min-height: var(--_control-height);
     line-height: 1.375;
-    padding-block: var(--_spacing-block);
     padding-inline: var(--c-spacing-lg);
   }
 
@@ -218,7 +225,7 @@ export const inputStyles = css`
     align-self: stretch;
     box-sizing: border-box;
     width: max(
-      var(--c-size-control-sm),
+      var(--_control-sm),
       var(--_control-height) - var(--c-input-border-width) * 2
     );
     height: auto;
@@ -229,8 +236,7 @@ export const inputStyles = css`
 
   :host([inline-suffix]) .input-group__suffix {
     overflow: visible;
-    padding-inline: 0
-      calc((var(--_control-height) - var(--c-size-control-sm)) / 2);
+    padding-inline: 0 calc((var(--_control-height) - var(--_control-sm)) / 2);
   }
 
   :host([inline-suffix]) .input-group__container:has(.input-group__suffix) {
@@ -275,7 +281,7 @@ export const inputStyles = css`
   }
 
   :host([size~='small']) ::slotted([slot='input']) {
-    --c-input-height: var(--c-size-control-sm);
+    --c-input-height: var(--_control-sm);
     --c-input-spacing-inline: var(--c-spacing-sm);
   }
 

@@ -60,7 +60,7 @@ export default css`
        rather than on a line box that includes descender space. */
     display: block;
     font-size: var(--c-text-xs);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--c-font-weight-semibold);
     line-height: 1;
     font-variant-numeric: tabular-nums;
     ${trimmedTextBoxStyles}

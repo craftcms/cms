@@ -65,6 +65,15 @@ describe('actionClient request URL resolution', () => {
     );
   });
 
+  it('resolves root-relative URLs on a page without the control panel’s config', async () => {
+    delete (globalThis as any).Cp;
+    delete (globalThis as any).Craft;
+
+    expect(await requestedUrl('/suggestions')).toBe(
+      `${window.location.origin}/suggestions`
+    );
+  });
+
   it('leaves absolute URLs untouched', async () => {
     ConfigService.getInstance().initialize({
       actionUrl: 'https://example.test/admin/actions',

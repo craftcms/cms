@@ -42,7 +42,7 @@ export default class CraftEmpty extends LitElement {
 
       /* Decorative (the label says the same), so it needn't meet 3:1 */
       .cp-empty__icon {
-        color: var(--color-slate-200);
+        color: var(--c-empty-icon-color);
       }
 
       .label {
