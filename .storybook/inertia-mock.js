@@ -303,6 +303,13 @@ export function useHttp(...args) {
 }
 
 /**
+ * Mock usePoll: stories never poll, so start() and stop() do nothing.
+ */
+export function usePoll() {
+  return {start() {}, stop() {}};
+}
+
+/**
  * Mock Head component
  */
 export const Head = defineComponent({

@@ -587,6 +587,18 @@ readonly class Navigation
                     ->subnav($subNavItems->all());
         }
 
+        if (Gate::check('viewExportPlans')) {
+            $administrationItems[] = new NavItem()
+                ->label(t('Export'))
+                ->href('export')
+                ->icon('arrow-up-from-bracket')
+                ->subnav([
+                    // it goes where Export does, so it needs an id of its own
+                    new NavItem()->id('nav-export-plans')->label(t('Plans'))->href(cp_url('export')),
+                    new NavItem()->label(t('Activity'))->href(cp_url('export/activity')),
+                ]);
+        }
+
         $utilities = $this->utilities->getAuthorizedUtilityTypes();
 
         if ($utilities->isNotEmpty()) {

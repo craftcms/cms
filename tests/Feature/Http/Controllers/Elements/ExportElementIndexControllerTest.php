@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Models\Address as AddressModel;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Events\ElementExportersResolving;
 use CraftCms\Cms\Element\Exporters\ElementExporter;
 use CraftCms\Cms\Element\Exporters\Expanded;
@@ -10,11 +13,15 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -61,7 +68,7 @@ it('exports only the selected ids when criteria include an id filter', function 
 
     $response->assertOk();
 
-    $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    $payload = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload)->toHaveCount(1)
         ->and($payload[0]['id'])->toBe($included->id);
@@ -87,7 +94,7 @@ it('exports the full query with an explicit limit when no ids are selected', fun
 
     $response->assertOk();
 
-    $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    $payload = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload)->toHaveCount(1)
         ->and($payload[0]['title'])->toBe('Alpha');
@@ -141,7 +148,7 @@ it('keeps embedded exports scoped to the requested owner field', function () {
         'format' => 'json',
     ])->assertOk();
 
-    $rows = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
     $titles = array_column($rows, 'title');
     sort($titles);
 
@@ -177,7 +184,7 @@ it('exports the trashed nested entries an embedded index lists', function () {
         'format' => 'json',
     ])->assertOk();
 
-    $rows = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
 
     expect(array_column($rows, 'title'))->toBe(['Trashed']);
 });
@@ -195,8 +202,11 @@ it('leaves users’ remember tokens out of raw exports', function () {
         'format' => 'json',
     ])->assertOk();
 
-    expect(array_column($response->json(), 'id'))->toContain($admin->id)
-        ->and($response->getContent())->not->toContain($token);
+    $content = $response->streamedContent();
+    $rows = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+
+    expect(array_column($rows, 'id'))->toContain($admin->id)
+        ->and($content)->not->toContain($token);
 });
 
 it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass) {
@@ -211,7 +221,7 @@ it('returns download responses for each supported formattable format', function 
 
     expect($response->headers->get('content-disposition'))->toContain(".$format")
         ->and($response->headers->get('content-type'))->toContain($contentType)
-        ->and($response->getContent())->not->toBe('');
+        ->and($response->streamedContent())->not->toBe('');
 })->with([
     'csv' => ['csv', 'text/csv', Raw::class],
     'xlsx' => ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Raw::class],
@@ -226,7 +236,7 @@ it('exports no elements as a valid xlsx workbook and an empty csv file', functio
         'criteria' => ['id' => [999999], 'status' => null],
     ];
 
-    $xlsx = ($this->export)([...$payload, 'format' => 'xlsx'])->assertOk()->getContent();
+    $xlsx = ($this->export)([...$payload, 'format' => 'xlsx'])->assertOk()->streamedContent();
     $path = tempnam(sys_get_temp_dir(), 'export');
     file_put_contents($path, $xlsx);
 
@@ -239,7 +249,7 @@ it('exports no elements as a valid xlsx workbook and an empty csv file', functio
     expect($spreadsheet->getSheetCount())->toBe(1)
         ->and($spreadsheet->getActiveSheet()->getHighestDataRow())->toBe(1)
         ->and($spreadsheet->getActiveSheet()->getCell('A1')->getValue())->toBeNull()
-        ->and(($this->export)([...$payload, 'format' => 'csv'])->assertOk()->getContent())->toBe('');
+        ->and(($this->export)([...$payload, 'format' => 'csv'])->assertOk()->streamedContent())->toBe('');
 });
 
 it('uses the entry root tag for xml exports', function () {
@@ -252,7 +262,7 @@ it('uses the entry root tag for xml exports', function () {
 
     $response->assertOk();
 
-    expect($response->getContent())->toContain('<entries>');
+    expect($response->streamedContent())->toContain('<entries>');
 });
 
 it('returns raw string responses for non formattable exporters', function () {
@@ -324,4 +334,165 @@ it('returns streamed responses for non formattable stream exporters', function (
     $response->assertOk();
 
     expect($response->streamedContent())->toBe('streamed');
+});
+
+it('exports the visible columns in the order the index shows them, skipping ones that have no export column', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Visible', 'slug' => 'visible']);
+
+    $response = ($this->export)([
+        'type' => 'visible',
+        'format' => 'csv',
+        'columns' => ['title', 'link', 'icon', 'slug'],
+        'criteria' => ['status' => null],
+    ])->assertOk();
+
+    expect($response->headers->get('content-disposition'))->toContain('all-entries-export-')
+        ->and($response->streamedContent())->toBe("Title,URL,Slug\nVisible,https://localhost/{$entry->uri},visible\n");
+});
+
+it('names the file after the source the index lists unchanged, or the element type when the index narrows it, with today’s date', function (string $type, array $payload, string $filename) {
+    $this->travelTo('2026-03-04 12:00:00');
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create(['name' => 'Blog Posts', 'handle' => 'blogPosts']);
+    Sections::refreshSections();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => 'Hello']);
+
+    $response = ($this->export)(array_replace_recursive([
+        'source' => "section:$section->uid",
+        'type' => $type,
+        'format' => 'json',
+        'criteria' => ['status' => null, 'search' => ''],
+    ], $payload, isset($payload['criteria']['id']) ? ['criteria' => ['id' => [$entry->id]]] : []))->assertOk();
+
+    expect($response->headers->get('content-disposition'))->toBe("attachment; filename=$filename");
+})->with([
+    'unchanged source' => ['visible', [], 'blog-posts-export-2026-03-04.json'],
+    'selected elements' => ['all', ['criteria' => ['id' => []]], 'blog-posts-export-2026-03-04.json'],
+    'legacy exporter' => [Raw::class, [], 'blog-posts-export-2026-03-04.json'],
+    'search' => ['visible', ['criteria' => ['search' => 'Hello']], 'entries-export-2026-03-04.json'],
+    'status' => ['all', ['criteria' => ['status' => 'live']], 'entries-export-2026-03-04.json'],
+    'filter' => [Raw::class, ['condition' => [
+        'class' => ElementCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [['class' => SlugConditionRule::class, 'operator' => '!=', 'value' => 'x']],
+    ]], 'entries-export-2026-03-04.json'],
+]);
+
+it('exports all of the entry source’s columns', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Everything']);
+
+    $response = ($this->export)([
+        'type' => 'all',
+        'format' => 'json',
+        'criteria' => ['status' => null],
+    ])->assertOk();
+
+    $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])->toMatchArray([
+            'id' => $entry->id,
+            'title' => 'Everything',
+            'section' => $entry->getSection()->handle,
+            'authors' => [],
+        ]);
+});
+
+it('exports the addresses an Addresses field index lists, with a column for each address part', function () {
+    $fixture = EntryModel::factory()
+        ->withField('officeAddresses', Addresses::class, ['viewMode' => Addresses::VIEW_MODE_INDEX])
+        ->createElementWithFields();
+    $owner = Entry::find()->id($fixture->element->id)->one();
+    $field = Fields::getFieldById($fixture->field('officeAddresses')->id);
+    AddressModel::factory()->withOwnedElement($owner, 1)->createElement([
+        'fieldId' => $field->id,
+        'countryCode' => 'PL',
+        'addressLine1' => 'ul. Długa 1',
+        'locality' => 'Gdańsk',
+    ]);
+    $manager = $field->uiControl(new FieldContext(path: 'officeAddresses', element: $owner))->props()['manager'];
+
+    $response = ($this->export)([
+        ...$manager,
+        'context' => 'embeddedIndex',
+        'source' => '*',
+        'type' => 'all',
+        'format' => 'json',
+        // address fields hold sensitive data
+        'includeSensitiveData' => true,
+    ])->assertOk();
+
+    $rows = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])->toMatchArray([
+            'countryCode' => 'PL',
+            'addressLine1' => 'ul. Długa 1',
+            'locality' => 'Gdańsk',
+        ]);
+});
+
+it('removes sensitive data from the legacy exporters’ rows, and from rows a plugin exporter writes itself, unless someone who can export it asks', function (string $type, array $permissions, bool $include, bool $expectEmail) {
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());
+    $selfWriting = new class extends ElementExporter
+    {
+        public static function isFormattable(): bool
+        {
+            return false;
+        }
+
+        public function export(ElementQueryInterface $query): mixed
+        {
+            return json_encode(array_map($this->removeSensitiveData(...), $query->asArray()->all()));
+        }
+    };
+    Event::listen(function (ElementExportersResolving $event) use ($selfWriting) {
+        if ($event->elementType === User::class) {
+            $event->exporters[] = clone $selfWriting;
+        }
+    });
+
+    $response = ($this->export)([
+        'elementType' => User::class,
+        'type' => $type === 'self-writing' ? $selfWriting::class : $type,
+        'format' => 'json',
+        'criteria' => ['status' => null, 'search' => 'jo@example.com'],
+        'includeSensitiveData' => $include,
+    ])->assertOk();
+    $content = $type === 'self-writing' ? $response->getContent() : $response->streamedContent();
+    $rows = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['username'])->toBe('jo')
+        ->and($rows[0])->toHaveKey('email')
+        ->and($rows[0]['email'])->toBe($expectEmail ? 'jo@example.com' : null)
+        ->and(str_contains($content, 'jo@example.com'))->toBe($expectEmail);
+})->with([
+    'raw' => [Raw::class, [], false, false],
+    'raw, asked but can’t' => [Raw::class, [], true, false],
+    'raw, asked and can' => [Raw::class, ['exportSensitiveData'], true, true],
+    'expanded' => [Expanded::class, [], false, false],
+    'expanded, asked and can' => [Expanded::class, ['exportSensitiveData'], true, true],
+    'plugin exporter writing its own file' => ['self-writing', [], false, false],
+]);
+
+it('removes a custom field its layout marks as sensitive from the raw exporter’s content', function () {
+    $entry = EntryModel::factory()
+        ->withField('notes', PlainText::class, value: 'Ring the bell twice')
+        ->createElementWithFields(['title' => 'Order'])
+        ->element;
+    $fieldLayout = $entry->getFieldLayout();
+    $fieldLayout->getCustomFieldElements()[0]->sensitive = true;
+    expect(Fields::saveLayout($fieldLayout))->toBeTrue();
+    Fields::invalidateCaches();
+
+    $response = ($this->export)([
+        'type' => Raw::class,
+        'format' => 'json',
+        'criteria' => ['id' => [$entry->id], 'status' => null],
+    ])->assertOk();
+
+    expect($response->streamedContent())->not->toContain('Ring the bell twice')
+        ->toContain('Order');
 });

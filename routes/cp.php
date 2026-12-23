@@ -31,6 +31,8 @@ use CraftCms\Cms\Http\Controllers\Elements\ElementRevisionsController;
 use CraftCms\Cms\Http\Controllers\Elements\PreviewElementController;
 use CraftCms\Cms\Http\Controllers\Entries\CreateEntryController;
 use CraftCms\Cms\Http\Controllers\Entries\EntriesIndexController;
+use CraftCms\Cms\Http\Controllers\Export\ExportPlansController;
+use CraftCms\Cms\Http\Controllers\Export\ExportRunsController;
 use CraftCms\Cms\Http\Controllers\FieldsController;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController as GqlApiController;
 use CraftCms\Cms\Http\Controllers\Gql\GraphiqlController;
@@ -95,6 +97,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\cp_url;
 
@@ -287,6 +290,18 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
     Route::get('content/{page}/{sectionHandle?}', ContentIndexController::class)
         ->name('content.index')
         ->where('page', '[^\/]+');
+
+    /**
+     * Export
+     */
+    // the run's own user can download it without seeing the plans, as for an element index export
+    Route::get('export/runs/{runId}/download', [ExportPlansController::class, 'download'])->name('export.runs.download');
+    Route::middleware('can:viewExportPlans')->group(function (): void {
+        Route::get('export', [ExportPlansController::class, 'index'])->name('export.index');
+        Route::get('export/activity', [ExportRunsController::class, 'index'])->name('export.activity');
+        Route::middleware('can:saveExportPlans')->get('export/new', [ExportPlansController::class, 'create'])->name('export.create');
+        Route::get('export/{handle}', [ExportPlansController::class, 'edit'])->name('export.edit');
+    });
 
     /**
      * Users
@@ -566,7 +581,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
 
         // Rebrand
         // @TODO: Remove when rebrand assets are refactored
-        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename) {
+        Route::get('rebrand/{type}/{filename}', function (string $type, string $filename): Response {
             abort_unless(in_array($type, ['icon', 'logo']), 404);
 
             $file = Storage::disk('rebrand')->path("$type/$filename");

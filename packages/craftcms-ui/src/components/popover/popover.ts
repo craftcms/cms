@@ -281,8 +281,11 @@ export default class CraftPopover extends LitElement {
    * `aria-controls` points into the content, such as a disclosure button kept
    * apart from the positioning anchor. Focus moving to nothing, as when
    * someone clicks text in the panel, is left to the outside click and
-   * window blur. Focus stays where it went, since `#returnFocus` only acts
-   * while focus is still in the content.
+   * window blur. So is focus moving, during a press that started inside, to
+   * a container the popover sits in, such as the page's `main`: the browser
+   * focuses it when the press lands on something that can't take focus, like
+   * a checkbox's label. Focus stays where it went,
+   * since `#returnFocus` only acts while focus is still in the content.
    */
   #closeOnFocusOut = (event: FocusEvent): void => {
     if (!this.open || !(event.relatedTarget instanceof Node)) {
@@ -290,6 +293,7 @@ export default class CraftPopover extends LitElement {
     }
 
     if (
+      (this.#pointerDownInside && event.relatedTarget.contains(this)) ||
       focusStaysWithin(event, this, this.invoker) ||
       this.#controlsContent(event.relatedTarget) ||
       this.#pressClosedInside()

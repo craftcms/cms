@@ -49,6 +49,15 @@ class FullNameField extends TextField
         return true;
     }
 
+    /**
+     * Names can be redacted and hashed, as any text up to 255 characters passes their validation.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        return [...parent::exportMasks(), ...$this->redactAndHashExportMasks()];
+    }
+
     #[Override]
     public function fields(): array
     {

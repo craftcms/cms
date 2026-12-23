@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Data\Thumb;
 use CraftCms\Cms\Element\ElementAttributeRenderer;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Element\FieldChangeComparisons;
+use CraftCms\Cms\Export\Enums\ExportMask;
 use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Ai;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
+use CraftCms\Cms\Support\Facades\Security;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
@@ -144,9 +146,11 @@ abstract class BaseField extends FieldLayoutElement
     }
 
     /**
-     * Returns what exports can write in place of the field’s values in this layout, when it’s sensitive.
+     * Returns what exports can write in place of the field’s values in this layout, when it’s sensitive, in the shape
+     * of {@see FieldType::exportMasks()}.
      *
-     * Subclasses can add masks for values that stay valid once masked.
+     * Native fields offer Remove. Those whose {@see redactValue()} and {@see hashValue()} return values that pass the
+     * field’s validation also offer {@see redactAndHashExportMasks()}.
      *
      * @return list<array{label: string, info: string, value: string}>
      */
@@ -175,6 +179,42 @@ abstract class BaseField extends FieldLayoutElement
         }
 
         return $this->exportMaskByDefault();
+    }
+
+    /**
+     * Returns the Redact and Hash export masks, for native fields that offer them.
+     *
+     * @return list<array{label: string, info: string, value: string}>
+     */
+    protected function redactAndHashExportMasks(): array
+    {
+        return [
+            ['label' => t('Redact'), 'info' => t('Replace with <code>[REDACTED]</code>.'), 'value' => FieldType::EXPORT_MASK_REDACT],
+            ['label' => t('Hash'), 'info' => t('Replace with a SHA-256 hash of the value.'), 'value' => FieldType::EXPORT_MASK_HASH],
+        ];
+    }
+
+    /**
+     * Returns what exports replace one of the field’s values with when they redact it, for native fields that offer
+     * Redact. Empty values are returned unchanged.
+     *
+     * The value must pass the field’s validation, so a redacted export can be imported again.
+     */
+    public function redactValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true) ? $value : ExportMask::REDACTED;
+    }
+
+    /**
+     * Returns what exports replace one of the field’s values with when they hash it, for native fields that offer
+     * Hash. Empty values are returned unchanged. The same value hashes the same way every time, so hashed rows can
+     * still be matched up.
+     *
+     * The value must pass the field’s validation, so a hashed export can be imported again.
+     */
+    public function hashValue(mixed $value, ?ElementInterface $element): mixed
+    {
+        return in_array($value, [null, ''], true) ? $value : Security::exportHash($value);
     }
 
     /**

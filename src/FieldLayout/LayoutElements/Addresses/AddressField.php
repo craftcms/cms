@@ -33,6 +33,16 @@ class AddressField extends BaseField
         return true;
     }
 
+    /**
+     * Addresses can be redacted and hashed, as any text up to 255 characters passes the validation of their lines,
+     * locality, postal code and other parts.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        return [...parent::exportMasks(), ...$this->redactAndHashExportMasks()];
+    }
+
     public function attribute(): string
     {
         return 'address';

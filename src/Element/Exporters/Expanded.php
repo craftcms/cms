@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
+use CraftCms\Cms\Export\ExportColumn;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Link;
@@ -47,10 +48,15 @@ class Expanded extends ElementExporter
         }
 
         $data = [];
+        // fields whose nested elements hold sensitive data mask each nested field as its own settings say, rather than
+        // being removed
+        $maskNestedSensitiveData = $this->sensitiveDataKeys !== [];
+        $nestedSensitiveDataKeys = array_flip($this->nestedSensitiveDataKeys);
+        $this->sensitiveDataKeys = array_values(array_diff($this->sensitiveDataKeys, $this->nestedSensitiveDataKeys));
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data): void {
+        $query->each(function (ElementInterface $element) use (&$data, $maskNestedSensitiveData, $nestedSensitiveDataKeys): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {
@@ -73,7 +79,9 @@ class Expanded extends ElementExporter
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {
                     $value = $element->getFieldValue($field->handle);
-                    $elementArr[$field->handle] = $field->serializeValue($value, $element);
+                    $elementArr[$field->handle] = $maskNestedSensitiveData && isset($nestedSensitiveDataKeys[$field->handle])
+                        ? $field->serializeValueForExport($value, $element, [ExportColumn::MASK_SENSITIVE_DATA => true])
+                        : $field->serializeValue($value, $element);
                 }
             }
 

@@ -7,23 +7,27 @@ namespace CraftCms\Cms\Element;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementExporterInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Exporters\ElementExporter;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
-use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Export\Export;
+use CraftCms\Cms\Export\ExportSourceTypes;
+use CraftCms\Cms\Export\Formats\Craft;
+use CraftCms\Cms\Export\Formats\ExportFormats;
+use CraftCms\Cms\Export\Formats\Xlsx;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\BaseWriter;
-use PhpOffice\PhpSpreadsheet\Writer\Csv;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use OverflowException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\Serializer\Encoder\XmlEncoder;
-use Symfony\Component\Yaml\Yaml;
 use UnexpectedValueException;
+
+use function CraftCms\Cms\currentUser;
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -32,6 +36,22 @@ use UnexpectedValueException;
 class ElementExporters
 {
     private const array FORMATTABLE_FORMATS = ['csv', 'xlsx', 'json', 'xml', 'yaml'];
+
+    /**
+     * The export type that exports an element index's visible columns through the export pipeline.
+     */
+    public const string VISIBLE_COLUMNS = 'visible';
+
+    /**
+     * The export type that exports every column an element index's export source offers.
+     */
+    public const string ALL_COLUMNS = 'all';
+
+    public function __construct(
+        private readonly Export $export,
+        private readonly ExportFormats $exportFormats,
+        private readonly ExportSourceTypes $exportSourceTypes,
+    ) {}
 
     /**
      * @param  class-string<ElementInterface>  $elementType
@@ -93,6 +113,56 @@ class ElementExporters
     }
 
     /**
+     * Serializes the choices an element index's export menu offers: its visible columns and all columns, then the
+     * exporters, each with the formats it can be written as. Visible and all columns can be written as any registered
+     * format; formattable exporters as the formats they've always supported; other exporters write their own file, so
+     * they list none.
+     *
+     * Given the index's element type and source, a format that can't export the source's elements, such as the Craft
+     * format for a section with several entry types, is listed with why, as `disabledReason`.
+     *
+     * @param  iterable<array-key,ElementExporterInterface>  $exporters
+     * @param  class-string<ElementInterface>|null  $elementType
+     * @return array<array-key,mixed>
+     */
+    public function serializeIndexExporters(iterable $exporters, ?string $elementType = null, ?string $sourceKey = null): array
+    {
+        // exports of the index read the source's field layouts, as ExportElementIndexController does
+        $source = $elementType !== null && $sourceKey !== null
+            ? ElementExportSource::forQuery(
+                $elementType::find(),
+                $this->exportSourceTypes->forElementType($elementType) ?? ElementExportSource::class,
+                app(ElementSources::class)->getFieldLayoutsForSource($elementType, $sourceKey)->values()->all(),
+            )
+            : null;
+        $formats = $this->exportFormats->types()
+            ->map(fn (string $format): array => [
+                'extension' => $format::extension(),
+                'name' => $format::displayName(),
+                ...($source !== null && is_a($format, Craft::class, true) && ($reason = Craft::sourceError($source)) !== null
+                    ? ['disabledReason' => $reason]
+                    : []),
+            ])
+            ->all();
+        $exporterFormats = array_values(array_filter(
+            $formats,
+            fn (array $format): bool => in_array($format['extension'], self::FORMATTABLE_FORMATS, true),
+        ));
+
+        // every export removes sensitive data, unless someone who can export it asks for it
+        $canIncludeSensitiveData = (bool) currentUser()?->can('exportSensitiveData');
+
+        return [
+            ['type' => self::VISIBLE_COLUMNS, 'name' => t('Visible columns'), 'formattable' => true, 'formats' => $formats, 'canIncludeSensitiveData' => $canIncludeSensitiveData],
+            ['type' => self::ALL_COLUMNS, 'name' => t('All columns'), 'formattable' => true, 'formats' => $formats, 'canIncludeSensitiveData' => $canIncludeSensitiveData],
+            ...array_map(
+                fn (array $exporter): array => [...$exporter, 'formats' => $exporter['formattable'] ? $exporterFormats : [], 'canIncludeSensitiveData' => $canIncludeSensitiveData],
+                $this->serializeExporters($exporters),
+            ),
+        ];
+    }
+
+    /**
      * @param  iterable<ElementExporterInterface>  $exporters
      */
     public function resolveExporter(iterable $exporters, string $exporterClass): ?ElementExporterInterface
@@ -111,17 +181,47 @@ class ElementExporters
         return null;
     }
 
+    /**
+     * Exports an exporter's rows. Sensitive data is removed from them unless `$includeSensitiveData` is set and the
+     * user can export sensitive data: formattable exporters' rows by Craft, and rows an exporter writes to its own
+     * file by the exporter, through `ElementExporter::removeSensitiveData()`.
+     *
+     * @param  list<FieldLayout>|null  $fieldLayouts  The field layouts that decide which fields hold sensitive data, or
+     *                                                null for all of the element type's.
+     * @param  string|null  $filename  The file's name, without its extension, for formattable exporters, or null for
+     *                                 the exporter's own.
+     */
     public function export(
         ElementExporterInterface $exporter,
         ElementQueryInterface $query,
         string $format = 'csv',
+        bool $includeSensitiveData = false,
+        ?array $fieldLayouts = null,
+        ?string $filename = null,
     ): Response {
-        $filename = $exporter->getFilename();
+        $exporterFilename = $exporter->getFilename();
+        // sensitive data is removed unless the user asked for it and can export it
+        $source = $includeSensitiveData && currentUser()?->can('exportSensitiveData')
+            ? null
+            : ElementExportSource::forQuery(
+                clone $query,
+                $this->exportSourceTypes->forElementType($query->elementType) ?? ElementExportSource::class,
+                $fieldLayouts,
+            );
+        $sensitiveDataKeys = $source?->sensitiveDataKeys() ?? [];
+
+        if ($exporter instanceof ElementExporter) {
+            $exporter->setSensitiveDataKeys($sensitiveDataKeys, $source?->nestedSensitiveDataKeys() ?? []);
+        }
+
         $export = $exporter->export($query);
+        // an exporter can change the keys it removes as it exports, such as Expanded, which masks nested elements
+        $removeSensitiveData = $exporter instanceof ElementExporter
+            ? $exporter->removeSensitiveData(...)
+            : fn (array $row): array => self::removeSensitiveData($row, $sensitiveDataKeys);
 
         if ($exporter::isFormattable()) {
             $format = $this->normalizeFormat($format);
-            $filename .= ".$format";
 
             if (is_callable($export)) {
                 $export = $export();
@@ -131,15 +231,67 @@ class ElementExporters
                 throw new UnexpectedValueException($exporter::class.'::export() must return an array or generator function since isFormattable() returns true.');
             }
 
-            return $this->formattedResponse(
-                format: $format,
-                data: $this->normalizeRows($export),
-                filename: $filename,
-                rootTag: Str::camel($query->elementType::pluralLowerDisplayName()),
+            // exporters' rows can have different keys, so the header row needs them all first
+            $rows = array_map($removeSensitiveData, $this->normalizeRows($export));
+            $headers = [];
+
+            foreach ($rows as $row) {
+                foreach (array_keys($row) as $key) {
+                    $headers[(string) $key] = (string) $key;
+                }
+            }
+
+            if ($format === Xlsx::extension() && count($rows) > Xlsx::ROW_LIMIT) {
+                throw new OverflowException(Xlsx::rowLimitMessage());
+            }
+
+            $formatClass = $this->export->format($format);
+            $rootTag = Str::camel($query->elementType::pluralLowerDisplayName());
+
+            return $this->export->downloadResponse(
+                $format,
+                $filename ?? $exporterFilename,
+                fn ($stream) => $formatClass::write($rows, $headers, $stream, ['rootTag' => $rootTag]),
             );
         }
 
-        return $this->rawResponse($export, $filename);
+        return $this->rawResponse($export, $exporterFilename);
+    }
+
+    /**
+     * Empties the values of a row held under sensitive data keys, keeping the keys, including custom field values
+     * that raw rows hold in `content`, keyed by field layout element UID.
+     *
+     * @param  array<array-key, mixed>  $row
+     * @param  list<string>  $keys  Keys from `ElementExportSource::sensitiveDataKeys()`.
+     * @return array<array-key, mixed>
+     */
+    public static function removeSensitiveData(array $row, array $keys): array
+    {
+        if ($keys === []) {
+            return $row;
+        }
+
+        $keys = array_flip($keys);
+
+        foreach (array_intersect_key($row, $keys) as $key => $value) {
+            $row[$key] = null;
+        }
+
+        $content = $row['content'] ?? null;
+        $decoded = is_string($content) ? Json::decodeIfJson($content) : $content;
+
+        if (is_array($decoded)) {
+            foreach ($decoded as $uid => $value) {
+                if (isset($keys["fieldInstance:$uid"])) {
+                    $decoded[$uid] = null;
+                }
+            }
+
+            $row['content'] = is_string($content) ? Json::encode($decoded) : $decoded;
+        }
+
+        return $row;
     }
 
     private function normalizeFormat(string $format): string
@@ -167,41 +319,6 @@ class ElementExporters
         }
 
         return $rows;
-    }
-
-    /** @param array<int,array<array-key,mixed>> $data */
-    private function formattedResponse(string $format, array $data, string $filename, string $rootTag): Response
-    {
-        return match ($format) {
-            'csv' => $this->binaryResponse(
-                content: $data === [] ? '' : $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Csv($spreadsheet)),
-                filename: $filename,
-                contentType: 'text/csv; charset=UTF-8',
-            ),
-            'xlsx' => $this->binaryResponse(
-                content: $this->spreadsheetContent($data, fn (Spreadsheet $spreadsheet): BaseWriter => new Xlsx($spreadsheet)),
-                filename: $filename,
-                contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ),
-            'json' => $this->binaryResponse(
-                content: Json::encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                filename: $filename,
-                contentType: 'application/json; charset=UTF-8',
-            ),
-            'xml' => $this->binaryResponse(
-                content: (new XmlEncoder)->encode($data, 'xml', [
-                    'xml_root_node_name' => $rootTag,
-                ]),
-                filename: $filename,
-                contentType: 'application/xml; charset=UTF-8',
-            ),
-            'yaml' => $this->binaryResponse(
-                content: Yaml::dump($data, 20, 2, Yaml::DUMP_COMPACT_NESTED_MAPPING),
-                filename: $filename,
-                contentType: 'application/x-yaml; charset=UTF-8',
-            ),
-            default => throw new InvalidArgumentException("Unsupported export format: $format"),
-        };
     }
 
     private function rawResponse(mixed $export, string $filename): Response
@@ -279,91 +396,5 @@ class ElementExporters
                 'Content-Type' => 'application/octet-stream',
             ],
         );
-    }
-
-    /**
-     * @param  callable(Spreadsheet):BaseWriter  $writerFactory
-     */
-    /** @param array<int,array<array-key,mixed>> $data */
-    private function spreadsheetContent(array $data, callable $writerFactory): string|false
-    {
-        [$headers, $rows] = $this->spreadsheetRows($data);
-
-        $spreadsheet = new Spreadsheet;
-        $worksheet = $spreadsheet->getActiveSheet();
-
-        if ($headers !== []) {
-            $worksheet->fromArray($headers);
-            $worksheet->getStyle('1')->applyFromArray([
-                'font' => [
-                    'bold' => true,
-                    'color' => ['rgb' => 'FFFFFF'],
-                ],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '000000'],
-                ],
-            ]);
-        }
-
-        if ($rows !== []) {
-            $worksheet->fromArray($rows, startCell: $headers !== [] ? 'A2' : 'A1');
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'export');
-        $handle = fopen($path, 'wb');
-        $writerFactory($spreadsheet)->save($handle);
-        fclose($handle);
-        $content = file_get_contents($path);
-        File::delete($path);
-
-        return $content;
-    }
-
-    /**
-     * @param  array<int,array<array-key,mixed>>  $data
-     * @return array{0:array<int|string>,1:array<int, array<int, string>>}
-     */
-    private function spreadsheetRows(array $data): array
-    {
-        if ($data === []) {
-            return [[], []];
-        }
-
-        $headers = [];
-
-        foreach ($data as $row) {
-            foreach (array_keys($row) as $key) {
-                $headers[$key] = null;
-            }
-        }
-
-        $headerRow = array_keys($headers);
-        $rows = [];
-        $suspectCharacters = ['=', '-', '+', '@'];
-
-        foreach ($data as $row) {
-            $normalizedRow = [];
-
-            foreach ($headerRow as $key) {
-                $field = $row[$key] ?? '';
-
-                if (is_scalar($field)) {
-                    $field = (string) $field;
-
-                    if ($field !== '' && in_array($field[0], $suspectCharacters, true)) {
-                        $field = "\t$field";
-                    }
-                } else {
-                    $field = Json::encode($field);
-                }
-
-                $normalizedRow[] = $field ?: '';
-            }
-
-            $rows[] = $normalizedRow;
-        }
-
-        return [$headerRow, $rows];
     }
 }

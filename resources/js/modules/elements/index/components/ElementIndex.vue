@@ -113,6 +113,17 @@
   const rowReorder = props.view.rowReorder;
   const inlineEditing = props.view.inlineEditing;
   const exportElements = props.view.exportElements;
+  const saveExportPlan = props.view.saveExportPlan;
+
+  /** The keys of the columns the table shows, in order, pinned column first. */
+  function visibleColumnKeys(): string[] {
+    return [
+      ...columnOptions.value
+        .filter((option) => 'disabled' in option && option.disabled)
+        .map((option) => option.value),
+      ...tableColumns.value,
+    ];
+  }
   const activeSiteHandle = computed(
     () =>
       elementIndex.sites.find((site) => site.id === elementIndex.siteId)
@@ -401,8 +412,12 @@
               :exporters="elementIndex.exporters ?? []"
               :max-limit="elementIndex.pagination?.total"
               :disabled="processing"
+              :can-save-plan="
+                Boolean(saveExportPlan && elementIndex.canSaveExportPlan)
+              "
+              @save-plan="saveExportPlan?.(visibleColumnKeys())"
               @export="
-                (format, type, limit) =>
+                (format, type, limit, includeSensitiveData) =>
                   exportElements?.(
                     format,
                     type,
@@ -411,7 +426,9 @@
                         ? ['not', ...selectAll.exceptIds.value]
                         : []
                       : selection.selectedIds.value,
-                    limit
+                    limit,
+                    visibleColumnKeys(),
+                    includeSensitiveData
                   )
               "
             />

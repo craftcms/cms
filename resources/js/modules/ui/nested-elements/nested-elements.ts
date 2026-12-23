@@ -7,6 +7,7 @@ import type {InlineEditableRow} from '@/modules/elements/index/composables/useIn
 import type {BulkActionItem} from '@/modules/elements/types/actions';
 import {elementTypeName} from '@/common/craft/element-types';
 import type {CopiedElementInfo} from '@/modules/elements/clipboard';
+import type {ElementIndexExporter} from '@/modules/elements/index/types/exporters';
 
 export type NestedElement = CraftCms.Cms.Element.Data.NestedElementCard &
   InlineEditableRow &
@@ -66,18 +67,12 @@ export type NestedIndexPagination = PaginationData & {
   unfilteredTotal?: number;
 };
 
-export type NestedIndexExporter = {
-  type: string;
-  name: string;
-  formattable: boolean;
-};
-
 export type NestedContentIndexData = Omit<
   ContentIndexData,
   'data' | 'exporters' | 'pagination' | 'actions'
 > & {
   data: NestedIndexElement[];
-  exporters: NestedIndexExporter[];
+  exporters: ElementIndexExporter[];
   pagination: NestedIndexPagination;
   actions: BulkActionItem[] | null;
   reorderable: boolean;

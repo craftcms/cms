@@ -72,7 +72,9 @@
     format: ElementIndexExportFormat = 'csv',
     type?: string,
     selectedIds: ReadonlyArray<string | number> = [],
-    limit?: number
+    limit?: number,
+    columns?: ReadonlyArray<string>,
+    includeSensitiveData = false
   ): Promise<void> {
     if (!type) {
       return;
@@ -87,7 +89,9 @@
         format,
         type,
         selectedIds,
-        limit
+        limit,
+        columns,
+        includeSensitiveData
       );
     } catch (cause) {
       const message = isHttpError<{message?: string}>(cause)

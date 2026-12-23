@@ -18,6 +18,8 @@ use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\ExportColumn;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Conditions\EmptyFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
@@ -701,6 +703,77 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         }
 
         return $serialized;
+    }
+
+    /**
+     * Exports the addresses as a list in the shape Import reads.
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
+    {
+        /** @var AddressQuery|ElementCollection<int, Address> $value */
+        if (ExportColumn::fieldMask($settings) === self::EXPORT_MASK_KEEP_REGION) {
+            return array_map(fn (Address $address): array => [
+                'countryCode' => $address->countryCode,
+                'administrativeArea' => $address->administrativeArea,
+            ], $value->all());
+        }
+
+        return self::exportAddresses($value->all(), ExportColumn::masksSensitiveData($settings), ExportColumn::isCraftFormat($settings), $settings);
+    }
+
+    /**
+     * The attributes an address is exported with, before its custom fields' values under `fields`.
+     */
+    public const array EXPORT_ATTRIBUTES = [
+        'title',
+        'countryCode',
+        'administrativeArea',
+        'locality',
+        'dependentLocality',
+        'postalCode',
+        'sortingCode',
+        'addressLine1',
+        'addressLine2',
+        'addressLine3',
+        'organization',
+        'organizationTaxId',
+        'fullName',
+        'latitude',
+        'longitude',
+        'enabled',
+    ];
+
+    /**
+     * Returns addresses as a list in the shape Import reads: their attributes, with custom field values under
+     * `fields`. Users export their own addresses with this too. With `$maskSensitiveData`, the sensitive data the
+     * address field layout marks is masked as each field's own settings say.
+     *
+     * @param  iterable<Address>  $addresses
+     * @param  bool  $craftFormat  Whether the addresses are exported in the Craft format.
+     * @param  array<string, mixed>  $settings  The column's settings, whose `ExportColumn::NESTED` setting says which
+     *                                          of the address fields to export, and how.
+     * @return list<array<string, mixed>>
+     */
+    public static function exportAddresses(iterable $addresses, bool $maskSensitiveData = false, bool $craftFormat = false, array $settings = []): array
+    {
+        $exported = [];
+
+        foreach ($addresses as $address) {
+            $values = [];
+
+            foreach (self::EXPORT_ATTRIBUTES as $attribute) {
+                $values[$attribute] = $address->{$attribute};
+            }
+
+            $columns = ExportColumn::nestedColumns($settings, $address);
+            $values['fields'] = ElementExportSource::fieldValues($address, $maskSensitiveData, $craftFormat, $columns);
+            $exported[] = ElementExportSource::maskAttributes($address, $values, $maskSensitiveData, $columns);
+        }
+
+        return $exported;
     }
 
     #[Override]

@@ -143,6 +143,7 @@ it('calls hard delete', function (string|array $tables) {
 })->with([
     [[
         Table::ENTRYTYPES,
+        Table::EXPORT_PLANS,
         Table::FIELDS,
         Table::SECTIONS,
     ]],
