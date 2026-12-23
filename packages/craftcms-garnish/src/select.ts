@@ -914,12 +914,21 @@ export class Select<S extends SelectSettings = SelectSettings> extends Base<S> {
       return;
     }
 
+    // Selecting focuses the item: the card, or without `makeFocusable` the
+    // first control in its light DOM. The checkbox keeps focus instead, so
+    // Space can clear it again.
+    const checkbox = card.shadowRoot?.activeElement;
+
     if (ev.detail.shiftKey && this.first !== null) {
       this.selectRange(item, true);
     } else if (ev.detail.selected) {
       this.selectItem(item, true);
     } else if (this.isSelected(item)) {
       this.deselectItem(item);
+    }
+
+    if (checkbox instanceof HTMLElement) {
+      checkbox.focus({preventScroll: true});
     }
 
     // The card checked or cleared itself; the selection may not have followed.

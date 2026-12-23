@@ -141,6 +141,38 @@ describe('Select', () => {
     select.destroy();
   });
 
+  it('keeps focus on a card’s checkbox when it selects the card', () => {
+    const cards = [0, 1].map(() => {
+      const card = document.createElement('craft-card');
+      card.innerHTML = '<button type="button">Edit</button>';
+      card.attachShadow({mode: 'open'}).innerHTML = '<input type="checkbox">';
+      document.body.append(card);
+      return card;
+    });
+    const checkbox = (card: HTMLElement) =>
+      card.shadowRoot!.querySelector('input')!;
+    const toggle = (card: HTMLElement, shiftKey = false) => {
+      checkbox(card).focus();
+      card.dispatchEvent(
+        new CustomEvent('craft-selection-change', {
+          bubbles: true,
+          composed: true,
+          detail: {selected: true, shiftKey},
+        })
+      );
+    };
+    const select = new Select({multi: true, makeFocusable: false});
+    select.addItems(cards);
+
+    toggle(cards[0]!);
+    expect(cards[0]!.shadowRoot!.activeElement).toBe(checkbox(cards[0]!));
+
+    toggle(cards[1]!, true);
+    expect(cards[1]!.shadowRoot!.activeElement).toBe(checkbox(cards[1]!));
+    expect(select.getSelectedItems()).toEqual(cards);
+    select.destroy();
+  });
+
   it('selects an item on click', () => {
     const a = makeItem();
     const select = new Select({multi: true});
