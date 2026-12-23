@@ -9,6 +9,7 @@
   import '@craftcms/ui/components/tabs/tabs';
   import {isHttpError, t} from '@craftcms/ui';
   import {computed, shallowReactive, shallowRef, watch} from 'vue';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import type {ImportStep} from '@/modules/import/mapping/types';
   import ItemPreviewModal from './ItemPreviewModal.vue';
   import ItemResultsTable from './ItemResultsTable.vue';
@@ -128,6 +129,8 @@
       preview.value = data;
       loading.value = false;
 
+      announceAllFiltered(step.uid, data);
+
       // the rest are previewed a request at a time, filling in the counts and pages as they come; a newer request stops it
       if (data.pending) {
         void load(step, page, null, {more: true});
@@ -160,6 +163,31 @@
     }
   }
 
+  const {announce} = useAnnouncer();
+  /** The last all-filtered result announced, so editing the step doesn't announce it again. */
+  let announcedAllFiltered: string | null = null;
+
+  /**
+   * Announces once the preview is done that the row filter left out every item, which
+   * otherwise only shows up as a message in place of the table.
+   */
+  function announceAllFiltered(uid: string, data: StepPreview): void {
+    const allFiltered =
+      !data.pending && !data.items?.length && data.filtered
+        ? `${uid}:${data.filtered}`
+        : null;
+
+    if (allFiltered && allFiltered !== announcedAllFiltered) {
+      announce(
+        t('None of this step’s {count, number} items pass its row filter.', {
+          count: data.filtered,
+        })
+      );
+    }
+
+    announcedAllFiltered = allFiltered;
+  }
+
   const items = computed(() => preview.value?.items ?? []);
   const page = computed(() => preview.value?.page ?? 0);
   const pageSize = computed(() => preview.value?.pageSize ?? 10);
@@ -170,6 +198,15 @@
       : (preview.value?.counts?.[filter.value] ?? 0)
   );
   const pageCount = computed(() => Math.ceil(matching.value / pageSize.value));
+  /** How many items the step's row filter leaves out, which aren't previewed. */
+  const filteredNotice = computed(() =>
+    preview.value?.filtered
+      ? t(
+          '{count, plural, =1{# item doesn’t} other{# items don’t}} pass the row filter, so running the step skips {count, plural, =1{it} other{them}}.',
+          {count: preview.value.filtered}
+        )
+      : null
+  );
 
   function showPage(index: number): void {
     if (selected.value) {
@@ -299,6 +336,17 @@
           <p v-if="preview?.error" class="m-0 error" role="alert">
             {{ preview.error }}
           </p>
+          <p
+            v-else-if="preview && !items.length && preview.filtered"
+            class="m-0 text-quiet"
+          >
+            {{
+              t(
+                'None of this step’s {count, number} items pass its row filter.',
+                {count: preview.filtered}
+              )
+            }}
+          </p>
           <p v-else-if="preview && !items.length" class="m-0 text-quiet">
             {{ t('This step’s data has no items.') }}
           </p>
@@ -356,6 +404,9 @@
                       {total: preview.total, count: preview.itemCount}
                     )
                   }}
+                </p>
+                <p v-if="filteredNotice" class="m-0 text-sm text-quiet">
+                  {{ filteredNotice }}
                 </p>
               </template>
             </ItemResultsTable>

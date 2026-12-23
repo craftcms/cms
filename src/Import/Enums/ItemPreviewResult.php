@@ -20,7 +20,7 @@ enum ItemPreviewResult: string
     /** It matches an element that already has its values. */
     case Unchanged = 'unchanged';
 
-    /** The plan leaves it out, by its match mode or an event listener. */
+    /** The plan leaves it out, by its match mode or an event listener. Items its step's row filter leaves out aren't previewed, only counted. */
     case Skip = 'skip';
 
     /** It wouldn't import, because the element wouldn't validate or the item couldn't be read. */

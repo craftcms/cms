@@ -508,6 +508,7 @@ class ImportPlansController
             'error' => null,
             'total' => $preview['total'],
             'itemCount' => $preview['itemCount'],
+            'filtered' => $preview['filtered'],
             'pending' => $preview['pending'],
             'counts' => $preview['counts'],
             'page' => $preview['page'],
@@ -760,7 +761,13 @@ class ImportPlansController
             'step.settings' => ['nullable', 'array'],
         ])['step'];
 
+        $rowFilter = $step['settings']['rowFilter'] ?? null;
         $step['settings'] = ImportHelper::decodeRecursive($step['settings'] ?? []);
+
+        // the row filter's values are compared as strings, so they're kept as posted, as they are when the plan is saved
+        if ($rowFilter !== null) {
+            $step['settings']['rowFilter'] = $rowFilter;
+        }
 
         return $step;
     }

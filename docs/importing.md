@@ -17,7 +17,7 @@ An **import plan** is a named, handled, ordered list of **steps**
 (`src/Import/Data/ImportPlan.php`, service `src/Import/ImportPlan.php`). Each step is one
 importer instance with its own `uid`, `type` (the importer FQCN), `source`, `transformer`,
 `batchSize` and `settings` (importer-specific settings plus `map`, `matchCriteria`,
-`clearableItems`, `templates` and, for elements, `site`, `fieldLayout`, `keepMissingNestedElements`
+`clearableItems`, `templates`, `rowFilter` and, for elements, `site`, `fieldLayout`, `keepMissingNestedElements`
 and `fieldSettings`). Two flavours:
 
 - **Editable** — created in the CP, stored in `import_plans`.
@@ -133,6 +133,23 @@ before the file is read.
 CSV’s `delimiter` setting (**Column Delimiter**) is one of `comma`, `tab`, `semicolon` or `pipe`
 (`Csv::DELIMITERS`), and defaults to `tab` for `.tsv` files and `comma` for any other. Its
 `listSeparator` setting (**List Separator**) is any string, such as `|` or `-|-`; empty means no splitting.
+
+### Row filter
+
+A step’s `rowFilter` setting (`BaseImporter::rowFilter()`) imports only the items whose value for
+`key` is one of `values`, such as `['key' => 'type', 'values' => ['news']]`, so several steps can read
+one file and each take its own items, such as one step per entry type for a file that holds a
+whole section’s entries. `key` is read from the incoming item
+before it’s mapped, with dots reaching into nested data, and its value is compared as a string
+(`true` and `false` as those words). An item without the key, or whose value isn’t a scalar, is left
+out. `values` may be given as a single value in code. A filter needs both a key and at least one
+value (`settings.rowFilter.key`, `settings.rowFilter.values`). The step’s UI shows them in a
+collapsible **Row Filter** group, and the plan’s step cards list the filter.
+
+`BaseImporter::matchesRowFilter()` is checked first in the per-item pipeline (see section 5); an
+item that doesn’t pass counts as skipped in the run, not failed. A step’s preview leaves those items
+out before it caps the items it previews, keeping each item’s position in the file, and reports how
+many it left out (`filtered`).
 
 ### List values
 
@@ -290,15 +307,16 @@ with the `Import\ImporterTypes` registry from a service provider’s `boot()`
 
 `Import::importItem()` (`src/Import/Import.php:174`):
 
-1. `ItemImporting` event (cancelable, can rewrite `$data`).
-2. Apply the map (and render its templates) via `ImportHelper::remapData()` — only if a map is set.
-3. Collect `additionalMatchCriteria()` from the transformer.
-4. Resolve match criteria.
-5. Apply clearable items.
-6. Hand to the importer’s `importItem()`.
-7. Run the importer’s queued `afterItemImported()` callbacks with the imported item (they’re
-   discarded if step 6 throws).
-8. `ItemImported` event, carrying the returned `importedItem`.
+1. Skip the item if it doesn’t pass the step’s row filter (`BaseImporter::matchesRowFilter()`).
+2. `ItemImporting` event (cancelable, can rewrite `$data`).
+3. Apply the map (and render its templates) via `ImportHelper::remapData()` — only if a map is set.
+4. Collect `additionalMatchCriteria()` from the transformer.
+5. Resolve match criteria.
+6. Apply clearable items.
+7. Hand to the importer’s `importItem()`.
+8. Run the importer’s queued `afterItemImported()` callbacks with the imported item (they’re
+   discarded if step 7 throws).
+9. `ItemImported` event, carrying the returned `importedItem`.
 
 Both item events also carry the `runId` (`null` outside a run).
 

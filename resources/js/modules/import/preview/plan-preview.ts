@@ -54,8 +54,10 @@ export interface StepPreview {
   error: string | null;
   /** How many of the step's items were previewed, from the first. */
   total?: number;
-  /** How many items the step's data has, which can be more than were previewed. */
+  /** How many of the step's items pass its row filter, which can be more than were previewed. */
   itemCount?: number;
+  /** How many of the step's items its row filter skips, which aren't previewed. */
+  filtered?: number;
   /** How many items are still being previewed; asking again previews more of them. */
   pending?: number;
   /** How many items have each result. */

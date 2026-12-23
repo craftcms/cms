@@ -200,7 +200,8 @@ class Import extends Job
 
         for ($i = 0; $i < $chunkLimit; $i++) {
             // if we have less data than the limit, break
-            if (! isset($data[$i])) {
+            // a null item is still an item, which the row filter skips, rather than the end of the data
+            if (! array_key_exists($i, $data)) {
                 break;
             }
 
@@ -218,7 +219,11 @@ class Import extends Job
             $elementId = null;
 
             try {
-                $outcome = ImportFacade::importItem($step, $data[$i], $matchCriteria, $this->runId);
+                // checked before the item reaches `importItem()`, which only takes arrays, so an item that isn't
+                // one is skipped by the row filter, as the preview does, rather than failing
+                $outcome = $step->matchesRowFilter($data[$i])
+                    ? ImportFacade::importItem($step, $data[$i], $matchCriteria, $this->runId)
+                    : ImportItemOutcome::Skipped;
 
                 // a skipped item may not have reached the importer, which would still hold the item before's element
                 if ($outcome !== ImportItemOutcome::Skipped && $step instanceof ElementImporter) {

@@ -119,6 +119,19 @@ abstract class BaseImporter
     public protected(set) ?array $defaultValues = null;
 
     /**
+     * @var array{key: string|null, values: list<string>}|null
+     *
+     * array => only items whose value for `key` is one of `values` are imported; the others are skipped before
+     *  the `ItemImporting` event fires and before they're mapped, so steps that share a file can each import some
+     *  of its items, e.g. `['key' => 'type', 'values' => ['news']]`; `key` is read from the incoming item, using
+     *  dots to reach into nested data, and its value is compared as a string (`true` and `false` as those words);
+     *  for convenience, `values` may be given as a single value;
+     *
+     *  null => every item is imported
+     */
+    public protected(set) ?array $rowFilter = null;
+
+    /**
      * @var class-string<DataTypeInterface>|null The data type to read the source as, when more than one data type
      *                                           claims its extension and its contents match more than one of them,
      *                                           or when it's a URL whose extension isn't claimed by any.
@@ -320,6 +333,51 @@ abstract class BaseImporter
     }
 
     /**
+     * Sets which of the source's items are imported: those whose value for `key` is one of `values`. A filter
+     * with neither a key nor values imports every item.
+     *
+     * @param  array{key?: string|null, values?: list<scalar>|scalar|null}|null  $rowFilter
+     */
+    public function rowFilter(?array $rowFilter): self
+    {
+        $key = is_scalar($rowFilter['key'] ?? null) ? trim((string) $rowFilter['key']) : '';
+        $values = array_values(array_filter(
+            array_map(fn (mixed $value): string => is_scalar($value) ? trim(self::rowFilterString($value)) : '', Arr::wrap($rowFilter['values'] ?? [])),
+            fn (string $value): bool => $value !== '',
+        ));
+
+        $this->rowFilter = $key === '' && $values === [] ? null : ['key' => $key !== '' ? $key : null, 'values' => $values];
+
+        return $this;
+    }
+
+    /**
+     * Returns whether an item passes the row filter, so it's imported rather than skipped.
+     */
+    public function matchesRowFilter(mixed $item): bool
+    {
+        if ($this->rowFilter === null) {
+            return true;
+        }
+
+        if (! is_array($item) || $this->rowFilter['key'] === null) {
+            return false;
+        }
+
+        $value = Arr::get($item, $this->rowFilter['key']);
+
+        return is_scalar($value) && in_array(self::rowFilterString($value), $this->rowFilter['values'], true);
+    }
+
+    /**
+     * Returns a value as the row filter compares it.
+     */
+    private static function rowFilterString(bool|int|float|string $value): string
+    {
+        return is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
+    }
+
+    /**
      * Sets the data type to read the source as, when its contents could be read as more than one.
      *
      * @param  class-string<DataTypeInterface>|null  $dataType
@@ -453,7 +511,7 @@ abstract class BaseImporter
      */
     protected static function settingNames(): array
     {
-        return ['map', 'matchCriteria', 'clearableItems', 'defaultValues', 'templates', 'dataType', 'dataTypeSettings'];
+        return ['map', 'matchCriteria', 'clearableItems', 'defaultValues', 'templates', 'rowFilter', 'dataType', 'dataTypeSettings'];
     }
 
     /**
@@ -474,6 +532,10 @@ abstract class BaseImporter
                 'array',
                 fn (string $attribute, mixed $value, Closure $fail, Validator $validator) => self::validateTemplates($value, $validator),
             ],
+            'settings.rowFilter' => ['nullable', 'array'],
+            // the step form posts an unused filter as an empty key and values, so each is only required with the other
+            'settings.rowFilter.key' => ['nullable', 'string', 'max:255', 'required_with:settings.rowFilter.values'],
+            'settings.rowFilter.values' => ['nullable', 'array', 'required_with:settings.rowFilter.key'],
             'settings.dataType' => ['nullable', 'string', 'in:'.implode(',', Import::getAllDataTypes())],
             'settings.dataTypeSettings' => [
                 'nullable',
@@ -490,7 +552,10 @@ abstract class BaseImporter
      */
     public static function getSettingsMessages(): array
     {
-        return [];
+        return [
+            'settings.rowFilter.key.required_with' => t('Enter the key to filter items by.'),
+            'settings.rowFilter.values.required_with' => t('Enter at least one value to import items with.'),
+        ];
     }
 
     /**
@@ -521,6 +586,7 @@ abstract class BaseImporter
                 'clearableItems' => $this->clearableItems,
                 'defaultValues' => $this->defaultValues,
                 'templates' => $this->templates,
+                'rowFilter' => $this->rowFilter,
                 'dataType' => $this->dataType,
                 'dataTypeSettings' => $this->dataTypeSettings,
             ],

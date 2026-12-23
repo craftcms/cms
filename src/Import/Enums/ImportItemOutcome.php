@@ -18,7 +18,7 @@ enum ImportItemOutcome: string
     /** It matched something that already had its values, so nothing was saved. */
     case Unchanged = 'unchanged';
 
-    /** The plan left it out, by its match mode or an event listener. */
+    /** The plan left it out, by its step's row filter or match mode, or an event listener. */
     case Skipped = 'skipped';
 
     case Failed = 'failed';

@@ -567,7 +567,7 @@ class Import
 
     /**
      * Readies an item for the importer: fires the importing event, applies the map, and resolves the match criteria,
-     * defaults, and clearable items. Returns `null` when an event listener skips the item.
+     * defaults, and clearable items. Returns `null` when the importer's row filter or an event listener skips the item.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $matchCriteria
@@ -575,6 +575,10 @@ class Import
      */
     private function prepareItem(BaseImporter $importer, array $data, array $matchCriteria, ?string $runId): ?array
     {
+        if (! $importer->matchesRowFilter($data)) {
+            return null;
+        }
+
         event($event = new ItemImporting($importer, $data, $runId));
 
         if (! $event->isValid) {

@@ -1,0 +1,15 @@
+[
+    {
+        "type": "news",
+        "title": "Launch day"
+    },
+    {
+        "type": "article",
+        "title": "How we built it"
+    },
+    null,
+    {
+        "type": "news",
+        "title": "Second launch"
+    }
+]

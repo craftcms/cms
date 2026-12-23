@@ -12,6 +12,7 @@ use CraftCms\Cms\Import\Jobs\Import as ImportJob;
 use CraftCms\Cms\Import\SourceSuggestions;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
@@ -79,6 +80,20 @@ class ImportPlanStepUiViewModel extends ViewModel
             // the page rendering the form fills this with the step's mapping overview, which follows the
             // step's unsaved mapping without a request
             Slot::make('mapping'),
+            Group::make('import-step-row-filter', [
+                Scope::make('settings', [
+                    Scope::make('rowFilter', [
+                        UiField::make(t('Filter Key'), Text::make('key')
+                            ->value($this->importer?->rowFilter['key'] ?? null)
+                            ->placeholder('type'))
+                            ->instructions(t('Only import items whose value for this key is one of the filter values. Use dots to reach into nested data, such as `author.role`.')),
+                        UiField::make(t('Filter Values'), Combobox::make('values')
+                            ->multiple()
+                            ->value($this->importer?->rowFilter['values'] ?? []))
+                            ->instructions(t('Items with any other value, or without the key, are skipped.')),
+                    ]),
+                ], uid: 'import-step-row-filter-settings'),
+            ])->label(t('Row Filter'))->collapsible()->expanded($this->importer?->rowFilter !== null),
             Group::make('import-step-advanced', [
                 UiField::make(t('Transformer'), Text::make('transformer')
                     ->value($this->importer?->usesDefaultTransformer() ? null : $this->importer?->transformerAsString())
