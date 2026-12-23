@@ -32,8 +32,8 @@ export default css`
     position: relative;
     display: block;
     flex: 0 0 auto;
-    inline-size: var(--c-input-height, var(--c-size-control-md));
-    block-size: var(--c-input-height, var(--c-size-control-md));
+    inline-size: var(--c-input-height, var(--_control-md));
+    block-size: var(--c-input-height, var(--_control-md));
     border-radius: 50%;
     overflow: hidden;
     background:

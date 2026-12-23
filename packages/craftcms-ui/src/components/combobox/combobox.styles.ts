@@ -145,7 +145,7 @@ export default css`
   }
 
   :host([multiple][clearable]) {
-    --_textbox-min-width: calc(3rem + var(--c-size-control-sm));
+    --_textbox-min-width: calc(3rem + var(--_control-sm));
   }
 
   :host([multiple]) .combobox__textbox {
@@ -165,7 +165,7 @@ export default css`
 
   :host([multiple]) ::slotted(.form-control) {
     height: calc(
-      var(--c-input-height, var(--c-size-control-md)) - 2 *
+      var(--c-input-height, var(--_control-md)) - 2 *
         (var(--c-spacing-xs) + var(--_input-border-width))
     );
     min-height: 0;

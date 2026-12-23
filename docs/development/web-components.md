@@ -75,7 +75,7 @@ Property | Sets
 `--c-text-default`, `--c-text-quiet`, `--c-text-link` | Text and link colors
 `--c-color-focus-outline`, `--c-focus-outline-width`, `--c-focus-outline-offset` | The keyboard focus ring
 `--c-form-control-border-color`, `--c-form-control-radius`, `--c-form-control-spacing-inline` | Buttons’ and inputs’ borders, corners, and padding
-`--c-size-control-md` | Buttons’ and inputs’ heights. The other sizes are multiples of it.
+`--c-choice-size` | Checkboxes’ and radio buttons’ size
 `--c-radius-sm`, `--c-radius-md`, `--c-radius-lg` | Corners
 `--c-spacing` | The unit that all spacing is a multiple of (`0.25rem`)
 
@@ -97,7 +97,7 @@ Components also have properties of their own, such as `--c-button-radius` or `--
 }
 ```
 
-`--c-button-height` and `--c-button-spacing-inline` set the height and inline padding of a default-size button. The other sizes scale with them:
+`--c-button-height` and `--c-button-spacing-inline` set the height and inline padding of a default-size button. The other sizes scale with them, and so do the sizes of anything using `--c-form-control-height`:
 
 `size` | Height | Inline padding
 ------ | ------ | --------------
@@ -108,7 +108,19 @@ Components also have properties of their own, such as `--c-button-radius` or `--
 
 In the example above, a small button is `2.25rem` tall, and a large one is `4.125rem`. Keep `--c-button-height` at `2rem` or more if you use small buttons, so they’re at least 24 pixels tall and easy to tap.
 
-Buttons are the same height as inputs unless you set `--c-button-height`. To resize both, so they still line up next to each other, set the `--c-size-control-md` token instead. `--c-size-control-sm` and `--c-size-control-lg` follow it with the same multiples as buttons, or you can set those yourself.
+### Lining Up Controls
+
+Buttons, inputs, selects, chips, and radio button groups of the same size are the same height, so they line up when they’re next to each other. (Small chips are the exception: they’re as tall as a default-size button, unless they’re `plain`.) Set `--c-form-control-height` to resize them all together, on `:root` or on anything around them:
+
+```css
+.toolbar {
+  --c-form-control-height: 2.5rem;
+}
+```
+
+Set `--c-button-height` or `--c-input-height` only when you want buttons or inputs to be a different height from everything else. `--c-input-height` sets the same height for every input size.
+
+Checkboxes and radio buttons have their own `--c-choice-size`, and don’t change with `--c-form-control-height`. Neither do switches, badges, or card headers.
 
 Use these rather than `padding` and `border` on the component itself, which Craft keeps your site’s CSS reset from removing.
 

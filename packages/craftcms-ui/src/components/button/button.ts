@@ -153,11 +153,11 @@ function unwatchFieldsets(root: Node, sync: () => void): void {
  * @csspart link - The anchor element rendered when the button has an href.
  *
  * @cssproperty [--c-button-radius=var(--c-form-control-radius)] - Corner radius.
- * @cssproperty [--c-button-height=var(--c-size-control-md)] - Minimum height of
+ * @cssproperty [--c-button-height=var(--c-form-control-height)] - Minimum height of
  *   a button without a `size`. When it's set, the other sizes use a multiple of
  *   it: 0.5 for `xsmall`, 0.75 for `small`, 1.375 for `large`. Otherwise they
- *   use their own `--c-size-control-*` token.
- * @cssproperty [--c-button-width=var(--c-size-control-md)] - Minimum width of a
+ *   use the same multiples of `--c-form-control-height`.
+ * @cssproperty [--c-button-width=var(--c-form-control-height)] - Minimum width of a
  *   button without a `size`.
  * @cssproperty [--c-button-spacing-inline=var(--c-form-control-spacing-inline)] -
  *   Inline (horizontal) padding of a button without a `size`. The other sizes

@@ -1,3 +1,4 @@
+import {controlHeightStyles} from '@src/styles/control-height.styles';
 import {css, html, LitElement, type PropertyValues} from 'lit';
 import {property} from 'lit/decorators.js';
 import CraftInput from '../input/input.js';
@@ -150,6 +151,8 @@ export default class CraftInputDateTime extends LitElement {
     focus rings sit inside the shared border, as they do in editable tables.
   */
   static override styles = css`
+    ${controlHeightStyles}
+
     :host {
       --_border-width: var(
         --c-input-border-width,
@@ -160,11 +163,10 @@ export default class CraftInputDateTime extends LitElement {
         var(--c-form-control-border-color)
       );
       --_divider-color: var(--c-color-neutral-border-quiet);
-      --_height: var(--c-input-height, var(--c-size-control-md));
+      --_height: var(--c-input-height, var(--_control-md));
       --_row-height: calc(var(--_height) - var(--_border-width) * 2);
       --_button-inset: calc(
-        (var(--_height) - var(--_border-width) * 2 - var(--c-size-control-sm)) /
-          2
+        (var(--_height) - var(--_border-width) * 2 - var(--_control-sm)) / 2
       );
       display: inline-flex;
       align-items: stretch;

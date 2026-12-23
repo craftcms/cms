@@ -1,4 +1,5 @@
 import {css} from 'lit';
+import {controlHeightStyles} from './control-height.styles';
 
 /**
  * Base styles for the form control itself — the native `<input>`/`<select>`/
@@ -32,7 +33,10 @@ export const baseFormControlStyles = css`
   background-color: var(--c-input-fill, var(--c-form-control-fill));
   box-shadow: var(--c-input-shadow);
   box-sizing: border-box;
-  min-height: var(--c-input-height, var(--c-size-control-md));
+  min-height: var(
+    --c-input-height,
+    var(--c-form-control-height, var(--c-size-control-md))
+  );
 `;
 
 /**
@@ -85,6 +89,8 @@ export const baseComboboxStyles = css`
 `;
 
 export const baseFieldStyles = css`
+  ${controlHeightStyles}
+
   :host([invalid]) {
     color: var(--c-color-danger-on-normal);
 
@@ -140,15 +146,15 @@ export const inputStyles = css`
   ${baseFieldStyles}
 
   :host {
-    --_control-height: var(--c-input-height, var(--c-size-control-md));
+    --_control-height: var(--c-input-height, var(--_control-md));
   }
 
   :host([size~='small']) {
-    --_control-height: var(--c-input-height, var(--c-size-control-sm));
+    --_control-height: var(--c-input-height, var(--_control-sm));
   }
 
   :host([size~='large']) {
-    --_control-height: var(--c-input-height, var(--c-size-control-lg));
+    --_control-height: var(--c-input-height, var(--_control-lg));
     --_spacing-block: var(--c-textarea-spacing-block, var(--c-spacing-lg));
   }
 
@@ -219,7 +225,7 @@ export const inputStyles = css`
     align-self: stretch;
     box-sizing: border-box;
     width: max(
-      var(--c-size-control-sm),
+      var(--_control-sm),
       var(--_control-height) - var(--c-input-border-width) * 2
     );
     height: auto;
@@ -230,8 +236,7 @@ export const inputStyles = css`
 
   :host([inline-suffix]) .input-group__suffix {
     overflow: visible;
-    padding-inline: 0
-      calc((var(--_control-height) - var(--c-size-control-sm)) / 2);
+    padding-inline: 0 calc((var(--_control-height) - var(--_control-sm)) / 2);
   }
 
   :host([inline-suffix]) .input-group__container:has(.input-group__suffix) {
@@ -276,7 +281,7 @@ export const inputStyles = css`
   }
 
   :host([size~='small']) ::slotted([slot='input']) {
-    --c-input-height: var(--c-size-control-sm);
+    --c-input-height: var(--_control-sm);
     --c-input-spacing-inline: var(--c-spacing-sm);
   }
 

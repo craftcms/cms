@@ -1,8 +1,11 @@
+import {controlHeightStyles} from '@src/styles/control-height.styles';
 import {css} from 'lit';
 import {trimmedTextBoxStyles} from '@src/styles/text-box.styles';
 
 /** What every button needs before its variant: box, sizer, hidden, disabled. */
 export const buttonBaseStyles = css`
+  ${controlHeightStyles}
+
   :host {
     position: relative;
     display: inline-flex;
@@ -65,7 +68,7 @@ export default css`
       var(--c-form-control-spacing-inline)
     );
     --_padding-inline: var(--_spacing-inline);
-    --_height: var(--c-button-height, var(--c-size-control-md));
+    --_height: var(--c-button-height, var(--_control-md));
     --_border-width: var(--c-button-border-width, 1px);
     /* How far the content sits from the button's edge, which is what flush
        takes back. */
@@ -101,7 +104,7 @@ export default css`
     padding-block: 0;
     width: auto;
     min-height: var(--_height);
-    min-width: var(--c-button-width, var(--c-size-control-md));
+    min-width: var(--c-button-width, var(--_control-md));
     /* The min-width above replaces a flex item's automatic minimum, so without
        this the button would shrink past its nowrap label, like a native button
        never does. */
@@ -239,25 +242,25 @@ export default css`
     --_padding-inline: calc(var(--_spacing-inline) * 0.25);
     /* Invalid without a button height, which leaves the size's own token. */
     --_scaled-height: calc(var(--c-button-height) * 0.5);
-    --_height: var(--_scaled-height, var(--c-size-control-xs));
-    min-width: var(--c-size-control-xs);
+    --_height: var(--_scaled-height, var(--_control-xs));
+    min-width: var(--_control-xs);
     font-size: 0.8em;
   }
 
   :host([size~='small']) {
     --_padding-inline: calc(var(--_spacing-inline) * 0.5);
     --_scaled-height: calc(var(--c-button-height) * 0.75);
-    --_height: var(--_scaled-height, var(--c-size-control-sm));
+    --_height: var(--_scaled-height, var(--_control-sm));
     --c-icon-size: var(--c-size-icon-xs, calc(10rem / 16));
-    min-width: var(--c-size-control-sm);
+    min-width: var(--_control-sm);
     font-size: 0.9em;
   }
 
   :host([size~='large']) {
     --_padding-inline: calc(var(--_spacing-inline) * 2);
     --_scaled-height: calc(var(--c-button-height) * 1.375);
-    --_height: var(--_scaled-height, var(--c-size-control-lg));
-    min-width: var(--c-size-control-lg);
+    --_height: var(--_scaled-height, var(--_control-lg));
+    min-width: var(--_control-lg);
   }
 
   /*
