@@ -262,13 +262,7 @@ class ExportStep
             }
         }
 
-        foreach ($this->columns as $column) {
-            if (is_array($column['nested'] ?? null) && $column['nested'] !== ExportColumn::withoutUnmaskedNested($column['nested'])) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->columns, fn ($column): bool => is_array($column['nested'] ?? null) && $column['nested'] !== ExportColumn::withoutUnmaskedNested($column['nested']));
     }
 
     /**

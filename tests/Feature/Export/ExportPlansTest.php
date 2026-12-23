@@ -405,7 +405,8 @@ it('lets only people who can export sensitive data download a run with sensitive
 
     actingAs($downloader);
 
-    get(ExportRuns::downloadUrl($run))->assertStatus($canDownload ? 200 : 403);
+    $response = get(ExportRuns::downloadUrl($run));
+    $canDownload ? $response->assertOk() : $response->assertForbidden();
     expect(app(ExportRuns::class)->toArray($run, $downloader))->toMatchArray([
         'downloadUrl' => $canDownload ? ExportRuns::downloadUrl($run) : null,
         'downloadNote' => $canDownload ? null : 'Contains sensitive data, which only people who can export sensitive data can download.',
