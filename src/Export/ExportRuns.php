@@ -257,6 +257,7 @@ class ExportRuns
             'error' => $run->error,
             'warnings' => $run->warnings ?? [],
             'user' => $run->user?->username,
+            'dateCreated' => $run->dateCreated->toIso8601String(),
             'started' => self::dateLabel($run->dateCreated),
             'expires' => $downloadable && $run->dateFinished !== null
                 ? self::dateLabel($run->dateFinished->copy()->addDays(self::FILE_LIFETIME_DAYS))

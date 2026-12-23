@@ -69,9 +69,10 @@
             ])
           : h('span', {class: 'font-bold'}, [row.original.plan.name]),
     }),
-    columnHelper.accessor((run) => run.started.title, {
+    columnHelper.accessor((run) => Date.parse(run.dateCreated), {
       id: 'started',
       header: t('Started'),
+      enableSorting: true,
       cell: ({row}) =>
         h('span', {title: row.original.started.title}, [
           row.original.started.label,
@@ -94,9 +95,10 @@
       header: t('Rows'),
       enableSorting: true,
     }),
-    columnHelper.accessor((run) => run.sizeLabel ?? '', {
+    columnHelper.accessor((run) => run.size ?? -1, {
       id: 'size',
       header: t('Size'),
+      enableSorting: true,
       cell: ({row}) => row.original.sizeLabel ?? '—',
     }),
     columnHelper.display({
@@ -109,15 +111,6 @@
 
 <template>
   <div class="@container">
-    <div class="export-activity__filters">
-      <CraftSelectRich
-        :model-value="plan ?? ''"
-        :options="planOptions"
-        :label="t('Plan')"
-        label-sr-only
-        @update:model-value="filterByPlan(String($event ?? ''))"
-      />
-    </div>
     <AdminTable
       appearance="flush"
       :rows="runs"
@@ -125,8 +118,18 @@
       storage-key="export-runs"
       :status-filter-options="statusFilterOptions"
       :get-row-status="(run: ListedRun) => run.status"
+      sortable
       :show-footer="false"
     >
+      <template #filters>
+        <CraftSelectRich
+          :model-value="plan ?? ''"
+          :options="planOptions"
+          :label="t('Plan')"
+          label-sr-only
+          @update:model-value="filterByPlan(String($event ?? ''))"
+        />
+      </template>
       <template #empty-row>
         <craft-empty
           :label="
@@ -139,12 +142,3 @@
     </AdminTable>
   </div>
 </template>
-
-<style scoped>
-  .export-activity__filters {
-    display: grid;
-    justify-content: start;
-    padding-inline: var(--cp-container-padding);
-    padding-block-start: var(--c-spacing-md);
-  }
-</style>

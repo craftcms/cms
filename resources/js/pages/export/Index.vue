@@ -37,8 +37,6 @@
     canSave: boolean;
     canDelete: boolean;
     canTrigger: boolean;
-    /** Where every plan's runs are listed. */
-    activityUrl: string;
     plans: ExportPlan[];
   }>();
 
@@ -105,9 +103,6 @@
 
 <template>
   <LayoutSlot name="content-actions">
-    <CpButtonLink icon="wave-pulse" :href="activityUrl">
-      {{ t('Activity') }}
-    </CpButtonLink>
     <CpButtonLink v-if="canSave" variant="primary" icon="plus" :href="create()">
       {{ t('New export plan') }}
     </CpButtonLink>

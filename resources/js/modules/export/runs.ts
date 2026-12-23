@@ -18,10 +18,12 @@ export interface ExportRun {
   exported: number;
   format: string;
   filename: string;
+  size: number | null;
   sizeLabel: string | null;
   error: string | null;
   warnings: string[];
   user: string | null;
+  dateCreated: string;
   started: {label: string; title: string};
   expires: {label: string; title: string} | null;
   downloadUrl: string | null;

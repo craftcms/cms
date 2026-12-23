@@ -598,6 +598,7 @@ return [
     'Period' => 'Period',
     'Personal or confidential data (e.g. phone numbers, birthdates, or API keys).' => 'Personal or confidential data (e.g. phone numbers, birthdates, or API keys).',
     'Plan' => 'Plan',
+    'Plans' => 'Plans',
     'Plugins disabled.' => 'Plugins disabled.',
     'Plugins enabled.' => 'Plugins enabled.',
     'Press Tab for actions' => 'Press Tab for actions',

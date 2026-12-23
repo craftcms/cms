@@ -71,7 +71,6 @@ class ExportPlansController
             'canSave' => (bool) $user?->can('saveExportPlans'),
             'canDelete' => (bool) $user?->can('deleteExportPlans'),
             'canTrigger' => (bool) $user?->can('triggerExportPlans'),
-            'activityUrl' => route('craft.cp.export.activity'),
             'plans' => $this->exportPlans->getAllPlans()
                 ->map(fn (ExportPlan $plan): array => [
                     'uid' => $plan->uid,
