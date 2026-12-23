@@ -22,7 +22,7 @@ A switch that only takes effect after a Save button is a switch that lied about 
 
 ## State Labels
 
-`on-label` and `off-label` render text either side of the control describing the two states, matching the legacy lightswitch. Clicking either label sets that state.
+`on-label` and `off-label` render text after the control that describes its current state: the `off-label` while it's off, and the `on-label` while it's on. With only an `on-label`, that text shows in both states. No text shows while the switch is indeterminate. Clicking the text toggles the switch.
 
 They are announced as a single description rather than as two loose strings — the visible labels are hidden from assistive technology and replaced with one linked description, so a screen reader hears what the switch does rather than the words "on" and "off" floating beside it.
 

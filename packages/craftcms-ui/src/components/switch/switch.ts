@@ -45,17 +45,18 @@ export default class CraftSwitch extends ChoiceInput(LitElement) {
 
   /**
    * Optional text rendered after the control that describes the "on" state,
-   * matching the legacy lightswitch's `onLabel`. When an on/off label is
+   * matching the legacy lightswitch's `onLabel`. It shows while the switch is
+   * on, or at all times when there's no `offLabel`. When an on/off label is
    * present, a visually hidden description ("Check for …. Uncheck for ….")
-   * is linked to the switch via `aria-describedby`, and the visible labels
-   * are hidden from assistive technology. Clicking a state label sets the
-   * corresponding state, like the legacy lightswitch.
+   * is linked to the switch via `aria-describedby`, and the visible label is
+   * hidden from assistive technology. Clicking it toggles the switch.
    */
   @property({type: String, attribute: 'on-label'}) onLabel = '';
 
   /**
-   * Optional text rendered before the control that describes the "off"
-   * state, matching the legacy lightswitch's `offLabel`.
+   * Optional text that describes the "off" state, matching the legacy
+   * lightswitch's `offLabel`. It replaces the on label after the control
+   * while the switch is off.
    */
   @property({type: String, attribute: 'off-label'}) offLabel = '';
 
@@ -279,8 +280,8 @@ export default class CraftSwitch extends ChoiceInput(LitElement) {
 
   /**
    * Sets the switch to an explicit state, clearing the indeterminate state.
-   * Used by the clickable on/off state labels and the arrow keys, mirroring
-   * the legacy lightswitch's `turnOn()`/`turnOff()`.
+   * Used by the arrow keys, mirroring the legacy lightswitch's
+   * `turnOn()`/`turnOff()`.
    */
   protected _setCheckedState(checked: boolean): void {
     if (this.disabled) {
@@ -495,12 +496,18 @@ export default class CraftSwitch extends ChoiceInput(LitElement) {
   }
 
   /**
-   * The visible on/off labels are presentational; screen readers get the
-   * state description instead (same approach as the legacy lightswitch).
-   * Clicking a label sets the corresponding state, like the legacy
-   * lightswitch.
+   * The visible state label, after the control: the off label while the
+   * switch is off and the on label while it's on. With only an on label, that
+   * label shows whether the switch is on or off. Nothing shows while the
+   * switch is indeterminate, since neither label describes it. It's presentational; screen readers
+   * get the state description instead (same approach as the legacy
+   * lightswitch). Clicking it toggles the switch, like the field label.
    */
-  protected _stateLabelTemplate(state: 'on' | 'off') {
+  protected _stateLabelTemplate() {
+    if (this.indeterminate && !this.checked) {
+      return nothing;
+    }
+    const state = this.offLabel && !this.checked ? 'off' : 'on';
     const label = state === 'on' ? this.onLabel : this.offLabel;
     if (!label) {
       return nothing;
@@ -509,24 +516,15 @@ export default class CraftSwitch extends ChoiceInput(LitElement) {
       class="state-label"
       data-state=${state}
       aria-hidden="true"
-      @click=${() => this._setCheckedState(state === 'on')}
+      @click=${() => this._onLabelClick()}
       >${label}</span
     >`;
-  }
-
-  protected override _inputGroupBeforeTemplate() {
-    return html`
-      <div class="input-group__before">
-        <slot name="before"></slot>
-        ${this._stateLabelTemplate('off')}
-      </div>
-    `;
   }
 
   protected override _inputGroupAfterTemplate() {
     return html`
       <div class="input-group__after">
-        ${this._stateLabelTemplate('on')}
+        ${this._stateLabelTemplate()}
         <slot name="after"></slot>
       </div>
     `;

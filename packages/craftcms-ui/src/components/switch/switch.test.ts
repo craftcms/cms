@@ -49,23 +49,42 @@ describe('craft-switch without on/off labels', () => {
 });
 
 describe('craft-switch with on/off labels', () => {
-  it('renders the off label before the control and the on label after it', async () => {
+  it('shows the label for the current state after the control', async () => {
     const element = await createSwitch({
       label: 'Enable feature',
       'on-label': 'Enabled',
       'off-label': 'Disabled',
     });
+    const labelText = () =>
+      stateLabels(element).map((label) => label.textContent?.trim());
 
-    const before = element.shadowRoot?.querySelector('.input-group__before');
-    const after = element.shadowRoot?.querySelector('.input-group__after');
+    expect(
+      element.shadowRoot?.querySelector('.input-group__before .state-label')
+    ).toBeNull();
+    expect(
+      element.shadowRoot?.querySelector('.input-group__after .state-label')
+    ).not.toBeNull();
+    expect(labelText()).toEqual(['Disabled']);
 
-    const offLabel = before?.querySelector('.state-label');
-    expect(offLabel?.textContent?.trim()).toBe('Disabled');
-    expect(offLabel?.getAttribute('data-state')).toBe('off');
+    element.checked = true;
+    await element.updateComplete;
+    expect(labelText()).toEqual(['Enabled']);
 
-    const onLabel = after?.querySelector('.state-label');
-    expect(onLabel?.textContent?.trim()).toBe('Enabled');
-    expect(onLabel?.getAttribute('data-state')).toBe('on');
+    element.checked = false;
+    element.indeterminate = true;
+    await element.updateComplete;
+    expect(labelText()).toEqual([]);
+  });
+
+  it('always shows a lone on label', async () => {
+    const element = await createSwitch({'on-label': 'Enabled'});
+    const labelText = () =>
+      stateLabels(element).map((label) => label.textContent?.trim());
+
+    expect(labelText()).toEqual(['Enabled']);
+    element.checked = true;
+    await element.updateComplete;
+    expect(labelText()).toEqual(['Enabled']);
   });
 
   it('hides the visible state labels from assistive technology', async () => {
@@ -120,7 +139,7 @@ describe('craft-switch with on/off labels', () => {
     await element.updateComplete;
     await element.updateComplete;
 
-    expect(stateLabels(element)).toHaveLength(2);
+    expect(stateLabels(element)[0]?.textContent?.trim()).toBe('Offline');
     expect(stateDescription(element)?.textContent).toBe(
       'Check for Live. Uncheck for Offline.'
     );
@@ -159,29 +178,17 @@ describe('craft-switch with on/off labels', () => {
     expect(element.checked).toBe(true);
   });
 
-  it('sets the state when a state label is clicked', async () => {
+  it('toggles when the state label is clicked', async () => {
     const element = await createSwitch({
       'on-label': 'Enabled',
       'off-label': 'Disabled',
     });
 
-    const onLabel = element.shadowRoot?.querySelector<HTMLElement>(
-      '.state-label[data-state="on"]'
-    );
-    const offLabel = element.shadowRoot?.querySelector<HTMLElement>(
-      '.state-label[data-state="off"]'
-    );
-
-    onLabel?.click();
+    stateLabels(element)[0]?.click();
     await element.updateComplete;
     expect(element.checked).toBe(true);
 
-    // Clicking the active state again is a no-op
-    onLabel?.click();
-    await element.updateComplete;
-    expect(element.checked).toBe(true);
-
-    offLabel?.click();
+    stateLabels(element)[0]?.click();
     await element.updateComplete;
     expect(element.checked).toBe(false);
   });
@@ -193,9 +200,7 @@ describe('craft-switch with on/off labels', () => {
       disabled: '',
     });
 
-    element.shadowRoot
-      ?.querySelector<HTMLElement>('.state-label[data-state="on"]')
-      ?.click();
+    stateLabels(element)[0]?.click();
     await element.updateComplete;
     expect(element.checked).toBe(false);
   });
