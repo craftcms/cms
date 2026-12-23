@@ -1,4 +1,5 @@
 import {type InjectionKey, type Ref} from 'vue';
+import type {ComboboxItem} from '@craftcms/ui/components/combobox/combobox';
 import type {
   CanonicalUiValue,
   UiChange,
@@ -44,6 +45,14 @@ export const FieldLabelSrOnly: InjectionKey<Readonly<Ref<boolean>>> =
  */
 export const UiTableRefresh: InjectionKey<() => void> =
   Symbol('UiTableRefresh');
+
+/**
+ * Options the page has for the combobox at a path, in place of the ones the
+ * server sent, such as suggestions that are only loaded once they're needed.
+ */
+export const UiComboboxOptions: InjectionKey<
+  (path: string[]) => ComboboxItem[] | undefined
+> = Symbol('UiComboboxOptions');
 
 /**
  * A prefix for the ids of the fields and tab panels rendered within, for a form

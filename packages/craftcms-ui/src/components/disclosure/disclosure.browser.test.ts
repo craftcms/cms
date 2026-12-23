@@ -1,5 +1,5 @@
 import {beforeEach, expect, it} from 'vite-plus/test';
-import {userEvent} from 'vite-plus/test/browser';
+import {page, userEvent} from 'vite-plus/test/browser';
 import '../../styles/cp.css';
 import '../button/button.js';
 import '../icon/icon.js';
@@ -45,6 +45,56 @@ it.each([['ltr'], ['rtl']])(
     }
   }
 );
+
+it('doesn’t clip the focus ring of a field at the edge of its content', async () => {
+  document.body.innerHTML = `
+    <style>
+      #frame { inline-size: 200px; padding: 20px; background: rgb(255 255 255); }
+      #frame input { display: block; box-sizing: border-box; inline-size: 100%; }
+      #frame input:focus-visible { outline: 4px solid rgb(255 0 0); outline-offset: 2px; }
+    </style>
+    <div id="frame">
+      <craft-disclosure label="Details" open>
+        <div slot="content"><input /></div>
+      </craft-disclosure>
+    </div>`;
+  await settle();
+
+  const frame = document.querySelector<HTMLElement>('#frame')!;
+  const input = frame.querySelector('input')!;
+  frame.querySelector<HTMLElement>('[slot="invoker"]')!.focus();
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).toBe(input);
+
+  const base64 = await page.screenshot({element: frame, save: false});
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d')!;
+  context.drawImage(image, 0, 0);
+
+  const outer = frame.getBoundingClientRect();
+  const box = input.getBoundingClientRect();
+  const scale = image.width / outer.width;
+  const colorAt = (x: number, y: number) => [
+    ...context.getImageData(
+      Math.floor((x - outer.left) * scale),
+      Math.floor((y - outer.top) * scale),
+      1,
+      1
+    ).data,
+  ];
+  const middle = {x: box.left + box.width / 2, y: box.top + box.height / 2};
+  const red = [255, 0, 0, 255];
+
+  // The middle of the ring, which the content's edges run inside of.
+  expect(colorAt(box.right + 4, middle.y)).toEqual(red);
+  expect(colorAt(middle.x, box.top - 4)).toEqual(red);
+  expect(colorAt(middle.x, box.bottom + 4)).toEqual(red);
+});
 
 it('puts the chevron after the label', async () => {
   document.body.innerHTML = `<craft-disclosure label="Details"></craft-disclosure>`;

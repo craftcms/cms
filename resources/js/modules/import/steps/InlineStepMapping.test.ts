@@ -158,7 +158,7 @@ it('loads the columns again when a setting other than the mapping changes, such 
   );
 });
 
-it('doesn’t load the columns again as the mapping itself is edited', async () => {
+it('doesn’t load the columns again as the mapping or the row filter is edited', async () => {
   await mount();
 
   step.settings = {
@@ -166,6 +166,7 @@ it('doesn’t load the columns again as the mapping itself is edited', async () 
     map: {title: 'name'},
     matchCriteria: {title: '1'},
     matchMode: 'updateOnly',
+    rowFilter: [{key: 'type', values: ['news']}],
   };
   await flush();
 

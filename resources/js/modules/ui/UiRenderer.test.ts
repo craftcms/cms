@@ -1437,6 +1437,44 @@ describe('UiRenderer', () => {
     });
   });
 
+  it.each([
+    [false, ['news', 'events'], 'news'],
+    [true, 'news', ['news']],
+  ])(
+    'shows a combobox’s value in the form it takes (multiple: %s)',
+    async (multiple, value, expected) => {
+      app.unmount();
+      await mount({
+        scope: [],
+        refreshable: false,
+        nodes: [
+          {
+            type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+            component: 'craft:field',
+            props: {label: 'Values'},
+            control: {
+              type: 'CraftCms\\Cms\\Ui\\Controls\\Combobox',
+              component: 'craft:combobox',
+              props: {options: [], multiple},
+              path: ['values'],
+              mode: 'editable',
+              deltaGroup: ['values'],
+            },
+          },
+        ],
+        values: {values: value},
+        errors: [],
+        globalErrors: [],
+      });
+
+      expect(
+        container.querySelector<HTMLElement & {value: unknown}>(
+          'craft-combobox'
+        )!.value
+      ).toEqual(expected);
+    }
+  );
+
   it('includes editable table text-expander input changes in current values', async () => {
     const table: UiPayload = {
       scope: [],
@@ -2073,6 +2111,40 @@ describe('UiRenderer', () => {
     expect(
       disclosure?.querySelector(':scope > [slot="content"] > craft-field-group')
     ).not.toBeNull();
+  });
+
+  it('keeps a collapsible group open when a refresh would close it', async () => {
+    const collapsible = (expanded: boolean) => {
+      const payload = clonePayload();
+      const group = required(payload.nodes[2], 'Expected the field group.');
+      delete group.props.asField;
+      Object.assign(group.props, {collapsible: true, expanded});
+      return payload;
+    };
+    const open = () =>
+      container.querySelector<HTMLElement & {open: boolean}>(
+        'craft-disclosure[data-ui-node="plain-text-field-limit"]'
+      )?.open;
+    const refresh = vi.fn();
+    app.unmount();
+    await mount(collapsible(false), {refresh});
+    expect(open()).toBe(false);
+
+    for (const [count, expanded] of [true, false].entries()) {
+      refresh.mockResolvedValueOnce(collapsible(expanded));
+      renderer.setValues([
+        {
+          path: ['settings', 'placeholder'],
+          value: `${count}`,
+          refreshable: true,
+        },
+      ]);
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(count + 1));
+      await vi.waitFor(() => expect(open()).toBe(true));
+      await nextTick();
+      await nextTick();
+      expect(open()).toBe(true);
+    }
   });
 
   it('keeps nested condition changes in the surrounding UI values', async () => {

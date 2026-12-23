@@ -1,0 +1,28 @@
+[
+  {
+    "type": "news",
+    "featured": true,
+    "priority": 7,
+    "author": {
+      "role": "editor"
+    },
+    "tags": [
+      {
+        "name": "a"
+      }
+    ]
+  },
+  {
+    "type": "events",
+    "featured": false,
+    "priority": 7,
+    "author": {
+      "role": " padded "
+    },
+    "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  null,
+  {
+    "type": "news"
+  }
+]

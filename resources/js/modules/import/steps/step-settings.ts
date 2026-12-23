@@ -4,6 +4,53 @@ import {matchModeLabel} from '@/modules/import/mapping/matching';
 import type {ImportStep} from '@/modules/import/mapping/types';
 import type {StepSummary} from './step-slideout';
 
+export interface RowFilterCondition {
+  key?: string | null;
+  /** “is one of” when left out. */
+  operator?: string | null;
+  /** The form holds a lone value for operators that only take one. */
+  values?: string[] | string | null;
+}
+
+/** A condition as a phrase, or `null` if it isn't filled in. */
+function conditionSummary({
+  key,
+  operator,
+  values,
+}: RowFilterCondition): string | null {
+  const labels: Record<string, string> = {
+    '=': t('equals'),
+    '!=': t('does not equal'),
+    bw: t('begins with'),
+    ew: t('ends with'),
+    '**': t('contains'),
+    notempty: t('has a value'),
+    empty: t('is empty'),
+    in: t('is one of'),
+    ni: t('is not one of'),
+  };
+  const name = operator || 'in';
+  const phrase = `${key} ${labels[name] ?? name}`;
+
+  if (!key) return null;
+  if (name === 'empty' || name === 'notempty') return phrase;
+
+  const list = [values ?? []].flat().filter((value) => value !== '');
+
+  if (!list.length) return null;
+
+  return `${phrase} ${name === 'in' || name === 'ni' ? list.join(', ') : list[0]}`;
+}
+
+/** The step's row filter, which the form holds keyed by index rather than as a list. */
+export function rowFilterConditions(
+  step: ImportStep | null | undefined
+): RowFilterCondition[] {
+  return Object.values(
+    (step?.settings?.rowFilter ?? {}) as Record<string, RowFilterCondition>
+  );
+}
+
 /**
  * A step's settings as the server summed them up, plus what it does with items that match
  * and its row filter, which are read from the step so they follow edits the summary hasn't.
@@ -18,23 +65,17 @@ export function stepSettingRows(
     (settings.matchCriteria ?? {}) as Record<string, unknown>
   ).some((value) => hasMapping(value));
   const mode = settings.matchMode as string | null | undefined;
-  const rowFilter = settings.rowFilter as
-    | {key?: string | null; values?: string[]}
-    | null
-    | undefined;
+  const rowFilter = rowFilterConditions(step)
+    .map(conditionSummary)
+    .filter((summary) => summary !== null);
 
   return [
     ...(summary?.settings ?? []),
     ...(matching && mode && matchModeLabel(mode)
       ? [{label: t('If matched'), value: matchModeLabel(mode)!}]
       : []),
-    ...(rowFilter?.key && rowFilter.values?.length
-      ? [
-          {
-            label: t('Row Filter'),
-            value: `${rowFilter.key}: ${rowFilter.values.join(', ')}`,
-          },
-        ]
+    ...(rowFilter.length
+      ? [{label: t('Row Filter'), value: rowFilter.join('; ')}]
       : []),
   ];
 }

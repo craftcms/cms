@@ -408,6 +408,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post('import/save-step', [ImportPlansController::class, 'storeStep']);
             Route::post('import/delete-step', [ImportPlansController::class, 'destroyStep']);
             Route::get('import/source-suggestions', [ImportPlansController::class, 'sourceSuggestions']);
+            Route::post('import/row-filter-suggestions', [ImportPlansController::class, 'rowFilterSuggestions']);
         });
         Route::middleware('can:deleteImportPlans')->delete('import/delete', [ImportPlansController::class, 'destroy']);
         Route::middleware('can:triggerImportPlans')->post('import/run', [ImportPlansController::class, 'run']);

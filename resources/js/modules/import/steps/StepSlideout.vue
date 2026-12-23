@@ -8,8 +8,10 @@
    */
   import '@craftcms/ui/components/field-group/field-group';
   import '@craftcms/ui/components/button/button';
+  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/spinner/spinner';
-  import {computed, onMounted, ref, shallowRef} from 'vue';
+  import '@craftcms/ui/components/tooltip/tooltip';
+  import {computed, onMounted, provide, ref, shallowRef, useId} from 'vue';
   import {useForm} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import CpContainer from '@/common/components/CpContainer.vue';
@@ -19,6 +21,7 @@
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import {useSlideout} from '@/common/slideouts';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
+  import {UiComboboxOptions} from '@/modules/ui/runtime';
   import type {UiPayload} from '@/modules/ui/types';
   import type {MappingValues, ImportStep} from '@/modules/import/mapping/types';
   import {dirtyState} from '@/modules/import/mapping/paths';
@@ -30,6 +33,8 @@
     type StepSlideoutContext,
   } from './step-slideout';
   import InlineStepMapping from './InlineStepMapping.vue';
+  import {useRowFilterSuggestions} from './row-filter-suggestions';
+  import {rowFilterConditions} from './step-settings';
 
   const props = defineProps<{
     /** A slideout claims its context by id; a page hands it over directly. */
@@ -221,6 +226,49 @@
     }
   }
 
+  const {
+    keyOptions,
+    valueOptions,
+    load: loadRowFilterSuggestions,
+  } = useRowFilterSuggestions(step);
+
+  provide(UiComboboxOptions, (path) => {
+    const [settings, name, index, control] = path;
+
+    if (settings !== 'settings' || name !== 'rowFilter') {
+      return undefined;
+    }
+
+    return control === 'key' ? keyOptions.value : valueOptions(Number(index));
+  });
+
+  const clearButtonId = useId();
+  /** The form shows a blank condition when the step has none. */
+  const conditionCount = computed(() =>
+    Math.max(rowFilterConditions(step.value).length, 1)
+  );
+
+  /** Resets a condition to a blank one, refreshing the form for its default operator. */
+  function clearCondition(index: number): void {
+    const path = ['settings', 'rowFilter', String(index)];
+
+    renderer.value?.setValues([
+      {path: [...path, 'key'], value: null},
+      {path: [...path, 'values'], value: []},
+      {path: [...path, 'operator'], value: 'in', refreshable: true},
+    ]);
+  }
+
+  function onFocusIn(event: FocusEvent): void {
+    if (
+      context.editable &&
+      event.target instanceof Element &&
+      event.target.closest('[data-ui-control-path*=\'"rowFilter"\']')
+    ) {
+      void loadRowFilterSuggestions();
+    }
+  }
+
   function onFocusOut(event: FocusEvent): void {
     const control =
       event.target instanceof Element
@@ -376,7 +424,7 @@
 </script>
 
 <template>
-  <CpContainer @focusout="onFocusOut" class="py-lg">
+  <CpContainer @focusin="onFocusIn" @focusout="onFocusOut" class="py-lg">
     <LayoutSlot v-if="Object.keys(saveErrors).length" name="error-summary">
       <ErrorSummary
         :errors="saveErrors"
@@ -402,6 +450,28 @@
             @change="onMappingChange"
           />
         </template>
+        <template
+          v-for="(_, index) in conditionCount"
+          :key="index"
+          #[`row-filter-clear-${index}`]
+        >
+          <craft-button
+            :id="`${clearButtonId}-${index}`"
+            type="button"
+            variant="danger-plain"
+            size="small"
+            icon
+            @click="clearCondition(index)"
+          >
+            <craft-icon name="xmark" :label="t('Clear')"></craft-icon>
+          </craft-button>
+          <craft-tooltip
+            :for="`${clearButtonId}-${index}`"
+            invoker-relation="label"
+          >
+            {{ t('Clear') }}
+          </craft-tooltip>
+        </template>
       </UiRenderer>
     </craft-field-group>
 
@@ -410,3 +480,13 @@
     </craft-spinner>
   </CpContainer>
 </template>
+
+<style scoped>
+  /* Each condition reads as a sentence, its fields sharing what's left of the row. */
+  :deep(
+    [data-ui-node^='import-step-row-filter-condition'] .ui-layout > craft-field
+  ) {
+    flex: 1 1 9rem;
+    margin-block: 0;
+  }
+</style>

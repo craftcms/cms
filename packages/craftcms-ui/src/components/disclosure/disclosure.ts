@@ -48,7 +48,6 @@ export default class CraftDisclosure extends LitElement {
     }
 
     ::slotted([slot='content']) {
-      overflow: hidden;
       margin-block-start: var(--c-spacing-lg);
     }
 

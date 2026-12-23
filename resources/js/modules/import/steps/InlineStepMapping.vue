@@ -67,6 +67,9 @@
       delete settings[tree];
     }
 
+    // which items are imported doesn't change what columns they have
+    delete settings.rowFilter;
+
     return JSON.stringify({
       type: step.type,
       source: step.source,

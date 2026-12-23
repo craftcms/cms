@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   } | null,
   changeMapping: null as ((values: Partial<MappingValues>) => void) | null,
   mappingErrors: vi.fn(),
+  setValues: vi.fn(),
   saveErrors: null as Record<string, string> | null,
 }));
 
@@ -101,7 +102,10 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
       expose({
         currentValues: () => state.values,
         // a refreshable change refreshes the form, as the real renderer does
-        setValues: () => void props.refresh?.(state.values)?.catch(() => {}),
+        setValues: (changes: unknown) => {
+          state.setValues(changes);
+          void props.refresh?.(state.values)?.catch(() => {});
+        },
       });
 
       return () => {
@@ -110,6 +114,8 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
         return h('div', {class: 'ui-renderer'}, [
           h('input', {'data-ui-control-path': '["source"]'}),
           slots.mapping?.(),
+          slots['row-filter-clear-0']?.(),
+          slots['row-filter-clear-1']?.(),
           h('input', {'data-ui-control-path': '["transformer"]'}),
         ]);
       };
@@ -207,6 +213,7 @@ beforeEach(() => {
   state.validateStep.mockReset();
   state.errorHandler.mockReset();
   state.mappingErrors.mockReset();
+  state.setValues.mockReset();
   state.mapping = null;
   state.changeMapping = null;
   state.refresh = null;
@@ -589,3 +596,36 @@ it('applies the mapping as it’s edited in place, with the form’s settings', 
     expect.anything()
   );
 });
+
+it.each([
+  ['a blank condition when there are none', undefined, [0]],
+  [
+    'each condition',
+    {
+      0: {key: 'type', operator: '=', values: 'news'},
+      1: {key: 'status', operator: 'empty'},
+    },
+    [0, 1],
+  ],
+])(
+  'resets only the row filter condition being cleared, for %s',
+  async (_, rowFilter, indexes) => {
+    mount(true, step.type, rowFilter ? {rowFilter} : {});
+    state.fetchStepUi.mockResolvedValue(response(true));
+    await nextTick();
+
+    const buttons = [...container.querySelectorAll('craft-button')];
+    expect(buttons).toHaveLength(indexes.length);
+
+    for (const index of indexes) {
+      buttons[index]!.dispatchEvent(new MouseEvent('click'));
+
+      const path = ['settings', 'rowFilter', String(index)];
+      expect(state.setValues).toHaveBeenLastCalledWith([
+        {path: [...path, 'key'], value: null},
+        {path: [...path, 'values'], value: []},
+        {path: [...path, 'operator'], value: 'in', refreshable: true},
+      ]);
+    }
+  }
+);

@@ -392,6 +392,10 @@ export default class CraftCombobox extends FormAssociated(
       this.#onOpenChanged(changed.get('open') as boolean | undefined);
     }
 
+    if (changed.get('multiple') !== undefined) {
+      this.#onMultipleChanged();
+    }
+
     if (
       changed.has('options') ||
       changed.has('limit') ||
@@ -661,6 +665,18 @@ export default class CraftCombobox extends FormAssociated(
       input.value = text;
     }
     this.#lastQuery = text;
+  }
+
+  /** Moves the value out of the textbox when tokens show it, or back into it. */
+  #onMultipleChanged(): void {
+    this.#filtering = false;
+
+    if (this.multiple && this._control) {
+      this._control.value = '';
+      this.#lastQuery = '';
+    }
+
+    this.#syncTextbox();
   }
 
   // ─── Keyboard ─────────────────────────────────────────────────────────

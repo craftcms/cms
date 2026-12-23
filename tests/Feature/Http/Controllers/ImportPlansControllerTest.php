@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -212,7 +213,7 @@ it('reports a step’s own validation errors against that step', function () {
 it('validates a draft step without saving the import', function () {
     $response = $this->postJson(action([ImportPlansController::class, 'validateStep']), [
         // an unused row filter, as the step form posts it
-        'step' => ($this->entryStep)(['rowFilter' => ['key' => null, 'values' => []]]),
+        'step' => ($this->entryStep)(['rowFilter' => [['key' => null, 'operator' => '=', 'values' => null]]]),
     ]);
 
     $response->assertOk();
@@ -1062,6 +1063,76 @@ describe('data source suggestions', function () {
     });
 });
 
+it('shows a row for each of a step’s row filter conditions, or a blank one, with the values its operator takes', function (?array $rowFilter, array $expected, ?string $type = EntryImporter::class) {
+    $response = $this->postJson(action([ImportPlansController::class, 'stepSettings']), [
+        'step' => ($this->entryStep)(['rowFilter' => $rowFilter], ['type' => $type]),
+    ])->assertOk();
+
+    expect($response->json('ui.values.settings.rowFilter'))->toBe($expected);
+})->with([
+    'none' => [null, [['key' => null, 'operator' => 'in', 'values' => []]]],
+    'two' => [
+        [['key' => 'type', 'values' => ['news']], ['key' => 'status', 'operator' => '=', 'values' => ['7', '8']]],
+        [['key' => 'type', 'operator' => 'in', 'values' => ['news']], ['key' => 'status', 'operator' => '=', 'values' => '7']],
+    ],
+    'an operator chosen first, before the step’s type' => [
+        [['key' => null, 'operator' => 'empty', 'values' => []]],
+        [['key' => null, 'operator' => 'empty']],
+        null,
+    ],
+]);
+
+it('has a place for a clear button in each row filter condition, only for those who can save import plans', function (array $permissions, array $expected) {
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewImportPlans', ...$permissions])->createElement());
+
+    $response = $this->postJson(action([ImportPlansController::class, 'stepSettings']), [
+        'step' => ($this->entryStep)(['rowFilter' => [['key' => 'type', 'values' => ['news']], ['key' => 'status', 'operator' => 'empty']]]),
+    ])->assertOk();
+
+    expect(collect(uiNodes($response->json('ui.nodes')))->pluck('props.name')->filter(fn (?string $name) => str_starts_with($name ?? '', 'row-filter-clear'))->values()->all())->toBe($expected);
+})->with([
+    'can save' => [['saveImportPlans'], ['row-filter-clear-0', 'row-filter-clear-1']],
+    'can only view' => [[], []],
+]);
+
+it('suggests row filter keys and values from the step’s data, even before its type is chosen', function (?string $type) {
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)([], ['source' => 'tests/Fixtures/import-row-filter-suggestions.json', 'type' => $type]),
+    ])->assertOk()->assertExactJson([
+        ['key' => 'author.role', 'values' => ['editor']],
+        ['key' => 'body', 'values' => []],
+        ['key' => 'featured', 'values' => ['true', 'false']],
+        ['key' => 'priority', 'values' => ['7']],
+        ['key' => 'type', 'values' => ['news', 'events']],
+    ]);
+})->with([EntryImporter::class, null]);
+
+it('has no row filter suggestions for a source that can’t be read', function () {
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)([], ['source' => 'missing.json']),
+    ])->assertOk()->assertExactJson([]);
+});
+
+it('has no row filter suggestions for a step whose importer can’t be created', function () {
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)(['dataTypeSettings' => 'nope'], ['source' => 'tests/Fixtures/import-row-filter-suggestions.json']),
+    ])->assertOk()->assertExactJson([]);
+});
+
+it('fails to suggest row filter keys while a remote source can’t be downloaded, so it can be tried again', function () {
+    Http::fake(['example.com/*' => Http::response('', 503)]);
+
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)([], ['source' => 'https://example.com/items.json']),
+    ])->assertBadRequest();
+});
+
+it('forbids row filter suggestions without permission to save import plans', function () {
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewImportPlans'])->createElement());
+
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), ['step' => ($this->entryStep)()])->assertForbidden();
+});
+
 it('forbids data source suggestions without permission to save import plans', function () {
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewImportPlans'])->createElement());
 
@@ -1335,7 +1406,7 @@ describe('previewing a step', function () {
 
     it('previews only the items that pass the step’s row filter, by their positions in its data, and counts the rest', function () {
         $response = $this->postJson(action([ImportPlansController::class, 'previewStep']), [
-            'step' => ($this->entryStep)(['map' => ['title' => 'title'], 'rowFilter' => ['key' => 'title', 'values' => ['Entry 2', 'Entry 15']]], ['source' => 'tests/Fixtures/Import/entries-many.json']),
+            'step' => ($this->entryStep)(['map' => ['title' => 'title'], 'rowFilter' => [['key' => 'title', 'values' => ['Entry 2', 'Entry 15']]]], ['source' => 'tests/Fixtures/Import/entries-many.json']),
         ]);
 
         $response->assertOk();

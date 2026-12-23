@@ -89,6 +89,10 @@
     );
   });
   const showLoading = useDelayedLoading(loading);
+  /** A refresh can open the section, but doesn't close it on whoever is working in it. */
+  const expanded = computed<boolean>(
+    (previous) => previous || Boolean(props.node.props.expanded)
+  );
   const outlets = useOutlets();
   const outlet = outlets.outlet(() => props.node.props.outlet);
   const outletPending = outlets.pending(() => props.node.props.outlet);
@@ -222,9 +226,7 @@
             : 'div'
       "
       :label="node.props.collapsible ? node.props.label : undefined"
-      .open="
-        node.props.collapsible ? (node.props.expanded ?? false) : undefined
-      "
+      .open="node.props.collapsible ? expanded : undefined"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
