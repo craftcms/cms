@@ -1081,6 +1081,19 @@ it('shows a row for each of a step’s row filter conditions, or a blank one, wi
     ],
 ]);
 
+it('has a place for a clear button in each row filter condition, only for those who can save import plans', function (array $permissions, array $expected) {
+    actingAs(UserModel::factory()->withPermissions(['accessCp', 'viewImportPlans', ...$permissions])->createElement());
+
+    $response = $this->postJson(action([ImportPlansController::class, 'stepSettings']), [
+        'step' => ($this->entryStep)(['rowFilter' => [['key' => 'type', 'values' => ['news']], ['key' => 'status', 'operator' => 'empty']]]),
+    ])->assertOk();
+
+    expect(collect(uiNodes($response->json('ui.nodes')))->pluck('props.name')->filter(fn (?string $name) => str_starts_with($name ?? '', 'row-filter-clear'))->values()->all())->toBe($expected);
+})->with([
+    'can save' => [['saveImportPlans'], ['row-filter-clear-0', 'row-filter-clear-1']],
+    'can only view' => [[], []],
+]);
+
 it('suggests row filter keys and values from the step’s data, even before its type is chosen', function (?string $type) {
     $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
         'step' => ($this->entryStep)([], ['source' => 'tests/Fixtures/import-row-filter-suggestions.json', 'type' => $type]),

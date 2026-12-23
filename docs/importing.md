@@ -147,7 +147,7 @@ contains ignore case. An item without the key only passes “is empty”, “doe
 of”. A missing key, `null`, blank text and an empty list are empty; `0` and `false` aren’t. In code, a lone condition may be given without the list around it, and `values` as
 a single value. A condition needs a key, and a value unless it’s “is empty” or “has a value”; operators that
 take one value use the first. The step’s UI shows a row for each condition, or a blank one, in a
-collapsible **Row Filter** group. It has no way to add more than one yet, but keeps those a step already
+collapsible **Row Filter** group, each with a button that clears it. It has no way to add more than one yet, but keeps those a step already
 has. The plan’s step cards list the filter. Once either field is focused, both suggest what’s in the
 step’s data (`RowFilterSuggestions`): its keys, apart from those inside lists, and up to 50 of the chosen
 key’s values.

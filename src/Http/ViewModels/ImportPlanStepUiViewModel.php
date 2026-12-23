@@ -225,13 +225,14 @@ class ImportPlanStepUiViewModel extends ViewModel
                             ->value($operator->takesMultipleValues() ? $condition['values'] : ($condition['values'][0] ?? null)))
                             ->labelSrOnly(),
                     ] : []),
+                    ...($this->canSave ? [Slot::make("row-filter-clear-$index")] : []),
                 ])
                     ->asField()
                     ->label($index === 0 ? t('Only import items where') : t('and'))
                     ->instructions($index === 0 ? t('Use dots to reach into nested data, such as `author.role`.') : null)
                     ->direction(Direction::Horizontal)
                     ->gap(Spacing::Medium)
-                    ->align(Alignment::Start)
+                    ->align(Alignment::Baseline)
                     ->wrap(),
             ]);
         }, $conditions, array_keys($conditions));

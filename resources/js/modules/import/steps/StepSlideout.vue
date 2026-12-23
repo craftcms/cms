@@ -8,8 +8,10 @@
    */
   import '@craftcms/ui/components/field-group/field-group';
   import '@craftcms/ui/components/button/button';
+  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/spinner/spinner';
-  import {computed, onMounted, provide, ref, shallowRef} from 'vue';
+  import '@craftcms/ui/components/tooltip/tooltip';
+  import {computed, onMounted, provide, ref, shallowRef, useId} from 'vue';
   import {useForm} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import CpContainer from '@/common/components/CpContainer.vue';
@@ -32,6 +34,7 @@
   } from './step-slideout';
   import InlineStepMapping from './InlineStepMapping.vue';
   import {useRowFilterSuggestions} from './row-filter-suggestions';
+  import {rowFilterConditions} from './step-settings';
 
   const props = defineProps<{
     /** A slideout claims its context by id; a page hands it over directly. */
@@ -239,6 +242,23 @@
     return control === 'key' ? keyOptions.value : valueOptions(Number(index));
   });
 
+  const clearButtonId = useId();
+  /** The form shows a blank condition when the step has none. */
+  const conditionCount = computed(() =>
+    Math.max(rowFilterConditions(step.value).length, 1)
+  );
+
+  /** Resets a condition to a blank one, refreshing the form for its default operator. */
+  function clearCondition(index: number): void {
+    const path = ['settings', 'rowFilter', String(index)];
+
+    renderer.value?.setValues([
+      {path: [...path, 'key'], value: null},
+      {path: [...path, 'values'], value: []},
+      {path: [...path, 'operator'], value: 'in', refreshable: true},
+    ]);
+  }
+
   function onFocusIn(event: FocusEvent): void {
     if (
       context.editable &&
@@ -429,6 +449,28 @@
             :edit-url="context.mappingUrl"
             @change="onMappingChange"
           />
+        </template>
+        <template
+          v-for="(_, index) in conditionCount"
+          :key="index"
+          #[`row-filter-clear-${index}`]
+        >
+          <craft-button
+            :id="`${clearButtonId}-${index}`"
+            type="button"
+            variant="danger-plain"
+            size="small"
+            icon
+            @click="clearCondition(index)"
+          >
+            <craft-icon name="xmark" :label="t('Clear')"></craft-icon>
+          </craft-button>
+          <craft-tooltip
+            :for="`${clearButtonId}-${index}`"
+            invoker-relation="label"
+          >
+            {{ t('Clear') }}
+          </craft-tooltip>
         </template>
       </UiRenderer>
     </craft-field-group>
