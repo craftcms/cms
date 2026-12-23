@@ -398,3 +398,28 @@ it('lines its chevron up with a select’s and a single combobox’s', async () 
   expect(single).toBe(select);
   expect(multiple).toBe(select);
 });
+
+it('moves the value between the textbox and tokens as `multiple` changes', async () => {
+  const {control, input} = await fixture((c) => {
+    c.multiple = false;
+    c.value = 'news';
+  });
+  expect(input.value).toBe('news');
+
+  control.multiple = true;
+  await control.updateComplete;
+  expect(control.value).toEqual(['news']);
+  expect(input.value).toBe('');
+
+  await type(input, 'events');
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, composed: true})
+  );
+  await vi.waitFor(() => expect(control.value).toEqual(['news', 'events']));
+
+  control.multiple = false;
+  await control.updateComplete;
+  expect(control.value).toBe('news');
+  expect(input.value).toBe('news');
+  expect(control.querySelector('craft-combobox-token')).toBeNull();
+});
