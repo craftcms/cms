@@ -687,9 +687,12 @@ class Asset extends Element
             ? Volumes::getViewableVolumeIds()
             : Volumes::getAllVolumeIds();
 
-        foreach ($volumeIds as $volumeId) {
-            $folder = Folders::getRootFolderByVolumeId($volumeId);
+        $folders = $volumeIds->map(fn (int $volumeId) => Folders::getRootFolderByVolumeId($volumeId));
+        if (! $forNavigation) {
+            VolumeFolder::loadHasChildren($folders);
+        }
 
+        foreach ($folders as $folder) {
             if ($forNavigation) {
                 $volume = $folder->getVolume();
                 $sources[] = [

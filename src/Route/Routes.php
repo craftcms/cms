@@ -317,12 +317,22 @@ class Routes
     private function validateAndNormalize(Route $route): void
     {
         $route->normalize();
+        $uri = $route->getUri();
+
+        // Every request registers the project routes. For a global template route, only the URI can
+        // conflict with the current config. Leave error messages and site and controller checks to Laravel.
+        if (
+            $route->route === null && $route->siteUid === null &&
+            trim($route->template) !== '' && UriFormatRule::conflictingTrigger($uri) === null
+        ) {
+            return;
+        }
 
         $validator = Validator::make([
             'template' => $route->template,
             'route' => $route->route,
             'siteUid' => $route->siteUid,
-            'uriParts' => $route->getUri(),
+            'uriParts' => $uri,
         ], [
             'template' => ['required_without:route', 'string'],
             'route' => ['nullable', 'string', function (string $attribute, string $value, callable $fail): void {

@@ -490,6 +490,11 @@ class Str extends \Illuminate\Support\Str
     #[Override]
     public static function lower($value, ?string $language = null): string
     {
+        // I is the only ASCII letter whose lowercase form depends on the language (Turkish and Azerbaijani).
+        if (preg_match('/[I\x80-\xff]/', $value) === 0) {
+            return strtolower($value);
+        }
+
         return self::modifyCase($value, $language, 'Lower') ?? parent::lower($value);
     }
 

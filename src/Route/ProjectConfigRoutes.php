@@ -52,7 +52,7 @@ class ProjectConfigRoutes
         $routes = $this->routes();
         $registered = [];
         $this->regexes = [];
-        $endpointUris = $this->endpointUris();
+        $endpointUris = $this->endpointUris($routes);
 
         $this->signature = $this->signature($routes, $endpointUris);
         $this->siteRoutes = $routes
@@ -76,17 +76,23 @@ class ProjectConfigRoutes
     /**
      * Returns the URIs of the GET routes with one of the {@see ProjectConfigRouteValidator::ENDPOINT_MARKERS} defaults.
      *
+     * @param  Collection<int, Route>  $routes
      * @return array<string, true>
      */
-    private function endpointUris(): array
+    private function endpointUris(Collection $routes): array
     {
+        if ($routes->isEmpty()) {
+            return [];
+        }
+
         $uris = [];
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if (
-                $route->getDomain() === null
-                && in_array('GET', $route->methods(), true)
+                $route->defaults !== []
                 && array_any(ProjectConfigRouteValidator::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
+                && $route->getDomain() === null
+                && in_array('GET', $route->methods(), true)
             ) {
                 $uris[$route->uri()] = true;
             }
@@ -131,7 +137,12 @@ class ProjectConfigRoutes
      */
     public function refresh(): void
     {
-        if ($this->signature === null || $this->signature($this->routes(), $this->endpointUris()) === $this->signature) {
+        if ($this->signature === null) {
+            return;
+        }
+
+        $routes = $this->routes();
+        if ($this->signature($routes, $this->endpointUris($routes)) === $this->signature) {
             return;
         }
 

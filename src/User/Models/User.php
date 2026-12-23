@@ -81,6 +81,13 @@ class User extends BaseModel implements CraftUser, OAuthenticatable
         'lastPasswordChangeDate' => 'datetime',
     ];
 
+    #[Override]
+    public function getCraftUserId(): ?int
+    {
+        // The trait's `$this->id ?? null` reads the attribute twice through Eloquent's __isset() and __get().
+        return $this->getAttributeValue('id');
+    }
+
     protected function getNameAttribute(): string
     {
         return $this->defaultName();

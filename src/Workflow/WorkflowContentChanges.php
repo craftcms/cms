@@ -124,15 +124,4 @@ readonly class WorkflowContentChanges
             $this->workflows->contentChangedByDraftIds($draftIds);
         }
     }
-
-    /** @return array<class-string, string> */
-    public function subscribe(): array
-    {
-        return [
-            ElementSaving::class => 'handleElementSaving',
-            ElementPersisted::class => 'handleElementPersisted',
-            ElementLifecycleDeleting::class => 'handleElementLifecycleDeleting',
-            ElementLifecycleDeleted::class => 'handleElementLifecycleDeleted',
-        ];
-    }
 }

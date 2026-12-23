@@ -19,6 +19,7 @@ use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
 use CraftCms\Cms\Mcp\EndpointConflicts;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use InvalidArgumentException;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
@@ -134,6 +135,16 @@ class OAuthResources
      */
     public function conflict(OAuthResource $resource, ?string $marker = null): ?string
     {
+        return $this->conflictIn($this->router->getRoutes()->getRoutes(), $resource, $marker);
+    }
+
+    /**
+     * @internal
+     *
+     * @param  Route[]  $routes
+     */
+    public function conflictIn(array $routes, OAuthResource $resource, ?string $marker = null): ?string
+    {
         $prefix = trim($resource->authorizationRoute, '/').'/oauth';
         $paths = [
             $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
@@ -141,12 +152,13 @@ class OAuthResources
             "$prefix/register" => ['POST'],
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
         ];
+        $uris = array_keys($paths);
         $triggers = EndpointConflicts::triggers();
 
-        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+        foreach ($routes as $route) {
             // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
             // placeholders count too
-            $matched = EndpointConflicts::matchingPaths($route, array_keys($paths), $triggers);
+            $matched = EndpointConflicts::matchingPaths($route, $uris, $triggers);
 
             // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
             if (

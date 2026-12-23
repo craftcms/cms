@@ -39,8 +39,14 @@ class MemoizableArray implements Countable, IteratorAggregate
     /** @var array<int|string, T> Normalized elements */
     private array $normalized = [];
 
+    /** @var list<T> Normalized elements in their original order, regardless of which were looked up first */
+    private array $all;
+
     /** @var array<string, T|self<T>|null> Memoized array elements */
     private array $memoized = [];
+
+    /** @var array<string, array<array-key, array-key>> First raw key for each value of an indexed column */
+    private array $indexes = [];
 
     /**
      * @param  array<mixed>  $elements  The items to be memoized
@@ -57,7 +63,11 @@ class MemoizableArray implements Countable, IteratorAggregate
      */
     public function all(): array
     {
-        return $this->normalize($this->elements);
+        if (! isset($this->normalizer)) {
+            return $this->elements;
+        }
+
+        return $this->all ??= array_map($this->normalizeByKey(...), array_keys($this->elements));
     }
 
     /**
@@ -178,28 +188,36 @@ class MemoizableArray implements Countable, IteratorAggregate
         return $this->memoized[$memKey] = $this->normalizeByKey($valueKey);
     }
 
+    /**
+     * Looks up a row by a stable ID or UID. Unlike firstWhere(), this indexes the whole column on the first
+     * lookup, so resolving many different IDs doesn't scan the rows once per ID. Only matches are normalized.
+     *
+     * @internal
+     *
+     * @return T|null
+     */
+    public function findBy(string $column, int|string $value): mixed
+    {
+        if (! isset($this->indexes[$column])) {
+            $index = [];
+            foreach ($this->elements as $key => $row) {
+                $index[$this->getElementValue($row, $column)] ??= $key;
+            }
+            $this->indexes[$column] = $index;
+        }
+
+        return $this->normalizeByKey($this->indexes[$column][$value] ?? null);
+    }
+
     /** @return ArrayIterator<array-key, T> */
     public function getIterator(): ArrayIterator
     {
-        return new ArrayIterator($this->normalize($this->elements));
+        return new ArrayIterator($this->all());
     }
 
     public function count(): int
     {
         return count($this->elements);
-    }
-
-    /**
-     * @param  array<array-key, T>  $elements
-     * @return array<array-key, T>
-     */
-    private function normalize(array $elements): array
-    {
-        if (! isset($this->normalizer)) {
-            return $elements;
-        }
-
-        return array_values(array_map($this->normalizeByKey(...), array_keys($elements)));
     }
 
     private function normalizeByKey(int|string|null $key): mixed
