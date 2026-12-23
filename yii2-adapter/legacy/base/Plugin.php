@@ -112,7 +112,7 @@ class Plugin extends Module implements PluginInterface
         I18N::addCategorySources($category);
 
         // Base template directory
-        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $e) {
+        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e) {
             if (is_dir($baseDir = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates')) {
                 $e->roots[$this->id] = $baseDir;
             }
@@ -273,7 +273,7 @@ class Plugin extends Module implements PluginInterface
         };
         $hook = $context->mode === ControlMode::Editable
             ? $this->settingsHtml(...)
-            : fn(): ?string => Html::disableInputs($this->settingsHtml(...));
+            : fn (): ?string => Html::disableInputs($this->settingsHtml(...));
         $node = app(LegacyHtml::class)->capture(
             path: '__legacySettings',
             hook: $hook,

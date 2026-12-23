@@ -2,6 +2,7 @@ import {Base, HUD} from '@craftcms/garnish';
 import {FieldLayoutDesigner} from './field-layout-designer';
 import {openLayoutComponentSettings} from './settings-slideout';
 import {Element as FldElement} from './element';
+import {keepLibraryHudTopEdge} from './library-hud';
 import {
   firstFocusableInSiblings,
   fldElementData,
@@ -70,12 +71,15 @@ export class Tab extends Base {
 
     this.$addBtn = $tabContent.querySelector('[command="--add-field"]');
 
+    // The HUD resizes with the library as it's filtered or switched between
+    // fields and UI elements, keeping its top edge (and the search input)
+    // where it opened.
     const hud = (this.hud = new HUD(this.$addBtn, {
       hudClass: 'hud fld-library-hud',
-      listenToMainResize: false,
       showOnInit: false,
       orientations: ['right', 'bottom', 'left'],
     }));
+    keepLibraryHudTopEdge(hud);
     // The legacy HUD stored itself via jQuery `.data('hud', this)`; mirror that
     // with the FLD WeakMap so `designer.getActiveHud()` can find it.
     if (

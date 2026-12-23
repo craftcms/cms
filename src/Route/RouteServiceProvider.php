@@ -25,6 +25,7 @@ use CraftCms\Cms\Http\Middleware\HandleTemplateRequest;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\PreventRequestForgery as CraftPreventRequestForgery;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance as CraftMaintenanceMiddleware;
+use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
 use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
 use CraftCms\Cms\Http\Middleware\RenderBridgedScreen;
@@ -244,6 +245,7 @@ class RouteServiceProvider extends ServiceProvider
 
         collect([
             RequireCpRequest::class,
+            PreventResponseCachingByDefault::class,
             AuthenticateCraftSession::class,
             CheckRequirements::class,
             // Outside `HandleInertiaRequests`, so it sees what the page delivered.

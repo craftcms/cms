@@ -83,7 +83,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $string = Collection::make(Str::lines($string))
-                    ->map(fn(string $line) => static::indentStr() . $line)
+                    ->map(fn (string $line) => static::indentStr() . $line)
                     ->join("\n");
             }
         }
@@ -155,7 +155,7 @@ class Console extends \yii\helpers\Console
     {
         if ($withScriptName) {
             $command = app(TerminalCommands::class)->craft(
-                preg_replace_callback('/^\S+/', fn(array $match) => str_replace('/', ':', $match[0]), $command),
+                preg_replace_callback('/^\S+/', fn (array $match) => str_replace('/', ':', $match[0]), $command),
             );
         }
 
@@ -257,7 +257,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size) => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size) => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);

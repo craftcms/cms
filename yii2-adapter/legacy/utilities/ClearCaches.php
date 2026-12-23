@@ -96,14 +96,14 @@ class ClearCaches extends Utility
 
     public static function registerEvents(): void
     {
-        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformOptions(function(array $options): array {
+        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformOptions(function (array $options): array {
             $yiiEvent = new RegisterCacheOptionsEvent(['options' => $options]);
             Event::trigger(self::class, self::EVENT_REGISTER_CACHE_OPTIONS, $yiiEvent);
 
             return $yiiEvent->options;
         });
 
-        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformTagOptions(function(array $options): array {
+        \CraftCms\Cms\Utility\Utilities\ClearCaches::transformTagOptions(function (array $options): array {
             $yiiEvent = new RegisterCacheOptionsEvent(['options' => $options]);
             Event::trigger(self::class, self::EVENT_REGISTER_TAG_OPTIONS, $yiiEvent);
 

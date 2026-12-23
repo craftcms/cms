@@ -162,6 +162,7 @@
 - Fixed an error that occurred when saving a user with a base64-encoded photo whose filename had no extension. ([#21708](https://github.com/craftcms/cms/pull/21708))
 
 ### Conditions
+- Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21944](https://github.com/craftcms/cms/pull/21944))
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
 - Saved element conditions, such as custom sources’ and Recent Entries widgets’ criteria, now load faster on sites with many custom fields. Their rules are checked without loading every field layout, unless they’re rules for fields.
 
@@ -297,6 +298,7 @@
 - Added `Route::withLazySession()`, which gives any route, such as a plugin’s or the host app’s own, the same lazy session as Craft’s site routes. Middleware that reads the session must come after `StartSession` in the middleware priority list, as lazy routes run their session middleware at that position rather than at its place in the `web` group. A `StartSession` subclass in the `web` group is still used.
 - Responses to token and site token requests now have no-cache headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Craft’s no-cache headers are now `Cache-Control: no-store, private`. ([#21848](https://github.com/craftcms/cms/pull/21848))
+- Control panel and action responses now keep the cache headers they set. Successful control panel responses that set none are sent with `no-store, private`, and file downloads that set none keep Symfony’s `public`. ([#21032](https://github.com/craftcms/cms/pull/21032), [#21841](https://github.com/craftcms/cms/pull/21841))
 
 #### Templates
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
@@ -322,7 +324,7 @@
 - Pages that print a CSRF token save the visitor’s session and are marked `no-cache`, so shared caches can’t store them. To make them cacheable, enable origin-only request forgery checks with `$middleware->preventRequestForgery(originOnly: true)`, and `csrfInput()` prints nothing. Requests from clients that send neither `Sec-Fetch-Site` nor `Origin` then get a 403 response. Sites can also remove `csrfInput()` from their own templates. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - Plugins that render forms should keep using `csrfInput()` rather than `csrf_field()`, so their forms follow the site’s request forgery settings. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - `csrfInput()` no longer accepts an `async` option or tag attributes. ([#20429](https://github.com/craftcms/cms/pull/20429))
-- Limited `max-age`, `s-maxage`, and `Expires` on front-end Craft GET and HEAD responses to the earliest cache dependency expiry, including the expiry of nested template caches. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Limited `max-age`, `s-maxage`, and `Expires` on Craft GET and HEAD responses to the earliest cache dependency expiry, including the expiry of nested template caches. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Separated global `{% cache %}` blocks in the control panel from those on the front end. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Craft now fires `CraftCms\Cms\Cache\Events\CacheTagsInvalidated` whenever it invalidates cache tags: element tags when elements change, and custom tags invalidated with `CacheInvalidator::invalidateTags()`, the Caches utility or `craft:invalidate-tags`. Cache integrations purge the responses tagged with them. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Craft now marks responses on Craft’s and plugins’ routes `no-cache` when the `craft` driver generates a temporary transform URL. Generate the URL inside the `{% cache %}` block that uses it so Craft skips caching the block too. To avoid temporary URLs, set `generateTransformsBeforePageLoad` to `true`. ([#21032](https://github.com/craftcms/cms/pull/21032))
@@ -397,6 +399,7 @@
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
+- Fixed a bug where PostgreSQL database restores could report success after a SQL error, leaving the database partly restored. ([#21907](https://github.com/craftcms/cms/pull/21907))
 
 ### Extensibility
 - Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
@@ -460,6 +463,7 @@
 - Added `CraftCms\Cms\Cache\CacheDependencyCollector` for collecting cache dependencies and `CraftCms\Cms\Cache\CacheInvalidator` for invalidating caches by tag. Custom tags, such as `my-plugin:nav`, added inside `{% cache %}` blocks are added again on cache hits. Craft doesn’t send tags itself; cache integrations such as `craftcms/http-cache` do. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Http\ResponseCacheability`, for reading the response’s cache tags and expiry date and checking whether a shared cache may store it. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault`. ([#21841](https://github.com/craftcms/cms/pull/21841))
 - Added `CraftCms\Cms\Http\Middleware\CollectCacheDependencies`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - The base `CraftCms\Cms\Plugin\Plugin` class is now a [Laravel ServiceProvider](https://laravel.com/docs/12.x/providers) which provides a new way to register components for your plugins.
 
@@ -1566,6 +1570,7 @@ Moved the following controllers:
 - Added `CraftCms\Cms\User\UserPermissions::actingAsGroup()`, which runs a callback with the current user’s permissions replaced by a user group’s. ([#20247](https://github.com/craftcms/cms/pull/20247))
 - Added `CraftCms\Cms\User\Enums\UserAccountTransition`, which lists the ways a user account can change and the `users` columns each one writes. ([#20794](https://github.com/craftcms/cms/pull/20794))
 - Added `CraftCms\Cms\User\Elements\User::isLocked()` and `CraftCms\Cms\User\Validation\UserRules::unique()`. ([#20794](https://github.com/craftcms/cms/pull/20794))
+- Added `CraftCms\Cms\User\Elements\User::getAvatar()` and `hasFieldLayoutThumb()`. ([#21892](https://github.com/craftcms/cms/issues/21892), [#21971](https://github.com/craftcms/cms/pull/21971))
 
 #### View
 - Added `CraftCms\Cms\View\TwigEngine`.

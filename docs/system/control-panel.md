@@ -276,7 +276,9 @@ You may toggle the **Show** setting for each nav item, section, and child to hid
 Conditions added to nav items with the customizer are _additive_, meaning even when a user satisfies its criteria, it may be removed in a lower layer for other reasons.
 
 ::: tip
+<!-- textlint-disable terminology -->
 If you hide the **CP Navigation** item (or the entire **Settings** section), you’ll have to navigate back to it with the [command palette](#command-palette), or type its path into your URL bar: `/admin/settings/cp-nav`.
+<!-- textlint-enable terminology -->
 :::
 
 ### Custom Items

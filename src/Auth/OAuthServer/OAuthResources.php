@@ -14,6 +14,7 @@ use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
+use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
 use CraftCms\Cms\Mcp\EndpointConflicts;
 use Illuminate\Container\Attributes\Singleton;
@@ -110,7 +111,7 @@ class OAuthResources
                     ->middleware([EnsureInstalled::class, PreventStaleDatabaseReads::class, 'throttle:60,1', 'throttle:'.self::REGISTRATION_RATE_LIMITER])
                     ->defaults('oauthResource', $handle);
 
-                $router->middleware(['web', 'craft', ...($cp ? [HandleInertiaRequests::class] : []), 'throttle:60,1', AuthorizeCpRequests::class])
+                $router->middleware(['web', 'craft', ...($cp ? [PreventResponseCachingByDefault::class, HandleInertiaRequests::class] : []), 'throttle:60,1', AuthorizeCpRequests::class])
                     ->group(function (Router $router) use ($handle): void {
                         $router->name('authorize')->get('authorize', AuthorizationController::class)
                             ->defaults('oauthResource', $handle);

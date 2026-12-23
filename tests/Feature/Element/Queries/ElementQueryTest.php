@@ -26,6 +26,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -585,6 +586,48 @@ it('orders latest() and oldest() by the creation date', function () {
 
     expect(entryQuery()->id($ids)->latest()->ids())->toBe([$ids[1], $ids[0], $ids[2]])
         ->and(entryQuery()->id($ids)->oldest()->ids())->toBe([$ids[2], $ids[0], $ids[1]]);
+});
+
+it('ignores query builder methods in criteria', function (string $key, mixed $value) {
+    $ids = EntryModel::factory(2)->create()->pluck('id')->all();
+    $query = entryQuery()->id($ids)->orderBy('elements.id');
+
+    expect($query->canSetProperty($key))->toBeFalse()
+        ->and(Typecast::configure($query, [$key => $value])->ids())->toBe($ids)
+        ->and(fn () => $query->{$key} = $value)->toThrow(Exception::class);
+})->with([
+    'whereNot' => ['whereNot', [['elements.id', '>', 0]]],
+    'orWhere' => ['orWhere', [['elements.id', '<', 0]]],
+    'orWhereNot' => ['orWhereNot', [['elements.id', '>', 0]]],
+    'WHERE' => ['WHERE', [['elements.id', '<', 0]]],
+    'selectColumns' => ['selectColumns', ['elements.id']],
+    'andWith' => ['andWith', 'foo'],
+    'pluck' => ['pluck', 'elements.id'],
+    'setResultOverride' => ['setResultOverride', []],
+]);
+
+it('applies params, and params a subclass adds, from criteria', function () {
+    $ids = EntryModel::factory(4)->create()->pluck('id')->all();
+
+    $query = new class extends EntryQuery
+    {
+        public function notId(int $id): static
+        {
+            return $this->whereNot('elements.id', $id);
+        }
+    };
+
+    Typecast::configure($query, [
+        'id' => array_slice($ids, 0, 3),
+        'notId' => $ids[0],
+        'orderBy' => 'elements.id',
+        'limit' => 1,
+    ]);
+
+    expect($query->ids())->toBe([$ids[1]])
+        ->and($query->canSetProperty('andRelatedTo'))->toBeTrue()
+        ->and($query->canSetProperty('cache'))->toBeTrue()
+        ->and($query->canSetProperty('Section'))->toBeTrue();
 });
 
 it('scopes macros to the query class they are registered on', function () {

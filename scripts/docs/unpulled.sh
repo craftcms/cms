@@ -6,7 +6,8 @@
 # <rev> defaults to HEAD. Pulled commits carry a `Docs-Commit: docs/<major>.x@<sha>` trailer naming the docset and the
 # craftcms/docs commit they came from, so everything on craftcms/docs main's first-parent line after the newest one for
 # this docset that changed docs/<major>.x/ is unpulled. Naming the docset keeps another major's pulls, which arrive
-# through merges forward, from counting. Release syncs, which carry a `Cms-Tag:` trailer, came from craftcms/cms and are skipped.
+# through merges forward, from counting. Release syncs, which carry a `Cms-Tag:` trailer, came from craftcms/cms, so only
+# changes made on top of them count.
 #
 # Prints one `<sha> <subject>` line per unpulled commit, oldest first. Exits with 0 when there are none, 1 when there are
 # some, and 2 when <rev> has no pulled docs (its docset hasn't been imported).
@@ -33,6 +34,15 @@ if [ -d "$DOCS_GIT_DIR/.git" ]; then
 fi
 docs() { git --git-dir="$DOCS_GIT_DIR" "$@"; }
 
+# The commit a craftcms/docs commit's changes get pulled from. A release sync came from craftcms/cms, so a merge with
+# one, such as a sync pull request, only adds what came after it, such as commits a person added to the pull request.
+# A sync pushed straight to main adds nothing.
+pull_base() {
+    local sync
+    sync=$(docs log -1 --format=%H --grep="^Cms-Tag: $major\\." "$1^1..$1")
+    echo "${sync:-$1^1}"
+}
+
 if ! docs merge-base --is-ancestor "$base" main; then
     echo "craftcms/docs main doesn't contain $base, the last commit $rev pulled." >&2
     exit 2
@@ -40,8 +50,8 @@ fi
 
 found=0
 for sha in $(docs rev-list --reverse --first-parent "$base..main"); do
-    # Compares trees only, so a blobless clone doesn't download any files
-    if docs diff-tree -r --quiet "$sha^1" "$sha" -- "docs/$major.x" || docs log --format=%B "$sha^1..$sha" | grep -q '^Cms-Tag: '; then
+    # Compares trees only, so a blobless clone doesn't download any files. See pull_base for release syncs.
+    if docs diff-tree -r --quiet "$(pull_base "$sha")" "$sha" -- "docs/$major.x"; then
         continue
     fi
     docs log -1 --format='%H %s' "$sha"

@@ -103,7 +103,7 @@ it('titles itself after its section unless it has a custom title', function () {
         ->and($placeholder($custom))->toBe('Recent Blog Entries');
 });
 
-it('credits entries to their authors by name, with title-less thumbnails', function () {
+it('credits entries to their authors by name, with their avatars', function () {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     $author = UserModel::factory()->create(['username' => 'jdoe', 'fullName' => 'Jane Doe']);
     $entry = Entry::factory()->forSection($section)->createElement();
@@ -113,10 +113,7 @@ it('credits entries to their authors by name, with title-less thumbnails', funct
     $authors = (new RecentEntries)->props()['entries'][0]['authors'];
 
     expect(array_column($authors, 'name'))->toBe(['Jane Doe'])
-        ->and($authors[0]['thumbHtml'])->not->toBeNull()
-        ->and($authors[0]['thumbHtml'])->not->toContain('<title>')
-        ->and($authors[0]['thumbHtml'])->not->toContain('role="img"')
-        ->and($authors[0]['thumbHtml'])->toContain('aria-hidden="true"');
+        ->and($authors[0]['avatar'])->toMatchArray(['label' => 'Jane Doe', 'src' => null, 'srcset' => null]);
 });
 
 it('rejects element ID templates in its criteria', function () {

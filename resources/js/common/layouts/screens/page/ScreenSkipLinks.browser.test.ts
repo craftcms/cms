@@ -68,6 +68,14 @@ async function mountScreenTop(large: boolean): Promise<HTMLElement> {
           email: 'admin@example.com',
           id: 1,
           thumbHtml: null,
+          avatar: {
+            label: 'Admin',
+            src: null,
+            srcset: null,
+            animated: null,
+            style: '',
+          },
+          customThumb: false,
           name: 'Admin',
         },
         general: {

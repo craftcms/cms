@@ -20,15 +20,14 @@
       :key="entry.userId"
       :title="entry.message"
       :aria-label="entry.message"
-      class="element-activity-avatar inline-flex"
-      v-html="entry.userThumb"
-    />
+      role="img"
+      class="inline-flex"
+    >
+      <craft-avatar
+        v-bind="entry.userAvatar"
+        size="24"
+        decorative
+      ></craft-avatar>
+    </span>
   </div>
 </template>
-
-<style scoped>
-  .element-activity-avatar {
-    --c-thumb-icon-size: var(--c-size-control-sm);
-    --c-thumbnail-size: var(--c-size-control-sm);
-  }
-</style>

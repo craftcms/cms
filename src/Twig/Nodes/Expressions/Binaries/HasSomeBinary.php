@@ -7,11 +7,12 @@ namespace CraftCms\Cms\Twig\Nodes\Expressions\Binaries;
 use CraftCms\Cms\Twig\Extensions\CoreTwigExtension;
 use Twig\Compiler;
 use Twig\Node\Expression\Binary\AbstractBinary;
+use Twig\Node\Expression\ReturnBoolInterface;
 
 /**
  * @since 6.0.0
  */
-class HasSomeBinary extends AbstractBinary
+class HasSomeBinary extends AbstractBinary implements ReturnBoolInterface
 {
     #[\Override]
     public function compile(Compiler $compiler): void

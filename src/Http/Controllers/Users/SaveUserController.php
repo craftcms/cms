@@ -74,6 +74,7 @@ readonly class SaveUserController
     public function __invoke(Request $request): Response
     {
         $canAdministrateUsers = Gate::check('administrateUsers');
+        $isAdmin = (bool) $request->craftUser()?->isAdmin();
 
         $userSettings = $this->projectConfig->get('users') ?? [];
         $requireEmailVerification = (
@@ -156,7 +157,8 @@ readonly class SaveUserController
         $sendActivationEmail = false;
 
         // Are they allowed to set the email address?
-        if ($isNewUser || $isCurrentUser || $canAdministrateUsers) {
+        // (Even if they have administrateUsers permissions, only an admin should be able to change another admin’s email.)
+        if ($isNewUser || $isCurrentUser || ($canAdministrateUsers && (! $user->admin || $isAdmin))) {
             // Make sure it actually changed
             if (! $isNewUser && $newEmail && $newEmail === $user->email) {
                 $newEmail = null;
@@ -243,7 +245,7 @@ readonly class SaveUserController
             $user->pending = true;
         }
 
-        if ($canAdministrateUsers) {
+        if ($canAdministrateUsers && (! $user->admin || $isAdmin)) {
             $user->passwordResetRequired = $request->boolean('passwordResetRequired', $user->passwordResetRequired);
         }
 
@@ -563,7 +565,7 @@ readonly class SaveUserController
             return null;
         }
 
-        $maxEncodedSize = (int) (4 * ceil($maxUploadSize / 3));
+        $maxEncodedSize = 4 * ceil($maxUploadSize / 3);
         if (strlen($matches['data']) > $maxEncodedSize) {
             $user->errors()->add('photo', t('The uploaded file exceeds the maximum allowed size.'));
 

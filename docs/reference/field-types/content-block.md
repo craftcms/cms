@@ -215,7 +215,7 @@ The process is apt to follow these steps:
 1. Create a new content block field, and add the fields you wish to group to its field layout;
 1. Add the new content block field to your element’s field layout (this might be an entry type, asset volume, category group, etc.);
 1. Commit the project config changes and deploy the update to your live environment;
-1. Run the appropriate [`resave/*` commands](../cli.md#resave) to copy values into the new content block field:
+1. Run the appropriate [`resave/*` commands](../cli-api.md#resave) to copy values into the new content block field:
    ```bash
    php craft resave/entries --section recipes \
        --set credits \

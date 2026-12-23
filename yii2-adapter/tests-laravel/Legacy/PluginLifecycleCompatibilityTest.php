@@ -9,6 +9,7 @@ use craft\services\Fields as LegacyFields;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
+use CraftCms\Cms\Plugin\Events\RefreshingPlugin;
 use CraftCms\Cms\Plugin\Plugin as ModernPlugin;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Plugin\PluginSettings;
@@ -113,8 +114,40 @@ it('reconciles legacy registrations after legacy and modern plugins register typ
         ->and(AdapterRegistrationTestPlugin::$modernTypeWasVisible)->toBeTrue();
 });
 
+it('lets an adapter plugin’s config() override the config it’s refreshed with', function() {
+    $plugin = AdapterConfigTestPlugin::create([
+        'handle' => 'legacy-config',
+        'name' => 'Legacy Config',
+        'basePath' => __DIR__,
+    ]);
+
+    $event = new RefreshingPlugin($plugin, [
+        'edition' => 'standard',
+        'settings' => ['foo' => 'Changed elsewhere', 'bar' => 'Stored bar'],
+    ]);
+    event($event);
+
+    expect($event->config)->toBe([
+        'edition' => 'standard',
+        'settings' => ['foo' => 'Changed elsewhere', 'bar' => 'From config()'],
+    ]);
+});
+
 class AdapterLifecycleTestPlugin extends Plugin
 {
+}
+
+class AdapterConfigTestPlugin extends Plugin
+{
+    public static function config(): array
+    {
+        return ['settings' => ['bar' => 'From config()']];
+    }
+
+    protected function createSettingsModel(): PluginSettings
+    {
+        return new TestPluginSettings();
+    }
 }
 
 class AdapterSettingsTestPlugin extends Plugin
