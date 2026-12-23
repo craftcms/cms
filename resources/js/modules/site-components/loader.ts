@@ -47,11 +47,14 @@ export async function loadComponents(tags: string[]): Promise<void> {
   );
 }
 
-function tagsIn(root: Element): Set<string> {
+function tagsIn(root: Element, only?: string[]): Set<string> {
   const tags = new Set<string>();
 
   for (const element of [root, ...root.querySelectorAll(':not(:defined)')]) {
-    if (Object.hasOwn(siteComponents, element.localName)) {
+    if (
+      Object.hasOwn(siteComponents, element.localName) &&
+      (!only || only.includes(element.localName))
+    ) {
       tags.add(element.localName);
     }
   }
@@ -59,15 +62,18 @@ function tagsIn(root: Element): Set<string> {
   return tags;
 }
 
-/** Loads each component when its tag is first on the page, now or later. */
-export function loadComponentsOnDemand(): MutationObserver {
+/**
+ * Loads each component when its tag is first on the page, now or later, or
+ * `only` the given ones.
+ */
+export function loadComponentsOnDemand(only?: string[]): MutationObserver {
   const observer = new MutationObserver((records) => {
     const tags = new Set<string>();
 
     for (const {addedNodes} of records) {
       for (const node of addedNodes) {
         if (node instanceof Element) {
-          tagsIn(node).forEach((tag) => tags.add(tag));
+          tagsIn(node, only).forEach((tag) => tags.add(tag));
         }
       }
     }
@@ -76,7 +82,17 @@ export function loadComponentsOnDemand(): MutationObserver {
   });
 
   observer.observe(document.documentElement, {childList: true, subtree: true});
-  void loadComponents([...tagsIn(document.documentElement)]);
+  void loadComponents([...tagsIn(document.documentElement, only)]);
 
   return observer;
+}
+
+/**
+ * Loads the components a page asks for by name, and the dialog that some of
+ * them, such as buttons that confirm their action, open when they need it.
+ */
+export function loadNamedComponents(tags: string[]): MutationObserver {
+  void loadComponents(tags);
+
+  return loadComponentsOnDemand(['craft-dialog']);
 }

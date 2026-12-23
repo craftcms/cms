@@ -1,5 +1,11 @@
 import {afterEach, expect, it, vi} from 'vite-plus/test';
-import {loadComponents, loadComponentsOnDemand} from './loader';
+import type CraftDialog from '@craftcms/ui/components/dialog/dialog';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+import {
+  loadComponents,
+  loadComponentsOnDemand,
+  loadNamedComponents,
+} from './loader';
 
 let observer: MutationObserver | undefined;
 
@@ -39,6 +45,24 @@ it('loads only the components it is given', async () => {
 
   expect(defined('craft-empty')).toBe(true);
   expect(defined('craft-spinner')).toBe(false);
+});
+
+it('loads the dialog that a named component asks to confirm in', async () => {
+  observer = loadNamedComponents(['craft-button']);
+  const confirmed = confirmInDialog({
+    label: 'Cancel booking',
+    message: 'Are you sure?',
+    confirmLabel: 'Cancel booking',
+  });
+
+  await expect
+    .poll(() => defined('craft-dialog'), {timeout: 10_000})
+    .toBe(true);
+  const dialog = document.querySelector<CraftDialog>('craft-dialog')!;
+  await expect.poll(() => dialog.open).toBe(true);
+  dialog.querySelector<HTMLElement>('craft-button:not([data-dialog])')!.click();
+
+  await expect(confirmed).resolves.toBe(true);
 });
 
 it('warns about components site pages can’t use', async () => {
