@@ -296,7 +296,8 @@ it('opens a new plan prefilled with an element index’s section, sort and visib
             'indexSource' => null,
             'orderBy' => 'title desc',
         ])
-        ->and($values['allColumns'])->toBeFalse();
+        ->and($values['allColumns'])->toBeFalse()
+        ->and($values['format'])->toBe('json');
 
     // the user saves the form as it was prefilled
     post(action([ExportPlansController::class, 'store']), $values)->assertRedirect();
@@ -305,7 +306,10 @@ it('opens a new plan prefilled with an element index’s section, sort and visib
     Export::writePlan($plan, $stream);
     rewind($stream);
 
-    expect(explode("\n", stream_get_contents($stream)))->toBe(['Slug,Title', 'beta,Beta', 'alpha,Alpha', '']);
+    expect(Json::decode(stream_get_contents($stream)))->toBe([
+        ['slug' => 'beta', 'title' => 'Beta'],
+        ['slug' => 'alpha', 'title' => 'Alpha'],
+    ]);
 });
 
 it('runs a plan from the command line, to a file or as a queued run', function () {

@@ -243,7 +243,7 @@ class ExportPlansController
     }
 
     /**
-     * Saves a plan with an element index's source, filters, sort and visible columns, then opens it.
+     * Opens a new plan's form prefilled with an element index's source, filters, sort and visible columns, as JSON.
      */
     public function fromIndex(ElementIndexRequest $request, ExportSourceTypes $sourceTypes, ElementSources $elementSources, ElementIndexes $elementIndexes): Response
     {
@@ -287,7 +287,7 @@ class ExportPlansController
         $plan = new ExportPlan(['editable' => true])
             ->name($name)
             ->handle($this->uniqueHandle(Str::camel(Str::ascii($name)) ?: 'export'))
-            ->format(is_string($data['format'] ?? null) && app(ExportFormats::class)->get($data['format']) !== null ? $data['format'] : 'csv')
+            ->format(is_string($data['format'] ?? null) && app(ExportFormats::class)->get($data['format']) !== null ? $data['format'] : 'json')
             ->source(new ExportStep($source, ExportColumnMode::Chosen, $columns));
 
         // opens the new plan's form with the index's settings, for the user to review and save
