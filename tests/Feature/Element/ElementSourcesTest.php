@@ -21,6 +21,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
@@ -453,4 +454,22 @@ it('sorts by a field placed in several field layouts using each layout’s value
 
     expect(Entry::find()->id($ids->all())->orderBy($orderBy)->ids())
         ->toBe([$ids['a'], $ids['b'], $ids['c']]);
+});
+
+it('offers one column for a renamed field instance placed in several field layouts', function () {
+    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
+    Fields::refreshFields();
+
+    $layouts = collect([
+        ['Plain Text 2', true],
+        ['Plain Text 2', true],
+        ['Other Text', false],
+    ])->map(fn (array $config) => FieldLayoutModel::factory()->withContentTab([
+        ...($config[1] ? [new CustomField(config: ['fieldUid' => $field->uid])] : []),
+        new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => $config[0]]),
+    ])->create())->map(fn (FieldLayoutModel $layout) => Fields::getLayoutById($layout->id));
+
+    $attributes = $this->elementSources->getTableAttributesForFieldLayouts($layouts);
+
+    expect($attributes->pluck('label')->all())->toEqualCanonicalizing(['Plain Text', 'Plain Text 2', 'Other Text']);
 });

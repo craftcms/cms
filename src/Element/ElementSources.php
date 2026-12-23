@@ -956,6 +956,8 @@ class ElementSources
         $attributes = [];
         /** @var CustomField[][] $groupedFieldElements */
         $groupedFieldElements = [];
+        /** @var CustomField[] $groupedFieldInstances */
+        $groupedFieldInstances = [];
         /** @var CustomField[] $groupedContentBlocks */
         $groupedContentBlocks = [];
 
@@ -990,11 +992,9 @@ class ElementSources
                                 // where the handle also wasn't overridden
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
-                                // The handle was overridden, so it gets its own table attribute
-                                $attributes["fieldInstance:$layoutElement->uid"] = [
-                                    'label' => t($layoutElement->label(), category: 'site'),
-                                    'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
-                                ];
+                                // The handle was overridden, so combine it with any other instances of the same field
+                                // (from other layouts) that share its label and handle
+                                $groupedFieldInstances["$field->uid - {$layoutElement->label()} - $layoutElement->handle"] ??= $layoutElement;
                             }
                         }
                     }
@@ -1024,6 +1024,14 @@ class ElementSources
             $attributes["field:$field->uid"] = [
                 // The field's own name, as the layout's copy carries its layout's label (or `__blank__`)
                 'label' => count($labels) === 1 ? $labels[0] : t(Fields::getFieldById($field->id)->name ?? $field->name, category: 'site'),
+                'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
+            ];
+        }
+
+        foreach ($groupedFieldInstances as $layoutElement) {
+            $field = $layoutElement->getField();
+            $attributes["fieldInstance:$layoutElement->uid"] = [
+                'label' => t($layoutElement->label(), category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
             ];
         }
