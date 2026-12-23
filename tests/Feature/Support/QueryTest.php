@@ -39,6 +39,26 @@ test('whereParam', function (string $column, mixed $param, array $expected) {
     ['migration', 'test-1', [1]],
 ]);
 
+test('whereParam treats % and _ as literal characters in LIKE patterns', function (string $param, array $expected) {
+    DB::table(Table::MIGRATIONS)->delete();
+
+    foreach (['save-100%-now', '100-items', 'a_b', 'a1b'] as $i => $migration) {
+        DB::table(Table::MIGRATIONS)->insert([
+            'track' => 'test',
+            'migration' => $migration,
+            'batch' => $i + 1,
+        ]);
+    }
+
+    expect(DB::table(Table::MIGRATIONS)->whereParam('migration', $param)->orderBy('batch')->pluck('batch')->all())->toEqual($expected);
+})->with([
+    'literal percent' => ['*100%*', [1]],
+    'not like literal percent' => ['!= *100%*', [2, 3, 4]],
+    'literal underscore' => ['*a_b*', [3]],
+    'wildcard' => ['*100*', [1, 2]],
+    'escaped percent' => ['*100\\%*', [1]],
+]);
+
 test('whereParam includes null JSON values for none-of conditions', function () {
     DB::table(Table::MIGRATIONS)->delete();
 

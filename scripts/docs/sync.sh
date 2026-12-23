@@ -42,6 +42,15 @@ if [ "$status" -gt 1 ]; then
     exit "$status"
 fi
 
+# An open pull request may hold a person's work on an earlier sync, and merging it after this sync would publish older
+# docs, so every later sync waits until it's merged or closed
+pr_branch="sync/cms-$major.x"
+open_pr=$(gh pr list -R craftcms/docs --head "$pr_branch" --state open --json number -q '.[].number')
+if [ -n "$open_pr" ]; then
+    echo "craftcms/docs#$open_pr holds an earlier $major.x sync. Merge or close it, then sync $tag again: gh workflow run docs-sync.yml --ref $tag" >&2
+    exit 1
+fi
+
 case "$tag" in
     *-alpha*) stability=alpha ;;
     *-beta*) stability=beta ;;
@@ -75,13 +84,6 @@ if [ "$status" = 0 ]; then
     exit 0
 fi
 
-pr_branch="sync/cms-$major.x"
-# An open pull request may hold a person's work on an earlier sync, so it's left alone
-open_pr=$(gh pr list -R craftcms/docs --head "$pr_branch" --state open --json number -q '.[].number')
-if [ -n "$open_pr" ]; then
-    echo "craftcms/docs#$open_pr holds an earlier $major.x sync. Merge or close it, then sync $tag again: gh workflow run docs-sync.yml --ref $tag" >&2
-    exit 1
-fi
 git push -q -f origin "HEAD:refs/heads/$pr_branch"
 gh pr create -R craftcms/docs --base main --head "$pr_branch" \
     --title "Sync $major.x docs from craftcms/cms $tag" \

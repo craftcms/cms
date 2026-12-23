@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
@@ -21,10 +22,12 @@ use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url as UrlType;
+use CraftCms\Cms\Gql\GqlHelper as Gql;
 use CraftCms\Cms\Gql\GqlInputSchema;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Gql\Types\Generators\LinkDataType;
 use CraftCms\Cms\Gql\Types\Input\LinkData as LinkDataInput;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
@@ -36,6 +39,7 @@ use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Override;
 use ReflectionMethod;
@@ -480,27 +484,74 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         return $this->getPreviewHtml($value, new EntryElement);
     }
 
+    /** @return array{name:string|null, type:Type, resolve:Closure} */
     #[Override]
-    public function getContentGqlType(): Type
+    public function getContentGqlType(): array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlType();
-        }
+        return [
+            'name' => $this->handle,
+            'type' => $this->fullGraphqlData ? LinkDataType::generateType($this) : Type::string(),
+            'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                $value = $source->getFieldValue(Gql::getFieldNameWithAlias($resolveInfo, $source, $context));
 
-        return LinkDataType::generateType($this);
+                // Leave out links to elements the schema can't query
+                if ($value instanceof LinkData && ! self::canQueryLinkedElementWithGql($value)) {
+                    $value = null;
+                }
+
+                return Gql::applyDirectives($source, $resolveInfo, $value);
+            },
+        ];
     }
 
-    /** @return Type|array{name: string, type: Type, description: string|null, inputSchema?: array<string, mixed>} */
+    /**
+     * Returns whether the active GraphQL schema can query the element a link links to, if it links to one.
+     *
+     * @internal
+     */
+    public static function canQueryLinkedElementWithGql(LinkData $link): bool
+    {
+        $element = $link->getElement();
+        if (! $element instanceof ElementInterface) {
+            return true;
+        }
+
+        // Use the link's own type, which may no longer be one of the field's types
+        $linkType = $link->getLinkType();
+        $resolverClass = $linkType instanceof BaseElementLinkType ? $linkType::elementResolverClass() : null;
+        if ($resolverClass === null) {
+            return true;
+        }
+
+        $allowedSiteIds = array_map(fn (Site $site): int => $site->id, Gql::getAllowedSites());
+        if (! in_array($element->siteId, $allowedSiteIds, true)) {
+            return false;
+        }
+
+        // Check the linked element itself through the schema-scoped query, with the default status and without
+        // drafts or revisions, unless the schema can query them
+        $arguments = [
+            'id' => $element->id,
+            'siteId' => $element->siteId,
+            'drafts' => Gql::canQueryDrafts() ? null : false,
+            'revisions' => Gql::canQueryRevisions() ? null : false,
+        ];
+        if (Gql::canQueryInactiveElements()) {
+            $arguments['status'] = null;
+        }
+
+        $query = $resolverClass::prepareRootQuery($arguments);
+
+        return $query instanceof ElementQueryInterface && $query->exists();
+    }
+
+    /** @return array{name: string, type: Type, description: string|null, inputSchema: array<string, mixed>} */
     #[Override]
     public function getContentGqlMutationArgumentType(): Type|array
     {
-        if (! $this->fullGraphqlData) {
-            return parent::getContentGqlMutationArgumentType();
-        }
-
         return [
             'name' => $this->handle,
-            'type' => LinkDataInput::getType(),
+            'type' => $this->fullGraphqlData ? LinkDataInput::getType() : Type::string(),
             'description' => $this->instructions,
             // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
             'inputSchema' => $this->getInputSchema(),
@@ -533,11 +584,10 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     /** @return array<string, mixed> */
     public function getInputSchema(): array
     {
-        if (! $this->fullGraphqlData) {
-            return GqlInputSchema::fromType(parent::getContentGqlMutationArgumentType());
-        }
-
+        // MCP accepts whole links whatever the GraphQL mode is, and still accepts the URL strings that fields in the
+        // “URL only” mode took before
         $schema = GqlInputSchema::fromType(LinkDataInput::getType());
+        $schema['type'] = ['object', 'string', 'null'];
 
         // LinkDataInput is shared by all Link fields, so leave out the advanced fields this one doesn’t show
         $accepted = ['type', 'value', 'label', ...$this->advancedFields];
@@ -546,7 +596,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
         }
         $schema['properties'] = array_intersect_key($schema['properties'], array_flip($accepted));
         // MCP merges link values with the current ones
-        $schema['description'] = 'Advanced attributes left out keep their current values. Set one to null to clear it.';
+        $schema['description'] = 'A string, such as a URL or an element reference tag, changes only the link’s URL and keeps its label and advanced attributes. Advanced attributes left out of an object keep their current values. Set one to null to clear it.';
 
         return $schema;
     }

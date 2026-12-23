@@ -6,19 +6,15 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Collects tags and expiry dates for GET and HEAD responses outside the control panel, including actions.
+ * Collects tags and expiry dates for GET and HEAD responses, including control panel and action responses.
  * Routes outside the `craft` group can opt in with `->middleware(CollectCacheDependencies::class)`.
  *
- * Caps existing lifetimes at the earliest expiry. Control panel responses must explicitly allow private
- * caching. Responses containing the session's CSRF token must never be cached.
- *
- * Integrations that supply a default lifetime should take care with actions. An action can return personal
- * content without setting a cookie.
+ * Caps existing lifetimes at the earliest expiry. Responses containing the session's CSRF token must never be cached.
  *
  * @since 6.0.0
  */
@@ -30,8 +26,7 @@ readonly class CollectCacheDependencies
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $isCpRequest = $request->isCpRequest();
-        if (! $isCpRequest && in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true)) {
+        if (in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true)) {
             $this->cacheability->start();
         }
 
@@ -40,45 +35,13 @@ readonly class CollectCacheDependencies
             return $response;
         }
 
-        if (
-            ($isCpRequest && ! $this->isPrivatelyCacheable($response)) ||
-            ($request->isActionRequest() && $this->needsActionRestriction($request, $response)) ||
-            $this->containsCsrfToken($request, $response)
-        ) {
-            $response->headers->set('Cache-Control', 'no-store, private');
+        if ($this->containsCsrfToken($request, $response)) {
+            ResponseHeaders::preventCaching($response);
         } else {
             $this->restrictLifetime($response);
         }
 
         return $response;
-    }
-
-    private function needsActionRestriction(Request $request, Response $response): bool
-    {
-        // The body can select a different action for the same URL.
-        if (in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true) && $request->getContent() !== '') {
-            return true;
-        }
-
-        // Symfony makes file downloads public even when the action never opted into caching.
-        if ($response instanceof BinaryFileResponse && $response->getMaxAge() === null) {
-            return true;
-        }
-
-        // A shared cache could replay the session cookie to another visitor.
-        return $response->headers->getCookies() !== []
-            && $response->headers->getCacheControlDirective('private') !== true;
-    }
-
-    /**
-     * A browser can cache a file icon with `private` and `max-age`. A field list such as `private="Set-Cookie"`
-     * doesn't qualify because shared caches can still store the rest of the response.
-     */
-    private function isPrivatelyCacheable(Response $response): bool
-    {
-        return $response->headers->getCacheControlDirective('private') === true
-            && ! $response->headers->hasCacheControlDirective('public')
-            && $response->headers->hasCacheControlDirective('max-age');
     }
 
     /**
@@ -123,7 +86,7 @@ readonly class CollectCacheDependencies
         $ttl = $expiryDate->getTimestamp() - now()->getTimestamp();
         if ($ttl <= 0) {
             // With max-age=0, caches could still serve stale content under stale-while-revalidate.
-            $response->headers->set('Cache-Control', 'no-store, private');
+            ResponseHeaders::preventCaching($response);
 
             return;
         }

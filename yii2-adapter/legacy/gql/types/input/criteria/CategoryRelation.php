@@ -26,9 +26,9 @@ class CategoryRelation extends InputObjectType
     {
         $typeName = 'CategoryRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => CategoryArguments::getArguments() + RelationCriteria::getArguments(),
+            'fields' => fn () => CategoryArguments::getArguments() + RelationCriteria::getArguments(),
         ]));
     }
 }

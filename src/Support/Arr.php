@@ -207,7 +207,7 @@ class Arr extends \Illuminate\Support\Arr
      *
      * @param  array<array-key, mixed>  $array
      *
-     * @since 6.x
+     * @since 6.0.0
      */
     public static function isOrdered(array $array): bool
     {

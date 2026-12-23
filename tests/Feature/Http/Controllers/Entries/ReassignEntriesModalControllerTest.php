@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -112,6 +113,17 @@ it('reassigns entries to the selected author', function (int $count, string $mes
     'single entry' => [1, 'Entry reassigned.'],
     'multiple entries' => [2, 'Entries reassigned.'],
 ]);
+
+it('does not reassign entries on a GET request', function () {
+    $entries = Mockery::mock(Entries::class);
+    $entries->shouldNotReceive('reassignEntries');
+    app()->instance(Entries::class, $entries);
+
+    getJson(action([ReassignEntriesModalController::class, 'store']).'?'.http_build_query([
+        'oldUserIds' => [1],
+        'newUserId' => 2,
+    ]))->assertClientError();
+});
 
 it('submits the rendered reassignment UI through its namespace', function () {
     $response = postJson(action([ReassignEntriesModalController::class, 'show']), [

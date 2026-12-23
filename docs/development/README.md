@@ -10,4 +10,4 @@ This section covers front-end development concepts, including…
 
 Many of the resources you’ll encounter here are described in greater detail in the Reference section:
 
-<See path="../reference/README.md" />
+<See path="../reference/" />

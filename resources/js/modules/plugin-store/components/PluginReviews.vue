@@ -147,13 +147,12 @@
         <RatingStars :rating="review.rating" />
         <p class="m-0">{{ review.comment }}</p>
         <div class="flex items-center gap-md">
-          <img
-            v-if="review.author.photo"
+          <craft-avatar
+            :label="review.author.name"
             :src="review.author.photo"
-            alt=""
-            class="plugin-reviews__photo"
-          />
-          <craft-avatar v-else :label="review.author.name"></craft-avatar>
+            :size="40"
+            decorative
+          ></craft-avatar>
           <div>
             <strong>{{ review.author.name }}</strong>
             <div class="plugin-reviews__date">
@@ -213,12 +212,6 @@
     .plugin-reviews {
       grid-template-columns: 1fr 1fr;
     }
-  }
-
-  .plugin-reviews__photo {
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-    border-radius: var(--c-radius-full);
   }
 
   .plugin-reviews__date {

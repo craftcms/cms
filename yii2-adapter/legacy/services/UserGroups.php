@@ -212,7 +212,7 @@ class UserGroups extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(UserGroupSaving::class, function(UserGroupSaving $event) {
+        Event::listen(UserGroupSaving::class, function (UserGroupSaving $event) {
             if (Craft::$app->getUserGroups()->hasEventHandlers(self::EVENT_BEFORE_SAVE_USER_GROUP)) {
                 Craft::$app->getUserGroups()->trigger(self::EVENT_BEFORE_SAVE_USER_GROUP, $yiiEvent = new UserGroupEvent([
                     'userGroup' => $event->userGroup,
@@ -221,7 +221,7 @@ class UserGroups extends Component
             }
         });
 
-        Event::listen(UserGroupSaved::class, function(UserGroupSaved $event) {
+        Event::listen(UserGroupSaved::class, function (UserGroupSaved $event) {
             if (Craft::$app->getUserGroups()->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_GROUP)) {
                 Craft::$app->getUserGroups()->trigger(self::EVENT_AFTER_SAVE_USER_GROUP, $yiiEvent = new UserGroupEvent([
                     'userGroup' => $event->userGroup,
@@ -230,7 +230,7 @@ class UserGroups extends Component
             }
         });
 
-        Event::listen(UserGroupDeletionApplying::class, function(UserGroupDeletionApplying $event) {
+        Event::listen(UserGroupDeletionApplying::class, function (UserGroupDeletionApplying $event) {
             if (Craft::$app->getUserGroups()->hasEventHandlers(self::EVENT_BEFORE_APPLY_GROUP_DELETE)) {
                 Craft::$app->getUserGroups()->trigger(self::EVENT_BEFORE_APPLY_GROUP_DELETE, new UserGroupEvent([
                     'userGroup' => $event->userGroup,
@@ -238,7 +238,7 @@ class UserGroups extends Component
             }
         });
 
-        Event::listen(UserGroupDeleting::class, function(UserGroupDeleting $event) {
+        Event::listen(UserGroupDeleting::class, function (UserGroupDeleting $event) {
             if (Craft::$app->getUserGroups()->hasEventHandlers(self::EVENT_BEFORE_DELETE_USER_GROUP)) {
                 Craft::$app->getUserGroups()->trigger(self::EVENT_BEFORE_DELETE_USER_GROUP, new UserGroupEvent([
                     'userGroup' => $event->userGroup,
@@ -246,7 +246,7 @@ class UserGroups extends Component
             }
         });
 
-        Event::listen(UserGroupDeleted::class, function(UserGroupDeleted $event) {
+        Event::listen(UserGroupDeleted::class, function (UserGroupDeleted $event) {
             if (Craft::$app->getUserGroups()->hasEventHandlers(self::EVENT_AFTER_DELETE_USER_GROUP)) {
                 Craft::$app->getUserGroups()->trigger(self::EVENT_AFTER_DELETE_USER_GROUP, new UserGroupEvent([
                     'userGroup' => $event->userGroup,

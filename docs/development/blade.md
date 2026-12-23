@@ -76,7 +76,7 @@ Use the `template()` or `pageTemplate()` helper functions from PHP when you need
 - Wrap a page in lifecycle events and hooks with `pageTemplate()`;
 - Restrict discovery to [public templates](templates.md#hidden-templates) by calling `CraftCms\Cms\View\TemplateManager::renderTemplate(..., publicOnly: true)` directly;
 
-Blade's native `@include`, `@extends`, [components](laravel:blade#components), and [stacks](laravel:blade#stacks) work naturally.
+Blade’s native `@include`, `@extends`, [components](laravel:blade#components), and [stacks](laravel:blade#stacks) work naturally.
 
 Twig can render Laravel Blade views with the `blade()` function:
 

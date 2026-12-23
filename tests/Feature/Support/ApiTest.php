@@ -167,7 +167,7 @@ it('identifies the install and reports its health', function () {
     expect($headers['X-Craft-System-Uid'])->toBe(Cms::systemUid())
         ->and($headers['X-Craft-Primary-Site-Url'])->toBe(Sites::getPrimarySite()->getBaseUrl())
         ->and($headers['X-Craft-Cp-Url'])->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger)
-        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1,disallowRobots:0');
+        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1,disallowRobots:0,enableTwigSandbox:1');
 });
 
 it('reports devMode, allowAdminChanges and disallowRobots in the health header', function () {
@@ -175,13 +175,13 @@ it('reports devMode, allowAdminChanges and disallowRobots in the health header',
     Cms::config()->allowAdminChanges = false;
     Cms::config()->disallowRobots = true;
 
-    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0,disallowRobots:1');
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0,disallowRobots:1,enableTwigSandbox:1');
 
     config(['app.debug' => false]);
     Cms::config()->allowAdminChanges = true;
     Cms::config()->disallowRobots = false;
 
-    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1,disallowRobots:0');
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1,disallowRobots:0,enableTwigSandbox:1');
 });
 
 it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl) {

@@ -52,6 +52,7 @@ use CraftCms\Cms\Support\Url;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -853,9 +854,11 @@ readonly class ElementWrites
                 // `dateUpdated` (e.g. whether a new revision needs to be created for an ancestor) notice that
                 // something changed, even if this nested element was saved independently of its owner.
                 // Unpublished drafts are canonical too, but they aren't part of their owner's content until
-                // they're published — which touches the owners then.
+                // they're published — which touches the owners then. Resaves that keep the element’s timestamp
+                // don’t change anything, so they leave the owners alone too.
                 if (
                     ! $element->propagating &&
+                    (! $element->resaving || $forceTouch) &&
                     $element instanceof NestedElementInterface &&
                     $element->getIsCanonical() &&
                     ! $element->getIsDraft() &&
@@ -1257,6 +1260,14 @@ readonly class ElementWrites
         $element->dateCreated = $dateCreated;
         $element->dateUpdated = $dateUpdated;
 
+        // This save could land in the same second as a nested element save that touched this element,
+        // so the new timestamp isn’t that user’s change. Forget it before the transaction commits, so
+        // activity checks never see the timestamp attributed to them. (Resaves that keep the timestamp
+        // leave it alone.)
+        if (! $isNewElement && (! $element->resaving || $forceTouch)) {
+            Cache::forget($this->ownerTouchKey($element->id, $dateUpdated->getTimestamp()));
+        }
+
         if ($isNewElement) {
             $element->id = $elementModel->id;
 
@@ -1281,10 +1292,21 @@ readonly class ElementWrites
      */
     private function touchOwners(NestedElementInterface $element): void
     {
-        $timestamp = Query::prepareDateForDb($element->dateUpdated ?? now());
+        $date = $element->dateUpdated ?? now();
+        $timestamp = Query::prepareDateForDb($date);
+        $userId = currentUser()?->getCraftUserId();
         $owner = $element->getOwner();
 
         while ($owner !== null) {
+            // Record who made the change before it becomes visible to activity checks
+            $key = $this->ownerTouchKey($owner->id, $date->getTimestamp());
+            if ($userId) {
+                // Keep it long enough to outlast an editor left open in a background tab, which stops polling
+                Cache::put($key, $userId, 86400);
+            } else {
+                Cache::forget($key);
+            }
+
             DB::table(Table::ELEMENTS)
                 ->where('id', $owner->id)
                 ->update(['dateUpdated' => $timestamp]);
@@ -1295,6 +1317,34 @@ readonly class ElementWrites
 
             $owner = $owner->getOwner();
         }
+    }
+
+    /**
+     * Returns the cache key that records which user bumped an owner’s `dateUpdated` timestamp via
+     * [[touchOwners()]], so element editors don’t report the user’s own nested element saves as someone
+     * else’s changes.
+     */
+    private function ownerTouchKey(int $ownerId, int $timestamp): string
+    {
+        return "ownerTouch:$ownerId:$timestamp";
+    }
+
+    /**
+     * Returns whether an element’s current `dateUpdated` timestamp came from the given user saving one of
+     * its nested elements.
+     *
+     * @internal
+     */
+    public function isTouchedByUser(ElementInterface $element, int $userId): bool
+    {
+        if (! $element->id || ! $element->dateUpdated) {
+            return false;
+        }
+
+        // Some cache stores return integers as strings
+        $touchedBy = Cache::get($this->ownerTouchKey($element->id, $element->dateUpdated->getTimestamp()));
+
+        return $touchedBy !== null && (int) $touchedBy === $userId;
     }
 
     /**

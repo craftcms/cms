@@ -80,7 +80,8 @@ JS, [
         $anyFail = false;
 
         foreach ($query->cursor() as $element) {
-            if (! Gate::check('save', $element)) {
+            // (A draft that shares a nested element can't authorize changing it in a live owner.)
+            if (! Gate::check('saveWithOwners', $element)) {
                 continue;
             }
 

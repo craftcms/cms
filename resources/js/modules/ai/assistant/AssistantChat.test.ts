@@ -26,6 +26,7 @@ import {useElementPresentations} from '@/modules/elements/element-presentations'
 import {AssistantRequestError, registerAssistantScreen} from './assistant';
 import {registerAssistantEditor} from './context';
 import AssistantChat from './AssistantChat.vue';
+import {CUT_OFF} from './chat';
 
 const ENTRY = 'CraftCms\\Cms\\Entry\\Elements\\Entry';
 
@@ -321,6 +322,17 @@ describe('AssistantChat', () => {
 
     expect(container.querySelector('[role=alert]')?.textContent).toContain(
       'The AI assistant is disabled.'
+    );
+  });
+
+  it('says the reply was cut off when it was', async () => {
+    chat.error.value = Object.assign(new Error('The reply was cut off.'), {
+      code: CUT_OFF,
+    });
+    await flush();
+
+    expect(container.querySelector('[role=alert]')?.textContent).toContain(
+      'The reply was cut off.'
     );
   });
 

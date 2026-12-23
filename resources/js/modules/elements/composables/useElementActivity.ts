@@ -1,13 +1,16 @@
 import {actionClient} from '@craftcms/ui';
 import {useDocumentVisibility, useIntervalFn} from '@vueuse/core';
 import {readonly, ref, watch} from 'vue';
+import type {UserAvatarData} from '@/common/types';
 
 /** One person currently working on the element. */
 export interface ElementActivityEntry {
   userId: number;
   userName: string;
-  /** Server-rendered avatar. */
+  /** Server-rendered thumbnail. */
   userThumb: string;
+  /** The `<craft-avatar>` attributes that show the user. */
+  userAvatar: UserAvatarData;
   type: string;
   message: string;
 }
@@ -78,11 +81,16 @@ export function useElementActivity(options: Options) {
         return;
       }
 
+      // Saving a nested element bumps its owners' stamps too, so the server
+      // flags stamps that came from this user's own nested saves.
       const elementChanged =
-        elementStamp !== null && data.updatedTimestamp !== elementStamp;
+        elementStamp !== null &&
+        data.updatedTimestamp !== elementStamp &&
+        !data.updatedBySelf;
       const canonicalChanged =
         canonicalStamp !== null &&
-        data.canonicalUpdatedTimestamp !== canonicalStamp;
+        data.canonicalUpdatedTimestamp !== canonicalStamp &&
+        !data.canonicalUpdatedBySelf;
 
       if (elementChanged || canonicalChanged) {
         isStale.value = true;

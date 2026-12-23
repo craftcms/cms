@@ -16,6 +16,7 @@ use CraftCms\Cms\Gql\Arguments\Transform;
 use CraftCms\Cms\Gql\Attributes\Gql;
 use CraftCms\Cms\Gql\Contracts\ArgumentHandlerInterface;
 use CraftCms\Cms\Gql\GqlArguments;
+use CraftCms\Cms\Gql\Handlers\Language;
 use CraftCms\Cms\Gql\Handlers\RelatedAssets;
 use CraftCms\Cms\Gql\Handlers\RelatedEntries;
 use CraftCms\Cms\Gql\Handlers\RelatedUsers;
@@ -33,6 +34,7 @@ it('contains its built-in handlers in order', function () {
         'relatedToUsers' => RelatedUsers::class,
         'site' => Site::class,
         'siteId' => SiteId::class,
+        'language' => Language::class,
     ]);
 });
 
