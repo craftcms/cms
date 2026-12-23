@@ -26,6 +26,7 @@ use CraftCms\Cms\Asset\Events\AssetFileChanged;
 use CraftCms\Cms\Asset\Events\AssetFileHandling;
 use CraftCms\Cms\Asset\Events\AssetUrlDefined;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
+use CraftCms\Cms\Asset\Events\AssetUrlsBySizeResolving;
 use CraftCms\Cms\Asset\Exceptions\AssetException;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformException;
 use CraftCms\Cms\Asset\Exceptions\FileException;
@@ -2007,6 +2008,9 @@ class Asset extends Element
     #[AllowedInSandbox]
     public function getUrlsBySize(array $sizes, mixed $transform = null): array
     {
+        event($event = new AssetUrlsBySizeResolving($this, $transform));
+        $transform = $event->transform;
+
         $urls = [];
         $result = $transform !== null ? $this->_tryTransform($transform) : null;
 

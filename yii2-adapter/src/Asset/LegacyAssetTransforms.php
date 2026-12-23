@@ -7,6 +7,7 @@ namespace CraftCms\Yii2Adapter\Asset;
 use BadMethodCallException;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
+use CraftCms\Cms\Asset\Events\AssetUrlsBySizeResolving;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
@@ -19,7 +20,7 @@ use WeakMap;
 /**
  * Transforms set on native assets with the legacy `setTransform()` method.
  *
- * They only apply to the asset's URL, not its width, height or `<img>` tag.
+ * They only apply to the asset's URL and srcset URLs, not its width, height or `<img>` tag.
  */
 #[Scoped]
 class LegacyAssetTransforms
@@ -62,6 +63,14 @@ class LegacyAssetTransforms
         }
 
         return $asset;
+    }
+
+    /**
+     * Sizes srcset URLs from the transform, like Craft 5, so `2x` is twice the transform's width.
+     */
+    public function handleUrlsBySizeResolving(AssetUrlsBySizeResolving $event): void
+    {
+        $event->transform ??= $this->transforms[$event->asset] ?? null;
     }
 
     public function handleUrlResolving(AssetUrlResolving $event): void
