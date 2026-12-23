@@ -117,20 +117,27 @@ abstract class BenchCase
     }
 
     /**
-     * Handles a control panel request as the given user, failing unless it succeeds.
+     * Requests a site page as a guest, or a control panel page as the given user.
      */
-    protected function request(string $path, string $username): void
+    protected function request(string $path, ?string $username = null): void
     {
+        // Console mode selects CP templates and skips some permission checks.
+        $_ENV['APP_RUNNING_IN_CONSOLE'] = $_SERVER['APP_RUNNING_IN_CONSOLE'] = 'false';
         $app = $this->createApplication();
-        $user = User::query()->where('username', $username)->firstOrFail();
-        $this->actingAs($app, $user);
+        $uri = '/'.ltrim($path, '/');
+
+        if ($username !== null) {
+            $user = User::query()->where('username', $username)->firstOrFail();
+            $this->actingAs($app, $user);
+            $uri = '/'.Cms::config()->routing->cpTrigger.$uri;
+        }
 
         $kernel = $app->make(Kernel::class);
-        $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/'.ltrim($path, '/'));
+        $request = Request::create($uri);
         $response = $kernel->handle($request);
 
         if ($response->getStatusCode() !== 200) {
-            throw new RuntimeException(sprintf('%s returned %d for %s.', $path, $response->getStatusCode(), $username));
+            throw new RuntimeException(sprintf('%s returned %d for %s.', $path, $response->getStatusCode(), $username ?? 'guest'));
         }
 
         $kernel->terminate($request, $response);
