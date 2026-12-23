@@ -13,6 +13,7 @@
 - Fixed a bug where OAuth login buttons didn’t work in site templates. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#22014](https://github.com/craftcms/cms/pull/22014))
+- Fixed a JavaScript error that occurred when clicking a link on the front-end login page. ([#22014](https://github.com/craftcms/cms/pull/22014))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
