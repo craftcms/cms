@@ -469,7 +469,10 @@ export class CardViewDesigner extends Base {
       this.abortController.abort();
     }
 
-    this.abortController = new AbortController();
+    // Each request keeps its own controller: one a newer request superseded
+    // leaves the loading state and the preview to that newer one.
+    const controller = new AbortController();
+    this.abortController = controller;
 
     let response;
     try {
@@ -496,7 +499,7 @@ export class CardViewDesigner extends Base {
               }
             : {}),
         },
-        {signal: this.abortController.signal}
+        {signal: controller.signal}
       );
     } catch (e: any) {
       if (!isCancel(e)) {
@@ -505,12 +508,14 @@ export class CardViewDesigner extends Base {
       }
       // otherwise the request was canceled by a newer preview — ignore.
     } finally {
-      this.$previewContainer.classList.remove('loading');
-      announce(t('Loading complete'));
-      this.abortController = null;
+      if (this.abortController === controller) {
+        this.$previewContainer.classList.remove('loading');
+        announce(t('Loading complete'));
+        this.abortController = null;
+      }
     }
 
-    if (response) {
+    if (response && !controller.signal.aborted) {
       // The new card keeps the old one's snapped height until it's snapped
       // itself, so it doesn't show at its natural height for a frame first,
       // with a cover card's content a few pixels higher.

@@ -372,6 +372,49 @@ it('re-renders the preview once the owner’s name or icon settle', () => {
   document.body.innerHTML = '';
 });
 
+it('shows only the newest preview, however its earlier requests end', async () => {
+  document.body.innerHTML = `<div class="cvd"><div class="cvd-preview"></div></div>`;
+  const {actionClient} =
+    await import('@craftcms/ui/utilities/api/actionClient');
+  const responses: Array<(html: string) => void> = [];
+  const post = vi.spyOn(actionClient, 'post').mockImplementation(
+    (_url, _data, config) =>
+      new Promise((resolve, reject) => {
+        responses.push((previewHtml) => resolve({data: {previewHtml}} as any));
+        config?.signal?.addEventListener('abort', () =>
+          reject({isHttpError: true, code: 'ERR_CANCELED'})
+        );
+      })
+  );
+
+  // SAFETY: This test deliberately creates a CardViewDesigner without running its DOM-heavy constructor.
+  const designer = Object.create(
+    CardViewDesigner.prototype
+  ) as CardViewDesigner;
+  designer.$container = document.querySelector('.cvd')!;
+  designer.$previewContainer = document.querySelector('.cvd-preview');
+  designer.abortController = null;
+  (designer as any).designer = {config: {}, settings: {elementType: 'Entry'}};
+  designer.observePreviewCard = () => {};
+  const preview = designer.$previewContainer!;
+
+  const first = designer.updatePreview();
+  const second = designer.updatePreview();
+  await first;
+
+  // The first request's end doesn't end the second's.
+  expect(preview.classList.contains('loading')).toBe(true);
+  expect(designer.abortController).not.toBeNull();
+
+  responses[1]!('<p>Newest</p>');
+  await second;
+  expect(preview.textContent).toBe('Newest');
+  expect(preview.classList.contains('loading')).toBe(false);
+
+  post.mockRestore();
+  document.body.innerHTML = '';
+});
+
 it('shows the preview’s status only while the owner shows the Status field', () => {
   document.body.innerHTML = `
     <form>
