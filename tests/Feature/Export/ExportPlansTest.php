@@ -389,6 +389,33 @@ it('exports sensitive data a plan leaves unmasked only when someone who can expo
     'can’t' => [[], "Username,Email\njo,\n"],
 ]);
 
+it('lets only people who can export sensitive data download a run with sensitive data unmasked', function (array $runnerPermissions, array $downloaderPermissions, bool $canDownload) {
+    $runner = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'triggerExportPlans', ...$runnerPermissions])->createElement();
+    $downloader = UserModel::factory()->withPermissions(['accessCp', 'viewExportPlans', 'triggerExportPlans', ...$downloaderPermissions])->createElement();
+    UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
+    $plan = new ExportPlan(['editable' => true])
+        ->name('People')
+        ->handle('people')
+        ->source(new UserExportSource(['orderBy' => 'id desc', 'limit' => 1]), columns: [
+            ['key' => 'username'],
+            ['key' => 'email', 'mask' => 'none'],
+        ]);
+    expect(app(ExportPlans::class)->savePlan($plan))->toBeTrue();
+    $run = Export::dispatchExport(app(ExportPlans::class)->getPlanByHandle('people'), ExportRunTrigger::ControlPanel, $runner->id)->refresh();
+
+    actingAs($downloader);
+
+    get(ExportRuns::downloadUrl($run))->assertStatus($canDownload ? 200 : 403);
+    expect(app(ExportRuns::class)->toArray($run, $downloader))->toMatchArray([
+        'downloadUrl' => $canDownload ? ExportRuns::downloadUrl($run) : null,
+        'downloadNote' => $canDownload ? null : 'Contains sensitive data, which only people who can export sensitive data can download.',
+    ]);
+})->with([
+    'unmasked, and the downloader can export sensitive data' => [['exportSensitiveData'], ['exportSensitiveData'], true],
+    'unmasked, and the downloader can’t' => [['exportSensitiveData'], [], false],
+    'masked, as its runner couldn’t export sensitive data' => [[], [], true],
+]);
+
 it('includes sensitive data in an element index export only when someone who can export it asks', function (array $permissions, bool $include, string $file) {
     UserModel::factory()->createElement(['username' => 'jo', 'email' => 'jo@example.com']);
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'editUsers', ...$permissions])->createElement());

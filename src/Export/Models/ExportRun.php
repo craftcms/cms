@@ -33,6 +33,7 @@ use Override;
  * @property int|null $size
  * @property string|null $error
  * @property list<string>|null $warnings What the run couldn't export as asked, such as files without public URLs.
+ * @property bool $sensitive Whether the file has sensitive data unmasked, which only people who can export sensitive data can download.
  * @property CarbonInterface|null $dateStarted
  * @property CarbonInterface|null $dateFinished
  * @property CarbonInterface $dateCreated
@@ -52,6 +53,7 @@ class ExportRun extends BaseModel
             'status' => ExportRunStatus::class,
             'trigger' => ExportRunTrigger::class,
             'warnings' => 'array',
+            'sensitive' => 'boolean',
             'dateStarted' => 'datetime',
             'dateFinished' => 'datetime',
         ];

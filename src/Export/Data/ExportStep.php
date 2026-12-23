@@ -239,6 +239,39 @@ class ExportStep
     }
 
     /**
+     * Returns whether the step exports any sensitive data unmasked: a sensitive column, or a nested field in one,
+     * that's set to Don't mask, while unmasked data is allowed.
+     */
+    public function exportsUnmaskedSensitiveData(): bool
+    {
+        if (! $this->allowUnmasked) {
+            return false;
+        }
+
+        $masks = $this->resolvedMasks();
+
+        foreach ($this->source->columns($this->columnKeys()) as $column) {
+            $layoutColumns = $column->layouts !== [] ? $column->layouts : [$column];
+
+            foreach ($layoutColumns as $uid => $layoutColumn) {
+                $mask = $column->layouts !== [] ? $masks[$column->key][$uid] : $masks[$column->key];
+
+                if ($layoutColumn->sensitive && $mask === ExportMask::None) {
+                    return true;
+                }
+            }
+        }
+
+        foreach ($this->columns as $column) {
+            if (is_array($column['nested'] ?? null) && $column['nested'] !== ExportColumn::withoutUnmaskedNested($column['nested'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Returns the transformer to reshape rows with, if the step has one.
      */
     public function transformerInstance(): ?BaseExportTransformer

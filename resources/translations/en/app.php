@@ -1517,6 +1517,7 @@ return [
     'Connections' => 'Connections',
     'Constraints' => 'Constraints',
     'Contact Developer Support' => 'Contact Developer Support',
+    'Contains sensitive data, which only people who can export sensitive data can download.' => 'Contains sensitive data, which only people who can export sensitive data can download.',
     'Content Block' => 'Content Block',
     'Content Blocks' => 'Content Blocks',
     'Content' => 'Content',

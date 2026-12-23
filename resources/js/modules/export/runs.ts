@@ -27,6 +27,8 @@ export interface ExportRun {
   started: {label: string; title: string};
   expires: {label: string; title: string} | null;
   downloadUrl: string | null;
+  /** Why the file can't be downloaded, when it has sensitive data unmasked. */
+  downloadNote: string | null;
 }
 
 export function unfinished(run: ExportRun): boolean {

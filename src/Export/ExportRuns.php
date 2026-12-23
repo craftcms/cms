@@ -63,6 +63,7 @@ class ExportRuns
             'userId' => $userId,
             'trigger' => $trigger,
             'format' => $plan->format,
+            'sensitive' => (bool) $plan->step?->exportsUnmaskedSensitiveData(),
             'filename' => ($filename ?? ($plan->handle !== null ? $plan->handle.'-export-'.now()->format('Y-m-d') : null) ?? $plan->step?->source->filename() ?? 'export').'.'.($formatClass !== null ? $formatClass::extension() : $plan->format),
         ]);
 
@@ -219,11 +220,17 @@ class ExportRuns
 
     /**
      * Returns whether a user can download a run's file: the user who started it can, and so can anyone who can run
-     * export plans, for a plan's run.
+     * export plans, for a plan's run. A file with sensitive data unmasked also needs the `exportSensitiveData`
+     * permission.
      */
     public function canDownload(ExportRun $run, ?CraftUser $user): bool
     {
         if ($user === null) {
+            return false;
+        }
+
+        // whoever downloads a file with sensitive data unmasked needs to be able to export it now, even its own user
+        if ($run->sensitive && ! Gate::forUser($user)->allows('exportSensitiveData')) {
             return false;
         }
 
@@ -263,6 +270,9 @@ class ExportRuns
                 ? self::dateLabel($run->dateFinished->copy()->addDays(self::FILE_LIFETIME_DAYS))
                 : null,
             'downloadUrl' => $downloadable && $this->canDownload($run, $viewer) ? self::downloadUrl($run) : null,
+            'downloadNote' => $downloadable && $run->sensitive && ! $this->canDownload($run, $viewer)
+                ? t('Contains sensitive data, which only people who can export sensitive data can download.')
+                : null,
         ];
     }
 

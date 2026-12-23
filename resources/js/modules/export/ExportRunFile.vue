@@ -1,7 +1,8 @@
 <script setup lang="ts">
   /**
    * An export run's file: a link to download it while it's kept, with when
-   * it's deleted, or its name once it's gone or if the run didn't finish.
+   * it's deleted, or its name once it's gone, if the run didn't finish, or
+   * with why it can't be downloaded.
    */
   import {t} from '@craftcms/ui';
   import {useId} from 'vue';
@@ -33,7 +34,12 @@
         </template>
       </span>
     </template>
-    <span v-else class="text-quiet">{{ run.filename }}</span>
+    <span v-else class="text-quiet"
+      >{{ run.filename
+      }}<template v-if="run.downloadNote">
+        · {{ run.downloadNote }}</template
+      ></span
+    >
   </span>
 </template>
 
