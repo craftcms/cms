@@ -13,6 +13,7 @@ use Codeception\Stub\Expected;
 use Craft;
 use craft\elements\Category;
 use craft\events\ConfigEvent;
+use craft\fieldlayoutelements\CustomField;
 use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\ProjectConfigData;
@@ -440,7 +441,7 @@ class ProjectConfigTest extends TestCase
                             'cccccccc-cccc-4ccc-8ccc-cccccccccccc' => [
                                 'tabs' => [[
                                     'name' => 'Content',
-                                    'elements' => [['type' => 'craft\\fieldlayoutelements\\CustomField']],
+                                    'elements' => [['type' => CustomField::class]],
                                 ]],
                             ],
                         ],
