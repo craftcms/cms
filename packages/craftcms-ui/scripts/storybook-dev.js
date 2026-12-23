@@ -11,16 +11,32 @@ if (portFlag !== -1) {
   args.splice(portFlag, 2);
 }
 
-const isFree = (port, host) =>
+// Probe the host Storybook will bind, or both stacks when it picks its own.
+const hostFlag = args.findIndex((arg) => arg === '-h' || arg === '--host');
+const hosts = hostFlag === -1 ? ['::', '127.0.0.1'] : [args[hostFlag + 1]];
+
+// Only a port in use is busy. A host the machine can't bind at all, such as
+// `::` with IPv6 off, rules out no port.
+const isBusy = (port, host) =>
   new Promise((resolve) => {
     const server = createServer()
-      .once('error', () => resolve(false))
-      .once('listening', () => server.close(() => resolve(true)))
+      .once('error', (error) => resolve(error.code === 'EADDRINUSE'))
+      .once('listening', () => server.close(() => resolve(false)))
       .listen(port, host);
   });
 
+const isFree = async (port) => {
+  for (const host of hosts) {
+    if (await isBusy(port, host)) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
 let port = start;
-while (!((await isFree(port, '::')) && (await isFree(port, '127.0.0.1')))) {
+while (!(await isFree(port))) {
   port++;
 }
 
