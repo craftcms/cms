@@ -79,7 +79,7 @@ class Connection extends DatabaseConnection
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(function(BackupCreating $event) {
+        EventFacade::listen(function (BackupCreating $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -96,7 +96,7 @@ class Connection extends DatabaseConnection
             $event->ignoreTables = self::_normalizeLegacyTableNames($yiiEvent->ignoreTables ?? []);
         });
 
-        EventFacade::listen(function(BackupCreated $event) {
+        EventFacade::listen(function (BackupCreated $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -110,7 +110,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestoring $event) {
+        EventFacade::listen(function (BackupRestoring $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -124,7 +124,7 @@ class Connection extends DatabaseConnection
             ]));
         });
 
-        EventFacade::listen(function(BackupRestored $event) {
+        EventFacade::listen(function (BackupRestored $event) {
             $db = Craft::$app->getDb();
             if ($event->connection->getName() !== $db->getLaravelConnection()->getName()) {
                 return;
@@ -373,7 +373,7 @@ class Connection extends DatabaseConnection
     private static function _normalizeLegacyTableNames(array $tables): array
     {
         return array_map(
-            static fn(string $table) => Table::withoutYiiPlaceholder($table),
+            static fn (string $table) => Table::withoutYiiPlaceholder($table),
             $tables,
         );
     }

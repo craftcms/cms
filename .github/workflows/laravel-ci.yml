@@ -115,7 +115,10 @@ jobs:
     needs: [pint, phpstan, rector]
     name: 'Tests / ${{ matrix.os }} / PHP ${{ matrix.php }} / ${{ matrix.db }}'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # Private repos get 2-vCPU runners, where a full suite takes up to about
+    # 36 minutes on Linux and 34 on Windows. Public repos get 4 vCPUs and
+    # finish in under 25, so they keep a tighter limit to catch hangs sooner.
+    timeout-minutes: ${{ github.event.repository.private && 45 || 30 }}
     strategy:
       fail-fast: true
       matrix:
@@ -203,6 +206,23 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
             libvips42t64
+
+      # The backup tests run pg_dump, which refuses to dump a newer server than
+      # itself, and postgres:latest can be newer than the runner's client.
+      - name: Install the PostgreSQL client
+        if: matrix.os == 'ubuntu-latest' && matrix.db == 'pgsql'
+        run: |
+          major=$(PGPASSWORD=mysecretpassword psql -h 127.0.0.1 -U root -d craft_test -tAc 'SHOW server_version_num' | cut -c1-2)
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            postgresql-common
+          # Adds the PostgreSQL apt repository, which has every major version's client
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=20 \
+            "postgresql-client-$major"
+          pg_dump --version
 
       - name: Copy tests .env
         shell: bash

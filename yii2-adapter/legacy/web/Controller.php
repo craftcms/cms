@@ -10,6 +10,7 @@ namespace craft\web;
 
 use Craft;
 use craft\events\DefineBehaviorsEvent;
+use craft\helpers\App;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
@@ -22,6 +23,7 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use yii\base\Action;
+use yii\base\InlineAction;
 use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\web\BadRequestHttpException;
@@ -142,6 +144,14 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
+     * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
+    }
+
+    /**
      * This method is invoked right before an action is executed.
      *
      * The method will trigger the [[EVENT_BEFORE_ACTION]] event. The return value of the method
@@ -203,10 +213,26 @@ abstract class Controller extends \yii\web\Controller
         $isLive = !app()->isDownForMaintenance();
         $test = $isLive ? self::ALLOW_ANONYMOUS_LIVE : self::ALLOW_ANONYMOUS_OFFLINE;
 
+        // Controllers may set $allowAnonymous to a bool after init(), such as in beforeAction()
+        if (is_bool($this->allowAnonymous)) {
+            $this->allowAnonymous = (int)$this->allowAnonymous;
+        }
+
         if (is_int($this->allowAnonymous)) {
             $allowAnonymous = $this->allowAnonymous;
         } else {
             $allowAnonymous = $this->allowAnonymous[$action->id] ?? self::ALLOW_ANONYMOUS_NEVER;
+
+            // Also honor keys that name an inline action the way Yii 2.0.55 and earlier allowed, such as `step-2`
+            // for `step2`, unless that key is an action of its own
+            if ($action instanceof InlineAction) {
+                $actionMap = $this->actions();
+                foreach ($this->allowAnonymous as $key => $value) {
+                    if (!isset($actionMap[$key]) && $key !== $action->id && App::normalizeActionId($key) === $action->id) {
+                        $allowAnonymous |= $value;
+                    }
+                }
+            }
         }
 
         if (!($test & $allowAnonymous)) {

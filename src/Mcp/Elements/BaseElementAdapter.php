@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Mcp\Elements;
 
 use CraftCms\Cms\Element\Attributes\ElementProperty;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementActivity;
@@ -280,6 +281,11 @@ abstract class BaseElementAdapter implements ElementAdapter
         $this->authorizeSave($actor, $element);
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
+
+        // Attributes such as an address's ownerId can move a nested element into a live owner
+        if ($element instanceof NestedElementInterface && ! Gate::forUser($actor)->allows('saveWithOwners', $element)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
 
         return $this->save($element, $actor);
     }

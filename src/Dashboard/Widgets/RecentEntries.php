@@ -303,7 +303,7 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
         return 'craft:widget-recent-entries';
     }
 
-    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, dateLang: ?string, authors: list<array{id: int|null, name: string, thumbHtml: ?string}>}>} */
+    /** @return array{entries: list<array{id: int|null, url: ?string, title: string, thumbHtml: ?string, section: ?string, dateCreated: ?string, dateLabel: ?string, dateLang: ?string, authors: list<array{id: int|null, name: string, avatar: array{label: string, src: string|null, srcset: string|null, animated: bool|null, style: string}}>}>} */
     public function props(): array
     {
         // Entries pulled from a single section don't need it named, as the default title already does.
@@ -325,28 +325,11 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
                     ? array_values(array_map(fn (User $author): array => [
                         'id' => $author->id,
                         'name' => $author->getUiLabel(),
-                        'thumbHtml' => self::authorThumbHtml($author),
+                        'avatar' => $author->getAvatar(24),
                     ], $entry->getAuthors()))
                     : [],
             ])->values()->all(),
         ];
-    }
-
-    /**
-     * Returns an author's thumbnail without its SVG title, which browsers show as a tooltip of their own.
-     *
-     * The widget names each author with a tooltip on the avatar around it instead, so the SVG is hidden rather than
-     * left as an image without a name.
-     */
-    private static function authorThumbHtml(User $author): ?string
-    {
-        $html = $author->getThumbHtml(24);
-
-        return $html === null ? null : preg_replace(
-            ['#<title>.*?</title>#s', '#(<svg\b[^>]*?) role="img"#'],
-            ['', '$1 aria-hidden="true"'],
-            $html,
-        );
     }
 
     /**

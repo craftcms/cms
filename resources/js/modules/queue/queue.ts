@@ -270,10 +270,10 @@ export class QueueService extends EventTarget {
     if (a === null && b === null) return true;
     if (a === null || b === null) return false;
     return (
-      a.id === b.id &&
+      a.uid === b.uid &&
       a.progress === b.progress &&
       a.progressLabel === b.progressLabel &&
-      a.status === b.status
+      a.status.value === b.status.value
     );
   }
 

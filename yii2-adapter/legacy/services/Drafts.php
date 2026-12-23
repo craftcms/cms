@@ -191,7 +191,7 @@ class Drafts extends Component
             self::EVENT_BEFORE_APPLY_DRAFT => DraftApplying::class,
             self::EVENT_AFTER_APPLY_DRAFT => DraftApplied::class,
         ] as $old => $new) {
-            Event::listen($new, function(\CraftCms\Cms\Element\Events\DraftEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\Element\Events\DraftEvent $event) use ($old) {
                 if (Craft::$app->getDrafts()->hasEventHandlers($old)) {
                     $yiiEvent = new DraftEvent([
                         'canonical' => $event->canonical,

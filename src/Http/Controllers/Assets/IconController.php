@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Cp\Enums\Theme;
-use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -20,8 +19,7 @@ readonly class IconController
     use RespondsWithFlash;
 
     /**
-     * Only browsers may cache icons, as {@see SetHeaders} requires for control panel responses, since they’re sent
-     * with the session cookie.
+     * Only browsers may cache icons, since they’re sent with the session cookie.
      */
     private const array HEADERS = [
         'Content-Type' => 'image/svg+xml',
@@ -30,9 +28,10 @@ readonly class IconController
 
     public function __invoke(Request $request, ?string $extension = null): Response
     {
-        // Files without an extension get a blank icon
-        $extension = $request->input('extension', $extension) ?? '';
-        $dark = $request->input('theme') === Theme::Dark->value;
+        // Files without an extension get a blank icon. Browsers cache icons under the URL, so a request body mustn't
+        // pick the icon.
+        $extension = $request->query('extension', $extension) ?? '';
+        $dark = $request->query('theme') === Theme::Dark->value;
 
         try {
             $svg = AssetsHelper::iconSvg(

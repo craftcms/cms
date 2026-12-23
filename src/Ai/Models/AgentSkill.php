@@ -8,6 +8,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\Shared\Concerns\HasUid;
 use Illuminate\Support\Str;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * A skill for the AI assistant: instructions for a kind of task, which the assistant follows when a task matches its
@@ -44,6 +45,31 @@ class AgentSkill extends BaseModel
     {
         $slug = Str::slug(Str::ascii($this->title)) ?: 'skill';
 
-        return Str::limit($slug, 50, '')."-{$this->id}";
+        // Agent Skills names can’t have two hyphens in a row, which cutting the slug after one would leave.
+        return rtrim(Str::limit($slug, 50, ''), '-')."-{$this->id}";
+    }
+
+    /**
+     * The skill’s `SKILL.md` URI, which MCP clients that support skills read it by.
+     */
+    public function uri(): string
+    {
+        return "skill://{$this->name()}/SKILL.md";
+    }
+
+    /**
+     * The skill as an Agent Skills `SKILL.md` file, with its name and description as frontmatter.
+     */
+    public function markdown(): string
+    {
+        return "---\n".Yaml::dump($this->frontmatter())."---\n\n$this->body\n";
+    }
+
+    /**
+     * @return array{name: string, description: string}
+     */
+    public function frontmatter(): array
+    {
+        return ['name' => $this->name(), 'description' => $this->description];
     }
 }

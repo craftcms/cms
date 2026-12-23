@@ -190,7 +190,7 @@ it('sets cache headers by whether the session is saved', function (string $path,
     'arrives with a session cookie' => ['/cached-reads', true, 'no-store, private'],
 ]);
 
-it('saves the session when a queued header contains the CSRF token', function () {
+it('saves the session when a header set through ResponseHeaders contains the CSRF token', function () {
     Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('header-token', function () {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-CSRF-Token', csrf_token());

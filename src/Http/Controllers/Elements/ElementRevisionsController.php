@@ -120,7 +120,7 @@ class ElementRevisionsController
             abort(400, 'No revision was identified by the request.');
         }
 
-        Gate::authorize('save', $element->getCanonical(true));
+        Gate::authorize('saveCanonical', $element);
 
         $canonical = $revisions->revertToRevision($element, $this->request->craftUser()?->getCraftUserId());
 

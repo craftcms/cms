@@ -67,6 +67,17 @@ class SandboxSecretsTarget
     }
 }
 
+class SandboxFiberPause
+{
+    #[AllowedInSandbox]
+    public function pause(): string
+    {
+        Fiber::suspend();
+
+        return '';
+    }
+}
+
 class AllowedSandboxPropertyTarget
 {
     #[AllowedInSandbox]
@@ -146,6 +157,27 @@ it('doesn’t let sandboxed templates replace the content of safe strings', func
     'Markup::withContent()' => [new Markup('original', 'UTF-8'), '{{ safe.withContent("<script>") }}'],
     'HtmlString constructor' => [new HtmlString('original'), '{% set x = safe.__construct("<script>") %}{{ safe }}'],
 ]);
+
+it('keeps the sandbox enabled for a sandboxed render while another one finishes', function () {
+    $vars = ['pause' => new SandboxFiberPause, 'target' => new AllowedSandboxMethodTarget];
+    $first = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}', $vars));
+    $second = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}{{ target.blockedMethod() }}', $vars));
+
+    $level = ob_get_level();
+
+    try {
+        $first->start();
+        $second->start();
+        $first->resume();
+
+        expect(fn () => $second->resume())->toThrow(SecurityNotAllowedMethodError::class);
+    } finally {
+        // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+    }
+});
 
 it('lets sandboxed templates test values without converting them to strings', function (string $template, string $expected) {
     $vars = [

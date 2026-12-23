@@ -197,7 +197,7 @@ class QueueComponent extends Queue
      */
     public function getJobInfo(?int $limit = null): array
     {
-        return app(JobProgress::class)->getJobInfo($limit)->map(fn(JobProgressModel $job) => [
+        return app(JobProgress::class)->getJobInfo($limit)->map(fn (JobProgressModel $job) => [
             'id' => $job->uid,
             'dateCreated' => $job->dateCreated,
             'uid' => $job->uid,

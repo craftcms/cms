@@ -71,6 +71,7 @@ The Craft workspace skills cover processes shared with Craft 5 and the plugin re
 ### Releasing
 
 - Release Craft 6 from `6.x`. The version is `VERSION` in `src/Cms.php`, and the Finish commit bumps it.
+- Until 6.0.0 ships, `6.x` takes bug fixes, improvements, and features. After that, bug fixes target `6.x`, and improvements and features, including performance improvements that fix nothing broken, target the next-minor branch, such as `6.1`, as the `pr` skill's "Target branch" section describes.
 - `6.x` gets Craft 5 fixes through the next-minor 5.x branch, such as `5.13`. When releasing both majors, finish the 5.x release and merge it forward into `6.x` first.
 - Unreleased security fixes are on `6.x-internal` in craftcms/cms-internal.
 
@@ -155,7 +156,7 @@ queues. The `merging-pull-requests` skill's safeguards still apply.
 - End a turn only when the work is done, when nothing can move without me, or when the blocker is deliberate, such as a protected branch or access I withheld. Don't end it with a summary that announces the next step instead of taking it, with an offer to continue, or with a list of decisions that don't block the rest of the work.
 - Treat errors, timeouts, failing tests, and failing tools as problems to diagnose: read the error, fix the command, wait and retry, or use another tool.
 - Ask before you push, open a pull request or edit its title or body, post comments or reviews on GitHub, merge, delete remote branches, or discard changes you didn't make, such as with `git reset --hard` or `git checkout -- <path>`.
-- Never close or comment on GitHub issues or discussions on your own, including after merging the pull request that fixes them. Do either only when asked to for that issue or discussion.
+- Never close or comment on GitHub issues or discussions on your own. The exception: after you merge a PR into a branch other than the default, close the issues it fixes, without commenting, as the `pr` skill's "Closing fixed issues" section describes. Otherwise, do either only when asked to for that issue or discussion.
 - Don't ask before running tests, `composer ci`, `composer fix-cs`, `composer phpstan`, Pint, or `pnpm` scripts, installing dependencies from the lockfiles, starting dev servers, or creating local branches and worktrees.
 
 ## Reporting

@@ -1,7 +1,7 @@
 import {computed, type Ref} from 'vue';
 import {toRefs} from '@vueuse/core';
 import {usePage} from '@inertiajs/vue3';
-import type {BreadcrumbItem} from '@/common/types';
+import type {BreadcrumbItem, UserAvatarData} from '@/common/types';
 import type {CreatableSection} from '@/modules/elements/composables/useCreatableEntryTypes';
 
 export interface CpUser {
@@ -9,6 +9,10 @@ export interface CpUser {
   email: string | null;
   id: number | null;
   thumbHtml: string | null;
+  /** The `<craft-avatar>` attributes that show the user, at the account menu’s 40px size. */
+  avatar: UserAvatarData;
+  /** Whether `thumbHtml` comes from the user field layout’s thumb sources but isn’t an image, so it should be shown instead of the avatar. */
+  customThumb: boolean;
   /** The two `--color-{name}-500` palette colors of the user’s default photo’s gradient. */
   photoColors: [string, string];
   name: string | null;

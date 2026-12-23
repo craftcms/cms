@@ -13,7 +13,8 @@ use Illuminate\Http\Request;
  * same URL without the param, so leaked preview URLs end up at a page shared caches can store. {@see HandleTokenRequest}
  * rejects unknown and expired tokens before this runs.
  *
- * Skips actions because {@see HandleActionRequest} may have rewritten their URI.
+ * Skips actions because {@see HandleActionRequest} may have rewritten their URI, and control panel requests, whose
+ * responses shouldn't be stored.
  *
  * @since 6.0.0
  */
@@ -27,6 +28,7 @@ readonly class RedirectPreviewParams
             ! in_array($request->getMethod(), ['GET', 'HEAD'], true) ||
             $request->getHadToken() ||
             $request->isActionRequest() ||
+            $request->isCpRequest() ||
             ! array_any(self::PREVIEW_PARAMS, fn (string $param): bool => $request->query->has($param))
         ) {
             return $next($request);
@@ -48,7 +50,7 @@ readonly class RedirectPreviewParams
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
         $response = new RedirectResponse((string) preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url), 301);
 
-        // CollectCacheDependencies and ResolveSite still prevent caching control panel and site token responses.
+        // ResolveSite still prevents caching site token responses.
         return $response->setPublic();
     }
 }

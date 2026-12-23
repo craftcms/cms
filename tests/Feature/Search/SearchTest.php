@@ -212,6 +212,26 @@ describe('indexElementAttributes', function () {
         expect($keywords)->toContain('custom keywords');
     });
 
+    test('truncates multibyte keywords at a word boundary', function () {
+        $word = str_repeat('語', 7);
+        Event::listen(function (KeywordsIndexing $event) use ($word) {
+            if ($event->attribute === 'title') {
+                $event->keywords = trim(str_repeat("$word ", 3000));
+            }
+        });
+
+        $entry = createIndexedEntry('Test Entry');
+
+        $keywords = DB::table(Table::SEARCHINDEX)
+            ->where('elementId', $entry->id)
+            ->where('attribute', 'title')
+            ->value('keywords');
+
+        expect(strlen($keywords))->toBeLessThan(3000 * strlen("$word "))
+            ->and($keywords)->toEndWith(' ')
+            ->and(array_unique(array_filter(explode(' ', $keywords))))->toBe([1 => $word]);
+    });
+
     test('indexes the element again after a failed index', function () {
         $entry = createIndexedEntry('Original Title');
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
@@ -263,6 +283,12 @@ describe('searchElements', function () {
         replaceWithLegacySearchIndexRow($entry2, 'pear apple');
 
         expect(entryQuery()->search('teaser:apple')->ids())->toBe([$entry2->id]);
+    });
+
+    test('scores a phrase of zeros matching keywords made only of zeros as 0', function () {
+        $entry = createIndexedEntry('0 0');
+
+        expect(Search::searchElements(entryQuery()->search('"0 0"')))->toBe(["$entry->id-".Sites::getPrimarySite()->id => 0]);
     });
 
     test('returns empty results for non-matching query', function () {

@@ -48,7 +48,14 @@ export function groupParams(
     grouped[name] = [];
   }
 
-  const encode = (o: string) => encodeURIComponent(o).replace('%3D', '=');
+  // Encode the name and value separately, keeping the `=` between them
+  const encode = (o: string) => {
+    const i = o.indexOf('=');
+    if (i === -1) {
+      return encodeURIComponent(o);
+    }
+    return `${encodeURIComponent(o.substring(0, i))}=${encodeURIComponent(o.substring(i + 1))}`;
+  };
 
   paramLoop: for (const p of list.map((p) => decodeURIComponent(p))) {
     for (const name of deltaNames) {
