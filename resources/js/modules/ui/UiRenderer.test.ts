@@ -2113,6 +2113,40 @@ describe('UiRenderer', () => {
     ).not.toBeNull();
   });
 
+  it('keeps a collapsible group open when a refresh would close it', async () => {
+    const collapsible = (expanded: boolean) => {
+      const payload = clonePayload();
+      const group = required(payload.nodes[2], 'Expected the field group.');
+      delete group.props.asField;
+      Object.assign(group.props, {collapsible: true, expanded});
+      return payload;
+    };
+    const open = () =>
+      container.querySelector<HTMLElement & {open: boolean}>(
+        'craft-disclosure[data-ui-node="plain-text-field-limit"]'
+      )?.open;
+    const refresh = vi.fn();
+    app.unmount();
+    await mount(collapsible(false), {refresh});
+    expect(open()).toBe(false);
+
+    for (const [count, expanded] of [true, false].entries()) {
+      refresh.mockResolvedValueOnce(collapsible(expanded));
+      renderer.setValues([
+        {
+          path: ['settings', 'placeholder'],
+          value: `${count}`,
+          refreshable: true,
+        },
+      ]);
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(count + 1));
+      await vi.waitFor(() => expect(open()).toBe(true));
+      await nextTick();
+      await nextTick();
+      expect(open()).toBe(true);
+    }
+  });
+
   it('keeps nested condition changes in the surrounding UI values', async () => {
     const condition = clonePayload();
     condition.nodes = [required(condition.nodes[0], 'Expected a field.')];
