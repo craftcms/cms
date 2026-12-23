@@ -202,8 +202,11 @@ it('leaves users’ remember tokens out of raw exports', function () {
         'format' => 'json',
     ])->assertOk();
 
-    expect(array_column($response->json(), 'id'))->toContain($admin->id)
-        ->and($response->getContent())->not->toContain($token);
+    $content = $response->streamedContent();
+    $rows = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+
+    expect(array_column($rows, 'id'))->toContain($admin->id)
+        ->and($content)->not->toContain($token);
 });
 
 it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass) {
