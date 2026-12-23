@@ -15,6 +15,7 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Gate;
 use ReflectionMethod;
+use RuntimeException;
 
 /**
  * @since 6.0.0
@@ -25,6 +26,7 @@ class ElementPolicy
         'view',
         'save',
         'saveCanonical',
+        'saveWithOwners',
         'delete',
         'duplicate',
         'copy',
@@ -79,10 +81,80 @@ class ElementPolicy
             $fakeCanonical = clone $element;
             $fakeCanonical->draftId = null;
 
-            return Gate::forUser($user)->check('save', $fakeCanonical);
+            return Gate::forUser($user)->check('save', $fakeCanonical)
+                && $this->canChangeOwnersContent($user, $fakeCanonical);
         }
 
-        return Gate::forUser($user)->check('save', $element->getCanonical(true));
+        $canonical = $element->getCanonical(true);
+
+        if (! Gate::forUser($user)->check('save', $canonical) || ! $this->canChangeOwnersContent($user, $canonical)) {
+            return false;
+        }
+
+        // Applying a draft or reverting to a revision gives the canonical element the derivative's owners
+        // (a request can set a draft's primaryOwnerId), so check them too
+        if ($element->getIsDraft() || $element->getIsRevision()) {
+            $published = clone $element;
+            $published->draftId = null;
+            $published->revisionId = null;
+
+            return $this->canChangeOwnersContent($user, $published);
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the user can save the element as it is, including the content it will become part of
+     * in its owner and primary owner.
+     *
+     * Unlike `saveCanonical`, this checks the element itself rather than its canonical element,
+     * so use it when the element (which may be a derivative) is what gets saved.
+     */
+    public function saveWithOwners(CraftUser $user, ElementInterface $element): bool
+    {
+        return Gate::forUser($user)->check('save', $element)
+            && $this->canChangeOwnersContent($user, $element);
+    }
+
+    /**
+     * Drafts share their canonical owner’s nested elements until they’re edited, so a draft the user can save
+     * can authorize saving a shared nested element (to edit it within the draft). But saving a nested element
+     * whose owner or primary owner is live changes that owner’s content, which needs permission to save it.
+     */
+    private function canChangeOwnersContent(CraftUser $user, ElementInterface $element): bool
+    {
+        if (! $element instanceof NestedElementInterface || $element->getIsDraft() || $element->getIsRevision()) {
+            return true;
+        }
+
+        try {
+            // Include every saved owner: one loaded through a draft can also belong to a live owner
+            $owners = [$element->getPrimaryOwner(), $element->getOwner(), ...$element->getOwners(['revisions' => false])];
+        } catch (RuntimeException) {
+            return false;
+        }
+
+        $checkedIds = [];
+
+        foreach (array_filter($owners) as $owner) {
+            // The owner is usually the primary owner too; checking it again would repeat the recursion
+            if (isset($checkedIds[$owner->id])) {
+                continue;
+            }
+            $checkedIds[$owner->id] = true;
+
+            if ($owner->getIsDraft() || ! $owner->getIsCanonical()) {
+                // It belongs to a draft (including an unpublished one) or revision
+                continue;
+            }
+
+            if (! Gate::forUser($user)->check('saveCanonical', $owner)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

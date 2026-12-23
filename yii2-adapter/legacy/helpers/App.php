@@ -253,7 +253,7 @@ class App
      */
     public static function editions(): array
     {
-        return array_map(fn(Edition $edition) => $edition->value, Edition::cases());
+        return array_map(fn (Edition $edition) => $edition->value, Edition::cases());
     }
 
     /**
@@ -737,7 +737,7 @@ class App
         ];
 
         if ($driver === Connection::DRIVER_PGSQL && $dbConfig->setSchemaOnConnect && $dbConfig->schema) {
-            $config['on afterOpen'] = function(Event $event) use ($dbConfig) {
+            $config['on afterOpen'] = function (Event $event) use ($dbConfig) {
                 /** @var Connection $db */
                 $db = $event->sender;
                 $db->createCommand("SET search_path TO $dbConfig->schema;")->execute();
@@ -1228,7 +1228,7 @@ class App
                 // VerbFilter isn't an ActionFilter, but it looks up the action ID too
                 if ($behavior instanceof \yii\filters\VerbFilter) {
                     // Compare the verbs the way VerbFilter checks them: uppercased, in any order
-                    $verbs = function(string $id) use ($behavior): ?array {
+                    $verbs = function (string $id) use ($behavior): ?array {
                         $verbs = $behavior->actions[$id] ?? $behavior->actions['*'] ?? null;
                         if ($verbs === null) {
                             return null;
@@ -1267,7 +1267,7 @@ class App
                 }
 
                 // Mirror ActionFilter::getActionId() and its wildcard matching
-                $matchesAny = function(array $patterns, string $id) use ($controller, $owner): bool {
+                $matchesAny = function (array $patterns, string $id) use ($controller, $owner): bool {
                     if ($owner instanceof \yii\base\Module) {
                         $mid = $owner->getUniqueId();
                         $id = $controller->getUniqueId() . "/$id";
@@ -1282,7 +1282,7 @@ class App
                     }
                     return false;
                 };
-                $applies = fn(string $id): bool => (empty($behavior->only) || $matchesAny($behavior->only, $id)) && !$matchesAny($behavior->except, $id);
+                $applies = fn (string $id): bool => (empty($behavior->only) || $matchesAny($behavior->only, $id)) && !$matchesAny($behavior->except, $id);
 
                 $active = $applies($id1);
                 if ($active !== $applies($id2)) {

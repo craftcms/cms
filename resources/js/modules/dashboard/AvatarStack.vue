@@ -26,6 +26,16 @@
   <span v-if="people.length" class="avatar-stack">
     <template v-for="(person, index) in shown" :key="person.id ?? index">
       <span
+        v-if="person.avatar"
+        :id="`${idPrefix}-${index}`"
+        class="avatar-stack__avatar"
+        role="img"
+        tabindex="0"
+      >
+        <craft-avatar v-bind="person.avatar" decorative></craft-avatar>
+      </span>
+      <span
+        v-else
         :id="`${idPrefix}-${index}`"
         class="avatar-stack__avatar"
         role="img"
@@ -68,6 +78,10 @@
     inline-size: var(--_avatar-size);
     block-size: var(--_avatar-size);
     border-radius: var(--c-radius-full);
+  }
+
+  .avatar-stack__avatar craft-avatar {
+    --size: var(--_avatar-size);
   }
 
   .avatar-stack__avatar ~ .avatar-stack__avatar {

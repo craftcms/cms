@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp\Capabilities;
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Elements as ElementService;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Entries;
+use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Mcp\Attributes\RequiresPermission;
 use CraftCms\Cms\Mcp\ChangeWarnings;
 use CraftCms\Cms\Mcp\ElementLifecycle;
@@ -19,9 +22,13 @@ use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\Schema\ConfigurationSchema;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Serializers\ElementSerializer;
+use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Config as ConfigHelper;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Mcp\Schema\Result\CallToolResult;
@@ -187,6 +194,73 @@ readonly class Elements
     }
 
     /**
+     * Creates a preview token like the control panel’s Share button does, for the element’s preview targets.
+     *
+     * @param  int|null  $siteId  Site ID to preview the element in.
+     * @return array{targets: list<array{label: string, url: string}>, expires_at: string}
+     */
+    #[McpTool(
+        name: 'elements_preview_url',
+        description: 'Gets URLs that show an element as it is saved, like the control panel’s Share button, even if it’s disabled, scheduled, or in a disabled site. For entries, pass a saved draft’s or unpublished draft’s own ID or UID to preview the draft. Returns a URL for each of the element’s preview targets, starting with its own page. Anyone with a URL can view the element without signing in until expires_at, so only share it with people who should see the content.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function previewUrl(
+        #[Schema(definition: self::TypeSchema)]
+        string $type,
+        ?int $id = null,
+        #[Schema(format: 'uuid')]
+        ?string $uid = null,
+        ?int $siteId = null,
+    ): array {
+        $adapter = $this->adapter($type);
+        // Unlike adapters’ find(), this finds disabled elements of types without drafts too
+        $element = $this->lifecycle->find($adapter::elementType(), $id, $uid, $siteId);
+
+        if (! $adapter->canView($this->actor->user(), $element)) {
+            throw $this->notFound($adapter);
+        }
+
+        $targets = $element->getPreviewTargets();
+
+        if ($targets === []) {
+            throw new ToolCallException(sprintf('This %s has no URL to preview.', $element::lowerDisplayName()));
+        }
+
+        // No userId, so the token previews the element as it’s saved rather than the user’s provisional draft
+        $tokens = app(RouteTokens::class);
+        $duration = $tokens->previewTokenDuration();
+        $token = $tokens->createPreviewToken([
+            ActionRoute::uriForSegments(['preview', 'preview'], false), [
+                'elementType' => $element::class,
+                'canonicalId' => $element->getCanonicalId(),
+                'siteId' => $element->siteId,
+                'draftId' => $element->draftId,
+            ],
+        ]);
+
+        if ($token === false) {
+            throw new ToolCallException('Could not create a preview token.');
+        }
+
+        $config = Cms::config();
+        $params = [$config->routing->tokenParam => $token];
+
+        // Like element editors, let the URLs reach a disabled site, or the front end in maintenance mode
+        if (app()->isDownForMaintenance() || ! $element->getSite()->getEnabled()) {
+            $params[$config->routing->siteToken] = Crypt::encrypt(sprintf('%s:%s', $element->siteId, time()));
+            $duration = min($duration, ConfigHelper::durationInSeconds($config->security->defaultTokenDuration));
+        }
+
+        return [
+            'targets' => array_values(array_map(fn (array $target): array => [
+                'label' => (string) $target['label'],
+                'url' => Url::url($target['url'], $params),
+            ], $targets)),
+            'expires_at' => now()->utc()->addSeconds($duration)->toIso8601String(),
+        ];
+    }
+
+    /**
      * Returns the writable custom-field schema for an existing element, or for a new element described by the context.
      *
      * @param  int|null  $id  Existing element ID.
@@ -302,6 +376,11 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
+        // A draft that shares a nested element can't authorize changing it in a live owner
+        if ($element instanceof NestedElementInterface && ! Gate::forUser($actor)->allows('saveWithOwners', $element)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
+
         return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
@@ -338,6 +417,16 @@ readonly class Elements
 
         if ($element->getIsDraft()) {
             throw new ToolCallException('Use drafts_delete to delete a draft.');
+        }
+
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        if (
+            $element instanceof NestedElementInterface &&
+            $element->getPrimaryOwnerId() &&
+            $element->getIsCanonical() &&
+            ! Gate::forUser($this->actor->user())->allows('saveCanonical', $element)
+        ) {
+            throw $this->notFound($adapter);
         }
 
         $inheritor = null;

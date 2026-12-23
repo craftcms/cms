@@ -9,6 +9,7 @@ use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Auth\SessionTimeout;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\View\HtmlFragment;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateGlobals;
@@ -57,9 +58,9 @@ readonly class SessionInfoController
 
     public function confirmTimeout(): JsonResponse
     {
-        return new JsonResponse([
+        return ResponseHeaders::preventCaching(new JsonResponse([
             'timeout' => $this->confirmedPasswordTimeout(),
-        ]);
+        ]));
     }
 
     public function confirmPassword(

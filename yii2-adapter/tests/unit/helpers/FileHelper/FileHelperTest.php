@@ -77,7 +77,7 @@ class FileHelperTest extends TestCase
 
     public function testClearException(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::clearDirectory('not-a-dir');
         });
     }
@@ -125,13 +125,13 @@ class FileHelperTest extends TestCase
 
     public function testIsDirEmptyExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('aaaaa//notadir');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty(__DIR__ . '/sandbox/isdirempty/dotfile/no/test');
         });
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::isDirectoryEmpty('ftp://google.com');
         });
     }
@@ -217,7 +217,7 @@ class FileHelperTest extends TestCase
 
     public function testWriteToFileExceptions(): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function (): void {
             FileHelper::writeToFile('notafile/folder', 'somecontent', ['createDirs' => false]);
         });
     }

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Override;
 
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -104,7 +105,7 @@ class EmailField extends TextField
             throw new InvalidArgumentException(sprintf('%s can only be used in user field layouts.', self::class));
         }
 
-        if ($element && ! $element->getIsCurrent() && ! $element->getIsDraft() && ! Gate::check('administrateUsers')) {
+        if ($element && ! $element->getIsCurrent() && ! $element->getIsDraft() && ! $this->canChangeEmail($element)) {
             return null;
         }
 
@@ -122,7 +123,7 @@ class EmailField extends TextField
             if (
                 ! $element->getIsCurrent() &&
                 ! $element->getIsDraft() &&
-                ! Gate::check('administrateUsers')
+                ! $this->canChangeEmail($element)
             ) {
                 return null;
             }
@@ -165,5 +166,14 @@ JS, [
     protected function uiIcon(): ?string
     {
         return 'at';
+    }
+
+    /**
+     * Returns whether the current user may change another user’s email.
+     * Only admins can change an admin’s email, even with administrateUsers permissions.
+     */
+    private function canChangeEmail(User $user): bool
+    {
+        return Gate::check('administrateUsers') && (! $user->admin || currentUser()?->isAdmin());
     }
 }

@@ -5,15 +5,15 @@ import * as AvatarStories from './avatar.stories';
 
 # Avatar
 
-`<craft-avatar>` stands in for a person or an object with their initials on a gradient disc.
+`<craft-avatar>` shows a person or an object as a picture cropped to a circle, or as their initials on a gradient disc when there's no picture.
 
 <Canvas of={AvatarStories.Default} sourceState="shown" />
 
-It draws initials rather than loading a picture, which makes it the right choice where there may not be one — a user with no photo, an object with no thumbnail. When there _is_ an image, use [Thumbnail](?path=/docs/components-thumbnail--docs).
+Use it wherever a user is shown by their photo, since it handles both cases: a user with a photo and one without. For artwork that shouldn't be cropped to a circle, such as an asset or an entry's thumbnail, use [Thumbnail](?path=/docs/components-thumbnail--docs).
 
 ## Initials
 
-The initials come from `label`: one capital per word, so "Brad Bell" gives BB.
+The initials come from `label`: the first letters of its first and last words, so "Brad Bell" gives BB and "Mary Ann Smith" gives MS.
 
 <Canvas of={AvatarStories.SingleName} sourceState="shown" />
 
@@ -23,19 +23,46 @@ Without a label there is nothing to derive them from, and the avatar shows a que
 
 That fallback is a signal, not a design. Treat a question mark as a missing `label` rather than as a placeholder to leave in place.
 
+## Images
+
+Set `src` and the picture fills the disc instead. It's cropped to a circle around its center, whatever its shape, so a photo with the person in the middle keeps them there. If the image fails to load, the avatar draws the initials. An animated image shows only its first frame, as [Thumbnail](?path=/docs/components-thumbnail--docs) does. A `.gif` or `.webp` source counts as animated, and `animated` marks any other.
+
+<Canvas of={AvatarStories.Image} sourceState="shown" />
+
+### Responsive images
+
+Set `size` to the avatar's size in pixels, and pass the image at more than one size in `srcset` so sharp screens get a sharper picture. A `srcset` of pixel densities fits an avatar that's always the same size, and needs nothing else:
+
+```html
+<craft-avatar
+  label="Brad Bell"
+  size="40"
+  src="photo-40.jpg"
+  srcset="photo-40.jpg 1x, photo-80.jpg 2x"
+></craft-avatar>
+```
+
+A `srcset` of widths lets one set of images serve avatars of different sizes. The avatar tells the browser its `size`, and the browser loads the smallest image that covers it:
+
+<Canvas of={AvatarStories.Responsive} sourceState="shown" />
+
+Set `sizes` instead of `size` only when the avatar's size isn't fixed, such as one sized by its container.
+
+Images load lazily by default. Set `loading="eager"` for an avatar that's on screen as soon as the page loads, such as the account menu in the header.
+
 ## Sizing and Color
 
-Size and the two gradient stops are custom properties, so a set of avatars can be themed together:
+The size can also be set with the `--size` custom property, as can the two gradient stops, so a set of avatars can be themed together. `size` takes precedence over `--size`:
 
 <Canvas of={AvatarStories.Themed} sourceState="shown" />
 
 ## Accessibility
 
-A labeled avatar is an SVG with `role="img"` whose title is the label, so it is announced as the person it represents rather than as two letters.
+A labeled avatar is announced as the person it represents. Its image takes the label as its alt text, and its initials are an SVG with `role="img"` whose title is the label, rather than two letters.
 
-Without a label there is nothing to announce, so the disc is `aria-hidden` instead of being exposed as an unnamed image — the same rule [Icon](?path=/docs/components-icon--docs) follows.
+Without a label, or when it's `decorative`, there is nothing to announce, so the initials are `aria-hidden` and the image has empty alt text, instead of either being exposed as an unnamed image. [Icon](?path=/docs/components-icon--docs) follows the same rule.
 
-Where an avatar sits beside the same name in text, the name would be announced twice. That is the case for leaving the label off deliberately. Set it whenever nothing nearby names the person, such as an avatar on its own in a list of reviewers.
+Where an avatar sits beside the same name in text, the name would be announced twice. Set `decorative` there: the avatar is hidden from assistive technology, and still draws the label's initials. Leave it off whenever nothing nearby names the person, such as an avatar on its own in a list of reviewers.
 
 The initials are drawn in the theme's default text color on the raised surface color, so they keep their contrast in both themes. If you change the gradient stops or the text color, check the initials still reach 4.5:1 against the disc.
 

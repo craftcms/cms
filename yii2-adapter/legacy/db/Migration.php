@@ -460,7 +460,7 @@ abstract class Migration extends \yii\db\Migration
         $refColumns = is_string($refColumns) ? preg_split('/\s*,\s*/', $refColumns, -1, PREG_SPLIT_NO_EMPTY) : $refColumns;
 
         $this->db->getLaravelConnection()->withoutTablePrefix(
-            fn(IlluminateConnection $connection) => $connection->getSchemaBuilder()->table($rawTable, function(Blueprint $blueprint) use ($name, $columns, $refColumns, $rawRefTable, $delete, $update) {
+            fn (IlluminateConnection $connection) => $connection->getSchemaBuilder()->table($rawTable, function (Blueprint $blueprint) use ($name, $columns, $refColumns, $rawRefTable, $delete, $update) {
                 $foreignKey = $blueprint->foreign($columns, $name)->references($refColumns)->on($rawRefTable);
 
                 if ($delete !== null) {

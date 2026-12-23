@@ -35,6 +35,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Validation\Rules\HandleRule;
 use Generator;
 use Illuminate\Support\Collection;
@@ -175,16 +176,18 @@ class FieldLayout extends Component
     public function __construct(
         array $config = [],
     ) {
+        Typecast::properties(static::class, $config);
+        $tabs = Arr::pull($config, 'tabs');
+
         parent::__construct($config);
 
         if (! isset($this->uid)) {
             $this->uid = Str::uuid()->toString();
         }
 
-        if (! isset($this->_tabs)) {
-            // go through setTabs() so any mandatory fields get added
-            $this->setTabs([]);
-        }
+        // Set the tabs after the rest of the config, so setTabs() sees the layout's type, card view, and thumb sources.
+        // Go through setTabs() even without tabs, so any mandatory fields get added.
+        $this->setTabs(is_array($tabs) ? $tabs : []);
 
         if (! isset($this->_cardView)) {
             if ($this->type && class_exists($this->type)) {
@@ -414,11 +417,6 @@ class FieldLayout extends Component
      */
     public function getTabs(): array
     {
-        if (! isset($this->_tabs)) {
-            // go through setTabs() so any mandatory fields get added
-            $this->setTabs([]);
-        }
-
         return $this->_tabs;
     }
 
@@ -510,17 +508,61 @@ class FieldLayout extends Component
             $tab->sortOrder = $index + 1;
         }
 
-        // Make sure that we aren't missing any mandatory fields
+        // Drop repeated native fields, which the designer let people add more than once in early 6.0 betas,
+        // and make sure that we aren't missing any mandatory fields
         $includedFields = [];
         $missingFields = [];
+        $keptUids = [];
+        $removedUidReplacements = [];
 
-        foreach ($this->getElementsByType(BaseField::class) as $field) {
-            try {
-                /** @var BaseField $field */
-                $includedFields[$field->attribute()] = true;
-            } catch (FieldNotFoundException) {
-                // move on
+        foreach ($this->_tabs as $tab) {
+            $elements = $tab->getElements();
+            $keptElements = array_filter($elements, function (FieldLayoutElement $element) use (&$includedFields, &$keptUids, &$removedUidReplacements): bool {
+                if (! $element instanceof BaseField) {
+                    return true;
+                }
+
+                try {
+                    $attribute = $element->attribute();
+                } catch (FieldNotFoundException) {
+                    return true;
+                }
+
+                if (isset($includedFields[$attribute]) && ! $element instanceof CustomField && ! $element->isMultiInstance()) {
+                    if ($element->uid && isset($keptUids[$attribute])) {
+                        $removedUidReplacements["layoutElement:$element->uid"] = "layoutElement:$keptUids[$attribute]";
+                    }
+
+                    return false;
+                }
+
+                $includedFields[$attribute] = true;
+
+                if ($element->uid) {
+                    $keptUids[$attribute] = $element->uid;
+                }
+
+                return true;
+            });
+
+            if (count($keptElements) !== count($elements)) {
+                $tab->setElements(array_values($keptElements));
             }
+        }
+
+        // Point card view and thumbnail references to removed fields at the ones we kept
+        if (! empty($removedUidReplacements)) {
+            if (isset($this->_cardView)) {
+                $this->setCardView(array_values(array_unique(array_map(
+                    fn (string $item): string => strtr($item, $removedUidReplacements),
+                    $this->_cardView,
+                ))));
+            }
+
+            $this->thumbSources = array_map(
+                fn (string $key): string => strtr($key, $removedUidReplacements),
+                $this->thumbSources,
+            );
         }
 
         foreach ($this->getAvailableNativeFields() as $field) {

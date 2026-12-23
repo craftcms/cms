@@ -90,6 +90,7 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
@@ -109,6 +110,8 @@ Route::allowDuringMaintenance()->prefix('install')->group(function (): void {
 });
 
 Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(function (): void {
+    // The updater page is posted to, so reloading it requests this URL.
+    Route::get('/', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(route('craft.cp.utilities.show', ['id' => 'updates'])))->name('utility');
     Route::post('/', [UpdaterController::class, 'index'])->name('index');
     Route::post(UpdaterController::ACTION_FORCE_UPDATE, [UpdaterController::class, 'forceUpdate'])->name('force-update');
     Route::post(UpdaterController::ACTION_BACKUP, [UpdaterController::class, 'backup'])->name('backup');
@@ -570,7 +573,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
 
             abort_unless(file_exists($file), 404);
 
-            return response()->file($file);
+            return ResponseHeaders::preventCaching(response()->file($file));
         })->where('filename', '.*');
 
         // Routes

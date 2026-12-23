@@ -44,7 +44,7 @@ class AppTest extends TestCase
 
         // Dont test mailer. The test get's all fussy about it being a mock.
         return Collection::make($content)
-            ->reject(fn($value) => $value === [Mailer::class, ['getMailer', 'mailer']])
+            ->reject(fn ($value) => $value === [Mailer::class, ['getMailer', 'mailer']])
             ->all();
     }
 }

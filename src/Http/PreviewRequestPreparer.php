@@ -38,7 +38,8 @@ readonly class PreviewRequestPreparer
             ! is_null($tokenData->draftId) => $query->draftId($tokenData->draftId)->one(),
             ! is_null($tokenData->revisionId) => $query->revisionId($tokenData->revisionId)->one(),
             ! is_null($tokenData->userId) => $this->userPreviewElement($query, $tokenData),
-            default => null,
+            // Tokens without a user, such as from the elements_preview_url MCP tool, show the element as it’s saved
+            default => $query->id($tokenData->getCanonicalId())->one(),
         };
 
         if (! $element) {

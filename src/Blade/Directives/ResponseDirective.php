@@ -51,7 +51,7 @@ class ResponseDirective
      */
     public static function expires(DateTimeInterface|string|int|null $expiration = null, ?string $unit = null): void
     {
-        Deprecator::log('blade:craftExpires', 'The `@craftExpires` directive is deprecated. Use `ResponseHeaders::cacheControl()->setPublic()->setMaxAge($seconds)` to cache the response or `ResponseHeaders::cacheControl()->setPrivate()->setNoStore()` to prevent caching.');
+        Deprecator::log('blade:craftExpires', 'The `@craftExpires` directive is deprecated. Use `ResponseHeaders::cacheControl()->setPublic()->setMaxAge($seconds)` to cache the response or `ResponseHeaders::cacheControl()->preventCaching()` to prevent caching.');
 
         if (is_int($expiration)) {
             $duration = $unit === null
