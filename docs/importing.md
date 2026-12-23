@@ -14,27 +14,24 @@ Three ways to drive it: the control panel, import plans registered in code, or t
 ## 2. Import plans
 
 An **import plan** is a named, handled, ordered list of **steps**
-(`src/Import/Data/ImportPlan.php`, service `src/Import/ImportPlan.php`). Each step is one
+(`src/Import/Data/ImportPlan.php`, service `src/Import/ImportPlans.php`). Each step is one
 importer instance with its own `uid`, `type` (the importer FQCN), `source`, `transformer`,
 `batchSize` and `settings` (importer-specific settings plus `map`, `matchCriteria`,
-`clearableItems`, `templates` and, for elements, `site`, `fieldLayout`, `keepMissingNestedElements`
-and `fieldSettings`). Two flavours:
+`clearableItems`, `defaultValues`, `templates` and, for elements, `site`, `fieldLayout`,
+`keepMissingNestedElements`, `fieldSettings` and `matchMode`). Two flavours:
 
 - **Editable** — created in the CP, stored in `import_plans`.
 - **Non-editable** — registered in code from a service provider’s `boot()` via
-  `ImportPlan::register()`. They’re never stored, and since they live outside the config,
+  `ImportPlans::register()`. They’re never stored, and since they live outside the config,
   `artisan config:cache` isn’t affected by their closures.
 
 `ImportPlan::isEditable()` reads the `$editable` flag, which is set for plans loaded from the
-database. `ImportPlan::getAllImportPlans()` (`src/Import/ImportPlan.php:128`) lists DB plans
-first, in their saved `sortOrder` (then name, then handle), followed by registered plans in order
+database. `ImportPlans::getAllImportPlans()` (`src/Import/ImportPlans.php:138`) lists DB plans
+first, sorted by name, then handle, followed by registered plans in the order
 they were registered in. The result is keyed by handle and memoized. Registered plans are created lazily,
-the first time the list is built, and re-created whenever it’s rebuilt after a save, delete or
-reorder. An invalid registered plan is **skipped and logged** as a warning rather than blowing up
+the first time the list is built, and re-created whenever it’s rebuilt after a save or
+delete. An invalid registered plan is **skipped and logged** as a warning rather than blowing up
 the list.
-
-New and duplicated editable plans are appended to the end of the order (`nextSortOrder()`);
-`reorderImportPlans(array $uids)` saves a new order.
 
 ### Registering an import plan
 
@@ -42,7 +39,7 @@ Register a handle with a factory that returns a configured import plan. Steps ca
 importer instances or as step arrays:
 
 ```php
-public function boot(ImportPlan $importPlans): void
+public function boot(ImportPlans $importPlans): void
 {
     $importPlans->register('entriesFromFile', fn () => new ImportPlanData()
         ->name('Entries from file')
@@ -51,25 +48,32 @@ public function boot(ImportPlan $importPlans): void
                 ->source('resources/import/entry-with-plain-text.json')
                 ->site('default')
                 ->section('news')
+                ->entryType('article')
+                ->defaultValues(['authorIds' => [1]])
                 ->matchCriteria(['title' => 'title']),
         ]));
 }
 ```
 
+If the section needs authors, a step that can create entries must map `authorIds` or give it a
+default, or the plan is skipped. The default is used for items with no authors of their own.
+
 `register()` only stores the factory; it’s called through the container when the list is built,
 so it can type-hint dependencies. The registered handle is the plan’s handle: a plan that sets
 none gets it, and one that sets a different handle is skipped and logged. Registering a handle
 twice throws an `InvalidArgumentException`; `remove(...$handles)` unregisters plans (e.g. to
-replace one). Registered steps typically set no `->map()` and no field layout; the transformer
-(or the per-row `type`/`sectionId` data) does that work, which is why one step can span multiple
-sections and entry types. A step that does set a map can fill a destination from a template (see
+replace one).
+
+An entry step needs one section and one entry type, and `->entryType()` also sets the field layout.
+To import into several, use a step for each. `->map()` is optional: without it, the transformer
+matches the incoming data to fields. A step that does set a map can fill a destination from a template (see
 §5): `->map(['title' => ImportHelper::TEMPLATE_RULE])->templates(['title' => '{first} {last}'])`.
 
 ### What’s persisted for an editable plan
 
 `steps` is stored as JSON, one entry per step, built by `Data\ImportPlan::serializeSteps()` from
 each importer’s `toImportStep()` (which uses `BaseImporter::toArrayData()`). On load,
-`ImportPlan::createImporter()` instantiates `$step['type']`, and `BaseImporter::__construct()`
+`ImportPlans::createImporter()` instantiates `$step['type']`, and `BaseImporter::__construct()`
 applies `uid`, `source`, `transformer` and `batchSize`, then replays each `settings` key through the
 importer’s setter of the same name. Only settings listed in the importer’s `settingNames()` and backed
 by an existing setter are applied; any other key is ignored, since step config can come from a
@@ -255,7 +259,7 @@ a list of [UI](ui.md) nodes, which the step’s UI wraps in a `settings` `Scope`
 - **`ElementImporter`** is abstract. Each importable element type is represented by its own
   concrete subclass: `EntryImporter`, `AssetImporter`, `UserImporter` are the built-ins (there’s
   no `UserImportTransformer`, so `UserImporter` uses the default `ElementImportTransformer`). Adds `site`
-  (required), `fieldLayout`, `keepMissingNestedElements` and `fieldSettings`; `EntryImporter`
+  (required), `fieldLayout`, `keepMissingNestedElements`, `fieldSettings` and `matchMode`; `EntryImporter`
   adds `section` and `entryType`, `AssetImporter`
   adds `volume`, and `UserImporter` resolves its fixed layout via `resolveDefaultFieldLayout()`.
   An element type is importable if and only if an `ElementImporter` subclass is registered for
@@ -294,7 +298,7 @@ with the `Import\ImporterTypes` registry from a service provider’s `boot()`
 2. Apply the map (and render its templates) via `ImportHelper::remapData()` — only if a map is set.
 3. Collect `additionalMatchCriteria()` from the transformer.
 4. Resolve match criteria.
-5. Apply clearable items.
+5. Apply default values, then clearable items.
 6. Hand to the importer’s `importItem()`.
 7. Run the importer’s queued `afterItemImported()` callbacks with the imported item (they’re
    discarded if step 6 throws).
@@ -337,6 +341,19 @@ directly. It deliberately walks keys present in *either* the criteria or the dat
 inline criteria on a container the step never configured still resolve.
 
 `matchCriteria` set to `null` means don’t match at all — import everything as new.
+
+For element imports, `matchMode` (`Import\Enums\MatchMode`) decides which items are imported; the
+rest are skipped:
+
+- `createAndUpdate` (default) — items that match update the element they match; the rest create new ones.
+- `createOnly` — only items that match nothing.
+- `updateOnly` — only items that match an existing element.
+
+### Default values
+
+`defaultValues` is keyed like `map`. Each value is used when the incoming one is missing or empty,
+e.g. `['summary' => 'Coming soon']`. An empty default does nothing, and defaults inside a container
+field only apply to nested items that are in the incoming data.
 
 ### Clearable items
 
@@ -641,9 +658,7 @@ Screens are Vue/Inertia under `resources/js/pages/import/`, backed by `ImportPla
 
 - `import` — two tables, editable and registered (non-editable). Editable rows get Edit, plus Run (with
   `triggerImportPlans`), Duplicate (with `saveImportPlans`) and Delete (with `deleteImportPlans`);
-  registered rows get Run only (with `triggerImportPlans`). Run queues the plan via `dispatchImport()`. With
-  `saveImportPlans`, the editable table can be reordered by drag and drop (`import/reorder`,
-  rolled back client-side if the request fails).
+  registered rows get Run only (with `triggerImportPlans`). Run queues the plan via `dispatchImport()`.
 - `import/new|{handle}` — name, handle, description, then the **Steps** list
   (`modules/import/steps/StepList.vue`). Each step opens a slideout (`StepSlideout.vue`), with a
   loading state on the button while it opens: importer type (reactive select, with a spinner
@@ -670,7 +685,7 @@ Screens are Vue/Inertia under `resources/js/pages/import/`, backed by `ImportPla
   `{` lists the source columns as variables (`ImportHelper::templateTextExpanderTriggers()`), as
   an info icon by the label explains. A mapping panel that uses templates validates them
   (`import/validate-step`) when applied, and stays open with any errors shown on their fields.
-- The six trees (`map`, `matchCriteria`, `clearableItems`, `keepMissingNestedElements`,
+- The seven trees (`map`, `matchCriteria`, `clearableItems`, `defaultValues`, `keepMissingNestedElements`,
   `fieldSettings`, `templates`; `Data\MappingValues`) are held client-side and saved with the
   step.
 - The mapping endpoints (`ImportPlansController::mappingImporter()`) only build the posted draft
@@ -705,7 +720,7 @@ options; `--site` is only added for element importers and only prompted on multi
 `--match-criteria` is JSON (a leading `=` is stripped; invalid JSON is silently treated as no
 criteria).
 
-A command builds a one-off importer via `ImportPlan::createImporter()`, validates it (printing
+A command builds a one-off importer via `ImportPlans::createImporter()`, validates it (printing
 errors per attribute and failing if it’s invalid), reads the data via `withLocalFile()` (so a
 URL is downloaded to a temp file), and imports every item synchronously — it doesn’t go through
 a plan or the queue. It fires the run lifecycle events (see §3) without an import plan. To add a
@@ -735,7 +750,7 @@ Registries (register from a service provider’s `boot()`; see `Component\TypeRe
   `ModelImporter` subclass that implements `targetClass()`.
 - `Import\FieldHandlers\FieldImportHandlers` — `$handlers->register(MyFieldImportHandler::class);`
   (keyed by the handler’s `fieldClass()`; see §7).
-- `Import\ImportPlan` — `$importPlans->register('myHandle', fn () => new ImportPlanData()...);`
+- `Import\ImportPlans` — `$importPlans->register('myHandle', fn () => new ImportPlanData()...);`
   registers a non-editable import plan (keyed by handle; see §2).
 - `ItemImporting` / `ItemImported` (the latter with `$importedItem`),
   `ImportPlanSaving` / `ImportPlanSaved`, `ImportDispatching` / `ImportDispatched`.

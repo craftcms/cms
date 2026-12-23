@@ -42,7 +42,10 @@ use function CraftCms\Cms\t;
  *         ->steps([
  *             new EntryImporter()
  *                 ->source('resources/import/entries.json')
- *                 ->section('news'),
+ *                 ->site('default')
+ *                 ->section('news')
+ *                 ->entryType('article')
+ *                 ->defaultValues(['authorIds' => [1]]),
  *         ]));
  * }
  * ```
@@ -127,8 +130,8 @@ class ImportPlans
     }
 
     /**
-     * Lazily loads/caches all import plans, merging DB-stored import plans, in their saved order,
-     * with the registered ones, sorted by name, keyed by handle.
+     * Lazily loads/caches all import plans, keyed by handle: DB-stored import plans, sorted by name
+     * then handle, followed by the registered ones, in the order they were registered.
      *
      * @return LaravelCollection<array-key, ImportPlanData>
      */
