@@ -990,6 +990,26 @@ it('themes a cover card’s header and body, and leaves its thumbnail alone', as
   expect([theme('[slot="header"]'), theme('a')]).toEqual([null, null]);
 });
 
+it('themes a cover card’s footer like its body when the image’s top and bottom differ', async () => {
+  document.body.innerHTML = `
+    <craft-card cover-src="${GRAY_IMAGE}">
+      <div slot="header">Header</div>
+      <div>Body</div>
+      <div slot="footer-content">Footer</div>
+    </craft-card>`;
+  const card = document.querySelector<CraftCard>('craft-card')!;
+  card.luminance = [[[0.9, 0.95]], [[0.1, 0.1]]];
+  await card.updateComplete;
+  const theme = (selector: string) =>
+    card.querySelector(selector)!.getAttribute('data-theme');
+
+  expect([
+    theme('[slot="header"]'),
+    theme(':scope > div:not([slot])'),
+    theme('[slot="footer-content"]'),
+  ]).toEqual(['light', 'dark', 'dark']);
+});
+
 it('reads a cover card’s luminance when it’s set as a JSON string', async () => {
   const card = await coverCard();
   const theme = () =>

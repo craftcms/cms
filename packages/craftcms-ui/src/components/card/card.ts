@@ -391,7 +391,10 @@ export default class CraftCard extends Paddable(LitElement, {
           continue;
         }
 
-        const inBody = child.slot === '' || child.slot === 'footer';
+        const inBody =
+          child.slot === '' ||
+          child.slot === 'footer' ||
+          child.slot === 'footer-content';
         child.setAttribute(
           'data-theme',
           inBody ? cover.body.theme : cover.header.theme
