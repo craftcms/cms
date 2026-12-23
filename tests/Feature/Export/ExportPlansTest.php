@@ -208,13 +208,14 @@ it('lets a run’s file be downloaded by its user, and by those who can run plan
 
 it('sends Inertia requests for a run’s file to its URL, so the browser downloads it', function () {
     $run = ExportRun::create([
-        'uid' => 'run',
+        // a full UUID, as PostgreSQL pads shorter values in the uid column
+        'uid' => (string) Str::uuid(),
         'name' => 'News',
         'status' => ExportRunStatus::Successful,
         'userId' => $this->admin->id,
         'format' => 'csv',
         'filename' => 'news.csv',
-        'path' => 'exports/run/news.csv',
+        'path' => 'exports/news/news.csv',
     ]);
     ExportRuns::disk()->put($run->path, "Headline\nAlpha\n");
 
