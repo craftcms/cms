@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Export\AssetExportSource;
+use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
+use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementExporters;
@@ -491,4 +495,18 @@ it('exports only the nested fields a plan chooses, as it chooses, at any depth',
         ->and($fields($nested)['links'])->toBe([$linked->uid])
         ->and($fields($nested)['details'][0]['fields'])->toBe(['secret' => 'AB12', 'memo' => 'Back door'])
         ->and($fields($nested, allowUnmasked: false)['details'][0]['fields'])->toBe(['secret' => null, 'memo' => 'Back door']);
+});
+
+it('names asset volumes’ field layouts after the volumes, not their handles', function () {
+    $volumes = collect(['Blog Images' => 'blogImages', 'Team Photos' => 'teamPhotos'])->map(fn (string $handle, string $name) => VolumeModel::factory()->create([
+        'name' => $name,
+        'handle' => $handle,
+        'fieldLayoutId' => FieldLayoutModel::factory()->create(['type' => Asset::class])->id,
+    ]));
+    app(Volumes::class)->reset();
+
+    $names = new AssetExportSource()->layoutNames();
+
+    expect(array_values(array_intersect_key($names, array_flip($volumes->map(fn ($volume) => app(Volumes::class)->getVolumeById($volume->id)->getFieldLayout()->uid)->all()))))
+        ->toEqualCanonicalizing(['Blog Images', 'Team Photos']);
 });

@@ -729,8 +729,8 @@ class ElementExportSource extends ExportSource
     }
 
     /**
-     * Returns the names of the field layouts the elements can have, keyed by layout UID: each one's owner's name, such
-     * as an entry type's, or else its handle. Layouts nothing owns are named after the element type, numbered when
+     * Returns the names of the field layouts the elements can have, keyed by layout UID: each one's owner's UI label,
+     * such as an entry type's or a volume's, or else its handle. Layouts nothing owns are named after the element type, numbered when
      * there are several.
      *
      * @return array<string, string>
@@ -749,7 +749,8 @@ class ElementExportSource extends ExportSource
             }
 
             $provider = $fieldLayout->provider ?? $this->layoutProvider($fieldLayout);
-            $name = $provider instanceof Chippable ? $provider->getUiLabel() : $provider?->getHandle();
+            // asset volumes have a UI label without being chippable
+            $name = $provider !== null && method_exists($provider, 'getUiLabel') ? $provider->getUiLabel() : $provider?->getHandle();
             $names[$fieldLayout->uid] = is_string($name) && $name !== '' ? $name : null;
         }
 
