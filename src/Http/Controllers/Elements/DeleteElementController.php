@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Elements;
 
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\Requests\ElementRequest;
@@ -37,6 +38,12 @@ class DeleteElementController
         }
 
         Gate::authorize('delete', $element);
+
+        // A canonical nested element is part of its primary owner's content, which a draft can't authorize changing
+        // (a derivative copy owned by a draft keeps its canonicalId, but deleting it leaves the live entry alone)
+        if ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() && $element->getIsCanonical()) {
+            Gate::authorize('saveCanonical', $element);
+        }
 
         if (! $this->elements->deleteElement($element)) {
             return new ElementResponse()->failure($element, t('Couldn’t delete {type}.', [

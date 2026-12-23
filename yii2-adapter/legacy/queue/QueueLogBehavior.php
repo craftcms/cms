@@ -88,12 +88,12 @@ class QueueLogBehavior extends VerboseBehavior
     {
         Collection::make(Craft::$app->getLog()->targets)
             ->whereInstanceOf(MonologTarget::class)
-            ->filter(fn($target, $key) => in_array($key, [
+            ->filter(fn ($target, $key) => in_array($key, [
                 Dispatcher::TARGET_WEB,
                 Dispatcher::TARGET_CONSOLE,
                 Dispatcher::TARGET_QUEUE,
             ], true))
-            ->each(function(MonologTarget $target): void {
+            ->each(function (MonologTarget $target): void {
                 $target->enabled = $target->getLogger()->getName() === Dispatcher::TARGET_QUEUE;
             });
     }

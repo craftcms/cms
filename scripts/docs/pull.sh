@@ -17,6 +17,14 @@ trailer="docs/$major.x@"
 script_dir=$(dirname "$0")
 docs() { git --git-dir="$DOCS_GIT_DIR/.git" "$@"; }
 
+# The commit a craftcms/docs commit's changes get pulled from, the same as in scripts/docs/unpulled.sh. A release sync
+# came from craftcms/cms, so a merge with one only adds what came after it, such as commits a person added to its PR.
+pull_base() {
+    local sync
+    sync=$(docs log -1 --format=%H --grep="^Cms-Tag: $major\\." "$1^1..$1")
+    echo "${sync:-$1^1}"
+}
+
 if [ ! -f docs/sidebar.js ]; then
     echo "$branch has no $major.x docset to pull into yet."
     exit 0
@@ -57,7 +65,7 @@ while read -r sha _; do
         author=$(docs log -1 --format='%an <%ae>' "$sha")
     fi
 
-    if docs diff --binary --relative="docs/$major.x" "$sha^1" "$sha" | git apply -3 --index --directory=docs; then
+    if docs diff --binary --relative="docs/$major.x" "$(pull_base "$sha")" "$sha" | git apply -3 --index --directory=docs; then
         # Empty when this branch already has the change, which still needs recording as pulled
         git commit -q --allow-empty --author="$author" -m "$subject" --trailer "Docs-Commit: $trailer$sha"
         continue

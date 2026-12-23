@@ -16,6 +16,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
+use CraftCms\Cms\FieldLayout\LayoutElements\Users\PhotoField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -374,6 +375,38 @@ it('removes tabs and rehomes mandatory fields', function () {
     expect($layout->getTabs())->toHaveCount(1)
         ->and($mandatoryField)->toBeInstanceOf(TextField::class);
 });
+
+it('keeps only the first instance of a native field', function (string $factory) {
+    $createLayout = $factory === 'createFromConfig' ? FieldLayout::createFromConfig(...) : Fields::createLayout(...);
+    $layout = $createLayout([
+        'type' => User::class,
+        'tabs' => [
+            ['name' => 'Content', 'elements' => [
+                ['type' => PhotoField::class, 'uid' => 'photo-1'],
+                ['type' => PhotoField::class, 'uid' => 'photo-2'],
+            ]],
+            ['name' => 'Details', 'elements' => [
+                ['type' => PhotoField::class, 'uid' => 'photo-3'],
+                ['type' => Heading::class, 'uid' => 'heading', 'heading' => 'Details'],
+            ]],
+        ],
+        'cardView' => ['layoutElement:photo-1', 'layoutElement:photo-3', 'username'],
+        'thumbSources' => ['layoutElement:photo-2'],
+    ]);
+
+    $uids = fn (string $tab) => array_map(
+        fn (FieldLayoutElement $element) => $element->uid,
+        array_values(array_filter(
+            $layout->getTab($tab)->getElements(),
+            fn (FieldLayoutElement $element) => $element instanceof PhotoField || $element instanceof Heading,
+        )),
+    );
+
+    expect($uids('Content'))->toBe(['photo-1'])
+        ->and($uids('Details'))->toBe(['heading'])
+        ->and($layout->getCardView())->toBe(['layoutElement:photo-1', 'username'])
+        ->and($layout->thumbSources)->toBe(['layoutElement:photo-1']);
+})->with(['createFromConfig', 'Fields::createLayout']);
 
 it('round trips config after correcting generated handles', function (string $handle) {
     $layout = new FieldLayout;

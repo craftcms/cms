@@ -198,7 +198,7 @@ class UserPermissions extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(UserGroupPermissionsSaved::class, function(UserGroupPermissionsSaved $event) {
+        Event::listen(UserGroupPermissionsSaved::class, function (UserGroupPermissionsSaved $event) {
             if (Craft::$app->getUserPermissions()->hasEventHandlers(self::EVENT_AFTER_SAVE_GROUP_PERMISSIONS)) {
                 Craft::$app->getUserPermissions()->trigger(self::EVENT_AFTER_SAVE_GROUP_PERMISSIONS, new UserGroupPermissionsEvent([
                     'groupId' => $event->userGroupId,
@@ -207,7 +207,7 @@ class UserPermissions extends Component
             }
         });
 
-        Event::listen(UserPermissionsSaved::class, function(UserPermissionsSaved $event) {
+        Event::listen(UserPermissionsSaved::class, function (UserPermissionsSaved $event) {
             if (Craft::$app->getUserPermissions()->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_PERMISSIONS)) {
                 Craft::$app->getUserPermissions()->trigger(self::EVENT_AFTER_SAVE_USER_PERMISSIONS, new UserPermissionsEvent([
                     'userId' => $event->userId,

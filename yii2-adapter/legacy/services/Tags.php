@@ -94,7 +94,7 @@ class Tags extends Component
      */
     public function getAllTagGroupIds(): array
     {
-        return array_map(fn(TagGroup $group) => $group->id, $this->getAllTagGroups());
+        return array_map(fn (TagGroup $group) => $group->id, $this->getAllTagGroups());
     }
 
     /**
@@ -117,7 +117,7 @@ class Tags extends Component
 
             $this->_tagGroups = new MemoizableArray(
                 $records,
-                fn(TagGroupRecord $record) => $this->_createTagGroupFromRecord($record),
+                fn (TagGroupRecord $record) => $this->_createTagGroupFromRecord($record),
             );
         }
 
@@ -379,7 +379,7 @@ class Tags extends Component
         DB::beginTransaction();
         try {
             // Delete the tags
-            $condition = fn(Builder $query): Builder => $query
+            $condition = fn (Builder $query): Builder => $query
                 ->where('tags.groupId', $tagGroup->id)
                 ->whereColumn('tags.id', 'elements.id')
                 ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted']);

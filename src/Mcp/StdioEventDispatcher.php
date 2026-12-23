@@ -32,6 +32,7 @@ class StdioEventDispatcher implements EventDispatcherInterface
         if ($event instanceof RequestEvent) {
             app()->forgetScopedInstances();
             app(PrepareCraftForNextOperation::class)->prepare(app());
+            app(PrepareCraftForNextOperation::class)->restoreIniSettings();
             Context::addHidden(ActivityEventRecorder::ContextOrigin, 'MCP');
             Context::addHidden(StdioTransport::ContextStdio, true);
         }

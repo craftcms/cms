@@ -79,7 +79,7 @@ class AssetIndexes extends Utility
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(AssetIndexVolumesResolving::class, function(AssetIndexVolumesResolving $event) {
+        EventFacade::listen(AssetIndexVolumesResolving::class, function (AssetIndexVolumesResolving $event) {
             $yiiEvent = new ListVolumesEvent(['volumes' => $event->volumes]);
 
             Event::trigger(self::class, self::EVENT_LIST_VOLUMES, $yiiEvent);

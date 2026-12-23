@@ -593,4 +593,4 @@ Fine-grained control over registration and sign-in workflows are possible with t
 Craft’s [command line](cli.md) provides admin-level user management tools.
 With access to the underlying server, you can create, delete, and impersonate users, get activation URLs, set passwords, and even log out all users.
 
-<See path="../reference/cli.md" hash="users" label="Users CLI Reference" description="Read more about managing users via the command line." />
+<See path="../reference/cli-api.md" hash="users" label="Users CLI Reference" description="Read more about managing users via the command line." />

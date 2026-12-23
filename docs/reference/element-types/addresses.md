@@ -5,7 +5,7 @@ related:
     label: Introduction to Elements
   - uri: /commerce/5.x/addresses.md
     label: Using addresses in Craft Commerce
-  - uri: ../controller-actions.md
+  - uri: ../http-api.md
     label: Controller Actions Reference
   - uri: ../field-types/addresses.md
     label: Addresses Fields
@@ -397,7 +397,7 @@ Complete address data is always be available when viewing or editing it in a sli
 
 ## Managing Addresses
 
-Users can add, edit, and delete their own addresses from the front-end via the `users/save-address` and `users/delete-address` [controller actions](../controller-actions.md#post-users-save-address).
+Users can add, edit, and delete their own addresses from the front-end via the `users/save-address` and `users/delete-address` [controller actions](../http-api.md#post-users-save-address).
 
 Craft doesn’t automatically give addresses their own URLs, so it’s up to you to define a [routing scheme](../../system/routing.md#advanced-routing-with-url-rules) for them via `routes.php`. We’ll cover each of these three routes in the following sections:
 

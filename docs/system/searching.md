@@ -333,7 +333,7 @@ If you want entries in _any_ section, and would prefer to not maintain a list of
 ## Rebuilding Your Search Indexes
 
 Craft does its best to keep its search indexes up-to-date, but there are a couple things that might render portions of them inaccurate.
-If you suspect your search indexes are out of date, you can have Craft rebuild them by bulk-resaving entries with the [`resave/entries`](../reference/cli.md#resave) command and including the `--update-search-index` flag:
+If you suspect your search indexes are out of date, you can have Craft rebuild them by bulk-resaving entries with the [`resave/entries`](../reference/cli-api.md#resave) command and including the `--update-search-index` flag:
 
 ```bash
 php craft resave:entries --update-search-index

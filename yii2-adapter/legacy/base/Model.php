@@ -170,7 +170,7 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
         if (is_array($rule) && isset($rule[1]) && $rule[1] instanceof Closure) {
             // Wrap the closure in another one, so InlineValidator doesn’t bind it to the model
             $method = $rule[1];
-            $rule[1] = function($attribute, $params, $validator, $current) use ($method): void {
+            $rule[1] = function ($attribute, $params, $validator, $current) use ($method): void {
                 $method($attribute, $params, $validator, $current);
             };
         }
@@ -315,7 +315,7 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
 
         // Have all DateTime attributes converted to ISO-8601 strings
         foreach ($datetimeAttributes as $attribute) {
-            $fields[$attribute] = function($model, $attribute) {
+            $fields[$attribute] = function ($model, $attribute) {
                 $date = $model->$attribute;
                 if ($date) {
                     return DateTimeHelper::toIso8601($date, true);

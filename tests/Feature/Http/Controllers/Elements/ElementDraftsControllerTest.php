@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Email;
+use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -27,6 +28,8 @@ use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -41,6 +44,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -1178,6 +1183,75 @@ describe('apply', function () {
             'siteId' => $draft->siteId,
             'title' => 'Unauthorized Apply',
         ])->assertForbidden();
+    });
+
+    it('doesn’t let an unpublished nested draft be applied into a live owner the user can’t save', function () {
+        $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+        $matrixField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id]],
+        ]);
+        $ownerType = EntryType::factory()->withField($matrixField)->create(['handle' => 'owner']);
+        $section = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'owners']);
+        $otherSection = Section::factory()->withEntryTypes($ownerType)->create(['handle' => 'others']);
+        $owner = EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement(['title' => 'Owner']);
+        $otherOwner = EntryModel::factory()->forSection($otherSection)->forEntryType($ownerType)->createElement(['title' => 'Other Owner']);
+        EntryTypes::refreshEntryTypes();
+        Fields::invalidateCaches();
+
+        $editor = UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                sprintf('editSite:%s', Sites::getPrimarySite()->uid),
+                sprintf('viewEntries:%s', $section->uid),
+                sprintf('viewPeerEntries:%s', $section->uid),
+                sprintf('saveEntries:%s', $section->uid),
+                sprintf('savePeerEntries:%s', $section->uid),
+                sprintf('viewEntries:%s', $otherSection->uid),
+                sprintf('viewPeerEntries:%s', $otherSection->uid),
+            ])
+            ->createElement();
+        expect(Gate::forUser($editor)->check('save', Entry::find()->id($otherOwner->id)->one()))->toBeFalse();
+
+        // A nested entry created in the owner, not yet published
+        $block = new Entry([
+            'fieldId' => $matrixField->id,
+            'ownerId' => $owner->id,
+            'typeId' => $blockType->id,
+            'title' => 'New block',
+        ]);
+        expect(app(Drafts::class)->saveElementAsDraft($block, $editor->id))->toBeTrue()
+            ->and($block->getIsUnpublishedDraft())->toBeTrue();
+
+        actingAs($editor);
+
+        $params = [
+            'elementType' => Entry::class,
+            'draftId' => $block->draftId,
+            'siteId' => $block->siteId,
+            'ownerId' => $owner->id,
+            'fieldId' => $matrixField->id,
+        ];
+        $publishedIn = fn (int $ownerId): int => Entry::find()->fieldId($matrixField->id)->ownerId($ownerId)->status(null)->count();
+
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            ...$params,
+            'primaryOwnerId' => $otherOwner->id,
+        ])->assertForbidden();
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $block->id)->pluck('ownerId')->all())->toBe([$owner->id])
+            ->and($publishedIn($otherOwner->id))->toBe(0)
+            ->and(Entry::find()->id($block->id)->drafts()->status(null)->one())->not->toBeNull();
+
+        // The route keeps its controller, and the request injected into it, from the request above
+        Route::getRoutes()->getByAction(ElementDraftsController::class.'@apply')->flushController();
+        app()->forgetScopedInstances();
+
+        postJson(action([ElementDraftsController::class, 'apply']), $params)->assertOk();
+
+        expect($publishedIn($owner->id))->toBe(1)
+            ->and($publishedIn($otherOwner->id))->toBe(0);
     });
 
     it('returns a failure response and preserves the draft when applying fails validation', function () {

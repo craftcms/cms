@@ -901,7 +901,7 @@ class Cp
 
     public static function registerEvents(): void
     {
-        Event::listen(function(CpAlertsResolving $event) {
+        Event::listen(function (CpAlertsResolving $event) {
             // Fire legacy Yii2 'registerAlerts' event
             if (YiiEvent::hasHandlers(self::class, self::EVENT_REGISTER_ALERTS)) {
                 $yiiEvent = new RegisterCpAlertsEvent();
@@ -910,7 +910,7 @@ class Cp
             }
         });
 
-        Event::listen(function(ElementChipHtmlResolving $event) {
+        Event::listen(function (ElementChipHtmlResolving $event) {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_CHIP_HTML)) {
                 $yiiEvent = new DefineElementHtmlEvent([
                     'element' => $event->element,
@@ -924,7 +924,7 @@ class Cp
             }
         });
 
-        Event::listen(function(ElementCardPartsResolving $event) {
+        Event::listen(function (ElementCardPartsResolving $event) {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_CARD_HTML)) {
                 $html = app(ElementHtml::class)->elementCardPartsHtml($event->parts);
 

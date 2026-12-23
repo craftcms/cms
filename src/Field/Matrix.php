@@ -1062,13 +1062,16 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
     public function getRouteForElement(NestedElementInterface $element): mixed
     {
+        // Make sure that the entry is actually live
+        if (! $element->previewing && $element->getStatus() !== Entry::STATUS_LIVE) {
+            return null;
+        }
+
         $site = $element->getSite();
         $settings = $this->siteSettingsForSite($site->uid);
 
         if ($destination = $settings->route) {
-            return $element->previewing || $element->getStatus() === Entry::STATUS_LIVE
-                ? new ElementRoute($destination)
-                : null;
+            return new ElementRoute($destination);
         }
 
         return [

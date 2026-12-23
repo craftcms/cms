@@ -114,11 +114,16 @@ readonly class ElementCanonicalChanges
             throw new InvalidArgumentException('Element was already canonical');
         }
 
+        $canonical = $element->getCanonical();
+
+        // Only `entries/move-to-section` can change an entry’s section, and it moves the entry’s drafts and revisions too
+        if ($canonical instanceof Entry && $element instanceof Entry && $element->sectionId !== $canonical->sectionId) {
+            throw new InvalidArgumentException('Entry drafts and revisions can’t change the entry’s section.');
+        }
+
         if (method_exists($element, 'isEntryTypeCompatible') && ! $element->isEntryTypeCompatible()) {
             throw new InvalidArgumentException('Entry Type is no longer allowed in this section.');
         }
-
-        $canonical = $element->getCanonical();
 
         $changedAttributes = DB::table(Table::CHANGEDATTRIBUTES)
             ->select(['siteId', 'attribute', 'propagated', 'userId'])

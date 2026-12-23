@@ -123,7 +123,7 @@ class Mailer extends \yii\symfonymailer\Mailer
             );
         }
 
-        return TemplateMode::with(TemplateMode::Site, function() use ($message) {
+        return TemplateMode::with(TemplateMode::Site, function () use ($message) {
             $currentSite = $messageSite = $twig = null;
             $language = app()->getLocale();
 
@@ -140,7 +140,7 @@ class Mailer extends \yii\symfonymailer\Mailer
                     }
                 }
 
-                $send = fn() => $this->sendInSiteMode($message, $messageSite);
+                $send = fn () => $this->sendInSiteMode($message, $messageSite);
 
                 return $twig ? Twig::with($twig, TemplateMode::Site, $send) : $send();
             } finally {

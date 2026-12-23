@@ -32,7 +32,7 @@ class Announcements extends Component
     {
         return collect(app(NotificationCenter::class)->get())
             ->where('kind', self::KIND)
-            ->map(fn($notification): array => [
+            ->map(fn ($notification): array => [
                 'id' => $notification->id,
                 'icon' => $notification->icon ? Icon::make()->name($notification->icon)->toHtml() : false,
                 'label' => $notification->byline ?? 'Craft CMS',
