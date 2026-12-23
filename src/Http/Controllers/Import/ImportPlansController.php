@@ -365,7 +365,7 @@ class ImportPlansController
     }
 
     /**
-     * Suggests keys and values for a draft step's row filter, from its data. There are none if it can't be read.
+     * Suggests keys and values for a draft step's row filter, from its data.
      */
     public function rowFilterSuggestions(RowFilterSuggestions $suggestions): JsonResponse
     {
@@ -379,10 +379,15 @@ class ImportPlansController
         $step['type'] = ($step['type'] ?? null) ?: Arr::first($this->importService->getAllImporterTypes());
         $importer = ImportPlans::createImporter($step);
 
+        if ($importer === null) {
+            return new JsonResponse([]);
+        }
+
+        // reading the data can fail for a moment, such as when it's downloaded, so the page can try again
         try {
             return new JsonResponse($suggestions->suggest($importer));
-        } catch (Exception) {
-            return new JsonResponse([]);
+        } catch (Exception $e) {
+            return $this->asJsonFailure($e->getMessage());
         }
     }
 

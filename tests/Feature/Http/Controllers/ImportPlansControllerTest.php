@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -1110,6 +1111,20 @@ it('has no row filter suggestions for a source that can’t be read', function (
     $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
         'step' => ($this->entryStep)([], ['source' => 'missing.json']),
     ])->assertOk()->assertExactJson([]);
+});
+
+it('has no row filter suggestions for a step whose importer can’t be created', function () {
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)(['dataTypeSettings' => 'nope'], ['source' => 'tests/Fixtures/import-row-filter-suggestions.json']),
+    ])->assertOk()->assertExactJson([]);
+});
+
+it('fails to suggest row filter keys while a remote source can’t be downloaded, so it can be tried again', function () {
+    Http::fake(['example.com/*' => Http::response('', 503)]);
+
+    $this->postJson(action([ImportPlansController::class, 'rowFilterSuggestions']), [
+        'step' => ($this->entryStep)([], ['source' => 'https://example.com/items.json']),
+    ])->assertBadRequest();
 });
 
 it('forbids row filter suggestions without permission to save import plans', function () {
