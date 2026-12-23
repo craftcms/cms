@@ -87,6 +87,9 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             }
 
             const {selected, shiftKey} = ev.originalEvent.detail;
+            // Selecting a range focuses the item's first control. The checkbox
+            // keeps focus instead, so Space can clear it again.
+            const checkbox = ev.target.shadowRoot?.activeElement;
 
             if (selected && shiftKey) {
               this.elementSelect.selectRange($item, true);
@@ -95,6 +98,8 @@ Craft.BaseElementIndexView = Garnish.Base.extend(
             } else {
               this.elementSelect.deselectItem($item);
             }
+
+            checkbox?.focus({preventScroll: true});
 
             // The selection may have refused the change; show what it kept.
             // A card shows it as `active`, a chip as `selected`.
