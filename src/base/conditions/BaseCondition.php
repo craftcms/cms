@@ -76,6 +76,12 @@ abstract class BaseCondition extends Component implements ConditionInterface
      */
     private ?array $_selectableConditionRules = null;
 
+    /**
+     * @var array|null The selectable condition rule types for this condition, before they are instantiated.
+     * @see _selectableConditionRuleTypes()
+     */
+    private ?array $_selectableConditionRuleTypes = null;
+
     public function init(): void
     {
         parent::init();
@@ -104,6 +110,25 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public function getSelectableConditionRules(): array
     {
         if (!isset($this->_selectableConditionRules)) {
+            $this->_selectableConditionRules = Collection::make($this->_selectableConditionRuleTypes())
+                ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
+                ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+                ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
+                ->all();
+        }
+
+        return $this->_selectableConditionRules;
+    }
+
+    /**
+     * Returns the selectable rule types for this condition, including the ones registered by
+     * [[EVENT_REGISTER_CONDITION_RULES]] handlers.
+     *
+     * @return string[]|array{class:string}[]
+     */
+    private function _selectableConditionRuleTypes(): array
+    {
+        if (!isset($this->_selectableConditionRuleTypes)) {
             $rules = $this->selectableConditionRules();
 
             // Fire a 'registerConditionRules' event
@@ -115,14 +140,10 @@ abstract class BaseCondition extends Component implements ConditionInterface
                 $rules = $event->conditionRules;
             }
 
-            $this->_selectableConditionRules = Collection::make($rules)
-                ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
-                ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
-                ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
-                ->all();
+            $this->_selectableConditionRuleTypes = $rules;
         }
 
-        return $this->_selectableConditionRules;
+        return $this->_selectableConditionRuleTypes;
     }
 
     /**
@@ -160,6 +181,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     {
         $this->_conditionRules = Collection::make();
         $projectConfig = Craft::$app->getProjectConfig();
+        $validRules = [];
 
         foreach ($rules as $rule) {
             if (!$rule instanceof ConditionRuleInterface) {
@@ -174,14 +196,20 @@ abstract class BaseCondition extends Component implements ConditionInterface
             // Don't validate the rule when we're applying project config changes.
             // The rule type might depend on something that hasn't been added yet.
             if ($projectConfig->isApplyingExternalChanges || $this->validateConditionRule($rule)) {
-                $this->_conditionRules->add($rule);
-                $rule->setCondition($this);
+                $validRules[] = $rule;
             }
+        }
+
+        // Add the rules once they've all been validated, so each one is validated against the same selectable rules
+        foreach ($validRules as $rule) {
+            $this->_conditionRules->add($rule);
+            $rule->setCondition($this);
         }
 
         // Clear out our cache of selectable condition rules, in case any additional rules will depend on which
         // rules are already configured.
         $this->_selectableConditionRules = null;
+        $this->_selectableConditionRuleTypes = null;
     }
 
     public function addConditionRule(ConditionRuleInterface $rule): void
@@ -195,6 +223,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
 
         // Clear caches
         $this->_selectableConditionRules = null;
+        $this->_selectableConditionRuleTypes = null;
     }
 
     /**
@@ -207,6 +236,22 @@ abstract class BaseCondition extends Component implements ConditionInterface
         }
 
         $ruleClass = $rule::class;
+
+        // Creating all the selectable rules can be expensive (element conditions have one per custom field), so if
+        // they haven't been created yet, start with the ones whose type could create a rule of the same class
+        if (!isset($this->_selectableConditionRules)) {
+            foreach ($this->_selectableConditionRuleTypes() as $type) {
+                $typeClass = is_string($type) ? $type : ($type['class'] ?? null);
+                if (!is_string($typeClass) || !is_a($ruleClass, $typeClass, true)) {
+                    continue;
+                }
+
+                $selectableRule = $this->createConditionRule($type);
+                if ($ruleClass === $selectableRule::class && $this->isConditionRuleSelectable($selectableRule)) {
+                    return true;
+                }
+            }
+        }
 
         foreach ($this->getSelectableConditionRules() as $selectableRule) {
             if ($ruleClass === $selectableRule::class) {
