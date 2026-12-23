@@ -8,6 +8,7 @@
   import {computed, inject, provide, type InjectionKey} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
+  import UiNodeList from './UiNodeList.vue';
   import type {UiLayout} from './layout';
   import {useOptionalUiRenderer} from './renderer/context';
   import {useOutlets} from './outlets';
@@ -30,6 +31,8 @@
     expanded?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
+    /** Renders the children straight into the surrounding grid — see `Nodes\Group`. */
+    flat?: boolean;
     /** Renders a labelled section as a `fieldset` rather than under a heading. */
     fieldset?: boolean;
     required?: boolean;
@@ -189,6 +192,26 @@
         {{ t('Loading') }}
       </craft-spinner>
     </craft-field>
+    <div
+      v-else-if="node.props.flat"
+      :class="{'group-flat': true, 'group-fields-loading': showLoading}"
+      :hidden="node.props.hidden || undefined"
+      :data-ui-node="node.uid"
+      :aria-busy="showLoading || undefined"
+    >
+      <UiNodeList
+        :nodes="node.children ?? []"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
+      <craft-spinner v-if="showLoading" class="group-spinner" role="status">
+        {{ t('Loading') }}
+      </craft-spinner>
+    </div>
     <component
       v-else
       :is="
@@ -212,11 +235,20 @@
       :aria-busy="showLoading || undefined"
     >
       <template v-if="!node.props.collapsible && node.props.label">
-        <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>
+        <legend
+          v-if="node.props.fieldset"
+          :class="{'sr-only': node.props.labelSrOnly}"
+        >
+          {{ node.props.label }}
+        </legend>
         <component
           :is="`h${headingLevel}`"
           v-else
-          :class="{'group-label': true, [`cp-h${headingLevel}`]: true}"
+          :class="{
+            'group-label': true,
+            [`cp-h${headingLevel}`]: true,
+            'sr-only': node.props.labelSrOnly,
+          }"
         >
           {{ node.props.label }}
         </component>

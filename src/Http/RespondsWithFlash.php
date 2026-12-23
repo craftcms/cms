@@ -58,8 +58,9 @@ trait RespondsWithFlash
     /**
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $notificationSettings
+     * @param  string|null  $target  The inline message outlet to show the message in, when it's on the page.
      */
-    public function asSuccess(?string $message = null, array $data = [], ?string $redirect = null, array $notificationSettings = []): Response
+    public function asSuccess(?string $message = null, array $data = [], ?string $redirect = null, array $notificationSettings = [], ?string $target = null): Response
     {
         $redirect ??= $this->getPostedRedirectUrl();
 
@@ -69,10 +70,10 @@ trait RespondsWithFlash
         if (request()->expectsJson()) {
             $message = request()->getSigned('successMessage', $message);
 
-            return $this->asJsonSuccess($message, $data, $redirect, $notificationSettings);
+            return $this->asJsonSuccess($message, $data, $redirect, $notificationSettings, $target);
         }
 
-        Flash::success($message, $notificationSettings);
+        Flash::success($message, $notificationSettings, $target);
 
         if ($redirect) {
             return redirect($redirect)->with($data);
@@ -85,9 +86,9 @@ trait RespondsWithFlash
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $notificationSettings
      */
-    public function asJsonSuccess(?string $message = null, array $data = [], ?string $redirect = null, array $notificationSettings = []): JsonResponse
+    public function asJsonSuccess(?string $message = null, array $data = [], ?string $redirect = null, array $notificationSettings = [], ?string $target = null): JsonResponse
     {
-        return new JsonResponse($data + self::messageData('success', $message, $notificationSettings) + array_filter([
+        return new JsonResponse($data + self::messageData('success', $message, $notificationSettings, $target) + array_filter([
             'redirect' => $redirect,
         ]), 200);
     }
@@ -104,7 +105,7 @@ trait RespondsWithFlash
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      */
-    private static function messageData(string $type, ?string $message, array $settings = []): array
+    private static function messageData(string $type, ?string $message, array $settings = [], ?string $target = null): array
     {
         if ($message === null) {
             return [];
@@ -114,7 +115,7 @@ trait RespondsWithFlash
             return ['message' => $message];
         }
 
-        $flashed = Flash::make($type, $message, $settings);
+        $flashed = Flash::make($type, $message, $settings, $target);
 
         return [
             'message' => $message,
@@ -143,13 +144,18 @@ trait RespondsWithFlash
         return $this->asFailure($message, $data);
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $notificationSettings
+     */
     public function asModelSuccess(
         object $model,
         ?string $message = null,
         ?string $modelName = null,
         array $data = [],
         ?string $redirect = null,
+        array $notificationSettings = [],
+        ?string $target = null,
     ): Response {
         $modelName ??= 'model';
         $modelData = Arr::toArray($model);
@@ -174,7 +180,7 @@ trait RespondsWithFlash
             $redirect = $model->getCpEditUrl();
         }
 
-        return $this->asSuccess($message, $data, $redirect);
+        return $this->asSuccess($message, $data, $redirect, $notificationSettings, $target);
     }
 
     public function redirectToPostedUrl(?object $object = null, ?string $redirect = null): RedirectResponse

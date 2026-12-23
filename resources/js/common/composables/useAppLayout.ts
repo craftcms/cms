@@ -1,4 +1,4 @@
-import {watchEffect} from 'vue';
+import {onScopeDispose, watchEffect} from 'vue';
 import {setLayoutProps} from '@inertiajs/vue3';
 import type {InertiaForm} from '@inertiajs/vue3';
 import {useScreenPropsStore} from '@/common/composables/screen';
@@ -44,9 +44,9 @@ export interface UseAppLayoutOptions {
  * `<AppLayout>` inline (i.e. pages that keep the default Inertia layout
  * instead of opting out with `defineOptions({layout: []})`).
  *
- * Props are pushed into the layout via Inertia's layout-props store, which
- * Inertia resets automatically on navigation, so pages don't need to clean
- * up after themselves.
+ * Props are pushed into the layout via Inertia's layout-props store, and
+ * unset when the page unmounts, so pages don't need to clean up after
+ * themselves.
  *
  * Inside a slideout they go to the panel's own store instead: Inertia's
  * layout props address the single layout Inertia rendered, so a slideout
@@ -63,15 +63,32 @@ export function useAppLayout(
   const resolve = options instanceof Function ? options : () => options;
   const screenProps = useScreenPropsStore();
 
+  if (screenProps) {
+    watchEffect(() => screenProps.set(resolve()));
+    return;
+  }
+
+  // Inertia keeps layout props through a visit that preserves state, which
+  // `router.post()` and form submissions do by default, even when the
+  // response renders another page. Unset this page's when it goes, so its
+  // buttons don't carry over to the next page, such as an import plan's Save
+  // and Run plan buttons to the run they start.
+  const keys = new Set<string>();
+
   // `setLayoutProps` types its `props` argument as `Partial<LayoutProps>`,
   // which defaults to `Record<string, unknown>` (an index signature) unless
   // the app augments Inertia's `LayoutProps` config type. Cast through
   // `Record<string, unknown>` since `UseAppLayoutOptions` is structurally
   // compatible but doesn't declare an index signature.
-  const apply = screenProps
-    ? (props: UseAppLayoutOptions) => screenProps.set(props)
-    : (props: UseAppLayoutOptions) =>
-        setLayoutProps<UseAppLayoutOptions>(props);
+  watchEffect(() => {
+    const props = resolve();
+    Object.keys(props).forEach((key) => keys.add(key));
+    setLayoutProps<UseAppLayoutOptions>(props);
+  });
 
-  watchEffect(() => apply(resolve()));
+  onScopeDispose(() =>
+    setLayoutProps<UseAppLayoutOptions>(
+      Object.fromEntries([...keys].map((key) => [key, undefined]))
+    )
+  );
 }

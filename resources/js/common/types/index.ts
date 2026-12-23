@@ -182,6 +182,8 @@ export interface ActionItemButton {
   feedback?: ActionFeedback;
   keywords?: string;
   iconColor?: string;
+  /** More actions in a menu beside a form button, which then draws as a split button. */
+  menu?: ActionItem[];
   /**
    * Items that hang off this one — the nav's own children.
    *
