@@ -678,8 +678,12 @@ class ElementSources extends Component
                         } else {
                             // The handle was overridden, so we'll use a key consisting of
                             // the global field uid and layout element label and handle
-                            // to check if a new table attribute should be added to the list
-                            $key = $field->uid . " - " . $layoutElement->label() . " - " . $layoutElement->handle;
+                            // to check if a new table attribute should be added to the list.
+                            // The label is untranslated, so the grouping doesn't depend on the control panel language.
+                            $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
+                                ? (Craft::$app->getFields()->getFieldById($field->id)->name ?? $field->name)
+                                : $layoutElement->label;
+                            $key = $field->uid . " - " . $label . " - " . $layoutElement->handle;
                             $groupedFieldInstances[$key] ??= $layoutElement;
                         }
                     }
