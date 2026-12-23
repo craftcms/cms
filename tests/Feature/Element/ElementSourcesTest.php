@@ -6,7 +6,6 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
-use CraftCms\Cms\Element\ElementIndexes;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Entry\Conditions\EntryCondition;
@@ -473,78 +472,4 @@ it('offers one column for a renamed field instance placed in several field layou
     $attributes = $this->elementSources->getTableAttributesForFieldLayouts($layouts);
 
     expect($attributes->pluck('label')->all())->toEqualCanonicalizing(['Plain Text', 'Plain Text 2', 'Other Text']);
-});
-
-it('sorts by a renamed field instance placed in several field layouts using each layout’s value', function () {
-    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
-    Fields::refreshFields();
-    $types = collect([1, 2])->map(fn () => EntryType::factory()->withFieldLayout(
-        FieldLayoutModel::factory()->withContentTab([
-            new CustomField(config: ['fieldUid' => $field->uid]),
-            new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => 'Plain Text 2']),
-        ]),
-    )->create());
-    $section = Section::factory()->withEntryTypes(...$types->all())->create(['type' => SectionType::Channel]);
-
-    // The unrenamed instance sorts the other way, so sorting by it instead would fail
-    $ids = collect(['a' => [$types[0], 'z'], 'b' => [$types[1], 'y'], 'c' => [$types[0], 'x']])
-        ->map(function (array $config, string $text) use ($section) {
-            [$type, $otherText] = $config;
-            $entry = EntryModel::factory()->forSection($section)->forEntryType($type)->createElement();
-            $entry->setFieldValue('plainText', $otherText);
-            $entry->setFieldValue('plainText2', $text);
-            expect(Elements::saveElement($entry))->toBeTrue();
-
-            return $entry->id;
-        });
-
-    $columnKey = $this->elementSources
-        ->getTableAttributesForFieldLayouts($this->elementSources->getFieldLayoutsForSource(Entry::class, "section:$section->uid"))
-        ->search(fn (array $attribute) => $attribute['label'] === 'Plain Text 2');
-    $sortOptions = $this->elementSources
-        ->getSourceSortOptions(Entry::class, "section:$section->uid")
-        ->where('label', 'Plain Text 2');
-
-    expect($sortOptions->keys()->all())->toBe([$columnKey])
-        ->and(Entry::find()->id($ids->all())->orderBy($sortOptions->first()['orderBy'])->ids())
-        ->toBe([$ids['a'], $ids['b'], $ids['c']]);
-});
-
-it('resolves saved keys for any instance of a renamed field instance group', function () {
-    $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
-    Fields::refreshFields();
-    $types = collect([1, 2])->map(fn () => EntryType::factory()->withFieldLayout(
-        FieldLayoutModel::factory()->withContentTab([
-            new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'plainText2', 'label' => 'Plain Text 2']),
-        ]),
-    )->create());
-    $section = Section::factory()->withEntryTypes(...$types->all())->create(['type' => SectionType::Channel]);
-    $sourceKey = "section:$section->uid";
-
-    $ids = collect(['b' => $types[0], 'a' => $types[1]])
-        ->map(function (EntryType $type, string $text) use ($section) {
-            $entry = EntryModel::factory()->forSection($section)->forEntryType($type)->createElement();
-            $entry->setFieldValue('plainText2', $text);
-            expect(Elements::saveElement($entry))->toBeTrue();
-
-            return $entry->id;
-        });
-
-    $uids = $types->map(fn (EntryType $type) => Fields::getLayoutById($type->fieldLayoutId)->getCustomFieldElements()[0]->uid);
-    $sharedKey = $this->elementSources->getSourceTableAttributes(Entry::class, $sourceKey)
-        ->keys()
-        ->first(fn (string $key) => str_starts_with($key, 'fieldInstance:'));
-    $otherKey = 'fieldInstance:'.collect($uids)->first(fn (string $uid) => "fieldInstance:$uid" !== $sharedKey);
-
-    $columns = $this->elementSources->getTableAttributes(Entry::class, $sourceKey, [$otherKey, 'postDate', $sharedKey]);
-
-    // Both directions, so the query's default order can't pass for a skipped sort
-    $sortedIds = fn (string $direction) => tap(
-        Entry::find()->id($ids->values()->all()),
-        fn ($query) => app(ElementIndexes::class)->applySort(Entry::class, $query, $sourceKey, [['field' => $otherKey, 'direction' => $direction]]),
-    )->ids();
-
-    expect($columns->map(fn (array $column) => $column[0])->all())->toBe(['title', $sharedKey, 'postDate'])
-        ->and($sortedIds('asc'))->toBe([$ids['a'], $ids['b']])
-        ->and($sortedIds('desc'))->toBe([$ids['b'], $ids['a']]);
 });

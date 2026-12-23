@@ -455,8 +455,6 @@ class ElementIndexes
         int $direction,
     ): ExpressionInterface|bool {
         $sourceSortOptions = $this->elementSources->getSourceSortOptions($elementType, $sourceKey);
-        // Saved and requested sorts can name any instance of a field instance group
-        $attribute = $this->elementSources->resolveFieldInstanceAttribute($elementType, $sourceKey, $attribute);
 
         foreach ($sourceSortOptions as $sortOption) {
             if ($sortOption['attribute'] !== $attribute) {

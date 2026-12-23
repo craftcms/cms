@@ -743,20 +743,6 @@ class ElementSources
         ];
 
         if (is_array($attributeKeys)) {
-            // Saved keys can name any instance of a field instance group
-            $attributeKeys = array_unique(array_map(
-                function (mixed $key) use ($elementType, $sourceKey, &$fieldLayouts): mixed {
-                    if (! is_string($key) || ! str_starts_with($key, 'fieldInstance:')) {
-                        return $key;
-                    }
-
-                    $fieldLayouts ??= $this->fieldLayoutsForSourceKey($elementType, $sourceKey);
-
-                    return $this->resolveFieldInstanceAttribute($elementType, $sourceKey, $key, $fieldLayouts);
-                },
-                $attributeKeys,
-            ), SORT_REGULAR);
-
             foreach ($attributeKeys as $key) {
                 if (isset($availableAttributes[$key])) {
                     $attributes[] = [$key, $availableAttributes[$key]];
@@ -849,7 +835,9 @@ class ElementSources
         string $sourceKey,
         array|Collection|null $fieldLayouts = null,
     ): Collection {
-        $fieldLayouts ??= $this->fieldLayoutsForSourceKey($elementType, $sourceKey);
+        $fieldLayouts ??= $sourceKey === '__IMP__'
+            ? $elementType::fieldLayouts(null)
+            : $this->getFieldLayoutsForSource($elementType, $sourceKey);
 
         $sortOptions = $this->getSortOptionsForFieldLayouts($fieldLayouts);
 
@@ -897,7 +885,6 @@ class ElementSources
     public function getSortOptionsForFieldLayouts(array|Collection $fieldLayouts): Collection
     {
         $sortOptions = [];
-        $fieldInstanceUids = $this->fieldInstanceUids($fieldLayouts);
 
         foreach ($fieldLayouts as $fieldLayout) {
             foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
@@ -908,10 +895,6 @@ class ElementSources
                 }
 
                 $sortOption = $field->getSortOption();
-                if (($sortOption['attribute'] ?? null) === "fieldInstance:$layoutElement->uid") {
-                    // Match the shared table attribute, so getSourceSortOptions() combines every layout's value
-                    $sortOption['attribute'] = 'fieldInstance:'.$fieldInstanceUids[$layoutElement->uid];
-                }
                 $sortOption['attribute'] ??= $sortOption['orderBy'];
                 $sortOption['defaultDir'] ??= 'asc';
                 $sortOptions[] = $sortOption;
@@ -973,9 +956,10 @@ class ElementSources
         $attributes = [];
         /** @var CustomField[][] $groupedFieldElements */
         $groupedFieldElements = [];
+        /** @var CustomField[] $groupedFieldInstances */
+        $groupedFieldInstances = [];
         /** @var CustomField[] $groupedContentBlocks */
         $groupedContentBlocks = [];
-        $fieldInstanceUids = $this->fieldInstanceUids($fieldLayouts);
 
         foreach ($fieldLayouts as $fieldLayout) {
             foreach ($fieldLayout->getTabs() as $tab) {
@@ -1008,12 +992,9 @@ class ElementSources
                                 // where the handle also wasn't overridden
                                 $groupedFieldElements[$field->id][] = $layoutElement;
                             } else {
-                                // The handle was overridden, so it shares a table attribute with any instances
-                                // (from other layouts) with the same field, label, and handle
-                                $attributes['fieldInstance:'.$fieldInstanceUids[$layoutElement->uid]] ??= [
-                                    'label' => t($layoutElement->label(), category: 'site'),
-                                    'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
-                                ];
+                                // The handle was overridden, so combine it with any other instances of the same field
+                                // (from other layouts) that share its label and handle
+                                $groupedFieldInstances["$field->uid - {$layoutElement->label()} - $layoutElement->handle"] ??= $layoutElement;
                             }
                         }
                     }
@@ -1047,121 +1028,15 @@ class ElementSources
             ];
         }
 
+        foreach ($groupedFieldInstances as $layoutElement) {
+            $field = $layoutElement->getField();
+            $attributes["fieldInstance:$layoutElement->uid"] = [
+                'label' => t($layoutElement->label(), category: 'site'),
+                'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
+            ];
+        }
+
         return collect($attributes);
-    }
-
-    /**
-     * Returns the key that groups a custom field instance with an overridden handle with the instances in other field
-     * layouts that have the same field, label, and handle. Each group shares one `fieldInstance:` table attribute and
-     * sort option.
-     *
-     * Returns `null` for instances that keep the field’s own handle.
-     *
-     * @since 6.0.0
-     */
-    public function fieldInstanceGroupKey(CustomField $layoutElement): ?string
-    {
-        if ($layoutElement->handle === null) {
-            return null;
-        }
-
-        $field = $layoutElement->getField();
-
-        // The untranslated label, so the groups don’t depend on the viewer’s language. The layout’s copy of the field
-        // carries the label override, so only a blank override needs the field’s own name.
-        $label = in_array($layoutElement->label, ['', '__blank__'], true)
-            ? (Fields::getFieldByUid($field->uid)->name ?? $field->name)
-            : $field->name;
-
-        return "$field->uid - $label - $layoutElement->handle";
-    }
-
-    /**
-     * Resolves a `fieldInstance:` table attribute or sort option key to the key its group uses for a source, so keys
-     * saved before the instances were grouped, or chosen from another list of the source’s field layouts, still work.
-     *
-     * Other attributes are returned unchanged.
-     *
-     * @param  class-string<ElementInterface>  $elementType
-     * @param  FieldLayout[]|Collection<int,FieldLayout>|null  $fieldLayouts  The source’s field layouts, if not its own
-     *
-     * @since 6.0.0
-     */
-    public function resolveFieldInstanceAttribute(
-        string $elementType,
-        string $sourceKey,
-        string $attribute,
-        array|Collection|null $fieldLayouts = null,
-    ): string {
-        if (! str_starts_with($attribute, 'fieldInstance:')) {
-            return $attribute;
-        }
-
-        $fieldLayouts ??= $this->fieldLayoutsForSourceKey($elementType, $sourceKey);
-        $uid = substr($attribute, strlen('fieldInstance:'));
-
-        // The instance can be in a layout the source doesn’t list, such as one a saved key came from
-        $layoutElement = collect($fieldLayouts)
-            ->concat(Fields::getLayoutsByType($elementType))
-            ->flatMap(fn (FieldLayout $fieldLayout): array => $fieldLayout->getCustomFieldElements())
-            ->first(fn (CustomField $layoutElement): bool => $layoutElement->uid === $uid);
-
-        if ($layoutElement === null) {
-            return $attribute;
-        }
-
-        $groupKey = $this->fieldInstanceGroupKey($layoutElement);
-
-        foreach ($fieldLayouts as $fieldLayout) {
-            foreach ($fieldLayout->getCustomFieldElements() as $sourceLayoutElement) {
-                if ($this->fieldInstanceGroupKey($sourceLayoutElement) === $groupKey) {
-                    return "fieldInstance:$sourceLayoutElement->uid";
-                }
-            }
-        }
-
-        return $attribute;
-    }
-
-    /**
-     * Maps each custom field instance with an overridden handle to the UID of the first instance in its group, across
-     * the given field layouts.
-     *
-     * Every instance counts, regardless of user conditions, so the table attribute and sort option keys don’t
-     * depend on who’s viewing the index.
-     *
-     * @param  FieldLayout[]|Collection<int,FieldLayout>  $fieldLayouts
-     * @return array<string,string>
-     *
-     * @see fieldInstanceGroupKey()
-     */
-    private function fieldInstanceUids(array|Collection $fieldLayouts): array
-    {
-        $uids = [];
-        $firstUids = [];
-
-        foreach ($fieldLayouts as $fieldLayout) {
-            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
-                $key = $this->fieldInstanceGroupKey($layoutElement);
-
-                if ($key !== null) {
-                    $uids[$layoutElement->uid] = $firstUids[$key] ??= $layoutElement->uid;
-                }
-            }
-        }
-
-        return $uids;
-    }
-
-    /**
-     * @param  class-string<ElementInterface>  $elementType
-     * @return FieldLayout[]|Collection<int,FieldLayout>
-     */
-    private function fieldLayoutsForSourceKey(string $elementType, string $sourceKey): array|Collection
-    {
-        return $sourceKey === '__IMP__'
-            ? $elementType::fieldLayouts(null)
-            : $this->getFieldLayoutsForSource($elementType, $sourceKey);
     }
 
     /**

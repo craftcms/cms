@@ -30,8 +30,6 @@ use Override;
  * @method static \Illuminate\Support\Collection getSortOptionsForFieldLayouts(\CraftCms\Cms\FieldLayout\FieldLayout[]|\Illuminate\Support\Collection $fieldLayouts)
  * @method static \Illuminate\Support\Collection getSourceTableAttributes(string $elementType, string $sourceKey)
  * @method static \Illuminate\Support\Collection getTableAttributesForFieldLayouts(\CraftCms\Cms\FieldLayout\FieldLayout[]|\Illuminate\Support\Collection $fieldLayouts)
- * @method static string|null fieldInstanceGroupKey(\CraftCms\Cms\FieldLayout\LayoutElements\CustomField $layoutElement)
- * @method static string resolveFieldInstanceAttribute(string $elementType, string $sourceKey, string $attribute, array|\Illuminate\Support\Collection|null $fieldLayouts = null)
  * @method static array getPageSettings(string $elementType)
  * @method static void savePageSettings(string $elementType, array $pageSettings)
  *
