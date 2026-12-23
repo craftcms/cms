@@ -259,7 +259,9 @@ export class CardViewDesigner extends Base {
    * comes from the server as its elements' cards do.
    */
   scheduleHeaderUpdate(): void {
-    if (this.previewHeaderMatches()) {
+    // A request in flight carries the values from when it was sent, so its
+    // response could replace a header that matches now.
+    if (!this.abortController && this.previewHeaderMatches()) {
       return;
     }
 

@@ -360,6 +360,14 @@ it('re-renders the preview once the owner’s name or icon settle', () => {
   vi.advanceTimersByTime(1);
   expect(updatePreview).toHaveBeenCalledOnce();
 
+  // Reverting while that request is in flight matches the header still shown,
+  // but its response would show the discarded name.
+  designer.abortController = new AbortController();
+  control('name').value = 'Article';
+  designer.scheduleHeaderUpdate();
+  vi.runAllTimers();
+  expect(updatePreview).toHaveBeenCalledTimes(2);
+
   vi.useRealTimers();
   document.body.innerHTML = '';
 });
