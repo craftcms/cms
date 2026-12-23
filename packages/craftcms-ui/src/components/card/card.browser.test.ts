@@ -1550,16 +1550,26 @@ async function renderCover(
 
 const COVER_IMAGES = [...HARD_IMAGES, {...HARD_IMAGES[3]!, name: 'Not loaded'}];
 
+/** A cover card's header: controls only, a label, or a subtitle with no label. */
+const COVER_HEADERS = {
+  'no label': coverHeader(),
+  'a label': coverHeader(LONG_TEXT),
+  'only a subtitle': `<span slot="subtitle">${LONG_TEXT}</span>
+    <craft-button slot="actions" icon="ellipsis" variant="plain" inherit size="small" aria-label="Actions"></craft-button>`,
+};
+
 it.each(
   COVER_IMAGES.flatMap((image) =>
-    [false, true].map((labeled) => [image.name, labeled, image] as const)
+    Object.keys(COVER_HEADERS).map(
+      (header) => [image.name, header, image] as const
+    )
   )
 )(
-  'gives every pixel behind a cover card’s text 4.5:1, and behind its controls 3:1 (%s, label %s)',
-  async (_, labeled, image) => {
+  'gives every pixel behind a cover card’s text 4.5:1, and behind its controls 3:1 (%s, %s)',
+  async (_, header, image) => {
     const card = await renderCover(
       image,
-      `${coverHeader(labeled ? LONG_TEXT : '')}
+      `${COVER_HEADERS[header as keyof typeof COVER_HEADERS]}
         <a href="#">${LONG_TEXT}</a>
         <div>photo.jpg · 800×600</div>`
     );

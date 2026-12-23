@@ -301,9 +301,13 @@ export default class CraftCard extends Paddable(LitElement, {
     );
   }
 
-  /** Whether the header needs a cover bar behind its label or badge. */
+  /** Whether the header needs a cover bar behind its label, subtitle or badge. */
   private _hasHeaderText(): boolean {
-    return this._hasLabel() || hasSlotted(this, 'badge');
+    return (
+      this._hasLabel() ||
+      hasSlotted(this, 'badge') ||
+      hasVisibleSlotted(this, 'subtitle')
+    );
   }
 
   /**
