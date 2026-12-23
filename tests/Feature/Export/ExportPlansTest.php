@@ -206,6 +206,25 @@ it('lets a run’s file be downloaded by its user, and by those who can run plan
     'someone else’s index export, can run plans' => [null, ['accessCp', 'viewExportPlans', 'triggerExportPlans'], false, 403],
 ]);
 
+it('sends Inertia requests for a run’s file to its URL, so the browser downloads it', function () {
+    $run = ExportRun::create([
+        'uid' => 'run',
+        'name' => 'News',
+        'status' => ExportRunStatus::Successful,
+        'userId' => $this->admin->id,
+        'format' => 'csv',
+        'filename' => 'news.csv',
+        'path' => 'exports/run/news.csv',
+    ]);
+    ExportRuns::disk()->put($run->path, "Headline\nAlpha\n");
+
+    actingAs($this->admin);
+    $version = get(route('craft.cp.export.index'))->assertOk()->inertiaPage()['version'];
+
+    get(ExportRuns::downloadUrl($run), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version])->assertConflict()
+        ->assertHeader('X-Inertia-Location', ExportRuns::downloadUrl($run));
+});
+
 it('lists plans’ runs as their activity, newest first, and records each run in the activity feed', function () {
     ($this->entry)('Alpha');
     expect(app(ExportPlans::class)->savePlan($news = ($this->newsPlan)()))->toBeTrue();

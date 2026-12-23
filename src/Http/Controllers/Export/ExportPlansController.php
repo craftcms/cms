@@ -35,7 +35,6 @@ use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 use function CraftCms\Cms\t;
@@ -220,8 +219,11 @@ class ExportPlansController
 
     /**
      * Sends a run's file, to the user who started the run, or to anyone who can run export plans for a plan's run.
+     *
+     * Inertia can't download files, so its requests, such as from the notifications panel, are sent back to the URL
+     * for the browser to load.
      */
-    public function download(string $runId): StreamedResponse
+    public function download(string $runId): Response
     {
         $run = $this->exportRuns->find($runId);
         abort_if($run === null, 404, 'Export not found.');
@@ -229,6 +231,10 @@ class ExportPlansController
 
         $disk = ExportRuns::disk();
         abort_if($run->path === null || ! $disk->exists($run->path), 404, t('This export’s file has been deleted.'));
+
+        if ($this->request->inertia()) {
+            return Inertia::location(ExportRuns::downloadUrl($run));
+        }
 
         return response()->streamDownload(function () use ($disk, $run): void {
             $stream = $disk->readStream((string) $run->path);
