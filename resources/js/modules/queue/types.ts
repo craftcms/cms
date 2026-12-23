@@ -13,7 +13,6 @@ export type JobStatusKey = (typeof JobStatus)[keyof typeof JobStatus];
 /** Individual job information from server */
 export interface JobInfo {
   uid: string;
-  id: number;
   description: string;
   dateCreated: string;
   progress: number;

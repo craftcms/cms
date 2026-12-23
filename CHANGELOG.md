@@ -4,6 +4,7 @@
 
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
+- Fixed a bug where the control panel checked the queue’s progress every half second for as long as a job was displayed, even if nothing about it had changed. ([#21895](https://github.com/craftcms/cms/issues/21895))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
