@@ -12,6 +12,7 @@ use Craft;
 use craft\base\conditions\ConditionInterface;
 use craft\base\Element;
 use craft\base\ElementInterface;
+use craft\base\FieldInterface;
 use craft\base\PreviewableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\db\CoalesceColumnsExpression;
@@ -676,15 +677,9 @@ class ElementSources extends Component
                             // where the handle also wasn't overridden
                             $groupedFieldElements[$field->id][] = $layoutElement;
                         } else {
-                            // The handle was overridden, so we'll use a key consisting of
-                            // the global field uid and layout element label and handle
-                            // to check if a new table attribute should be added to the list.
-                            // The label is untranslated, so the grouping doesn't depend on the control panel language.
-                            $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
-                                ? (Craft::$app->getFields()->getFieldById($field->id)->name ?? $field->name)
-                                : $layoutElement->label;
-                            $key = $field->uid . " - " . $label . " - " . $layoutElement->handle;
-                            $groupedFieldInstances[$key] ??= $layoutElement;
+                            // The handle was overridden, so combine it with any other instances of the same field
+                            // (from other layouts) that share its label and handle
+                            $groupedFieldInstances[$this->fieldInstanceColumnKey($layoutElement, $field)] ??= $layoutElement;
                         }
                     }
                 }
@@ -723,6 +718,23 @@ class ElementSources extends Component
         }
 
         return $attributes;
+    }
+
+    /**
+     * Returns the key that combines a field instance with an overridden handle with other layouts’ instances
+     * into one table column.
+     *
+     * The label is untranslated, so the grouping doesn’t depend on the control panel language.
+     *
+     * @internal
+     */
+    public function fieldInstanceColumnKey(CustomField $layoutElement, FieldInterface $field): string
+    {
+        $label = in_array($layoutElement->label, [null, '', '__blank__'], true)
+            ? (Craft::$app->getFields()->getFieldByUid($field->uid)->name ?? $field->name)
+            : $layoutElement->label;
+
+        return "$field->uid - $label - $layoutElement->handle";
     }
 
     /**
