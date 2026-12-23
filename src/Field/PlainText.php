@@ -7,9 +7,11 @@ namespace CraftCms\Cms\Field;
 use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\MasksText;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
+use CraftCms\Cms\Field\Contracts\MaskableFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Support\Html;
@@ -34,8 +36,10 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
-class PlainText extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, SortableFieldInterface
+class PlainText extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MaskableFieldInterface, MergeableFieldInterface, SortableFieldInterface
 {
+    use MasksText;
+
     #[Override]
     public static function displayName(): string
     {

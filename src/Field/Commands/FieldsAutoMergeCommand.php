@@ -9,6 +9,7 @@ use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
+use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Json;
@@ -51,6 +52,7 @@ class FieldsAutoMergeCommand extends Command
                 (int) $field->searchable,
                 $field->translationMethod,
                 $field->translationKeyFormat ?? '-',
+                ...($field instanceof Field ? [(int) $field->sensitive, $field->exportMask] : []),
                 md5(Json::encode($field->getSettings())),
             ]))
             ->filter(function (Collection $group) {

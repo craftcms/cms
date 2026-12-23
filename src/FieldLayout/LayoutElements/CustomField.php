@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\Field\Field as FieldType;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\MissingField;
@@ -513,6 +514,11 @@ class CustomField extends BaseField
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
 
+        if ($this->_field instanceof FieldType) {
+            $this->_field->sensitive = $this->sensitive ?? $this->_field->sensitive;
+            $this->_field->exportMask = $this->exportMask();
+        }
+
         $this->getLayout()?->reset();
     }
 
@@ -638,11 +644,89 @@ class CustomField extends BaseField
         $this->_elementEditCondition = $elementEditCondition;
     }
 
+    /**
+     * Follows the field’s “This field contains sensitive data” setting.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        $field = $this->fieldWithoutOverride($this->sensitive);
+
+        return $field instanceof FieldType && $field->sensitive;
+    }
+
+    /**
+     * Offers the field type’s masks.
+     */
+    #[Override]
+    public function exportMasks(): array
+    {
+        try {
+            $field = $this->getField();
+        } catch (FieldNotFoundException) {
+            return parent::exportMasks();
+        }
+
+        return $field instanceof FieldType ? $field::exportMasks() : parent::exportMasks();
+    }
+
+    /**
+     * Follows the field’s Export Method setting.
+     */
+    #[Override]
+    public function exportMaskByDefault(): string
+    {
+        $field = $this->fieldWithoutOverride($this->exportMask);
+
+        return $field instanceof FieldType ? $field->exportMask : parent::exportMaskByDefault();
+    }
+
+    /**
+     * Returns a field that holds the field’s own value for a setting the layout can override.
+     *
+     * Without an override, that’s the field this layout element holds. With one, the override is applied to that
+     * field, so it’s the saved field. The setting isn’t copied when the field is set, since every property adds to
+     * the memory of every field layout.
+     */
+    private function fieldWithoutOverride(mixed $override): ?FieldInterface
+    {
+        try {
+            $field = $this->getField();
+        } catch (FieldNotFoundException) {
+            return null;
+        }
+
+        return $override === null ? $field : Fields::getFieldByUid($field->uid);
+    }
+
+    #[Override]
+    protected function defaultExportMaskInfo(): ?string
+    {
+        return t('Follow the field’s Export Method.');
+    }
+
+    #[Override]
+    protected function removeOnlyExportText(): string
+    {
+        $field = $this->getField();
+
+        if (! $field instanceof FieldType) {
+            return parent::removeOnlyExportText();
+        }
+
+        return t('When this field is sensitive, exports remove its values. {type} fields can’t be redacted or hashed, because the result wouldn’t be valid {type} content.', [
+            'type' => $field::displayName(),
+        ]);
+    }
+
     #[Override]
     public function fields(): array
     {
         return [
             ...Arr::except(parent::fields(), 'oldFieldUid'),
+            // Kept even when they match the field's settings, which can change later
+            ...($this->sensitive !== null ? ['sensitive' => 'sensitive'] : []),
+            ...($this->exportMask !== null ? ['exportMask' => 'exportMask'] : []),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
@@ -694,6 +778,7 @@ class CustomField extends BaseField
                         ->required(),
                     ...$this->instructionsSettingsNodes($context),
                     ...$this->noticeSettingsNodes($context),
+                    ...$this->privacySettingsNodes($context),
                 ])->dependsOn('fieldId'),
             ]))),
             // Group::make('custom-field-settings', array_values(array_filter([

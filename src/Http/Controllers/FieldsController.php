@@ -26,6 +26,7 @@ use CraftCms\Cms\Field\TableCellTypes;
 use CraftCms\Cms\FieldLayout\FieldLayoutComponent;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
+use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Http\Requests\TableRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -253,6 +254,8 @@ class FieldsController
             'values.handle' => ['nullable', 'string'],
             'values.instructions' => ['nullable', 'string'],
             'values.searchable' => ['nullable', 'boolean'],
+            'values.sensitive' => ['nullable', 'boolean'],
+            'values.exportMask' => ['nullable', 'string'],
             'values.translationMethod' => ['nullable', 'string'],
             'values.translationKeyFormat' => ['nullable', 'string'],
             'values.settings' => ['nullable', 'array'],
@@ -284,6 +287,9 @@ class FieldsController
             'tip' => $values['tip'] ?? null,
             'warning' => $values['warning'] ?? null,
             'searchable' => (bool) ($values['searchable'] ?? false),
+            // A new field takes the new type's default when its type changes, so choosing Email turns it on.
+            ...(! isset($values['fieldId']) && $oldType !== $type ? [] : ['sensitive' => (bool) ($values['sensitive'] ?? false)]),
+            ...(isset($values['exportMask']) && is_a($type, Field::class, true) && in_array($values['exportMask'], array_column($type::exportMasks(), 'value'), true) ? ['exportMask' => $values['exportMask']] : []),
             'translationMethod' => $values['translationMethod'] ?? TranslationMethod::None,
             'translationKeyFormat' => $values['translationKeyFormat'] ?? null,
             'settings' => $settings,
@@ -433,6 +439,8 @@ class FieldsController
             'tip' => ['nullable', 'string'],
             'warning' => ['nullable', 'string'],
             'searchable' => ['nullable', 'boolean'],
+            'sensitive' => ['nullable', 'boolean'],
+            'exportMask' => ['nullable', 'string'],
             'translationMethod' => ['nullable', 'string'],
             'translationKeyFormat' => ['nullable', 'string'],
             'typeSettings' => ['nullable', 'string'],
@@ -462,6 +470,17 @@ class FieldsController
             'tip' => $request->input('tip'),
             'warning' => $request->input('warning'),
             'searchable' => (bool) $request->input('searchable', true),
+            ...match (true) {
+                $request->has('sensitive') => ['sensitive' => $request->boolean('sensitive')],
+                isset($oldField) && $oldField instanceof Field => ['sensitive' => $oldField->sensitive],
+                default => [],
+            },
+            ...match (true) {
+                $request->filled('exportMask') => ['exportMask' => $request->input('exportMask')],
+                // A type change can drop the old mask, as Number drops Hash, so the new type's default takes over.
+                isset($oldField) && $oldField instanceof Field && is_a($type, Field::class, true) && in_array($oldField->exportMask, array_column($type::exportMasks(), 'value'), true) => ['exportMask' => $oldField->exportMask],
+                default => [],
+            },
             'translationMethod' => $request->enum('translationMethod', TranslationMethod::class, TranslationMethod::None),
             'translationKeyFormat' => $request->input('translationKeyFormat'),
             'settings' => $this->tableSettingsFromRequest(
@@ -484,7 +503,7 @@ class FieldsController
             if ($request->has('settings')) {
                 // Errors on anything other than the field's own attributes belong to its settings, including
                 // settings its form groups under a path, such as Markdown's `linkSettings.types`.
-                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'translationMethod', 'translationKeyFormat'];
+                $fieldAttributes = ['name', 'handle', 'instructions', 'tip', 'warning', 'searchable', 'sensitive', 'exportMask', 'translationMethod', 'translationKeyFormat'];
                 $errors = collect($errors)->mapWithKeys(function (array $messages, string $attribute) use ($fieldAttributes): array {
                     if (in_array($attribute, ['charLimit', 'byteLimit'], true)) {
                         return ['settings.fieldLimit' => $messages];
@@ -804,6 +823,8 @@ class FieldsController
 
             foreach ($tabConfig['elements'] as &$elementConfig) {
                 if (isset($elementConfig['uid']) && $elementConfig['uid'] === $uid) {
+                    $followsSensitiveDefault = ! array_key_exists('sensitive', $elementConfig)
+                        && ! array_key_exists('sensitive', $request->input('config') ?? []);
                     $elementConfig = array_merge($elementConfig, $componentConfig);
 
                     // If fieldId is set, we're replacing the selected field
@@ -838,6 +859,11 @@ class FieldsController
         $element = $layout->getElementByUid($uid);
 
         abort_if(! $element, 400, "Invalid layout element UUID: $uid");
+
+        // The settings always post the sensitive switch, so leaving it as it was keeps following the field's default
+        if ($element instanceof BaseField && ($followsSensitiveDefault ?? false) && $element->sensitive === $element->sensitiveByDefault()) {
+            $element->sensitive = null;
+        }
 
         return $element;
     }

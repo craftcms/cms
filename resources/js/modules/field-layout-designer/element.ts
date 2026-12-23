@@ -357,6 +357,9 @@ export class Element extends Base {
     }
 
     let data;
+    // The element is rebuilt, so focus within it moves to its new actions
+    // button rather than falling to the page.
+    const hadFocus = this.$container.contains(document.activeElement);
 
     try {
       const response = await actionClient.post(
@@ -376,10 +379,24 @@ export class Element extends Base {
 
     this.config = data.config;
     const $oldContainer = this.$container;
+    // Focus that moved elsewhere during the request stays where it went.
+    const restoreFocus =
+      hadFocus &&
+      (!document.activeElement ||
+        document.activeElement === document.body ||
+        $oldContainer.contains(document.activeElement));
     const $newContainer = htmlToElement(data.selectorHtml);
     this.$container.replaceWith($newContainer);
     this.$container = $newContainer;
     this.initUi();
+
+    if (restoreFocus) {
+      void this.$actionBtn?.updateComplete.then(() => {
+        this.$actionBtn
+          .querySelector(':scope > craft-button[slot="invoker"]')
+          ?.focus();
+      });
+    }
 
     if (this.tab.designer.settings!.withCardViewDesigner) {
       const cvd = this.tab.designer.cvd;

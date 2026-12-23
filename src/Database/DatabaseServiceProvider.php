@@ -14,6 +14,7 @@ use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Commands\MigrateMigrationTableCommand;
 use CraftCms\Cms\Database\Commands\RepairCommand;
 use CraftCms\Cms\Database\Commands\RestoreCommand;
+use CraftCms\Cms\Database\Commands\ScrubCommand;
 use CraftCms\Cms\Element\BulkOp\BulkOpDeferrals;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Support\Query;
@@ -152,6 +153,7 @@ class DatabaseServiceProvider extends ServiceProvider
             MigrateMigrationTableCommand::class,
             RepairCommand::class,
             RestoreCommand::class,
+            ScrubCommand::class,
         ]);
 
         if ($db->getDriverName() === 'sqlite') {

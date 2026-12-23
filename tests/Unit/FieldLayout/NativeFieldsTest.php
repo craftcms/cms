@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\FullNameField;
+use CraftCms\Cms\FieldLayout\LayoutElements\TitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Users\EmailField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Site\Sites;
 
@@ -43,4 +46,33 @@ it('rejects duplicate provider handles', function () {
 
     expect(fn () => $registry->register('plugin', fn (FieldLayout $layout, array $fields) => $fields))
         ->toThrow(InvalidArgumentException::class);
+});
+
+it('stores whether a field holds sensitive data only when a layout changes its default', function (string $class, bool $default) {
+    expect(new $class()->isSensitive())->toBe($default)
+        ->and(new $class()->toArray())->not->toHaveKey('sensitive')
+        ->and(new $class(['sensitive' => $default])->toArray())->not->toHaveKey('sensitive')
+        ->and(new $class(['sensitive' => ! $default])->toArray()['sensitive'])->toBe(! $default)
+        ->and(new $class(['sensitive' => ! $default])->isSensitive())->toBe(! $default);
+})->with([
+    'title' => [TitleField::class, false],
+    'user email' => [EmailField::class, true],
+    'full name' => [FullNameField::class, true],
+]);
+
+it('lets native fields offer more export methods, stored only when a layout chooses one', function () {
+    $field = fn (array $config = []) => new class($config) extends TitleField
+    {
+        public function exportMasks(): array
+        {
+            return [...parent::exportMasks(), ['label' => 'Redact', 'info' => '', 'value' => 'redact']];
+        }
+    };
+
+    expect(new TitleField(['exportMask' => 'redact'])->exportMask())->toBe('remove')
+        ->and($field(['exportMask' => ''])->exportMask())->toBe('remove')
+        ->and($field(['exportMask' => ''])->toArray())->not->toHaveKey('exportMask')
+        ->and($field(['exportMask' => 'remove'])->toArray())->not->toHaveKey('exportMask')
+        ->and($field(['exportMask' => 'redact'])->exportMask())->toBe('redact')
+        ->and($field(['exportMask' => 'redact'])->toArray()['exportMask'])->toBe('redact');
 });

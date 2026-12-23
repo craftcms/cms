@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added the `craft:db:scrub` command. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the “This field contains sensitive data” field setting, which is on by default for new Email and Addresses fields. `craft:db:scrub` removes the values of sensitive fields, and templates can check a field’s `sensitive` property. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added the “Export Method” field setting, which chooses what exports write in place of a sensitive field’s values. Plain Text, Markdown, and Email fields can be removed, redacted, or hashed, and other fields are removed. Addresses fields can keep the country and administrative area. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Field layouts can now mark each field as sensitive data and choose its export method, overriding the field’s settings. The user Email and Full Name fields and the address fields are sensitive by default. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Database\Scrub\Scrubbers`, `CraftCms\Cms\Database\Scrub\ScrubContext`, and `CraftCms\Cms\Database\Scrub\Contracts\ScrubberInterface`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Field\Field::$sensitive`, `$exportMask`, `isSensitiveByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\BaseField::$sensitive`, `$exportMask`, `isSensitive()`, `sensitiveByDefault()`, `exportMask()`, `exportMaskByDefault()`, and `exportMasks()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Field\Contracts\MaskableFieldInterface`, which field types implement to let exports redact and hash their values. ([#21245](https://github.com/craftcms/cms/pull/21245))
+- Added `CraftCms\Cms\Support\Security::exportHash()`. ([#21245](https://github.com/craftcms/cms/pull/21245))
 - Fixed a bug where “This entry has been updated.” notices could appear after saving a nested entry from a slideout. ([#21974](https://github.com/craftcms/cms/pull/21974))
 - Fixed a bug where uploads failed when `upload_max_filesize` or `post_max_size` was set to `0`. ([#22015](https://github.com/craftcms/cms/issues/22015), [#22018](https://github.com/craftcms/cms/pull/22018))
 - Fixed a bug where the control panel polled the queue every half second while a job was displayed. ([#21895](https://github.com/craftcms/cms/issues/21895), [#22025](https://github.com/craftcms/cms/pull/22025))

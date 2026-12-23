@@ -40,6 +40,15 @@ class FullNameField extends TextField
         ]));
     }
 
+    /**
+     * People’s names are personal data.
+     */
+    #[Override]
+    public function sensitiveByDefault(): bool
+    {
+        return true;
+    }
+
     #[Override]
     public function fields(): array
     {
@@ -103,7 +112,7 @@ class FullNameField extends TextField
     {
         if (Cms::config()->users->showFirstAndLastNameFields) {
             // can't know for sure if the element will support firstName and lastName, but probably?
-            return [];
+            return $this->privacySettingsNodes($context);
         }
 
         return parent::settingsNodes($context);

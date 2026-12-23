@@ -70,6 +70,8 @@ readonly class Fields
 
     /**
      * @param  string  $type  A field class from component_types_list with kind: field.
+     * @param  bool|null  $sensitive  Whether the field holds personal or confidential data, which `craft:db:scrub` removes. Defaults to the field type's default, which is on for Email and Addresses fields.
+     * @param  string|null  $exportMask  What exports write in place of a sensitive field's values: `remove` (default), `redact`, `hash` (keyed by the app key), or a value the field type adds, such as `keepRegion` for Addresses.
      * @param  array<string, mixed>  $settings  Settings matching component_types_get for the field type.
      * @return array{field: array<string, mixed>}
      */
@@ -80,6 +82,8 @@ readonly class Fields
         string $handle,
         ?string $instructions = null,
         bool $searchable = true,
+        ?bool $sensitive = null,
+        ?string $exportMask = null,
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -99,6 +103,8 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
+            ...($sensitive === null ? [] : ['sensitive' => $sensitive]),
+            ...($exportMask === null ? [] : ['exportMask' => $exportMask]),
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
             'settings' => $settings,
@@ -117,6 +123,8 @@ readonly class Fields
      * @param  string|null  $handle  New field handle.
      * @param  string|null  $instructions  Field instructions.
      * @param  bool  $searchable  Whether the field contributes search keywords.
+     * @param  bool  $sensitive  Whether the field holds personal or confidential data, which `craft:db:scrub` removes.
+     * @param  string  $exportMask  What exports write in place of a sensitive field's values: `remove`, `redact`, `hash` (keyed by the app key), or a value the field type adds, such as `keepRegion` for Addresses.
      * @param  TranslationMethod  $translationMethod  Field translation method.
      * @param  string|null  $translationKeyFormat  Custom translation key format.
      * @param  array<string, mixed>  $settings  Type-specific field settings to update.
@@ -133,6 +141,8 @@ readonly class Fields
         ?string $handle = null,
         ?string $instructions = null,
         bool $searchable = true,
+        bool $sensitive = false,
+        string $exportMask = 'remove',
         TranslationMethod $translationMethod = TranslationMethod::None,
         ?string $translationKeyFormat = null,
         #[Schema(type: 'object', additionalProperties: true)]
@@ -152,6 +162,8 @@ readonly class Fields
             'handle' => $handle,
             'instructions' => $instructions,
             'searchable' => $searchable,
+            'sensitive' => $sensitive,
+            'exportMask' => $exportMask,
             'translationMethod' => $translationMethod,
             'translationKeyFormat' => $translationKeyFormat,
         ], $request->arguments);
