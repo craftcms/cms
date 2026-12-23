@@ -514,6 +514,7 @@
   /* A layout lays its own nodes out; see `UiLayoutList.vue`. */
   .ui-node-list:not(.ui-layout) {
     display: grid;
+    gap: var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)));
   }
 
   .ui-node-list > * {
