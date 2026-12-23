@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Asset\Data;
 
+use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Volumes;
@@ -173,6 +174,32 @@ class VolumeFolder extends Component implements Stringable
         }
 
         return $info;
+    }
+
+    /**
+     * Checks which folders have children without loading the children themselves.
+     *
+     * @internal
+     *
+     * @param  iterable<self>  $folders
+     */
+    public static function loadHasChildren(iterable $folders): void
+    {
+        $pending = [];
+        foreach ($folders as $folder) {
+            if ($folder->id !== null && $folder->_children === null && ! isset($folder->_hasChildren)) {
+                $pending[$folder->id] = $folder;
+            }
+        }
+
+        if (count($pending) < 2) {
+            return;
+        }
+
+        $parents = VolumeFolderModel::query()->whereKey(array_keys($pending))->has('children')->pluck('id')->flip();
+        foreach ($pending as $id => $folder) {
+            $folder->_hasChildren = $parents->has($id);
+        }
     }
 
     public function getHasChildren(): bool

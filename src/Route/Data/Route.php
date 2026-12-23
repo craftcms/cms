@@ -108,13 +108,12 @@ class Route implements ProvidesInertiaProperty
 
     public function getUri(): string
     {
-        return collect($this->uriParts)->map(function (string|array|null $part): string {
-            if (is_string($part)) {
-                return $part;
-            }
+        $uri = '';
+        foreach ($this->uriParts as $part) {
+            $uri .= is_string($part) ? $part : "{{$part[0]}}";
+        }
 
-            return "{{$part[0]}}";
-        })->implode('');
+        return $uri;
     }
 
     public function uriDisplayHtml(): string

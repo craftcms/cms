@@ -19,6 +19,7 @@ use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use Illuminate\Support\LazyCollection;
 use Override;
 
 use function CraftCms\Cms\craftAuth;
@@ -45,7 +46,7 @@ class QuickPost extends Widget implements ProjectConfigCompatible
     #[Override]
     public static function isSelectable(): bool
     {
-        return parent::isSelectable() && self::availableSections() !== [];
+        return parent::isSelectable() && self::availableSections()->isNotEmpty();
     }
 
     /**
@@ -159,7 +160,7 @@ class QuickPost extends Widget implements ProjectConfigCompatible
     #[Override]
     public function settingsUi(UiContext $context = new UiContext): ?Ui
     {
-        $sections = self::availableSections();
+        $sections = self::availableSections()->values()->all();
 
         if ($sections === []) {
             return null;
@@ -303,13 +304,13 @@ class QuickPost extends Widget implements ProjectConfigCompatible
         return $this->_entryType ?: null;
     }
 
-    /** @return list<Section> */
-    private static function availableSections(): array
+    /** @return LazyCollection<int, Section> */
+    private static function availableSections(): LazyCollection
     {
-        return Sections::getAllSections()
-            ->filter(fn (Section $section): bool => $section->type !== SectionType::Single
-                && (currentUser()?->can('createEntries:'.$section->uid) ?? false))
-            ->values()
-            ->all();
+        $user = currentUser();
+
+        return Sections::getAllSections()->lazy()->filter(
+            fn (Section $section): bool => $section->type !== SectionType::Single && $user?->can('createEntries:'.$section->uid),
+        );
     }
 }

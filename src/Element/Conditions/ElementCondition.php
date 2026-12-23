@@ -75,11 +75,11 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     private array $_fieldLayouts;
 
     /**
-     * @var array{layouts: FieldLayout[], fields: array<string, list<array{field: FieldInterface, label: string|null}>>, labels: array<int, string|null>}
+     * @var array{layouts: FieldLayout[], fields: array<string, list<array{field: FieldInterface, label: string|null}>>, labels: array<int, string|null>}|null
      *
      * @see customFieldIndex()
      */
-    private array $_customFieldIndex;
+    private ?array $_customFieldIndex = null;
 
     /** @var array<FieldLayout|array<string, mixed>> */
     public array $fieldLayouts {
@@ -158,6 +158,13 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     public function getCustomFieldsByUid(): array
     {
         return $this->customFieldIndex()['fields'];
+    }
+
+    #[Override]
+    public function resetSelectableConditionRules(): void
+    {
+        parent::resetSelectableConditionRules();
+        $this->_customFieldIndex = null;
     }
 
     /**

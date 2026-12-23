@@ -64,7 +64,7 @@ class Typecast
     private static array $assignableProperties = [];
 
     /**
-     * Each property's type, as {@see self::propertyType()} resolves it from the class's declarations.
+     * Each property's type, as {@see self::resolvePropertyType()} resolves it from the class's declarations.
      *
      * @var array<class-string, array<string, array{string, bool}|false>>
      */
@@ -81,6 +81,10 @@ class Typecast
      */
     final public static function configure(object $object, array $properties = []): object
     {
+        if ($properties === []) {
+            return $object;
+        }
+
         $class = $object::class;
 
         self::properties($class, $properties);
@@ -90,7 +94,7 @@ class Typecast
             $assignable = $assignableProperties[$name] ?? null;
 
             if ($assignable === false) {
-                $setter = self::setter($class, $name);
+                $setter = self::$setters[$class][$name] ?? null;
                 if ($setter !== null) {
                     $object->$setter($value);
                 }
@@ -118,15 +122,6 @@ class Typecast
         return $object;
     }
 
-    private static function setter(string $class, string $property): ?string
-    {
-        if (! isset(self::$setters[$class])) {
-            self::resolveClassTypes($class);
-        }
-
-        return self::$setters[$class][$property] ?? null;
-    }
-
     /**
      * Typecasts the given property values based on their type declarations.
      *
@@ -135,18 +130,17 @@ class Typecast
      */
     public static function properties(string $class, array &$properties): void
     {
-        if (! isset(self::$types[$class])) {
-            self::resolveClassTypes($class);
-        }
-
         foreach ($properties as $name => &$value) {
-            self::property($class, $name, $value);
+            $type = self::$propertyTypes[$class][$name] ??= self::resolvePropertyType($class, $name);
+            if ($type !== false) {
+                self::castValue($type, $value);
+            }
         }
     }
 
     public static function isDateTimeProperty(string $class, string $property): bool
     {
-        $type = self::propertyType($class, $property);
+        $type = self::$propertyTypes[$class][$property] ??= self::resolvePropertyType($class, $property);
 
         if ($type === false) {
             return false;
@@ -191,20 +185,10 @@ class Typecast
     }
 
     /**
-     * Typecasts the given property value based on its type declaration.
-     *
-     * @param  class-string  $class  The class name
-     * @param  string  $property  The property name
-     * @param  mixed  $value  The property value
+     * @param  array{string, bool}  $type
      */
-    private static function property(string $class, string $property, mixed &$value): void
+    private static function castValue(array $type, mixed &$value): void
     {
-        $type = self::propertyType($class, $property);
-
-        if (! $type) {
-            return;
-        }
-
         [$typeName, $allowsNull] = $type;
 
         if ($allowsNull && ($value === null || $value === '')) {
@@ -280,14 +264,7 @@ class Typecast
             case self::TYPE_CARBONINTERFACE:
             case self::TYPE_DATETIME:
             case self::TYPE_DATETIMEINTERFACE:
-                $expected = match ($typeName) {
-                    self::TYPE_CARBON => Carbon::class,
-                    self::TYPE_CARBONINTERFACE => CarbonInterface::class,
-                    self::TYPE_DATETIME => DateTime::class,
-                    self::TYPE_DATETIMEINTERFACE => DateTimeInterface::class,
-                };
-
-                if ($value instanceof $expected) {
+                if ($value instanceof $typeName) {
                     return;
                 }
 
@@ -306,12 +283,6 @@ class Typecast
                     $value = $typeName::from($value);
                 }
         }
-    }
-
-    /** @return array{string, bool}|false */
-    private static function propertyType(string $class, string $property): array|false
-    {
-        return self::$propertyTypes[$class][$property] ??= self::resolvePropertyType($class, $property);
     }
 
     /** @return array{string, bool}|false */
@@ -354,32 +325,20 @@ class Typecast
         $className = $class;
         $class = new ReflectionClass($className);
 
-        foreach ($class->getMethods() as $ref) {
-            if ($ref->isStatic()) {
-                continue;
-            }
-            if (! $ref->isPublic()) {
-                continue;
-            }
-            if (! str_starts_with($ref->getName(), 'set')) {
-                continue;
-            }
-            $parameters = $ref->getParameters();
-            if (! isset($parameters[0])) {
-                continue;
-            }
-            if (count(array_filter($parameters, fn (ReflectionParameter $parameter): bool => ! $parameter->isOptional())) > 1) {
+        // Element classes have hundreds of public methods, only a few of which are setters.
+        foreach (get_class_methods($className) as $method) {
+            if (! str_starts_with($method, 'set') || $method === 'set') {
                 continue;
             }
 
-            $property = lcfirst(substr($ref->getName(), 3));
-
-            if ($property === '') {
+            $ref = $class->getMethod($method);
+            if ($ref->isStatic() || $ref->getNumberOfParameters() === 0 || $ref->getNumberOfRequiredParameters() > 1) {
                 continue;
             }
 
-            self::$setterTypes[$className][$property] = self::resolveParameterType($parameters[0]);
-            self::$setters[$className][$property] = $ref->getName();
+            $property = lcfirst(substr($method, 3));
+            self::$setterTypes[$className][$property] = self::resolveParameterType($ref->getParameters()[0]);
+            self::$setters[$className][$property] = $method;
         }
 
         foreach ($class->getProperties() as $ref) {

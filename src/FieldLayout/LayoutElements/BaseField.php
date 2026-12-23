@@ -85,9 +85,10 @@ abstract class BaseField extends FieldLayoutElement
 
     public function __construct($config = [])
     {
-        if (Arr::pull($config, 'labelHidden')) {
+        if (! empty($config['labelHidden'])) {
             $config['label'] = '__blank__';
         }
+        unset($config['labelHidden']);
 
         parent::__construct($config);
     }

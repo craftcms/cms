@@ -246,10 +246,8 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
             $group->addRule($rule);
         }
 
-        // Clear out our cache of selectable condition rules, in case any additional rules will depend on which
-        // rules are already configured.
-        $this->_selectableConditionRules = null;
-        $this->_selectableConditionRuleTypes = null;
+        // Which rules are selectable can depend on the rules already configured.
+        $this->resetSelectableConditionRules();
 
         return $group;
     }
@@ -263,8 +261,12 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         }
 
         $this->conditionRules->addRule($rule);
+        $this->resetSelectableConditionRules();
+    }
 
-        // Clear caches
+    /** @internal */
+    public function resetSelectableConditionRules(): void
+    {
         $this->_selectableConditionRules = null;
         $this->_selectableConditionRuleTypes = null;
     }
