@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -8,6 +9,7 @@
 namespace craft\console;
 
 use craft\events\DefineConsoleActionsEvent;
+use craft\helpers\App;
 use craft\helpers\Console;
 use craft\helpers\FileHelper;
 use CraftCms\Cms\Support\Json;
@@ -81,9 +83,6 @@ class Controller extends YiiController
      */
     private ?string $_actionId = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __isset($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -93,9 +92,6 @@ class Controller extends YiiController
         return parent::__isset($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __get($name)
     {
         if ($this->_isCustomOption($name)) {
@@ -105,9 +101,6 @@ class Controller extends YiiController
         return parent::__get($name);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function __set($name, $value): void
     {
         if ($this->_isCustomOption($name)) {
@@ -119,7 +112,6 @@ class Controller extends YiiController
     }
 
     /**
-     * @inheritdoc
      * @throws InvalidConfigException
      */
     public function init(): void
@@ -162,16 +154,20 @@ class Controller extends YiiController
 
     /**
      * @inheritdoc
+     */
+    public function createAction($id)
+    {
+        return App::createAction($this, $id, fn (string $id) => parent::createAction($id));
+    }
+
+    /**
      * @return array<string,class-string|array{class:class-string,label:string,...}>
      */
     public function actions(): array
     {
-        return array_map(fn(array $action) => $action['action'], $this->_actions);
+        return array_map(fn (array $action) => $action['action'], $this->_actions);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function options($actionID): array
     {
         $options = $this->traitOptions($actionID);
@@ -183,9 +179,6 @@ class Controller extends YiiController
         return $options;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function run($route, $params = [])
     {
         // Pass along the common params
@@ -199,9 +192,6 @@ class Controller extends YiiController
         return parent::run($route, $params);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function runAction($id, $params = []): int
     {
         $this->_actionId = $id;
@@ -228,9 +218,6 @@ class Controller extends YiiController
         return Console::output($string);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function stdout($string)
     {
         if ($this->isColorEnabled()) {
@@ -242,9 +229,6 @@ class Controller extends YiiController
         return Console::stdout($string);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionHelpSummary($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -255,9 +239,6 @@ class Controller extends YiiController
         return parent::getActionHelpSummary($action);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionHelp($action): string
     {
         if (isset($this->_actions[$action->id])) {
@@ -267,9 +248,6 @@ class Controller extends YiiController
         return parent::getActionHelp($action);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionArgsHelp($action): array
     {
         $args = parent::getActionArgsHelp($action);
@@ -285,9 +263,6 @@ class Controller extends YiiController
         return $args;
     }
 
-    /**
-     * @inheritdoc
-     */
     public function getActionOptionsHelp($action): array
     {
         $options = parent::getActionOptionsHelp($action);
@@ -354,7 +329,6 @@ class Controller extends YiiController
 
     /**
      * Returns whether the given option is defined by a custom action.
-     *
      */
     private function _isCustomOption(string $name): bool
     {
@@ -431,7 +405,7 @@ class Controller extends YiiController
         if ($options['confirm']) {
             $this->stdout('Confirm: ');
             if ($input !== CliPrompt::hiddenPrompt(true)) {
-                $this->output('Passwords didn\'t match, try again.', Console::FG_RED);
+                $this->output("Passwords didn't match, try again.", Console::FG_RED);
                 goto top;
             }
         }
@@ -515,7 +489,7 @@ class Controller extends YiiController
         $path = FileHelper::relativePath($path);
         $this->do(
             sprintf('Creating %s', $this->ansiFormat("$path/", Console::FG_CYAN)),
-            function() use ($path): void {
+            function () use ($path): void {
                 FileHelper::createDirectory($path);
             },
         );
@@ -533,7 +507,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $contents, $options): void {
+        $this->do($description, function () use ($file, $contents, $options): void {
             FileHelper::writeToFile($file, $contents, $options);
         });
     }
@@ -549,7 +523,7 @@ class Controller extends YiiController
     {
         $file = FileHelper::relativePath($file);
         $description = file_exists($file) ? "Updating `$file`" : "Creating `$file`";
-        $this->do($description, function() use ($file, $value): void {
+        $this->do($description, function () use ($file, $value): void {
             Json::encodeToFile($file, $value);
         });
     }

@@ -184,17 +184,17 @@ class ConfigSyncController extends BaseUpdaterController
         $missingPlugins = [];
         $error = null;
 
-        // Make sure schema required by config files aligns with what we have.
+        // Make sure the migrations and schema versions the config files expect align with what we have.
         $compatibilityIssues = [];
-        if (! $this->projectConfig->getAreConfigSchemaVersionsCompatible($compatibilityIssues)) {
+        if (! $this->projectConfig->getIsConfigCompatible($compatibilityIssues)) {
             foreach ($compatibilityIssues as $issue) {
                 $incompatibilities[] = $issue['cause'];
             }
         }
 
         if (! empty($this->data['installPlugins'])) {
-            // Make sure that all to-be-installed plugins actually exist,
-            // and that they have the same schema as project.yaml
+            // Make sure that all to-be-installed plugins actually exist. The compatibility check above covers their
+            // migrations and schema versions.
             foreach ($this->data['installPlugins'] as $handle) {
                 try {
                     $plugin = $this->plugins->createPlugin($handle);
@@ -204,8 +204,6 @@ class ConfigSyncController extends BaseUpdaterController
 
                 if (! $plugin) {
                     $missingPlugins[] = "`$handle`";
-                } elseif ($plugin->schemaVersion != $this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.schemaVersion', true)) {
-                    $incompatibilities[] = $plugin->name;
                 }
             }
         }
@@ -290,7 +288,7 @@ class ConfigSyncController extends BaseUpdaterController
 
     private function firstPluginHandle(mixed $handles): string
     {
-        if (! is_array($handles) || ! is_string($handle = array_find($handles, is_string(...)))) {
+        if (! is_array($handles) || ! is_string($handle = array_find($handles, fn (mixed $handle): bool => is_string($handle)))) {
             throw new \UnexpectedValueException('Invalid plugin handles.');
         }
 

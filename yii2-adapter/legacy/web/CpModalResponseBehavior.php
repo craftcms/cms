@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -121,7 +122,6 @@ class CpModalResponseBehavior extends Behavior
      *
      * @param callable|string|Stringable|null $value
      * @return Response
-
      */
     public function contentHtml(callable|string|Stringable|null $value): Response
     {
@@ -139,7 +139,7 @@ class CpModalResponseBehavior extends Behavior
     public function contentTemplate(string $template, array $variables = []): Response
     {
         return $this->contentHtml(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -165,7 +165,7 @@ class CpModalResponseBehavior extends Behavior
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {
         return $this->errorSummary(
-            fn() => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 }

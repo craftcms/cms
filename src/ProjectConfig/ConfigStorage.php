@@ -426,7 +426,9 @@ class ConfigStorage
             rsort($directories);
 
             foreach ($directories as $dir) {
-                if (count(scandir($dir) ?: []) === 2) {
+                // Some file systems don’t list . and .., so check the entries themselves
+                $entries = scandir($dir);
+                if ($entries !== false && array_diff($entries, ['.', '..']) === []) {
                     File::deleteDirectory($dir);
                 }
             }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -85,9 +86,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         ]);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function loadData(): Batchable
     {
         $query = $this->sourceElementType::find()
@@ -103,16 +101,13 @@ class ReplaceRelations extends BaseBatchedElementJob
         return new QueryBatcher($query);
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function processItem(mixed $item): void
     {
         /** @var ElementInterface $item */
         $customFields = collect($item->getFieldLayout()?->getCustomFields());
 
         /** @var Collection<BaseRelationField> $relationFields */
-        $relationFields = $customFields->filter(fn($field) => (
+        $relationFields = $customFields->filter(fn ($field) => (
             $field instanceof BaseRelationField &&
             $field::elementType() === $this->targetElementType
         ));
@@ -157,10 +152,10 @@ class ReplaceRelations extends BaseBatchedElementJob
                 ->ids();
         }
 
-        $value = array_map(fn($id) => (int)$id, array_values(array_filter($value)));
+        $value = array_map(fn ($id) => (int)$id, array_values(array_filter($value)));
 
         $newValue = array_values(array_unique(
-            array_map(fn($id) => in_array($id, $this->oldTargetIds) ? $this->newTargetId : $id, $value)
+            array_map(fn ($id) => in_array($id, $this->oldTargetIds) ? $this->newTargetId : $id, $value)
         ));
 
         if ($value !== $newValue) {
@@ -169,9 +164,6 @@ class ReplaceRelations extends BaseBatchedElementJob
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Replacing {type} relations', [

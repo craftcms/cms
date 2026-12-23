@@ -24,7 +24,7 @@ use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\Models\UserGroup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 it('filters and sorts public users without widening group permissions', function (): void {
     $group = UserGroup::factory()->create();

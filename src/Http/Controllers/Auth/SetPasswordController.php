@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\Events\SettingPassword;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
@@ -46,6 +47,8 @@ readonly class SetPasswordController extends AuthenticationController
         [$user, $uid, $code] = $info;
 
         $auth->setRememberedUsername($user);
+        // The page carries a one-time verification code.
+        ResponseHeaders::cacheControl()->preventCaching();
 
         // Send them to the set password template.
         return $this->renderViewWithFallback(

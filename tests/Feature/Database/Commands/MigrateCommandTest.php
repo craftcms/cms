@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Prompts\Prompt;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\artisan;
@@ -48,7 +49,7 @@ it('runs migrations', function () {
 });
 
 it('only prints the SQL when pretending', function () {
-    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
     // Other parallel test processes would see a migration in the shared migrations folder
@@ -113,12 +114,29 @@ it('only prints the SQL when pretending', function () {
         ->and(Schema::hasTable('pretend_test'))->toBeFalse()
         ->and($projectConfig->get('pretendTest'))->toBeNull()
         ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
-        ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0')
+        ->and(DB::table(Table::INFO)->value('migrationsHash'))->toBeNull()
         ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
 });
 
+it('keeps a site that is already down in maintenance mode after migrating', function () {
+    DB::table(Table::MIGRATIONS)->delete();
+    app()->maintenanceMode()->activate(['secret' => 'admin']);
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'craft', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->doesntExpectOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0)
+            ->and(app()->isDownForMaintenance())->toBeTrue()
+            ->and(app()->maintenanceMode()->data())->toMatchArray(['secret' => 'admin']);
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
 it('keeps a site that is already down in maintenance mode when pretending', function () {
-    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
     app()->maintenanceMode()->activate([]);
 
@@ -211,6 +229,8 @@ it('leaves a Yii-era migration table alone when pretending', function () {
 
 it('fails without running migrations when production confirmation is declined', function () {
     app()->detectEnvironment(fn () => 'production');
+    // Commands only route prompts to the test's expectations when the environment is `testing`.
+    Prompt::fallbackWhen(true);
     DB::table(Table::MIGRATIONS)->delete();
 
     artisan('craft:migrate:all', ['--no-backup' => true])
@@ -346,6 +366,53 @@ it('allows project config changes without overwriting pending YAML changes', fun
         ->and($projectConfig->writeYamlAutomatically)->toBeFalse()
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
+
+it('records Craft’s migrations hash when its migration files changed without anything to migrate', function () {
+    $staleHash = sha1('removed migrations');
+    Info::fetch()->update(['migrationsHash' => $staleHash]);
+    ProjectConfigFacade::set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->expectsOutputToContain('No new migrations found.')->assertSuccessful();
+
+    $hash = app(Migrator::class)->track('craft')->getMigrationsHash();
+
+    expect(Info::fetch()->migrationsHash)->toBe($hash)
+        ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
+});
+
+it('won’t migrate a database that ran newer migrations than the codebase has', function (bool $unrunMigration) {
+    // Like after downgrading Craft, when the older codebase can also have a migration from a parallel branch
+    $migrator = app(Migrator::class)->track('craft');
+    $migration = $migrator->getNewestMigration();
+    if ($unrunMigration) {
+        DB::table(Table::MIGRATIONS)->where('track', 'craft')->where('migration', $migration)->delete();
+    }
+    $staleHash = sha1('newer migrations');
+    Info::fetch()->update([
+        'migrationsHash' => $staleHash,
+        'newestMigration' => '2099_01_01_000000_from_the_future',
+    ]);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->expectsOutputToContain('does not support backtracking')->assertFailed();
+
+    expect(Info::fetch()->migrationsHash)->toBe($staleHash)
+        ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')
+        ->and(array_map($migrator->getMigrationName(...), $migrator->getPendingMigrations()))
+        ->toBe($unrunMigration ? [$migration] : []);
+})->with([
+    'nothing to migrate' => [false],
+    'an unrun migration' => [true],
+]);
 
 it('writes out the project config YAML before migrating if it does not exist', function () {
     $projectConfig = app(ProjectConfig::class);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -42,7 +43,7 @@ class BulkOpEvent extends ElementQueryEvent
         callable $handler,
         mixed $data = null,
     ): void {
-        BulkOps::defer($class, function(DeferredBulkOpReplayed $replay) use ($handler) {
+        BulkOps::defer($class, function (DeferredBulkOpReplayed $replay) use ($handler) {
             $event = new self([
                 'key' => $replay->key,
                 'data' => $replay->data,

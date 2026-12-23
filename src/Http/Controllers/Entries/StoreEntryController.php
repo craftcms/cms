@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers\Entries;
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Element\Data\UserInitiatedElementSaveResult;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
@@ -20,9 +21,8 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Exception;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -55,7 +55,14 @@ readonly class StoreEntryController
         $entryVariable = $this->request->getSigned('entryVariable') ?? 'entry';
 
         $this->enforeSitePermission($entry->getSite());
-        $this->enforceEditEntryPermissions($entry, $duplicate = $this->request->input('duplicate', false));
+        $duplicate = $this->request->boolean('duplicate');
+
+        if ($duplicate) {
+            Gate::authorize('view', $entry);
+            Gate::authorize('duplicate', $entry);
+        } else {
+            $this->enforceEditEntryPermissions($entry);
+        }
 
         // Keep track of whether the entry was disabled as a result of duplication
         $forceDisabled = false;
@@ -201,13 +208,8 @@ readonly class StoreEntryController
             $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         }
 
-        $lock = Cache::lock("entry:{$entry->id}", 15);
-        if (! $lock->get()) {
-            throw new LockTimeoutException("Could not acquire a lock to save the entry: {$entry->id}.");
-        }
-
         try {
-            $successful = $this->elements->saveElement($entry);
+            $successful = app(ElementLocks::class)->withLock($entry, fn (): bool => $this->elements->saveElement($entry));
         } catch (InvalidElementException $exception) {
             /** @var Entry $entry */
             $entry = $exception->element;
@@ -215,8 +217,6 @@ readonly class StoreEntryController
         } catch (UnsupportedSiteException $exception) {
             $entry->errors()->add('siteId', $exception->getMessage());
             $successful = false;
-        } finally {
-            $lock->release();
         }
 
         if ($successful) {

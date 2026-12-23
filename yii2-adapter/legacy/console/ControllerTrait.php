@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -169,14 +170,14 @@ trait ControllerTrait
             if ($uid = (int)getenv('SUDO_UID')) {
                 // Silently clobber any sudo credentials on the invoking user to avoid privilege escalations later on
                 // ref. https://github.com/composer/composer/issues/5119
-                silence(function() use ($uid): void {
+                silence(function () use ($uid): void {
                     exec("sudo -u \\#$uid sudo -K > /dev/null 2>&1");
                 });
             }
         }
 
         // Silently clobber any remaining sudo leases on the current user as well to avoid privilege escalations
-        silence(function(): void {
+        silence(function (): void {
             exec('sudo -K > /dev/null 2>&1');
         });
 
@@ -195,7 +196,7 @@ trait ControllerTrait
      */
     protected function createAttributeValidator(Model $model, string $attribute): callable
     {
-        return function($input, ?string &$error) use ($model, $attribute) {
+        return function ($input, ?string &$error) use ($model, $attribute) {
             $model->$attribute = $input;
 
             if (!$model->validate([$attribute])) {

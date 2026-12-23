@@ -59,7 +59,7 @@ class CraftConnector extends Yii2
     {
         $config = parent::mockMailer($config);
         $config['components']['mailer'] = array_merge($config['components']['mailer'], [
-            'class' => TestMailer::class, 'callback' => function(MessageInterface $message) {
+            'class' => TestMailer::class, 'callback' => function (MessageInterface $message) {
                 $this->emails[] = $message;
             },
         ]);
@@ -139,7 +139,7 @@ class CraftConnector extends Yii2
         /**
          * Fake Laravel request
          */
-        app()->bind('request', fn() => Request::create(
+        app()->bind('request', fn () => Request::create(
             uri: $request->getUri(),
             method: $request->getMethod(),
             parameters: $request->getParameters(),

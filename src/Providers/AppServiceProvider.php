@@ -126,7 +126,6 @@ class AppServiceProvider extends ServiceProvider
 
         AboutCommand::add('Craft CMS', fn (): array => [
             'Edition' => Edition::get()->name,
-            'Schema' => Cms::SCHEMA_VERSION,
             'Version' => Cms::VERSION,
         ]);
 

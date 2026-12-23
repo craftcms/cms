@@ -17,7 +17,7 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 6.0.0
@@ -26,6 +26,9 @@ class UserAdapter extends BaseElementAdapter
 {
     /**
      * Attributes non-admins may set on any user they are allowed to save.
+     *
+     * `photoId` isn’t one of them: saving a user moves their photo into the user photo volume,
+     * so it must not point to an asset the user can’t manage. (User::safeAttributes() excludes it too.)
      */
     private const array UnrestrictedAttributes = [
         'affiliatedSiteId',
@@ -33,7 +36,6 @@ class UserAdapter extends BaseElementAdapter
         'fullName',
         'hasDashboard',
         'lastName',
-        'photoId',
     ];
 
     public function __construct(
@@ -78,7 +80,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins whose access includes admin-only actions may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Non-admins with administrateUsers may also set email.',
+            'Only admins whose access includes admin-only actions may set every attribute. Other users may set names, affiliatedSiteId, and hasDashboard, plus email and username for new users. Non-admins with administrateUsers may also set email, except on admin accounts.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
@@ -155,7 +157,7 @@ class UserAdapter extends BaseElementAdapter
     public function update(ElementInterface $element, array $attributes, array $fields, CraftUser $actor): array
     {
         $this->requirePermission($actor, 'editUsers', 'edit users');
-        $this->authorizeAttributes($actor, $attributes);
+        $this->authorizeAttributes($actor, $attributes, target: $element);
 
         return parent::update($element, $attributes, $fields, $actor);
     }
@@ -164,7 +166,7 @@ class UserAdapter extends BaseElementAdapter
     {
         $this->authorizeSave($actor, $element);
         $this->requirePermission($actor, 'editUsers', 'edit users');
-        $this->authorizeAttributes($actor, $attributes);
+        $this->authorizeAttributes($actor, $attributes, target: $element);
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
     }
@@ -177,7 +179,7 @@ class UserAdapter extends BaseElementAdapter
     }
 
     /** @param array<string, mixed> $attributes */
-    private function authorizeAttributes(CraftUser $actor, array $attributes, bool $new = false): void
+    private function authorizeAttributes(CraftUser $actor, array $attributes, bool $new = false, ?ElementInterface $target = null): void
     {
         if ($actor->isAdmin() && app(McpActor::class)->hasFullAccess()) {
             return;
@@ -189,8 +191,9 @@ class UserAdapter extends BaseElementAdapter
             $allowed = [...$allowed, 'email', 'username'];
         }
 
-        // Admins have every permission, but their clients without full access don't get to change emails
-        if (! $actor->isAdmin() && $actor->can('administrateUsers')) {
+        // Admins have every permission, but their clients without full access don't get to change emails.
+        // Only admins can change another admin’s email, even if they have administrateUsers permissions.
+        if (! $actor->isAdmin() && $actor->can('administrateUsers') && ! ($target instanceof User && $target->admin)) {
             $allowed[] = 'email';
         }
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import {h, onMounted, ref} from 'vue';
+  import {promptInDialog} from '@/common/utils/prompt-dialog';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp, usePage} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import {
@@ -95,10 +97,12 @@
         return;
       }
 
-      const credentialName = window.prompt(
-        t('Enter a name for the passkey.'),
-        `${browserName()} on ${platformName()}`
-      );
+      const credentialName = await promptInDialog({
+        label: t('Add a passkey'),
+        inputLabel: t('Name'),
+        value: `${browserName()} on ${platformName()}`,
+        submitLabel: t('Continue'),
+      });
 
       if (credentialName === null) {
         return;
@@ -130,11 +134,13 @@
 
   async function removePasskey(passkey: Passkey) {
     if (
-      !confirm(
-        t('Are you sure you want to delete the “{name}” passkey?', {
+      !(await confirmInDialog({
+        label: t('Delete {name}', {name: passkey.name}),
+        message: t('Are you sure you want to delete the “{name}” passkey?', {
           name: passkey.name,
-        })
-      )
+        }),
+        confirmLabel: t('Delete'),
+      }))
     ) {
       return;
     }

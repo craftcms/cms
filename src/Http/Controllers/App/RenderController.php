@@ -19,6 +19,7 @@ use CraftCms\Cms\Field\Data\MarkdownData;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Markdown\Markdown as MarkdownService;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\HtmlSanitizers;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Typecast;
@@ -230,7 +231,23 @@ readonly class RenderController
             'inlineOnly' => ['boolean'],
             'sanitizeHtml' => ['boolean'],
             'htmlSanitizer' => ['nullable', 'string', Rule::in(HtmlSanitizers::names())],
+            'fieldId' => ['nullable', 'integer'],
         ]);
+
+        // A field's own settings decide how it renders, including its HTML sanitizer input limit, which requests can't set.
+        $field = isset($validated['fieldId']) ? Fields::getFieldById((int) $validated['fieldId']) : null;
+
+        if ($field instanceof MarkdownField) {
+            // The preview goes straight into the page, so sanitize it when asked to even if the field doesn't sanitize its output.
+            if ($request->boolean('sanitizeHtml') && ! $field->sanitizeHtml) {
+                $field = clone $field;
+                $field->sanitizeHtml = true;
+            }
+
+            return new JsonResponse([
+                'html' => $field->normalizeValueFromRequest($validated['markdown'] ?? '', null)?->getHtml() ?? '',
+            ]);
+        }
 
         $encode = $request->boolean('encode');
 

@@ -4,6 +4,9 @@ import {Base} from '@craftcms/garnish';
 import {CardViewDesigner} from './card-view-designer';
 import {FieldLayoutDesigner} from './field-layout-designer';
 
+const promptInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/prompt-dialog', () => ({promptInDialog}));
+
 const {openSlideout} = vi.hoisted(() => ({openSlideout: vi.fn()}));
 
 vi.mock('@/common/slideouts', () => ({openSlideout}));
@@ -453,7 +456,7 @@ it('keeps the icon thumb source until the Icon control renders without an icon',
   document.body.innerHTML = '';
 });
 
-it('adds no tab when the name prompt is cancelled', () => {
+it('adds no tab when the name prompt is canceled', async () => {
   const designer = Object.create(
     FieldLayoutDesigner.prototype
   ) as FieldLayoutDesigner;
@@ -469,9 +472,8 @@ it('adds no tab when the name prompt is cancelled', () => {
     $contentTabContainer: content,
   });
 
-  vi.stubGlobal('prompt', () => null);
-  designer.addTab('content');
-  vi.unstubAllGlobals();
+  promptInDialog.mockResolvedValue(null);
+  await designer.addTab('content');
 
   expect(designer.tabElements()).toEqual([]);
   container.remove();

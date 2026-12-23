@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -90,7 +91,7 @@ trait LogTargetTrait
         $result = [];
 
         if (
-            ($postPos = array_search('_POST', $this->logVars)) !== false &&
+            ($postPos = array_search('_POST', $this->logVars, true)) !== false &&
             empty($GLOBALS['_POST']) &&
             !empty($body = file_get_contents('php://input'))
         ) {

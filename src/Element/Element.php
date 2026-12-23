@@ -304,6 +304,20 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     }
 
     /**
+     * Forgets the canonical element and the outdated attributes and fields loaded for this derivative,
+     * so they’re read again.
+     *
+     * @internal
+     */
+    public function forgetCanonicalState(): void
+    {
+        $this->_canonical = null;
+        $this->_canonicalAnySite = null;
+        $this->_outdatedAttributes = null;
+        $this->_outdatedFields = null;
+    }
+
+    /**
      * Returns the string representation of the element.
      */
     public function __toString(): string
@@ -690,6 +704,22 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     public function shouldValidateTitle(): bool
     {
         return static::hasTitles();
+    }
+
+    /**
+     * Validates the element. Custom fields are only validated when `$attributeNames` is `null` or lists them with the
+     * `field:handle` syntax.
+     */
+    #[Override]
+    public function validate(array|string|null $attributeNames = null, bool $clearErrors = true, bool $throw = false): bool
+    {
+        $this->_attributeNames = $attributeNames === null ? null : array_flip((array) $attributeNames);
+
+        try {
+            return parent::validate($attributeNames, $clearErrors, $throw);
+        } finally {
+            $this->_attributeNames = null;
+        }
     }
 
     #[Override]

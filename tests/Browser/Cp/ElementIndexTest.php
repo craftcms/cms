@@ -85,15 +85,19 @@ it('disables the selected entries', function () {
 });
 
 it('deletes an entry and restores it from the trash', function () {
-    $page = visitCp('content/entries/articles');
-    $page->script('window.confirm = () => true');
-
-    $page->click('#main >> role=checkbox[name="Select Alpha"]')
+    $page = visitCp('content/entries/articles')
+        ->click('#main >> role=checkbox[name="Select Alpha"]')
         ->click('#main >> role=button[name="Actions"] >> nth=-1')
         ->assertVisible('role=button[name="Delete"]');
 
+    // The confirm dialog's message and buttons are slotted into `craft-dialog`, outside the shadow `<dialog>` that
+    // `role=dialog` matches.
     assertNoAccessibilityIssues($page)
         ->click('role=button[name="Delete"]')
+        ->assertSeeIn('craft-dialog[label="Delete"]', 'Are you sure you want to delete the selected entries?');
+
+    assertNoAccessibilityIssues($page)
+        ->click('craft-dialog[label="Delete"] >> role=button[name="Delete"]')
         ->assertMissing('#main tbody >> role=link[name="Alpha"]')
         ->assertVisible('#main tbody >> role=link[name="Bravo"]');
 

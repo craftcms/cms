@@ -113,7 +113,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      */
     public ?bool $generateTransformsBeforePageLoad = null {
         set {
-            $this->whenBooting(fn() => $value === null
+            $this->whenBooting(fn () => $value === null
                 ? Context::forgetHidden(AssetTransformers::IMMEDIATE_TRANSFORMS_CONTEXT)
                 : Context::addHidden(AssetTransformers::IMMEDIATE_TRANSFORMS_CONTEXT, $value));
 
@@ -962,7 +962,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('blowfishHashCost', 'Configure `hashing.bcrypt.rounds` or set the `BCRYPT_ROUNDS` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('hashing.bcrypt.rounds', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('hashing.bcrypt.rounds', $value));
 
         $this->blowfishHashCost = $value;
 
@@ -1034,7 +1034,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('devMode', 'Configure `app.debug` or set the `APP_DEBUG` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('app.debug', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('app.debug', $value));
 
         $this->devMode = $value;
 
@@ -1082,7 +1082,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('defaultCookieDomain', 'Configure `session.domain` or set the `SESSION_DOMAIN` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.domain', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.domain', $value));
 
         $this->defaultCookieDomain = $value;
 
@@ -1120,7 +1120,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->rememberedUserSessionDuration = $interval ? ConfigHelper::durationInSeconds($interval) : 0;
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.guards.craft.remember', floor($this->rememberedUserSessionDuration / 60)));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.guards.craft.remember', floor($this->rememberedUserSessionDuration / 60)));
 
         return $this;
     }
@@ -1155,7 +1155,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->verificationCodeDuration = ConfigHelper::durationInSeconds($value);
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.passwords.craft.expire', floor($this->verificationCodeDuration / 60)));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.passwords.craft.expire', floor($this->verificationCodeDuration / 60)));
 
         return $this;
     }
@@ -1257,7 +1257,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
 
         $this->elevatedSessionDuration = ConfigHelper::durationInSeconds($value);
 
-        $this->whenBooting(fn() => ConfigFacade::set('auth.password_timeout', $this->elevatedSessionDuration === 0 ? -1 : $this->elevatedSessionDuration));
+        $this->whenBooting(fn () => ConfigFacade::set('auth.password_timeout', $this->elevatedSessionDuration === 0 ? -1 : $this->elevatedSessionDuration));
 
         return $this;
     }
@@ -1438,7 +1438,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('phpSessionName', 'Configure `session.cookie` or set the `SESSION_COOKIE` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.cookie', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.cookie', $value));
 
         $this->phpSessionName = $value;
 
@@ -1673,7 +1673,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('securityKey', 'Configure `app.key` or set the `APP_KEY` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('app.key', $value));
+        $this->whenBooting(fn () => ConfigFacade::set('app.key', $value));
 
         $this->securityKey = $value;
 
@@ -1863,7 +1863,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->deprecate('useSecureCookies', 'Configure `session.secure` or set the `SESSION_SECURE_COOKIE` environment variable instead.');
 
-        $this->whenBooting(fn() => ConfigFacade::set('session.secure', $value === 'auto' ? null : $value));
+        $this->whenBooting(fn () => ConfigFacade::set('session.secure', $value === 'auto' ? null : $value));
 
         $this->useSecureCookies = $value;
 
@@ -2194,7 +2194,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
      */
     public static function registerBootingCallback(Application $app): void
     {
-        $app->booting(fn() => $app->instance(self::class . '::booting', true));
+        $app->booting(fn () => $app->instance(self::class . '::booting', true));
     }
 
     /**
@@ -2270,7 +2270,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
     {
         $this->middlewareSettings[$setting] = $value;
 
-        $this->whenBooting(function() use ($setting, $value): void {
+        $this->whenBooting(function () use ($setting, $value): void {
             if ($setting === 'trustedHosts') {
                 TrustProxies::at($value);
             } elseif ($setting === 'secureHeaders') {
@@ -2298,7 +2298,7 @@ class GeneralConfig extends \CraftCms\Cms\Config\GeneralConfig
         $value = $this->middlewareSettings[$setting];
         unset($this->middlewareSettings[$setting]);
 
-        $this->whenBooting(function() use ($setting, $value): void {
+        $this->whenBooting(function () use ($setting, $value): void {
             $property = new ReflectionProperty(TrustProxies::class, $setting === 'trustedHosts' ? 'alwaysTrustProxies' : 'alwaysTrustHeaders');
 
             if ($property->getValue() === $value) {

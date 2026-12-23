@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\App;
 
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Response;
@@ -36,8 +37,8 @@ class HealthCheckController
 
         $view = dirname((string) new ReflectionClass(Application::class)->getFileName()).'/resources/health-up.blade.php';
 
-        return response(View::file($view, [
+        return ResponseHeaders::preventCaching(response(View::file($view, [
             'exception' => $exception,
-        ]), status: $exception ? 500 : 200);
+        ]), status: $exception ? 500 : 200));
     }
 }

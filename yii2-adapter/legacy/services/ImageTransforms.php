@@ -304,7 +304,7 @@ class ImageTransforms extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(TransformSaving::class, function(TransformSaving $event) {
+        EventFacade::listen(TransformSaving::class, function (TransformSaving $event) {
             if (!Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_BEFORE_SAVE_IMAGE_TRANSFORM)) {
                 return;
             }
@@ -315,7 +315,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(TransformSaved::class, function(TransformSaved $event) {
+        EventFacade::listen(TransformSaved::class, function (TransformSaved $event) {
             if (!Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_AFTER_SAVE_IMAGE_TRANSFORM)) {
                 return;
             }
@@ -326,7 +326,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(TransformDeleting::class, function(TransformDeleting $event) {
+        EventFacade::listen(TransformDeleting::class, function (TransformDeleting $event) {
             if (!Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_BEFORE_DELETE_IMAGE_TRANSFORM)) {
                 return;
             }
@@ -336,7 +336,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(TransformDeletionApplying::class, function(TransformDeletionApplying $event) {
+        EventFacade::listen(TransformDeletionApplying::class, function (TransformDeletionApplying $event) {
             if (!Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_BEFORE_APPLY_TRANSFORM_DELETE)) {
                 return;
             }
@@ -346,7 +346,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(TransformDeleted::class, function(TransformDeleted $event) {
+        EventFacade::listen(TransformDeleted::class, function (TransformDeleted $event) {
             if (!Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_AFTER_DELETE_IMAGE_TRANSFORM)) {
                 return;
             }
@@ -356,7 +356,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(AssetTransformsInvalidated::class, function(AssetTransformsInvalidated $event) {
+        EventFacade::listen(AssetTransformsInvalidated::class, function (AssetTransformsInvalidated $event) {
             if (Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_BEFORE_INVALIDATE_ASSET_TRANSFORMS)) {
                 Craft::$app->getImageTransforms()->trigger(self::EVENT_BEFORE_INVALIDATE_ASSET_TRANSFORMS, new AssetEvent([
                     'asset' => $event->asset,

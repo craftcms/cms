@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -160,6 +162,15 @@ it('executes a query through the new service', function () {
         ->toBe(['data' => ['ping' => 'pong']]);
 });
 
+it('stops collecting dependencies when GraphQL validation setup throws', function () {
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    Event::listen(GqlValidationRulesResolving::class, fn () => throw new RuntimeException('Invalid rules'));
+
+    expect(fn () => $gql->executeQuery($schema, '{ping}'))->toThrow(RuntimeException::class, 'Invalid rules')
+        ->and(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
+});
+
 it('shows resolver error details only when debug mode is enabled', function () {
     Cms::config()->devMode = false;
     app(GqlQueries::class)->register(ThrowingMockQuery::class);
@@ -210,13 +221,37 @@ it('fills the cache when querying through the new service', function () {
     expect($cacheKey)->not->toBeNull()
         ->and($gql->getCachedResult($cacheKey))->toBeNull();
 
+    startCacheCollection();
     $result = $gql->executeQuery($schema, '{ping}');
+    [$dependency] = stopCacheCollection();
+    expect($dependency?->tags)->toContain(Gql::CACHE_TAG);
 
     $gql->setActiveSchema(new GqlSchema);
     expect($gql->getCachedResult($cacheKey))->toBe($result);
 
     $gql->flushCaches();
     expect($gql->getCachedResult($cacheKey))->toBeNull();
+});
+
+it('invalidates cached queries by tags added through the legacy collection guard', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    $executions = 0;
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+        $executions++;
+        if (ElementCaches::isCollectingCacheInfo()) {
+            ElementCaches::collectCacheTags(['plugin:ping']);
+        }
+    });
+
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(1);
+
+    app(CacheInvalidator::class)->invalidateTags('plugin:ping');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(2);
 });
 
 it('does not create cache keys for mutations', function (string $query, ?string $operationName) {
@@ -359,24 +394,41 @@ it('invalidates cached results when schemas change', function () {
 });
 
 it('preserves cache dependencies when a result is served from cache', function () {
+    $this->freezeSecond();
     $gql = app(Gql::class);
-    $cacheKey = 'testCachedResultCollectsCacheInfo';
+    $cacheKey = 'testCachedResultCollectsTags';
     $cacheValue = ['testValue'];
 
     $gql->setCachedResult($cacheKey, $cacheValue, new TagDependency(['testTag']), 60);
 
-    ElementCaches::startCollectingCacheInfo();
+    $this->travel(17)->seconds();
+    startCacheCollection();
     $cachedResult = $gql->getCachedResult($cacheKey);
     /** @var TagDependency $dependency */
-    [$dependency, $duration] = ElementCaches::stopCollectingCacheInfo();
+    [$dependency, $duration] = stopCacheCollection();
 
     expect($cachedResult)->toBe($cacheValue)
         ->and($dependency)->toBeInstanceOf(TagDependency::class)
         ->and($dependency->tags)->toContain('testTag')
         ->and($dependency->tags)->toContain(Gql::CACHE_TAG)
-        ->and($duration)->not->toBeNull()
-        ->and($duration)->toBeGreaterThan(0)
-        ->and($duration)->toBeLessThanOrEqual(60);
+        ->and($duration)->toBe(43);
+});
+
+it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function () {
+    $this->freezeSecond();
+    $expiry = now()->subSecond();
+    DependencyCache::put('expired-dependency', [
+        'result' => ['data' => 'cached'],
+        'tags' => ['article'],
+        'expiryTimestamp' => $expiry->getTimestamp(),
+    ], null, new TagDependency(['article']));
+
+    $dependencies = app(CacheDependencyCollector::class)->start();
+    app(Gql::class)->getCachedResult('expired-dependency');
+    app(CacheDependencyCollector::class)->stop($dependencies);
+
+    expect($dependencies->getTags())->toBe(['article'])
+        ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($expiry->getTimestamp());
 });
 
 it('supports token operations through the new service', function () {
@@ -559,7 +611,7 @@ it('does not read or write cached results with pending invalidations', function 
 
     expect($gql->getCachedResult('pendingInvalidationResult'))->toBe(['data' => 'cached']);
 
-    ElementCaches::deferInvalidations(function () use ($gql, $tag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($gql, $tag) {
         ElementCaches::invalidateForElementType(EntryElement::class);
 
         expect($gql->getCachedResult('pendingInvalidationResult'))->toBeNull();
@@ -637,9 +689,9 @@ it('looks up when entries go live for an enclosing cache when results are not ca
     $gql = app(Gql::class);
     $gql->flushCaches();
 
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
     $gql->executeQuery(GqlHelper::createFullAccessSchema(), '{ entryCount(section: "news") }');
-    [, $cacheDuration] = ElementCaches::stopCollectingCacheInfo();
+    [, $cacheDuration] = stopCacheCollection();
 
     expect($cacheDuration)->toBe(1800);
 });

@@ -94,16 +94,60 @@ class Migrator extends \Illuminate\Database\Migrations\Migrator
      */
     public function getPendingMigrations(array $paths = []): array
     {
+        return $this->pendingMigrations(
+            $this->migrationFiles($paths), $this->repository->getRan()
+        );
+    }
+
+    /**
+     * Returns the app’s migrations from Laravel’s skeleton, named `0001_01_01_*`, such as `create_users_table`.
+     *
+     * Installers run them before Craft’s Install migration, which adopts or replaces the tables they create,
+     * and the app’s other migrations after it, so those can reference Craft’s tables.
+     *
+     * @return list<string> Migration file paths
+     */
+    public function getSkeletonMigrationFiles(): array
+    {
+        return array_values(array_filter(
+            $this->getMigrationFiles([database_path('migrations')]),
+            fn (string $name): bool => str_starts_with($name, '0001_01_01_'),
+            ARRAY_FILTER_USE_KEY,
+        ));
+    }
+
+    /**
+     * Returns a hash of the migration names in the migrator’s paths.
+     *
+     * Craft stores it after running migrations, so a different hash means migrations were added or removed since.
+     *
+     * @param  list<string>  $paths
+     */
+    public function getMigrationsHash(array $paths = []): string
+    {
+        return sha1(implode(',', array_keys($this->migrationFiles($paths))));
+    }
+
+    /**
+     * Returns the name of the newest migration in the migrator’s paths, if there are any.
+     *
+     * @param  list<string>  $paths
+     */
+    public function getNewestMigration(array $paths = []): ?string
+    {
+        return array_key_last($this->migrationFiles($paths));
+    }
+
+    /**
+     * @param  list<string>  $paths
+     * @return array<string, string> Migration file paths, indexed and sorted by migration name
+     */
+    private function migrationFiles(array $paths): array
+    {
         if (empty($paths)) {
             $paths = $this->paths;
         }
 
-        $paths = array_map(Aliases::get(...), $paths);
-
-        $files = $this->getMigrationFiles($paths);
-
-        return $this->pendingMigrations(
-            $files, $this->repository->getRan()
-        );
+        return $this->getMigrationFiles(array_map(Aliases::get(...), $paths));
     }
 }

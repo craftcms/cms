@@ -27,6 +27,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
@@ -152,6 +153,37 @@ it('indexes the nested entries an owner restores with it, including ones restore
             ->where('elementId', $owner->id)
             ->where('fieldId', $outerField->id)
             ->value('keywords'))->toBe(' alpha bravo ');
+});
+
+it('keeps an owner in the trash when its nested entries can’t be restored with it', function () {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $field = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => [
+            'entryTypes' => [$blockType->id],
+            'siteSettings' => [Sites::getPrimarySite()->uid => ['uriFormat' => '{owner.title}/{id}']],
+        ],
+    ]);
+    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($field))->createElement(['title' => 'Light']);
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Alpha']],
+        'sortOrder' => ['new1'],
+    ]);
+
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+
+    $blockId = $owner->getFieldValue('blocks')->status(null)->ids()[0];
+
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    // A URI can't contain spaces, so the block fails essential validation once it takes the owner's new title.
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $owner->id)->update(['title' => 'Invalid owner']);
+
+    expect(fn () => app(Elements::class)->restoreElements([EntryElement::find()->id($owner->id)->trashed()->one()]))
+        ->toThrow(RuntimeException::class, "Unable to restore the nested elements of element {$owner->id}")
+        ->and(ElementModel::withTrashed()->findOrFail($owner->id)->dateDeleted)->not->toBeNull()
+        ->and(ElementModel::withTrashed()->findOrFail($blockId)->dateDeleted)->not->toBeNull();
 });
 
 it('indexes the content blocks owners restore with them', function (int $ownerCount) {
@@ -344,9 +376,112 @@ it('throws and rolls back when another supported site fails essential validation
     $element->id = $elementRecord->id;
     $element->siteId = 1;
 
-    expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$element->siteId}.");
+    expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$otherSite->id}.");
 
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
+});
+
+it('stores the unique URIs an element gets in each site when it’s restored', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'a/{slug}',
+        $otherSiteId => 'b/{slug}',
+    ]);
+    $trashed = saveEntryWithSlug($section, $entryType, 'page', [$primarySiteId, $otherSiteId]);
+    app(Elements::class)->deleteElement($trashed);
+    $replacement = saveEntryWithSlug($section, $entryType, 'page', [$primarySiteId, $otherSiteId]);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($trashed->id)->trashed()->one()))->toBeTrue()
+        ->and(elementUri($trashed->id, $primarySiteId))->toBe('a/page-2')
+        ->and(elementUri($trashed->id, $otherSiteId))->toBe('b/page-2')
+        ->and(elementUri($replacement->id, $primarySiteId))->toBe('a/page')
+        ->and(elementUri($replacement->id, $otherSiteId))->toBe('b/page');
+});
+
+it('builds a restored structure entry’s URIs from the parent it’s restored under', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
+        $primarySiteId => "{parent.uri ?? 'pages'}/{slug}",
+        $otherSiteId => "{parent.uri ?? 'pages'}/{slug}",
+    ]);
+    $siteIds = [$primarySiteId, $otherSiteId];
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', $siteIds);
+    $child = saveEntryWithSlug($section, $entryType, 'child', $siteIds, $parent->id);
+    // A root entry takes the URI the child would have at the root
+    saveEntryWithSlug($section, $entryType, 'child', $siteIds);
+    app(Elements::class)->deleteElement($child);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($child->id)->trashed()->one()))->toBeTrue()
+        ->and(elementUri($child->id, $primarySiteId))->toBe('pages/parent/child')
+        ->and(elementUri($child->id, $otherSiteId))->toBe('pages/parent/child');
+});
+
+it('keeps the slugs of structure entries restored with their structure nodes', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
+    $about = saveEntryWithSlug($section, $entryType, 'about', [$siteId]);
+    $nested = saveEntryWithSlug($section, $entryType, 'contact', [$siteId], $about->id);
+    $root = saveEntryWithSlug($section, $entryType, 'contact', [$siteId]);
+    // Entries deleted along with their section keep their structure nodes
+    DB::table(Table::ELEMENTS)->whereIn('id', [$about->id, $nested->id, $root->id])->update(['dateDeleted' => now()]);
+
+    expect(app(Elements::class)->restoreElements(EntryElement::find()->id([$nested->id, $root->id, $about->id])->fixedOrder()->trashed()->all()))->toBeTrue()
+        ->and(elementUri($nested->id, $siteId))->toBe('pages/about/contact')
+        ->and(elementUri($root->id, $siteId))->toBe('pages/contact');
+});
+
+it('updates descendants restored before their parent', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    // Entries deleted along with their section keep their structure nodes
+    DB::table(Table::ELEMENTS)->whereIn('id', [$parent->id, $child->id])->update(['dateDeleted' => now()]);
+    DB::table(Table::SECTIONS_SITES)->where('sectionId', $section->id)->update(['uriFormat' => "{parent.uri ?? 'docs'}/{slug}"]);
+    Sections::refreshSections();
+
+    expect(app(Elements::class)->restoreElements(EntryElement::find()->id([$child->id, $parent->id])->fixedOrder()->trashed()->all()))->toBeTrue()
+        ->and(elementUri($parent->id, $siteId))->toBe('docs/parent')
+        ->and(elementUri($child->id, $siteId))->toBe('docs/parent/child');
+});
+
+it('keeps an element in the trash when it can’t get a unique URI where it’s restored', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{title|lower}"]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    app(Elements::class)->deleteElement($child);
+    // A sibling takes the child’s URI under the parent, though the child’s URI would be free at the root
+    $sibling = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($child->id)->trashed()->one()))->toBeFalse()
+        ->and(EntryElement::find()->id($child->id)->trashed()->exists())->toBeTrue()
+        ->and(elementUri($sibling->id, $siteId))->toBe('pages/parent/child');
+});
+
+it('builds a restored entry’s URI from where it’s placed when its parent is disabled', function () {
+    $siteId = Sites::getPrimarySite()->id;
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
+    $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+    $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    app(Elements::class)->deleteElement($child);
+    // A sibling takes the child’s URI under the parent, which is then disabled
+    saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+    DB::table(Table::ELEMENTS)->where('id', $parent->id)->update(['enabled' => false]);
+
+    // The child is restored at the root, where its URI is free
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($child->id)->trashed()->one()))->toBeTrue()
+        ->and(elementUri($child->id, $siteId))->toBe('pages/child');
 });
 
 it('restores drafts and revisions, reindexes supported sites, and invalidates caches for each element', function () {

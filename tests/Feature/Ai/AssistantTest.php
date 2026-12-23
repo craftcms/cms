@@ -43,12 +43,12 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Laravel\Passport\Passport;
-use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\EmbeddedResource;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\ResourceLink;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -571,6 +571,19 @@ it('logs an error the provider ends a reply with, which the chat only shows as a
     Log::shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => str_contains($message, 'Rate limit reached.')
         && $context['threadId'] === $threadId
         && $context['type'] === 'rate_limit_exceeded');
+});
+
+it('lifts PHP’s time limit for a turn, which streams every step in one request', function () {
+    AssistantAgent::fake(['Hello there.']);
+    set_time_limit(300);
+
+    try {
+        chat((string) Str::uuid(), 'Hi')->assertOk()->streamedContent();
+
+        expect(ini_get('max_execution_time'))->toBe('0');
+    } finally {
+        set_time_limit(0);
+    }
 });
 
 it('turns a message away while the assistant can’t run, without starting a conversation', function () {

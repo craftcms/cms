@@ -1,9 +1,37 @@
 import type {VariantKey} from '@src/constants/variants';
 import {actionClient} from '@src/utilities/api/actionClient';
 import {
+  confirmationTitleFrom,
+  confirmInDialog,
+} from '@src/utilities/confirm-dialog';
+import {t} from '@src/utilities/translate';
+import {
   focusReturnFor,
   type FocusReturnResolver,
 } from '@src/utilities/focus-return';
+
+/**
+ * A question to ask before an action runs. A string is the message alone; the
+ * dialog then takes its title and confirm button label from `label`, or
+ * generic wording when that isn't set either.
+ */
+export type ActionConfirm =
+  | string
+  | {
+      message: string;
+      /**
+       * The dialog's title, naming the action, such as “Delete entry”.
+       * Defaults to the name of the control that ran the action.
+       */
+      label?: string;
+      /** The confirm button's label. Defaults to `label`. */
+      confirmLabel?: string;
+      /**
+       * `danger` or `primary`. Defaults to `danger` when the control that ran
+       * the action is, and `primary` otherwise.
+       */
+      variant?: 'danger' | 'primary';
+    };
 
 export type BaseAction =
   | {type: 'clipboard'; value: string}
@@ -12,7 +40,7 @@ export type BaseAction =
       method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
       url: string;
       body?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
       /** Asks the user to re-enter their password first, if their session needs it. */
       requireElevatedSession?: boolean;
       /**
@@ -26,7 +54,7 @@ export type BaseAction =
       type: 'event';
       name: string;
       detail?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
     }
   | {
       type: 'download';
@@ -40,7 +68,7 @@ export type BaseAction =
        */
       method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
       body?: Record<string, unknown>;
-      confirm?: string;
+      confirm?: ActionConfirm;
       requireElevatedSession?: boolean;
     };
 
@@ -48,6 +76,16 @@ export type FeedbackData = {
   message?: string;
   // @TODO
   // display?: 'inline' | 'toast';
+};
+
+/** What a control passes along with a state when its action moves on. */
+export type ActionStateData = FeedbackData & {
+  /**
+   * The response body of an `http` action that succeeded, such as the updated
+   * record an endpoint returns with its message. It's in the `detail` of the
+   * `craft-state-change` event for the success state.
+   */
+  data?: Record<string, unknown>;
 };
 
 export type ActionFeedback = {
@@ -99,6 +137,12 @@ export interface RunActionOptions {
    * inspect modifier keys (e.g. ctrl-click opening a new window).
    */
   sourceEvent?: Event;
+  /**
+   * Called when an `http` action sends its request, after any confirmation,
+   * deletion blockers and session elevation, so the control that ran it can
+   * show it's busy for as long as the request takes.
+   */
+  onRequest?: () => void;
 }
 
 /**
@@ -148,10 +192,15 @@ function eventDetail(
   return result;
 }
 
+/**
+ * Runs an action. An `http` action resolves with its response body, so the
+ * page can update what it acted on; other actions, and an `http` action that
+ * was canceled before it sent anything, resolve with `undefined`.
+ */
 export async function runAction(
   action: BaseAction,
   options: RunActionOptions = {}
-): Promise<void> {
+): Promise<Record<string, unknown> | undefined> {
   switch (action.type) {
     case 'clipboard':
       await navigator.clipboard.writeText(action.value);
@@ -167,15 +216,19 @@ export async function runAction(
         confirmed = result !== true;
       }
 
-      if (action.confirm && !confirmed) {
-        if (!confirm(action.confirm)) {
-          return;
-        }
+      if (
+        action.confirm &&
+        !confirmed &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
+        return;
       }
 
       if (action.requireElevatedSession && !(await elevateSession())) {
         return;
       }
+
+      options.onRequest?.();
 
       const response = await fetch(action.url, {
         method: action.method || 'POST',
@@ -207,14 +260,15 @@ export async function runAction(
         navigateTo(data.redirect);
       }
 
-      break;
+      return data;
     }
 
     case 'event':
-      if (action.confirm) {
-        if (!confirm(action.confirm)) {
-          return;
-        }
+      if (
+        action.confirm &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
+        return;
       }
 
       window.dispatchEvent(
@@ -225,7 +279,10 @@ export async function runAction(
       break;
 
     case 'download': {
-      if (action.confirm && !confirm(action.confirm)) {
+      if (
+        action.confirm &&
+        !(await confirmAction(action.confirm, options.trigger))
+      ) {
         return;
       }
 
@@ -275,6 +332,38 @@ export async function runAction(
       throw new Error(`Unknown action type: ${(unhandled as BaseAction).type}`);
     }
   }
+}
+
+/**
+ * Asks an action's `confirm` question in a dialog, resolving with whether it
+ * was confirmed.
+ */
+export function confirmAction(
+  confirm: ActionConfirm,
+  trigger?: Element
+): Promise<boolean> {
+  const {
+    message,
+    label,
+    confirmLabel,
+    variant,
+  }: Exclude<ActionConfirm, string> =
+    typeof confirm === 'string' ? {message: confirm} : confirm;
+
+  return confirmInDialog({
+    label: label || confirmationTitleFrom(trigger) || t('Confirm action'),
+    message,
+    confirmLabel: confirmLabel || label || t('Continue'),
+    // Variants are space-separated tokens, and `danger-plain` is a danger
+    // control too.
+    variant:
+      variant ??
+      (/(^|\s)danger(-plain)?(\s|$)/.test(
+        trigger?.getAttribute('variant') ?? ''
+      )
+        ? 'danger'
+        : 'primary'),
+  });
 }
 
 /**

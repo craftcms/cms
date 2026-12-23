@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\User;
 
 use CraftCms\Cms\Cp\CustomNavigations;
+use CraftCms\Cms\Dashboard\CustomDashboards;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Edition\Exceptions\WrongEditionException;
@@ -36,16 +37,23 @@ use function CraftCms\Cms\currentUserElement;
  * @since 6.0.0
  */
 #[Singleton]
-readonly class UserGroups
+class UserGroups
 {
     /**
      * The “Team” group’s UUID.
      */
     private const string TEAM_GROUP_UUID = 'c55ca0a9-4bd6-409b-afd8-c1884dafecd0';
 
+    /**
+     * @var UserGroup[]|null
+     *
+     * @see getAllGroups()
+     */
+    private ?array $groups = null;
+
     public function __construct(
-        private ProjectConfig $projectConfig,
-        private ElementCaches $elementCaches,
+        private readonly ProjectConfig $projectConfig,
+        private readonly ElementCaches $elementCaches,
     ) {}
 
     /**
@@ -58,11 +66,20 @@ readonly class UserGroups
         return match (Edition::get()) {
             Edition::Solo => collect(),
             Edition::Team => collect([$this->getTeamGroup()]),
-            default => $this->createUserGroupsQuery()
+            default => collect($this->groups ??= $this->createUserGroupsQuery()
                 ->orderBy('name')
                 ->get()
                 ->mapInto(UserGroup::class)
+                ->all()),
         };
+    }
+
+    /**
+     * Forgets the user groups, so they’re loaded again the next time they’re needed.
+     */
+    public function refreshGroups(): void
+    {
+        $this->groups = null;
     }
 
     /**
@@ -300,6 +317,7 @@ readonly class UserGroups
         $groupModel->description = $data['description'] ?? null;
         $groupModel->uid = $uid;
         $groupModel->save();
+        $this->refreshGroups();
 
         // Prevent permission information from being saved. Allowing it would prevent the appropriate event from firing.
         $event->newValue['permissions'] = $event->oldValue['permissions'] ?? [];
@@ -327,6 +345,7 @@ readonly class UserGroups
         event(new UserGroupDeletionApplying($group));
 
         DB::table(Table::USERGROUPS)->where('uid', $uid)->delete();
+        $this->refreshGroups();
 
         event(new UserGroupDeleted($group));
 
@@ -360,6 +379,7 @@ readonly class UserGroups
 
         // Resolved here, since it depends on this service.
         app(CustomNavigations::class)->deleteGroupNavigation((string) $group->uid);
+        app(CustomDashboards::class)->deleteGroupDashboard((string) $group->uid);
 
         return true;
     }

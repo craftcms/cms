@@ -24,6 +24,7 @@ use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -41,6 +42,7 @@ use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
 beforeEach(function () {
@@ -824,6 +826,35 @@ it('edits each side the user can save', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('from.editor', null)
             ->where('to.editor.draftId', $draft->draftId));
+});
+
+it('lets each editor create a preview token without opening its edit page first', function () {
+    $this->section->previewTargets = [['label' => 'Exhibition', 'urlFormat' => 'exhibitions/{slug}', 'refresh' => '1']];
+    $this->section->save();
+    app(Sections::class)->refreshSections();
+    $entry = comparedEntry(['summary' => 'Opens in March']);
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
+
+    $tokenParams = [];
+    get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$tokenParams) {
+            $props = $page->toArray()['props'];
+            $tokenParams = [
+                'from' => $props['from']['editor']['preview']['tokenParams'],
+                'to' => $props['to']['editor']['preview']['tokenParams'],
+            ];
+        });
+
+    expect($tokenParams['to']['draftId'])->toBe($draft->draftId)
+        ->and($tokenParams['from'])->not->toHaveKey('draftId');
+
+    foreach ($tokenParams as $params) {
+        app()->forgetScopedInstances();
+        postJson(Url::actionUrl('preview/create-token'), $params)
+            ->assertOk()
+            ->assertJsonStructure(['token']);
+    }
 });
 
 it('links each editor’s versions and sites as its edit page does, without the comparison’s query', function () {

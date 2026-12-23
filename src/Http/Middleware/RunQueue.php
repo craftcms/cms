@@ -109,6 +109,11 @@ readonly class RunQueue
 
         $response->setContent($content);
 
+        // Keep Content-Length in sync, if it was already set (e.g. via the legacy `sendContentLengthHeader` config setting)
+        if ($response->headers->has('Content-Length')) {
+            $response->headers->set('Content-Length', (string) strlen($content));
+        }
+
         return $response;
     }
 }

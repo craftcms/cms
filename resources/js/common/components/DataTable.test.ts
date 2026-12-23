@@ -289,3 +289,40 @@ it('ignores column alignment when alignColumns is off', async () => {
   const priceButton = root.querySelectorAll('thead th button')[1]!;
   expect(priceButton.lastElementChild?.tagName).toBe('CRAFT-ICON');
 });
+
+function mountHeaderTable(valueHeaderSrOnly: boolean) {
+  const table = useCraftTable({
+    data: [{id: 1, name: 'memory_limit', value: '512M'}],
+    columns: [
+      {accessorKey: 'name', header: 'Name', meta: {headerSrOnly: true}},
+      {
+        accessorKey: 'value',
+        header: 'Value',
+        meta: {headerSrOnly: valueHeaderSrOnly},
+      },
+    ],
+    getRowId: (row) => String(row.id),
+  });
+  const root = document.createElement('div');
+  document.body.append(root);
+  const app = createApp({render: () => h(DataTable, {table} as never)});
+  app.mount(root);
+  teardown = () => app.unmount();
+  return {root};
+}
+
+it('hides the header row visually when none of its headers are visible', async () => {
+  const {root} = mountHeaderTable(true);
+  await nextTick();
+
+  const thead = root.querySelector('thead')!;
+  expect(thead.classList).toContain('sr-only');
+  expect(thead.textContent).toContain('Value');
+});
+
+it('keeps the header row when any header is visible', async () => {
+  const {root} = mountHeaderTable(false);
+  await nextTick();
+
+  expect(root.querySelector('thead')!.classList).not.toContain('sr-only');
+});

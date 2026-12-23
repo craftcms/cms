@@ -40,6 +40,7 @@ use CraftCms\Cms\Ui\Controls\ConditionBuilder as ConditionBuilderControl;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner as FieldLayoutDesignerControl;
 use CraftCms\Cms\Ui\Controls\FieldSelect as FieldSelectControl;
 use CraftCms\Cms\Ui\Controls\GroupedEntryTypeManager as GroupedEntryTypeManagerControl;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -130,7 +131,7 @@ class FieldsController
             ->emptyMessage(t('No fields exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New field'), route('craft.cp.settings.fields.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('field'));
 

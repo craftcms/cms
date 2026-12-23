@@ -6,9 +6,11 @@ namespace CraftCms\Cms\Mcp\Elements;
 
 use CraftCms\Cms\Element\Attributes\ElementProperty;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementActivity;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
@@ -25,9 +27,8 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Default `elements_*` behavior for an element type.
@@ -281,6 +282,11 @@ abstract class BaseElementAdapter implements ElementAdapter
         $this->populate($element, $attributes, $fields, $actor);
         $this->authorizeSave($actor, $element);
 
+        // Attributes such as an address's ownerId can move a nested element into a live owner
+        if ($element instanceof NestedElementInterface && ! Gate::forUser($actor)->allows('saveWithOwners', $element)) {
+            throw new ToolCallException(sprintf('You are not authorized to save this %s.', $element::lowerDisplayName()));
+        }
+
         return $this->save($element, $actor);
     }
 
@@ -417,17 +423,12 @@ abstract class BaseElementAdapter implements ElementAdapter
      */
     protected function saveExistingDraft(ElementInterface $draft, CraftUser $actor): void
     {
-        $lock = Cache::lock("element:{$draft->id}", 15);
-
-        if (! $lock->get()) {
-            throw new ToolCallException(sprintf('Could not acquire a lock to save the %s.', $draft::lowerDisplayName()));
-        }
+        $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
         try {
-            $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-            $saved = app(Elements::class)->saveElement($draft);
-        } finally {
-            $lock->release();
+            $saved = app(ElementLocks::class)->withLock($draft, fn () => app(Elements::class)->saveElement($draft));
+        } catch (LockTimeoutException $exception) {
+            throw new ToolCallException(sprintf('Could not acquire a lock to save the %s.', $draft::lowerDisplayName()), previous: $exception);
         }
 
         if (! $saved) {

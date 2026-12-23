@@ -3,7 +3,8 @@
  * `assistant.ts` so the AI client and Markdown parser only load with the chat,
  * not with the header toggle on every page.
  */
-import {actionClient, getActionUrl} from '@craftcms/ui';
+import {actionClient, getActionUrl, t} from '@craftcms/ui';
+import {EventType} from '@tanstack/ai/client';
 import {fetchServerSentEvents, type ConnectionAdapter} from '@tanstack/ai-vue';
 import {streamingMarkdownExtension} from '@tanstack/markdown/extensions/streaming';
 import {renderHtml} from '@tanstack/markdown/html';
@@ -100,7 +101,17 @@ export async function streamFetch(
 }
 
 /**
+ * The `code` of the run error that ends a reply that was cut off.
+ */
+export const CUT_OFF = 'craft:cut-off';
+
+/**
  * The connection to the assistant’s endpoint, which streams AG-UI events.
+ *
+ * A reply that stops before the run finishes or fails, such as when a
+ * server or proxy timeout ends the request partway through a long turn,
+ * ends with a run error that says it was cut off, with {@link CUT_OFF} as its
+ * `code`.
  *
  * @param body Sent with every request, including the user’s answers to
  *   approval requests, so a turn they resume has what the message had, such
@@ -109,8 +120,48 @@ export async function streamFetch(
 export function assistantConnection(
   body: () => Record<string, unknown>
 ): ConnectionAdapter {
-  return fetchServerSentEvents(
+  const connection = fetchServerSentEvents(
     () => getActionUrl(AssistantController.run.url()),
     () => ({fetchClient: streamFetch, body: body()})
   );
+
+  return {
+    ...connection,
+    async *connect(messages, data, abortSignal, runContext) {
+      let started = false;
+      let ended = false;
+
+      try {
+        for await (const chunk of connection.connect(
+          messages,
+          data,
+          abortSignal,
+          runContext
+        )) {
+          started = true;
+          ended ||= chunk.type === 'RUN_FINISHED' || chunk.type === 'RUN_ERROR';
+          yield chunk;
+        }
+      } catch (error) {
+        // Once the reply has started, a failed read means the connection was closed partway through it.
+        if (!started || abortSignal?.aborted) {
+          throw error;
+        }
+      }
+
+      // Ended as a run error rather than thrown, as the chat client rebuilds a thrown error from its message alone.
+      if (!ended && !abortSignal?.aborted) {
+        yield {
+          type: EventType.RUN_ERROR,
+          threadId: runContext.threadId,
+          runId: runContext.runId,
+          timestamp: Date.now(),
+          message: t(
+            'The assistant’s reply was cut off before it finished. Try again, or ask for less at once.'
+          ),
+          code: CUT_OFF,
+        };
+      }
+    },
+  };
 }

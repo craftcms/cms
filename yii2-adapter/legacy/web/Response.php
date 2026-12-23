@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -19,7 +20,6 @@ use yii\web\CookieCollection;
 use yii\web\HttpException;
 
 /**
- * @inheritdoc
  * @mixin CpScreenResponseBehavior
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
@@ -203,7 +203,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.5.0
      */
     protected function sendCookies(): void
@@ -226,9 +225,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function redirect($url, $statusCode = 302, $checkAjax = true): self
     {
         if (is_string($url)) {
@@ -328,7 +324,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     protected function defaultFormatters(): array
@@ -345,9 +340,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
         );
     }
 
-    /**
-     * @inheritdoc
-     */
     protected function prepare(): void
     {
         parent::prepare();
@@ -359,7 +351,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
      *
      * Need to check the OB status first, or else some PHP versions will throw an E_NOTICE
      * since we have a custom error handler (http://pear.php.net/bugs/bug.php?id=9670).
-     *
      */
     private function _clearOutputBuffer(): void
     {

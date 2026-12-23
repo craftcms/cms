@@ -157,6 +157,11 @@ const FIT_TOLERANCE = 1;
  * @slot panel - The panels, one per tab, in the same order. Omitted entirely
  *   in external-panel mode.
  *
+ * @event craft-before-tab-show - Fired before a click, arrow key, or overflow
+ *   menu pick selects another tab, with the tab's index in `detail.index`.
+ *   Cancelable: preventing it leaves the selection where it was, so a page can
+ *   ask before showing a tab, then set `selectedIndex` itself. Note it does not
+ *   bubble, so listen on the element itself.
  * @event craft-tab-show - Fired when the selected tab changes, by click or
  *   keyboard. Read `selectedIndex` off the target for the new index. Note it
  *   does not bubble, so listen on the element itself.
@@ -888,6 +893,10 @@ export default class CraftTabs extends LitElement {
       menu.open = false;
     }
 
+    if (!this.#mayShow(index)) {
+      return;
+    }
+
     this.selectedIndex = index;
     this.#measureOverflow();
     tab.focus();
@@ -903,10 +912,23 @@ export default class CraftTabs extends LitElement {
     }
   };
 
+  /** Whether nothing cancels showing another tab. See `craft-before-tab-show`. */
+  #mayShow(index: number): boolean {
+    return (
+      index === this.selectedIndex ||
+      this.dispatchEvent(
+        new CustomEvent('craft-before-tab-show', {
+          cancelable: true,
+          detail: {index},
+        })
+      )
+    );
+  }
+
   #select(index: number, withFocus: boolean) {
     const tab = this.#tabs[index];
 
-    if (!tab || !this.#usable(index)) {
+    if (!tab || !this.#usable(index) || !this.#mayShow(index)) {
       return;
     }
 

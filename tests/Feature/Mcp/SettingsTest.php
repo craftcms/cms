@@ -5,19 +5,29 @@ declare(strict_types=1);
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Controllers\Settings\SettingsIndexController;
 use CraftCms\Cms\Mcp\CapabilityRegistry;
 use CraftCms\Cms\Mcp\Public\Access as PublicMcpAccess;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Route\Data\Route as ProjectConfigRoute;
+use CraftCms\Cms\Route\ProjectConfigRoutes;
+use CraftCms\Cms\Route\Routes;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Tests\Support\McpCapabilities\Example;
+use CraftCms\Cms\Tests\Support\McpCapabilities\LegacyExample;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Routing\CompiledRouteCollection;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\UrlGenerator;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
@@ -178,6 +188,89 @@ it('stores public MCP settings in project config', function (): void {
         ->assertOk();
 });
 
+it('returns the settings’ own validation errors to the form', function (): void {
+    actingAs(User::find()->one());
+
+    post(route('craft.cp.settings.mcp.store'), new Settings(['publicEnabled' => true, 'publicSiteHandles' => ['missing']])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasErrors(['publicSiteHandles' => 'Public site handles contains an unknown handle [missing].']);
+
+    expect(app(ProjectConfig::class)->get('mcp.publicSiteHandles'))->toBeNull();
+});
+
+it('rejects an endpoint that a control panel route with a wildcard would match', function (): void {
+    actingAs(User::find()->one());
+
+    // GET requests would reach the entries index at `{cpTrigger}/entries/{sectionHandle}` instead of the endpoint
+    post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'route' => '/admin/entries/mcp-probe'])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasErrors(['route' => 'The MCP endpoint [/admin/entries/mcp-probe] conflicts with an existing [GET, HEAD] route.']);
+});
+
+it('serves the MCP endpoint ahead of Settings → Routes routes that match its path', function (bool $compiled): void {
+    actingAs(User::find()->one());
+
+    // Craft registers Settings → Routes routes before MCP's when it boots, and both after any cached routes
+    $routes = new RouteCollection;
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (! str_starts_with((string) $route->getName(), 'craft.mcp.')) {
+            $routes->add($route);
+        }
+    }
+
+    $compiled ? Route::setCompiledRoutes($routes->compile()) : Route::setRoutes($routes);
+    app(UrlGenerator::class)->setRoutes(Route::getRoutes());
+    expect(Route::getRoutes())->toBeInstanceOf($compiled ? CompiledRouteCollection::class : RouteCollection::class);
+
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: [['slug', '[^\/]+']], template: 'catch-all'));
+    app(ProjectConfigRoutes::class)->register();
+
+    post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'route' => '/mcp'])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    app()->instance(Settings::class, new Settings(['enabled' => true, 'route' => '/mcp']));
+    app(RouteRegistrar::class)->register();
+
+    $assertMcp = function (): void {
+        get('/mcp', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+        postJson('/mcp', McpRequest::payload('tools/list'), McpRequest::headers('tools/list'))
+            ->assertUnauthorized();
+    };
+
+    $assertMcp();
+
+    // Re-registers the Settings → Routes routes after MCP's, including one with the endpoint's exact URI, which would
+    // replace the endpoint's GET route
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['mcp/'], template: 'mcp-page'));
+    app(ProjectConfigRoutes::class)->refresh();
+
+    expect(Arr::last(Route::getRoutes()->getRoutes())->getControllerClass())->toBe(ProjectConfigRouteController::class);
+    $assertMcp();
+
+    // Moving the endpoint restores the Settings → Routes route at its old path, in the order a worker refreshes them
+    app(ProjectConfig::class)->set('mcp.route', '/mcp-moved');
+    app(RouteRegistrar::class)->refresh();
+    app(ProjectConfigRoutes::class)->refresh();
+
+    expect(array_filter(
+        Route::getRoutes()->getRoutes(),
+        fn ($route): bool => $route->uri() === 'mcp' && $route->getControllerClass() === ProjectConfigRouteController::class,
+    ))->toHaveCount(1);
+})->with(['route collection' => [false], 'compiled route collection' => [true]]);
+
+it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
+    Route::get('api/oauth/{action}', fn () => 'custom');
+    actingAs(User::find()->one());
+
+    post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'authorizationRoute' => '/api'])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasErrors(['authorizationRoute' => 'The OAuth route [/api/oauth/authorize] conflicts with an existing [GET, HEAD] route.']);
+});
+
 it('serves only approved tools from the configured public endpoint', function (): void {
     $route = '/_test/public-mcp';
     app()->instance(Settings::class, new Settings([
@@ -285,6 +378,91 @@ it('discovers plugin capabilities in settings and requires approval before servi
     'resource template' => ['publicResourceTemplates', 'example://visitors/{name}', 'Visitor greeting', 'resources/read', ['uri' => 'example://visitors/Ada'], 'result.contents.0.text', 'Welcome, Ada'],
     'prompt' => ['publicPrompts', 'example-introduce', 'Introduce a visitor', 'prompts/get', ['name' => 'example-introduce', 'arguments' => ['name' => 'Ada']], 'result.messages.0.content.text', 'Introduce Ada'],
 ]);
+
+it('runs plugin tools that import the mcp/sdk 0.9 class names', function (): void {
+    app(CapabilityRegistry::class)->register(LegacyExample::class);
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    Passport::actingAs(UserModel::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
+
+    postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'legacy_greet', 'arguments' => ['name' => 'Ada']]), McpRequest::headers('tools/call', 'legacy_greet'))
+        ->assertOk()
+        ->assertJsonPath('result.content.0.text', 'Hello, Ada!');
+
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+    postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'legacy_fail']), McpRequest::headers('tools/call', 'legacy_fail'))
+        ->assertOk()
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'Legacy tool failed.');
+});
+
+it('matches the mcp/sdk 0.9 names in catch, instanceof, and type declarations on first use', function (): void {
+    // catch blocks, instanceof checks, and type declarations don't trigger autoloading, so run them in a process that hasn't used the old names
+    $code = <<<'PHP'
+        require $argv[1];
+        try {
+            throw new Mcp\Server\Exception\ToolCallException('x');
+        } catch (Mcp\Exception\ToolCallException) {
+            echo 'caught,';
+        }
+        try {
+            throw new Mcp\Client\Exception\ConnectionException('x');
+        } catch (Mcp\Exception\ExceptionInterface) {
+            echo 'caught,';
+        }
+        $tool = new Mcp\Schema\Tool(name: 't', title: null, inputSchema: ['type' => 'object'], description: null, annotations: null);
+        echo (new Mcp\Server\Capability\Registry\ToolReference($tool, fn () => null)) instanceof Mcp\Capability\Registry\ToolReference ? 'instanceof,' : 'missed,';
+        echo new Mcp\Server\Capability\Discovery\DiscoveryState instanceof Mcp\Capability\Discovery\DiscoveryState ? 'state,' : 'missed,';
+        echo (new ReflectionClass(Mcp\Server\Event\ToolListChangedEvent::class))->newInstanceWithoutConstructor() instanceof Mcp\Event\ToolListChangedEvent ? 'event,' : 'missed,';
+        $takesServer = fn (Mcp\Server $server): string => 'server,';
+        echo $takesServer((new ReflectionClass(Mcp\Server\Server::class))->newInstanceWithoutConstructor());
+        $registry = (new ReflectionClass(Mcp\Server\Capability\Registry::class))->newInstanceWithoutConstructor();
+        $takesRegistry = fn (Mcp\Capability\RegistryInterface $registry): string => 'registry,';
+        echo $registry instanceof Mcp\Capability\Registry ? $takesRegistry($registry) : 'missed,';
+        $logger = (new ReflectionClass(Mcp\Server\Capability\Logger\ClientLogger::class))->newInstanceWithoutConstructor();
+        $takesLogger = fn (Mcp\Capability\Logger\ClientLogger $logger): string => 'logger,';
+        echo $logger instanceof Mcp\Capability\Logger\ClientLogger ? $takesLogger($logger) : 'missed,';
+        echo class_exists('Mcp\Capability\Attribute\MCPTool') ? 'case' : 'missed';
+        PHP;
+
+    // A script file, because cmd.exe ends a -r argument at its first line break
+    $script = tempnam(sys_get_temp_dir(), 'craft-mcp-aliases-');
+    file_put_contents($script, "<?php\n".$code);
+
+    try {
+        $output = shell_exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($script), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
+    } finally {
+        File::delete($script);
+    }
+
+    expect($output)->toBe('caught,caught,instanceof,state,event,server,registry,logger,case');
+});
+
+it('loads the autoloader after an older psr/log has loaded, as in Composer scripts', function (): void {
+    $code = <<<'PHP'
+        namespace Psr\Log {
+            interface LoggerInterface
+            {
+                public function emergency($message, array $context = array());
+            }
+        }
+        namespace {
+            require $argv[1];
+            echo 'loaded';
+        }
+        PHP;
+
+    $script = tempnam(sys_get_temp_dir(), 'craft-mcp-aliases-');
+    file_put_contents($script, "<?php\n".$code);
+
+    try {
+        $output = shell_exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($script), escapeshellarg(dirname(__DIR__, 3).'/vendor/autoload.php')));
+    } finally {
+        File::delete($script);
+    }
+
+    expect($output)->toBe('loaded');
+});
 
 it('applies Craft permissions to plugin capabilities on the authenticated server', function (): void {
     app(CapabilityRegistry::class)->register(Example::class);

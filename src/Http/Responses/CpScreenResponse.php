@@ -862,7 +862,7 @@ class CpScreenResponse implements Responsable
         if ($this->prepareScreen) {
             abort_unless((bool) $containerId, 400, 'Request missing the X-Craft-Container-Id header.');
 
-            InputNamespace::with($namespace, fn () => call_user_func($this->prepareScreen, $this, $containerId));
+            InputNamespace::with($namespace, fn (): mixed => call_user_func($this->prepareScreen, $this, $containerId));
         }
 
         $extraToolbarItems = ! is_string($this->toolbarHtml) && is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;

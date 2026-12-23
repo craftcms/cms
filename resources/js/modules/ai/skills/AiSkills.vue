@@ -5,6 +5,7 @@
    * no Save button.
    */
   import {nextTick, ref, useTemplateRef} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui';
   import {
     destroy,
@@ -47,11 +48,13 @@
 
   async function deleteSkill(skill: AgentSkillData): Promise<void> {
     if (
-      !window.confirm(
-        t('Are you sure you want to delete the “{name}” skill?', {
+      !(await confirmInDialog({
+        label: t('Delete {name}', {name: skill.title}),
+        message: t('Are you sure you want to delete the “{name}” skill?', {
           name: skill.title,
-        })
-      )
+        }),
+        confirmLabel: t('Delete'),
+      }))
     ) {
       return;
     }

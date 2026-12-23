@@ -1,5 +1,6 @@
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {elementTypeName} from '@/common/craft/element-types';
 import {showError, showSuccess} from '@/modules/messages/messages';
 import {
@@ -138,7 +139,14 @@ export class ElementDeletionManager extends DeletionBlockersModal {
   }
 
   async confirmAndDelete(totalElements: any, confirmed = false): Promise<void> {
-    if (!confirmed && !confirm(this.getConfirmationMessage(totalElements))) {
+    if (
+      !confirmed &&
+      !(await confirmInDialog({
+        label: this.getSubmitLabel(),
+        message: this.getConfirmationMessage(totalElements),
+        confirmLabel: this.getSubmitLabel(),
+      }))
+    ) {
       this.settings.onCancel();
       return;
     }

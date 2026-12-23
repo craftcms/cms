@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -13,7 +14,6 @@ use InvalidArgumentException;
 use yii\base\InvalidConfigException;
 
 /**
- * @inheritdoc
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Translation\Formatter} instead.
@@ -73,7 +73,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
      * @return string
@@ -86,7 +85,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
      * @return string
@@ -99,7 +97,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @param int|string|DateTimeInterface $value
      * @param string|null $format
      * @return string
@@ -142,9 +139,6 @@ class Formatter extends \yii\i18n\Formatter
         return $this->getFormatter()->asTimestamp($value, $format, $withPreposition);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function asPercent($value, $decimals = null, $options = [], $textOptions = []): string
     {
         return $this->getFormatter()->asPercent($value, $decimals);
@@ -169,7 +163,6 @@ class Formatter extends \yii\i18n\Formatter
     }
 
     /**
-     * @inheritdoc
      * @since 3.4.0
      */
     public function asShortSize($value, $decimals = null, $options = [], $textOptions = []): string

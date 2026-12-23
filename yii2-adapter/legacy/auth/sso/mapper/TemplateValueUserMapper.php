@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -25,9 +26,6 @@ class TemplateValueUserMapper extends Component implements UserMapInterface
 
     public string $template;
 
-    /**
-     * @inheritDoc
-     */
     public function __invoke(User $user, mixed $data): User
     {
         $value = renderObjectTemplate(

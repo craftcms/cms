@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -32,7 +33,7 @@ class ElementsController extends Controller
 
     public static function registerEvents(): void
     {
-        Event::listen(function(ElementEditorContentResolving $event) {
+        Event::listen(function (ElementEditorContentResolving $event) {
             if (!YiiEvent::hasHandlers(ElementsController::class, ElementsController::EVENT_DEFINE_EDITOR_CONTENT)) {
                 return;
             }

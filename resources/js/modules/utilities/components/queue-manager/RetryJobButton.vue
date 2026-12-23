@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
-  import {type JobInfo, JobStatus} from '@/modules/queue/types';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+  import type {JobInfo} from '@/modules/queue/types';
   import {useForm} from '@inertiajs/vue3';
   import {useMessages} from '@/modules/messages/useMessages';
   import {retry} from '@actions/QueueController';
@@ -17,31 +18,26 @@
   const messages = useMessages();
   const form = useForm({});
 
-  function retryJob() {
+  async function retryJob() {
     if (
-      !confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Retry job'),
+        message: t(
           'Are you sure you want to restart the job “{description}”? Any progress could be lost.',
           {
             description: props.job.description,
           }
-        )
-      )
+        ),
+        confirmLabel: t('Retry'),
+        variant: 'primary',
+      }))
     ) {
       return;
     }
 
     form.submit(retry({id: props.job.uid}), {
-      only: ['contentHtml'],
       preserveScroll: true,
-      onSuccess: () => {
-        if (props.job.status.value === JobStatus.Reserved) {
-          messages.success(t('Job restarted.'));
-        } else {
-          messages.success(t('Job retried.'));
-        }
-        emit('done');
-      },
+      onSuccess: () => emit('done'),
       onError: () => {
         messages.error(t('Failed to retry job.'));
       },

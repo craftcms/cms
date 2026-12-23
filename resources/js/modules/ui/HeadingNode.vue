@@ -35,8 +35,10 @@
 <style scoped>
   /* More space above a heading than below it, so it groups with the fields
      it introduces. Grid items' margins don't collapse, so this adds to the
-     field group's row gap. */
-  craft-field-group > [data-heading-node]:not(:first-child) {
+     gap. A layout sets its own spacing. */
+  craft-field-group > [data-heading-node]:not(:first-child),
+  .ui-node-list:not(.ui-layout) > [data-heading-node]:not(:first-child),
+  .ui-node-list > craft-field-group:not(:first-child) > [data-heading-node] {
     margin-block-start: calc(
       var(--gap, var(--c-field-group-gap, var(--c-spacing-lg))) / 2
     );

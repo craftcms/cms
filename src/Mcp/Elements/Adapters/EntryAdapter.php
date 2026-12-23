@@ -16,7 +16,7 @@ use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Support\Facades\Gate;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use RuntimeException;
 
 /**

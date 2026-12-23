@@ -183,11 +183,12 @@ test('install-plugin', function () {
         'data' => Crypt::encrypt(Json::encode([
             'installPlugins' => [
                 'test-plugin',
+                'other-plugin',
             ],
         ])),
     ])
         ->assertOk()
-        ->assertSee('Applying changes from the project config YAML files');
+        ->assertSee('Installing other-plugin');
 
     expect(Cache::get('test-installed-plugin'))->toBe('test-plugin');
 });

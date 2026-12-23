@@ -1961,7 +1961,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -1982,7 +1982,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( [[:alpha:]] [[:alpha:]\'’()\[\]{}]* ' . $apostropheRx . ' )      # 5. or some other word
                       ) (_*) \\b                                                            # 6. With trailing underscore
                     ~ux',
-            function(array $matches): string {
+            function (array $matches): string {
                 // preserve leading underscore
                 $str = $matches[1];
                 if ($matches[2]) {
@@ -2013,7 +2013,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches) => $matches[1] . mb_ucfirst($matches[2]),
+            fn (array $matches) => $matches[1] . mb_ucfirst($matches[2]),
             $str,
         );
 
@@ -2023,7 +2023,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => mb_ucfirst($matches[1]),
+            fn (array $matches) => mb_ucfirst($matches[1]),
             $str,
         );
 
@@ -2035,7 +2035,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => mb_ucfirst($matches[1]),
+            fn (array $matches) => mb_ucfirst($matches[1]),
             $str,
         );
 
@@ -2047,7 +2047,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches) => $matches[1] . mb_ucfirst($matches[2]),
+            fn (array $matches) => $matches[1] . mb_ucfirst($matches[2]),
             $str,
         );
     }
@@ -2101,7 +2101,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -2122,7 +2122,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( [[:alpha:]] [[:alpha:]\'’()\[\]{}]* ' . $apostropheRx . ' )      # 5. or some other word
                       ) (_*) \\b                                                            # 6. With trailing underscore
                     ~ux',
-            function(array $matches): string {
+            function (array $matches): string {
                 // preserve leading underscore
                 $str = $matches[1];
                 if ($matches[2]) {
@@ -2153,7 +2153,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
                       ( ' . $smallWordsRx . ' ) \\b # ...followed by small word
                      ~uxi',
-            fn(array $matches) => $matches[1] . mb_ucfirst($matches[2]),
+            fn (array $matches) => $matches[1] . mb_ucfirst($matches[2]),
             $str,
         );
 
@@ -2163,7 +2163,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
-            fn(array $matches) => mb_ucfirst($matches[1]),
+            fn (array $matches) => mb_ucfirst($matches[1]),
             $str
         );
 
@@ -2175,7 +2175,7 @@ class StringHelper extends \yii\helpers\StringHelper
                         ( ' . $smallWordsRx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
                        ~uxi',
-            fn(array $matches) => mb_ucfirst($matches[1]),
+            fn (array $matches) => mb_ucfirst($matches[1]),
             $str,
         );
 
@@ -2187,7 +2187,7 @@ class StringHelper extends \yii\helpers\StringHelper
                       ( ' . $smallWordsRx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
-            fn(array $matches) => $matches[1] . mb_ucfirst($matches[2]),
+            fn (array $matches) => $matches[1] . mb_ucfirst($matches[2]),
             $str,
         );
     }
@@ -2251,7 +2251,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toKebabCase(string $str, string $glue = '-', bool $lower = true, bool $removePunctuation = true): string
     {
         $words = self::toWords($str, $lower, $removePunctuation);
-        $words = Arr::whereNotEmpty(array_map(fn($str) => trim($str, $glue), $words));
+        $words = Arr::whereNotEmpty(array_map(fn ($str) => trim($str, $glue), $words));
 
         return implode($glue, $words);
     }

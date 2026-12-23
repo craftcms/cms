@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @link https://craftcms.com/
  * @copyright Copyright (c) Pixel & Tonic, Inc.
@@ -44,9 +45,6 @@ class UserPasswordValidator extends StringValidator
      */
     public ?string $sameAsCurrent = null;
 
-    /**
-     * @inheritdoc
-     */
     public function __construct(array $config = [])
     {
         // Default min
@@ -62,9 +60,6 @@ class UserPasswordValidator extends StringValidator
         parent::__construct($config);
     }
 
-    /**
-     * @inheritdoc
-     */
     public function init(): void
     {
         parent::init();
@@ -74,9 +69,6 @@ class UserPasswordValidator extends StringValidator
         }
     }
 
-    /**
-     * @inheritdoc
-     */
     public function validateAttribute($model, $attribute): void
     {
         parent::validateAttribute($model, $attribute);
@@ -94,9 +86,6 @@ class UserPasswordValidator extends StringValidator
     }
 
 
-    /**
-     * @inheritdoc
-     */
     public function isEmpty($value): bool
     {
         if (isset($this->isEmpty)) {

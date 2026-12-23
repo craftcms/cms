@@ -542,7 +542,9 @@
     }
 
     if (action.type !== 'http') {
-      closeThen(() => runAction(action));
+      closeThen(async () => {
+        await runAction(action);
+      });
 
       return;
     }
@@ -599,7 +601,11 @@
     if (item.view) {
       openView(item, item.view);
     } else if (item.action && 'confirm' in item.action && item.action.confirm) {
-      openView(item, {type: 'confirm', message: item.action.confirm});
+      const {confirm} = item.action;
+      openView(item, {
+        type: 'confirm',
+        ...(typeof confirm === 'string' ? {message: confirm} : confirm),
+      });
     } else if (item.run && item.confirm) {
       openView(item, {type: 'confirm', message: item.confirm});
     } else if (item.run) {
@@ -924,7 +930,7 @@
             {{ t('Back') }}
           </craft-button>
           <h2 ref="viewHeading" tabindex="-1" class="command-palette__title">
-            {{ activeView.item.label }}
+            {{ activeView.view.label || activeView.item.label }}
           </h2>
           <div
             :id="`${id}-view-actions`"

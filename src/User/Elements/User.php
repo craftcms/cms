@@ -300,9 +300,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public ?DateTimeInterface $lockoutDate = null;
 
     /**
-     * @var bool Whether the user has a dashboard
+     * @var bool Whether the user's dashboard was made before dashboards were inherited, when the default widgets were
+     *           copied into it. Nothing sets it any more.
      */
-    #[ElementProperty(ElementPropertyType::Boolean, 'Whether the user has a dashboard.')]
+    #[ElementProperty(ElementPropertyType::Boolean, 'Whether the user’s dashboard was made before dashboards were inherited.')]
     #[Gql(exclude: true)]
     #[Mcp(update: false)]
     public bool $hasDashboard = false;
@@ -1031,6 +1032,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $values['verificationCodeIssuedDate'],
         );
 
+        if (array_key_exists('username', $values) && ! Gate::check('changeUsername', $this)) {
+            unset($values['username']);
+        }
+
         if (isset($values['email'])) {
             $values['email'] = trim((string) $values['email']);
             if ($values['email'] === '' || $values['email'] === $this->email) {
@@ -1045,7 +1050,11 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             }
 
             // are they allowed to set the email?
-            if ($this->getIsCurrent() || Gate::check('administrateUsers')) {
+            // (only admins can change another admin’s email, even if they have administrateUsers permissions)
+            if (
+                $this->getIsCurrent() ||
+                (Gate::check('administrateUsers') && (! $this->admin || currentUser()?->isAdmin()))
+            ) {
                 if (
                     Edition::get()->value >= Edition::Pro->value &&
                     ProjectConfig::get('users.requireEmailVerification') &&
@@ -1335,6 +1344,55 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $this->active => self::STATUS_ACTIVE,
             default => self::STATUS_INACTIVE,
         };
+    }
+
+    /**
+     * Returns the `<craft-avatar>` attributes that show the user at a size, in CSS pixels:
+     *
+     * - `label`: the user's name, which the initials come from.
+     * - `src` and `srcset`: the image the user's thumbnail shows, as square crops at the size and twice it, or `null` if
+     *   it doesn't show an image that can be cropped, so the avatar draws the initials.
+     * - `animated`: `true` if the image may be animated, so the avatar shows only its first frame, or else `null`, so
+     *   the attribute is left out.
+     * - `style`: the initials' gradient, in the colors [[photoColors()]] returns.
+     *
+     * @return array{label: string, src: string|null, srcset: string|null, animated: true|null, style: string}
+     */
+    public function getAvatar(int $size): array
+    {
+        $asset = $this->getThumb()?->getAsset();
+        $urls = [];
+
+        foreach ($asset ? [$size, $size * 2] : [] as $width) {
+            $url = AssetsService::getThumbUrl($asset, $width, iconFallback: false, mode: ImageTransformMode::Crop);
+
+            if ($url === null) {
+                $urls = [];
+                break;
+            }
+
+            $urls[$width] = $url;
+        }
+
+        [$color1, $color2] = $this->photoColors();
+
+        return [
+            'label' => $this->getName(),
+            'src' => $urls[$size] ?? null,
+            'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
+            'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true) ? true : null,
+            'style' => "--c-avatar-color-start: var(--color-$color1-500); --c-avatar-color-end: var(--color-$color2-500)",
+        ];
+    }
+
+    /**
+     * Returns whether one of the user field layout’s thumb sources provides the user’s thumbnail.
+     */
+    public function hasFieldLayoutThumb(): bool
+    {
+        $fieldLayout = $this->getFieldLayout();
+
+        return array_any($fieldLayout->thumbSources ?? [], fn (string $key): bool => $fieldLayout->getThumbForElement($key, $this) !== null);
     }
 
     protected function thumb(): ?Thumb

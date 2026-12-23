@@ -12,6 +12,8 @@ permissions:
   pull-requests: write
 jobs:
   sync:
+    # Forks get translations when they merge 6.x
+    if: github.repository == 'craftcms/cms'
     runs-on: ubuntu-latest
     steps:
       - uses: craftcms/translation-sync@v1

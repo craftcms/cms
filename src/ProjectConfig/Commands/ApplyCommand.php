@@ -60,13 +60,13 @@ class ApplyCommand extends Command
 
         $issues = [];
 
-        if (! $projectConfig->getAreConfigSchemaVersionsCompatible($issues)) {
+        if (! $projectConfig->getIsConfigCompatible($issues)) {
             $this->components->warn('Your project config files were created for different versions of Craft and/or plugins than what’s currently installed.');
 
             foreach ($issues as $issue) {
                 $this->components->warn(implode(' ', [
                     '<fg=red>'.$issue['cause'].'</>',
-                    'is installed with schema version of',
+                    'is installed with',
                     '<fg=red>'.$issue['existing'].'</>',
                     'while',
                     '<fg=red>'.$issue['incoming'].'</>',

@@ -16,7 +16,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\NodePayload;
 use Illuminate\Support\Facades\DB;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * Turns the changes the AI assistant proposes into changes the user can apply to their editor.
