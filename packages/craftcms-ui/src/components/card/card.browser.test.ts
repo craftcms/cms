@@ -1619,6 +1619,23 @@ describe('selectable', () => {
     expect(reachedCard).toEqual([]);
   });
 
+  it('ticks on Space, even when a list on the card cancels the keys it handles', async () => {
+    document.body.innerHTML = `<craft-card selectable label="Card"></craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+    card.addEventListener('keydown', (event) => {
+      if (event.key === ' ') {
+        event.preventDefault();
+      }
+    });
+
+    select(card).focus();
+    await userEvent.keyboard(' ');
+
+    expect(select(card).checked).toBe(true);
+    expect(card.active).toBe(true);
+  });
+
   it.each([['without'], ['with']])(
     'centers the checkbox in the header bar, as far from its start as its top, %s actions',
     async (actions) => {
