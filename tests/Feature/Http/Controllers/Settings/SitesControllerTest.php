@@ -205,7 +205,9 @@ it('refreshes base URL visibility from current form values', function () {
 });
 
 it('404s when a site does not exist', function () {
-    get(action([SitesController::class, 'edit'], [999]))
+    $missingId = Site::withTrashed()->max('id') + 1;
+
+    get(action([SitesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 

@@ -162,10 +162,12 @@ jobs:
           # (happy-dom) and *.browser.test.ts (Chromium) file on their own.
           # The generated sources are already in place. Regenerating them here
           # would rewrite and prune files while the type check reads them.
+          # Node's default 2 GB heap runs out partway through the suite.
           - name: Run frontend unit tests
             run: vp test run --project unit
             env:
               CRAFT_SKIP_PHP_CODEGEN: '1'
+              NODE_OPTIONS: --max-old-space-size=4096
 
       # Outside the parallel group: these measure real layout and animation
       # timing, which the other steps' CPU load throws off.

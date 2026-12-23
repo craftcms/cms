@@ -6,6 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\AboutCraft;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -157,6 +158,16 @@ it('reports a Craft update when a migration file hasn’t run', function () {
 
     expect($this->updates->isCraftUpdatePending())->toBe(true);
     expect($this->updates->isUpdatePending())->toBe(true);
+});
+
+it('stops reporting a Craft update that another process ran when a long-lived process prepares its next operation', function () {
+    unrunNewestCraftMigration();
+    expect($this->updates->isCraftUpdatePending())->toBe(true);
+    Info::fetch()->update(['migrationsHash' => app(Migrator::class)->track('craft')->getMigrationsHash()]);
+
+    app(PrepareCraftForNextOperation::class)->prepare(app());
+
+    expect($this->updates->isCraftUpdatePending())->toBe(false);
 });
 
 it('reports no Craft update when the migration files changed but have all run', function () {

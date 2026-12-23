@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition;
 use CraftCms\Cms\Auth\OAuth\OAuth;
@@ -207,6 +208,25 @@ it('requires an elevated session to connect a provider', function () {
 
     expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
 });
+
+it('does not connect a provider while impersonating', function (bool $impersonatorCanImpersonate) {
+    configureSignInProvider();
+    $target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
+    $impersonator = $impersonatorCanImpersonate
+        ? User::find()->admin()->one()
+        : UserModel::factory()->create(['admin' => false]);
+    actingAs($target);
+    Session::passwordConfirmed();
+    app(Impersonation::class)->setImpersonatorId($impersonator->id);
+
+    postJson(cp_url('myaccount/sign-in-providers/test/connect'))
+        ->assertForbidden();
+
+    expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
+})->with([
+    'impersonator with permission' => [true],
+    'impersonator who lost permission' => [false],
+]);
 
 it('does not connect stateless providers', function () {
     configureSignInProvider([

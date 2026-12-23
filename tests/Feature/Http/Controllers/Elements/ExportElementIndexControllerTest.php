@@ -189,6 +189,23 @@ it('exports the trashed nested entries an embedded index lists', function () {
     expect(array_column($rows, 'title'))->toBe(['Trashed']);
 });
 
+it('leaves users’ remember tokens out of raw exports', function () {
+    $admin = UserModel::findOrFail(User::findOne()->id);
+    $admin->setRememberToken($token = Str::random(60));
+    $admin->save();
+
+    actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->create());
+
+    $response = ($this->export)([
+        'elementType' => User::class,
+        'type' => Raw::class,
+        'format' => 'json',
+    ])->assertOk();
+
+    expect(array_column($response->json(), 'id'))->toContain($admin->id)
+        ->and($response->getContent())->not->toContain($token);
+});
+
 it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass) {
     EntryModel::factory()->createElement(['title' => 'Export me']);
 

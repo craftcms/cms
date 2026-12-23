@@ -98,7 +98,7 @@ trait SoftDeleteTrait
         $behaviors['softDelete'] = [
             'class' => SoftDeleteBehavior::class,
             'softDeleteAttributeValues' => [
-                'dateDeleted' => fn() => Query::prepareDateForDb(new DateTime()),
+                'dateDeleted' => fn () => Query::prepareDateForDb(new DateTime()),
             ],
         ];
         return $behaviors;

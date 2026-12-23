@@ -182,7 +182,7 @@ class Fs extends Component
 
     public static function registerEvents(): void
     {
-        EventFacade::listen(LegacyFilesystemRenamed::class, function(LegacyFilesystemRenamed $event) {
+        EventFacade::listen(LegacyFilesystemRenamed::class, function (LegacyFilesystemRenamed $event) {
             if (!Craft::$app->getFs()->hasEventHandlers(self::EVENT_RENAME_FILESYSTEM)) {
                 return;
             }

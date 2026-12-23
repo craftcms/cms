@@ -53,7 +53,7 @@ class StructureOperationMutationTest extends TestCase
         }
 
         $this->tester->mockCraftMethods('elements', [
-            'getElementById' => fn($elementId) => $elementId > 0 ? new Category() : null,
+            'getElementById' => fn ($elementId) => $elementId > 0 ? new Category() : null,
         ]);
 
         if ($exception) {

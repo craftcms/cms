@@ -107,7 +107,7 @@ class Categories extends Component
      */
     public function getAllGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getAllGroups());
+        return array_map(fn (CategoryGroup $group) => $group->id, $this->getAllGroups());
     }
 
     /**
@@ -117,7 +117,7 @@ class Categories extends Component
      */
     public function getEditableGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getEditableGroups());
+        return array_map(fn (CategoryGroup $group) => $group->id, $this->getEditableGroups());
     }
 
     /**
@@ -141,7 +141,7 @@ class Categories extends Component
 
             $this->_groups = new MemoizableArray(
                 $groupRecords,
-                fn(CategoryGroupRecord $record) => $this->_createCategoryGroupFromRecord($record),
+                fn (CategoryGroupRecord $record) => $this->_createCategoryGroupFromRecord($record),
             );
         }
 
@@ -176,7 +176,7 @@ class Categories extends Component
         }
 
         return Collection::make($this->getAllGroups())
-            ->filter(fn(CategoryGroup $group) => $user->can("viewCategories:$group->uid"))
+            ->filter(fn (CategoryGroup $group) => $user->can("viewCategories:$group->uid"))
             ->values()
             ->all();
     }
@@ -629,7 +629,7 @@ class Categories extends Component
             $categoriesTable = 'categories';
             $now = now();
 
-            $condition = fn(Builder $query): Builder => $query
+            $condition = fn (Builder $query): Builder => $query
                 ->where('categories.groupId', $group->id)
                 ->whereColumn('categories.id', 'elements.id')
                 ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted']);

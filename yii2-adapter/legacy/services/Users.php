@@ -804,7 +804,7 @@ class Users extends Component
 
     public static function registerEvents(): void
     {
-        Event::listen(UserPhotoSaving::class, function(UserPhotoSaving $event) {
+        Event::listen(UserPhotoSaving::class, function (UserPhotoSaving $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_SAVE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -817,7 +817,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoSaved::class, function(UserPhotoSaved $event) {
+        Event::listen(UserPhotoSaved::class, function (UserPhotoSaved $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -828,7 +828,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoDeleting::class, function(UserPhotoDeleting $event) {
+        Event::listen(UserPhotoDeleting::class, function (UserPhotoDeleting $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_DELETE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -839,7 +839,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserPhotoDeleted::class, function(UserPhotoDeleted $event) {
+        Event::listen(UserPhotoDeleted::class, function (UserPhotoDeleted $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_DELETE_USER_PHOTO)) {
                 $yiiEvent = new UserPhotoEvent([
                     'user' => $event->user,
@@ -857,7 +857,7 @@ class Users extends Component
              UserSuspending::class => self::EVENT_BEFORE_SUSPEND_USER,
              UserUnsuspending::class => self::EVENT_BEFORE_UNSUSPEND_USER,
          ] as $new => $old) {
-            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => $event->user,
@@ -884,7 +884,7 @@ class Users extends Component
             UserEmailVerifying::class => self::EVENT_BEFORE_VERIFY_EMAIL,
             EmailVerified::class => self::EVENT_AFTER_VERIFY_EMAIL,
         ] as $new => $old) {
-            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
+            Event::listen($new, function (\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => $event->user,
@@ -895,7 +895,7 @@ class Users extends Component
             });
         }
 
-        Event::listen(UserGroupsAssigning::class, function(UserGroupsAssigning $event) {
+        Event::listen(UserGroupsAssigning::class, function (UserGroupsAssigning $event) {
             // Fire a 'beforeAssignUserToGroups' event
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_GROUPS)) {
                 $yiiEvent = new UserGroupsAssignEvent([
@@ -913,7 +913,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserAssignedToGroups::class, function(UserAssignedToGroups $event) {
+        Event::listen(UserAssignedToGroups::class, function (UserAssignedToGroups $event) {
             // Fire a 'beforeAssignUserToGroups' event
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_ASSIGN_USER_TO_GROUPS)) {
                 $yiiEvent = new UserGroupsAssignEvent([
@@ -927,7 +927,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(DefaultUserGroupsResolving::class, function(DefaultUserGroupsResolving $event) {
+        Event::listen(DefaultUserGroupsResolving::class, function (DefaultUserGroupsResolving $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_DEFINE_DEFAULT_USER_GROUPS)) {
                 $yiiEvent = new DefineUserGroupsEvent([
                     'user' => $event->user,
@@ -940,7 +940,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserDefaultGroupsAssigning::class, function(UserDefaultGroupsAssigning $event) {
+        Event::listen(UserDefaultGroupsAssigning::class, function (UserDefaultGroupsAssigning $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP)) {
                 $yiiEvent = new UserAssignGroupEvent([
                     'user' => $event->user,
@@ -953,7 +953,7 @@ class Users extends Component
             }
         });
 
-        Event::listen(UserAssignedToDefaultGroups::class, function(UserAssignedToDefaultGroups $event) {
+        Event::listen(UserAssignedToDefaultGroups::class, function (UserAssignedToDefaultGroups $event) {
             if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_ASSIGN_USER_TO_DEFAULT_GROUP)) {
                 $yiiEvent = new UserAssignGroupEvent([
                     'user' => $event->user,

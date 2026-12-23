@@ -26,6 +26,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Laravel\Socialite\Two\InvalidStateException;
 
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
@@ -42,16 +43,14 @@ beforeEach(function () {
     app(GeneralConfig::class)->users->oauthProviders([]);
 });
 
-function configureOAuthControllerProvider(array $config = []): void
+function configureOAuthControllerProvider(array $config = [], array $handles = ['test']): void
 {
-    app(GeneralConfig::class)->users->oauthProviders([
-        'test' => array_merge([
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-            'label' => 'Continue with Test OAuth',
-        ], $config),
-    ]);
+    app(GeneralConfig::class)->users->oauthProviders(array_fill_keys($handles, array_merge([
+        'driver' => FakeOAuthProvider::class,
+        'clientId' => 'client-id',
+        'clientSecret' => 'client-secret',
+        'label' => 'Continue with Test OAuth',
+    ], $config)));
 }
 
 function oauthControllerRedirectUrl(bool $isCpRequest = false, string $provider = 'test'): string
@@ -165,13 +164,18 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
-    test('callback rejects identity connections without control panel maintenance access', function () {
+    test('callback rejects identity connections without control panel maintenance access', function (bool $abandonedCpSignIn) {
         $user = UserModel::factory()
             ->active()
             ->withPermissions(['accessCp'])
             ->createElement();
         actingAs($user);
-        configureOAuthControllerProvider();
+        configureOAuthControllerProvider(handles: ['test', 'other']);
+
+        if ($abandonedCpSignIn) {
+            get(oauthControllerRedirectUrl(true, 'other'));
+        }
+
         FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
             'id' => 'provider-connect-maintenance',
             'email' => $user->email,
@@ -190,7 +194,10 @@ describe('callback flow', function () {
 
         expect(oauthControllerHasLinkedIdentity('test', 'provider-connect-maintenance', $user->id))->toBeFalse()
             ->and(Auth::id())->toBe($user->id);
-    });
+    })->with([
+        'connection only' => false,
+        'after an abandoned cp sign-in with another provider' => true,
+    ]);
 
     test('callback creates a new user, links the identity, and assigns groups', function () {
         UserGroups::saveGroup($group = new UserGroup([
@@ -420,6 +427,24 @@ describe('callback flow', function () {
     })->with([
         'cp' => [true, false, true],
         'site' => [false, true, false],
+    ]);
+
+    test('callback only honors a cp context that this session started with the provider', function (array $signIns, bool $isCpRequest) {
+        configureOAuthControllerProvider(handles: ['test', 'other']);
+        FakeOAuthProvider::$exception = new InvalidStateException;
+
+        foreach ($signIns as [$fromCp, $provider]) {
+            get(oauthControllerRedirectUrl($fromCp, $provider));
+        }
+
+        get(oauthControllerCallbackUrl(true))
+            ->assertRedirect(oauthControllerLoginUrl($isCpRequest));
+    })->with([
+        'no sign-in' => [[], false],
+        'cp sign-in with another provider' => [[[true, 'other']], false],
+        'site sign-in after a cp sign-in' => [[[true, 'test'], [false, 'test']], false],
+        'cp sign-in' => [[[true, 'test']], true],
+        'cp sign-in, then a sign-in with another provider' => [[[true, 'test'], [false, 'other']], true],
     ]);
 
     test('callback skips the existing 2fa flow and completes login directly', function () {

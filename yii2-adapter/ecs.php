@@ -1,9 +1,10 @@
 <?php
 
 use craft\ecs\SetList;
+use PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 
-return static function(ECSConfig $ecsConfig): void {
+return static function (ECSConfig $ecsConfig): void {
     $ecsConfig->paths([
         __DIR__ . '/bootstrap',
         __DIR__ . '/legacy',
@@ -21,4 +22,7 @@ return static function(ECSConfig $ecsConfig): void {
 
     $ecsConfig->parallel();
     $ecsConfig->sets([SetList::CRAFT_CMS_4]);
+    $ecsConfig->ruleWithConfiguration(FunctionDeclarationFixer::class, [
+        'closure_function_spacing' => FunctionDeclarationFixer::SPACING_ONE,
+    ]);
 };

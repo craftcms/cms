@@ -12,7 +12,8 @@ test('health check action route responds successfully', function () {
     Event::fake([DiagnosingHealth::class]);
 
     get(action(HealthCheckController::class))
-        ->assertOk();
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private');
 
     Event::assertDispatched(DiagnosingHealth::class);
 });

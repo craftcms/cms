@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Utilities;
 
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Utility\Utilities;
@@ -59,7 +60,7 @@ readonly class DbBackupController
         }
 
         if (! $request->inertia() && ! $request->expectsJson()) {
-            return response()->download($zipPath);
+            return ResponseHeaders::preventCaching(response()->download($zipPath));
         }
 
         // An Inertia visit or JSON request can't receive a file, so the browser
@@ -108,6 +109,7 @@ readonly class DbBackupController
 
         abort_if($path === null, 404);
 
-        return response()->download($path);
+        // Only its owner may download a backup, once.
+        return ResponseHeaders::preventCaching(response()->download($path));
     }
 }
