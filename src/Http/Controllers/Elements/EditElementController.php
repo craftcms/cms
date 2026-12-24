@@ -515,7 +515,7 @@ class EditElementController
             return [];
         }
 
-        $hideViewAction = ! empty($previewTargets) && ! $this->isSlideout();
+        $hideViewAction = $previewTargets !== [] && ! $this->isSlideout();
 
         return array_filter(
             $element->getActionMenuItems(),

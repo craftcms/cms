@@ -199,7 +199,7 @@ class Api
                 }
             }
         }
-        if (! empty($pluginLicenses)) {
+        if ($pluginLicenses !== []) {
             $headers['X-Craft-Plugin-Licenses'] = implode(',', $pluginLicenses);
         }
 

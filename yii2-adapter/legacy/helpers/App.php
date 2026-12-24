@@ -776,7 +776,7 @@ class App
             );
         }
 
-        if ($settings && !empty($settings->siteOverrides)) {
+        if ($settings && $settings->siteOverrides !== []) {
             LegacyUsage::record(
                 'craft\\models\\MailSettings::$siteOverrides',
                 '`craft\\models\\MailSettings::$siteOverrides` is deprecated and no longer has any effect. Use the email settings in Settings → Email instead.',

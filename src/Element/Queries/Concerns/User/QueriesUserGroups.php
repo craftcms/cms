@@ -123,7 +123,7 @@ trait QueriesUserGroups
             ) {
                 $groupIdOperator = 'whereNotExists';
                 array_shift($groupIdCheck);
-                if (empty($groupIdCheck)) {
+                if ($groupIdCheck === []) {
                     continue;
                 }
             } else {

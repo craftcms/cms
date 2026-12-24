@@ -212,7 +212,7 @@ readonly class PasswordController
 
         // Don't try to send the email if there are already errors or there is no user
         try {
-            if (empty($errors) && $user !== null && ! $users->sendPasswordResetEmail($user)) {
+            if ($errors === [] && $user !== null && ! $users->sendPasswordResetEmail($user)) {
                 throw new Exception;
             }
         } catch (Exception) {
@@ -222,14 +222,14 @@ readonly class PasswordController
         if ($generalConfig->security->preventUserEnumeration) {
             $this->padEnumerationSensitiveResponse($request);
 
-            if (! empty($errors)) {
+            if ($errors !== []) {
                 $list = implode("\n", array_map(fn (string $error): string => sprintf('- %s', $error), $errors));
                 Log::warning(sprintf("Password reset email not sent:\n%s", $list), [__METHOD__]);
                 $errors = [];
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(t('Check your email for instructions to reset your password.'));
         }
 

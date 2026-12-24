@@ -451,7 +451,7 @@ class UserPermissions
             ...$this->storedUnregisteredPermissions($permissions, $storedPermissions),
         ];
 
-        if (! empty($permissions)) {
+        if ($permissions !== []) {
             $userPermissionVals = [];
 
             foreach ($permissions as $permissionName) {
@@ -1006,7 +1006,7 @@ class UserPermissions
         $groupPermissions = $this->canonicalPermissionNames($groupPermissions);
         $filteredPermissions = [];
 
-        if (! empty($postedPermissions)) {
+        if ($postedPermissions !== []) {
             foreach ($this->getAllPermissions() as $group) {
                 $this->findSelectedPermissions(
                     permissionsGroup: $group->permissions,

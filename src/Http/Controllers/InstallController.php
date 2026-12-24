@@ -162,7 +162,7 @@ readonly class InstallController
             $errors['database'][] = $e->getMessage();
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return new JsonResponse;
         }
 

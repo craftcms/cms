@@ -1348,7 +1348,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
         $parentItems = parent::fieldLayoutActionMenuItems($context);
 
-        if (! empty($items) && ! empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -1729,7 +1729,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 }
             }
 
-            if (! empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setResultOverride($value->getResultOverride() ?? $entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1843,7 +1843,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
         $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->_entryTypes);
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (! empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
 
             return false;
@@ -1952,7 +1952,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                     }
                 }
 
-                if (! empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     dispatch(new ResaveElements(
                         elementType: Entry::class,
                         criteria: [

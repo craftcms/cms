@@ -1130,7 +1130,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && ! empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map(strval(...), array_keys($values));
     }

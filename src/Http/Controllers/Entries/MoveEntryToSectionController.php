@@ -154,7 +154,7 @@ readonly class MoveEntryToSectionController
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(t(
                 'Entries have been moved to the “{name}” section.',
                 ['name' => $section->name]

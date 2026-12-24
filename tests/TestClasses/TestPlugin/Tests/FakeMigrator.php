@@ -68,7 +68,7 @@ class FakeMigrator extends Migrator
 
             public function getNextBatchNumber(): int
             {
-                if (empty($this->migrator->loggedMigrations)) {
+                if ($this->migrator->loggedMigrations === []) {
                     return 1;
                 }
 

@@ -91,7 +91,7 @@ readonly class EmailSettingsController
             $validated['siteOverrides'] ?? [],
         ));
 
-        if (! empty($siteOverrides)) {
+        if ($siteOverrides !== []) {
             $emailSettings['siteOverrides'] = $siteOverrides;
         }
 

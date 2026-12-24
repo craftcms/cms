@@ -293,7 +293,7 @@ class ElementSources
                 ! isset($nativeSourceKeys[$s['key']])
             ));
 
-            if (! empty($missingSources)) {
+            if ($missingSources !== []) {
                 // If there are any headings, add a blank heading
                 if (Arr::first($sources, fn (array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [
@@ -401,7 +401,7 @@ class ElementSources
                 break;
             }
 
-            if (empty($path)) {
+            if ($path === []) {
                 if ($rootSource !== null) {
                     $source['type'] = $rootSource['type'];
                     $source['keyPath'] = $sourceKey;

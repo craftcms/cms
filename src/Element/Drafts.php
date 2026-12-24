@@ -622,7 +622,7 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return $elements;
         }
 
@@ -664,7 +664,7 @@ readonly class Drafts
     {
         $drafts = $this->provisionalDrafts($elements, $user);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -711,7 +711,7 @@ readonly class Drafts
             fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 

@@ -355,7 +355,7 @@ readonly class ElementDeletions
                 // The children moved up a level, so their URIs (and their descendants’) may have changed.
                 // Update each site on its own, since the children may not exist in this element’s site,
                 // and their URIs may only depend on their parent in some sites.
-                if (! empty($movedChildIds)) {
+                if ($movedChildIds !== []) {
                     $this->updateSlugsAndUrisInEachSite($element::class, array_values(array_unique($movedChildIds)));
                 }
 
@@ -454,7 +454,7 @@ readonly class ElementDeletions
      */
     public function deleteElementsForSite(array $elements): void
     {
-        if (empty($elements)) {
+        if ($elements === []) {
             return;
         }
 
@@ -513,7 +513,7 @@ readonly class ElementDeletions
                 }
             }
 
-            if (! empty($multiSiteElements)) {
+            if ($multiSiteElements !== []) {
                 foreach ($multiSiteElements as $element) {
                     event(new ElementDeletingForSite($element));
                 }
@@ -634,7 +634,7 @@ readonly class ElementDeletions
 
                 $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
 
-                if (! empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $siteElements = $element->getLocalizedQuery()
                         ->siteId($otherSiteIds)
                         ->status(null)

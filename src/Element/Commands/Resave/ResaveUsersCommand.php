@@ -40,7 +40,7 @@ class ResaveUsersCommand extends ResaveCommand
 
         $withFields = $this->resolvedWithFields;
 
-        if (! empty($withFields)) {
+        if ($withFields !== []) {
             $fieldLayout = $fields->getLayoutByType(User::class);
 
             if (! $this->hasTheFields($fieldLayout)) {

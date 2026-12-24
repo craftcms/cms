@@ -836,7 +836,7 @@ class View extends \yii\web\View
         $bufferedReadyJs = $this->_readyJs;
         $bufferedLoadJs = $this->_loadJs;
 
-        if (!empty($this->_readyLoadBuffers)) {
+        if ($this->_readyLoadBuffers !== []) {
             $previousReadyLoad = array_pop($this->_readyLoadBuffers);
             $this->_readyJs = $previousReadyLoad['ready'];
             $this->_loadJs = $previousReadyLoad['load'];
@@ -885,10 +885,10 @@ class View extends \yii\web\View
                 $bufferedJs[$originalPos][$key] = $js;
             }
         }
-        if (!empty($bufferedReadyJs)) {
+        if ($bufferedReadyJs !== []) {
             $bufferedJs[self::POS_READY] = $bufferedReadyJs;
         }
-        if (!empty($bufferedLoadJs)) {
+        if ($bufferedLoadJs !== []) {
             $bufferedJs[self::POS_LOAD] = $bufferedLoadJs;
         }
 
@@ -1206,7 +1206,7 @@ class View extends \yii\web\View
      */
     public function clearAssetBundleBuffer(): array|false
     {
-        if (empty($this->_assetBundleBuffers)) {
+        if ($this->_assetBundleBuffers === []) {
             return false;
         }
 
@@ -2012,21 +2012,21 @@ class View extends \yii\web\View
         // Append POS_READY/POS_LOAD JS (kept in adapter, not registry)
         if ($ajaxMode) {
             $scripts = [];
-            if (!empty($this->_readyJs)) {
+            if ($this->_readyJs !== []) {
                 $scripts[] = implode("\n", $this->_readyJs);
             }
-            if (!empty($this->_loadJs)) {
+            if ($this->_loadJs !== []) {
                 $scripts[] = implode("\n", $this->_loadJs);
             }
-            if (!empty($scripts)) {
+            if ($scripts !== []) {
                 $html .= ($html !== '' ? "\n" : '') . Html::script(implode("\n", $scripts))->render();
             }
         } else {
-            if (!empty($this->_readyJs)) {
+            if ($this->_readyJs !== []) {
                 $js = $this->readyJs($this->_readyJs);
                 $html .= ($html !== '' ? "\n" : '') . Html::script($js)->render();
             }
-            if (!empty($this->_loadJs)) {
+            if ($this->_loadJs !== []) {
                 $js = $this->loadJs($this->_loadJs);
                 $html .= ($html !== '' ? "\n" : '') . Html::script($js)->render();
             }
@@ -2140,13 +2140,13 @@ JS;
      */
     private function flushReadyLoadJs(): void
     {
-        if (!empty($this->_readyJs)) {
+        if ($this->_readyJs !== []) {
             foreach ($this->_readyJs as $key => $js) {
                 $this->registry()->js($js, Position::Ready, is_string($key) ? $key : null);
             }
             $this->_readyJs = [];
         }
-        if (!empty($this->_loadJs)) {
+        if ($this->_loadJs !== []) {
             foreach ($this->_loadJs as $key => $js) {
                 $this->registry()->js($js, Position::Load, is_string($key) ? $key : null);
             }
@@ -2194,7 +2194,7 @@ JS;
      */
     private function _setJsProperty(string $property, array $names): void
     {
-        if (empty($names)) {
+        if ($names === []) {
             return;
         }
 

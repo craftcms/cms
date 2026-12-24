@@ -191,7 +191,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             }
         }
 
-        if (! empty($value)) {
+        if ($value !== []) {
             $siteId = $elementQuery instanceof ElementQuery ? $elementQuery->siteId : null;
 
             // The relations table only knows the field, not which instance holds each target,
@@ -1191,7 +1191,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             }
         }
 
-        if (! empty($invalidTargetIds)) {
+        if ($invalidTargetIds !== []) {
             $element->addInvalidNestedElementIds($invalidTargetIds);
             $selectedCount = $value->count();
             $fail(t('The selected {relatedType} {count, plural, =1{contains} other{contain}} validation errors, preventing this {type} from being saved. Edit the {relatedType} to fix them.', [
@@ -1616,7 +1616,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         // Are there any source elements that don't have hardcoded relation IDs yet?
-        if (! empty($missingSourceElementIds)) {
+        if ($missingSourceElementIds !== []) {
             $missingMappingsQuery = DB::table(Table::RELATIONS)
                 ->select(['sourceId as source', 'targetId as target'])
                 ->where('fieldId', $this->id)

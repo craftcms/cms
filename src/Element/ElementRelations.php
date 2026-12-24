@@ -83,7 +83,7 @@ readonly class ElementRelations
             // Exclude the skipped fields rather than listing included fields,
             // so we also get any relations for fields that aren't part of the layout
             // (https://github.com/craftcms/cms/issues/13956)
-            ->unless(empty($skipFieldIds), fn (Builder $query) => $query->whereNotIn('fieldId', $skipFieldIds))
+            ->unless($skipFieldIds === [], fn (Builder $query) => $query->whereNotIn('fieldId', $skipFieldIds))
             ->select(['id', 'fieldId', 'sourceSiteId', 'targetId', 'sortOrder'])
             ->get()
             ->map(fn (object $data): array => (array) $data);
@@ -121,7 +121,7 @@ readonly class ElementRelations
             }
         }
 
-        if (empty($updateCommands) && empty($deleteIds) && empty($relationData)) {
+        if ($updateCommands === [] && $deleteIds === [] && $relationData === []) {
             // Nothing to do here
             return;
         }
@@ -134,7 +134,7 @@ readonly class ElementRelations
             }
 
             // Add the new ones
-            if (! empty($relationData)) {
+            if ($relationData !== []) {
                 $now = Query::prepareDateForDb(now());
                 $values = [];
                 foreach ($relationData as $fieldId => $targetIds) {
@@ -156,7 +156,7 @@ readonly class ElementRelations
                     ->insert($values);
             }
 
-            if (! empty($deleteIds)) {
+            if ($deleteIds !== []) {
                 DB::table(Table::RELATIONS)
                     ->whereIn('id', $deleteIds)
                     ->delete();

@@ -56,7 +56,7 @@ class FieldLayoutDesigner
             $tab->name = $config['pretendTabName'] ?? FieldLayout::defaultTabName();
 
             // Any extra tabs?
-            if (! empty($tabs)) {
+            if ($tabs !== []) {
                 $elements = $tab->getElements();
                 foreach ($tabs as $extraTab) {
                     array_push($elements, ...$extraTab->getElements());

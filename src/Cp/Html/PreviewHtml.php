@@ -33,7 +33,7 @@ readonly class PreviewHtml
         bool $showLabel = true,
         bool $showDraftName = true,
     ): string {
-        if (empty($elements)) {
+        if ($elements === []) {
             return '';
         }
 
@@ -47,7 +47,7 @@ readonly class PreviewHtml
                 'size' => $size,
             ]);
 
-        if (! empty($elements)) {
+        if ($elements !== []) {
             $otherHtml = '';
             foreach ($elements as $other) {
                 $otherHtml .= $this->elementHtml->elementChipHtml($other, [
@@ -79,7 +79,7 @@ readonly class PreviewHtml
      */
     public function componentPreviewHtml(array $components, array $chipConfig = []): string
     {
-        if (empty($components)) {
+        if ($components === []) {
             return '';
         }
 
@@ -87,7 +87,7 @@ readonly class PreviewHtml
         $html = Html::beginTag('div', ['class' => 'flex flex-wrap items-center gap-sm']).
             $this->elementHtml->chipHtml($first, $chipConfig);
 
-        if (! empty($components)) {
+        if ($components !== []) {
             $otherHtml = '';
             foreach ($components as $other) {
                 $otherHtml .= $this->elementHtml->chipHtml($other, $chipConfig);

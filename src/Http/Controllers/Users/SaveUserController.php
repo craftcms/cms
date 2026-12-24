@@ -255,7 +255,7 @@ readonly class SaveUserController
             // (an existing inactive user doesn't keep the groups they had before)
             $groups = $this->users->getDefaultUserGroups($user);
 
-            if (! empty($groups) || $isInactiveUserRegistration) {
+            if ($groups !== [] || $isInactiveUserRegistration) {
                 $user->setGroups($groups);
             }
 

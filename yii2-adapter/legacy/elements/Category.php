@@ -943,7 +943,7 @@ class Category extends Element
                 }
             }
 
-            if (!empty($newRelationValues)) {
+            if ($newRelationValues !== []) {
                 DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
                     ->insert($newRelationValues);
             }

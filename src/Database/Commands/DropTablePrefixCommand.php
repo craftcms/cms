@@ -109,7 +109,7 @@ class DropTablePrefixCommand extends Command
             }
         }
 
-        if (empty($possiblePrefixes)) {
+        if ($possiblePrefixes === []) {
             $this->components->error('No current table prefix appears to be in use.');
 
             return false;

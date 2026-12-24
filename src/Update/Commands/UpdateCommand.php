@@ -96,7 +96,7 @@ class UpdateCommand extends Command
 
         $requirements = $this->getRequirements($handles);
 
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return self::SUCCESS;
         }
 

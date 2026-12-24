@@ -169,7 +169,7 @@ abstract class ResaveCommand extends Command
         $this->resolvedWithFields = $resolvedWithFields;
 
         if ($this->option('to-default')) {
-            if (empty($this->resolvedWithFields) && $this->option('set') === null) {
+            if ($this->resolvedWithFields === [] && $this->option('set') === null) {
                 $this->components->error('--with-fields or --set is required when using --to-default.');
 
                 return false;
@@ -312,7 +312,7 @@ abstract class ResaveCommand extends Command
     {
         $withFields = $this->resolvedWithFields;
 
-        if (empty($withFields)) {
+        if ($withFields === []) {
             return true;
         }
 

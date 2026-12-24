@@ -112,7 +112,7 @@ trait QueriesAffiliatedSite
             }
         }
 
-        if (empty($siteId)) {
+        if ($siteId === []) {
             throw new InvalidArgumentException('Invalid affiliatedSite param: ['.($not ? 'not, ' : '').implode(', ', $value).']');
         }
 

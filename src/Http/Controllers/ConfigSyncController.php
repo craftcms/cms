@@ -208,10 +208,10 @@ class ConfigSyncController extends BaseUpdaterController
             }
         }
 
-        if (! empty($incompatibilities)) {
+        if ($incompatibilities !== []) {
             $error = t('Your project config YAML files are expecting different versions to be installed for the following:').
                 ' '.implode(', ', $incompatibilities);
-        } elseif (! empty($missingPlugins)) {
+        } elseif ($missingPlugins !== []) {
             $error = t('Your project config YAML files are expecting the following plugins to be installed:').
                 ' '.implode(', ', $missingPlugins);
         }

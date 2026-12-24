@@ -176,7 +176,7 @@ class Entry extends ElementMutationResolver
         $entryId = $arguments['id'];
         $siteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
 
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new Error('Unable to perform the action.');
         }
 

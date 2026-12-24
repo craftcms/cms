@@ -62,7 +62,7 @@ readonly class ElementCanonicalChanges
 
                 DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
-                    if (! empty($otherSiteIds)) {
+                    if ($otherSiteIds !== []) {
                         $siteElements = $element->getLocalizedQuery()
                             ->siteId($otherSiteIds)
                             ->status(null)

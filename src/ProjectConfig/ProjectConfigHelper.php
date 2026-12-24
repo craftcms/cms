@@ -207,7 +207,7 @@ class ProjectConfigHelper
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (! is_array($value) || ! empty($value)) {
+            if (! is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
@@ -251,7 +251,7 @@ class ProjectConfigHelper
                     }
                 }
 
-                if (! empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfig::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -541,7 +541,7 @@ class ProjectConfigHelper
     /** @param array<string|int, mixed> $item */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
@@ -743,7 +743,7 @@ class ProjectConfigHelper
 
         array_pop($segments);
 
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
 

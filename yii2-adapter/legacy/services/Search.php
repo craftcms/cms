@@ -437,12 +437,12 @@ class Search extends Component
         }
 
         // If we collected full-text words, combine them into one
-        if (!empty($words)) {
+        if ($words !== []) {
             $where[] = $this->_sqlFullText($words, true, $glue);
         }
 
         // If we have valid where clauses now, stringify them
-        if (!empty($where)) {
+        if ($where !== []) {
             // Implode WHERE clause to a string
             $where = implode($glue, $where);
 

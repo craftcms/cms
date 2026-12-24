@@ -200,7 +200,7 @@ readonly class ElementDuplicates
                 $mainClone->newSiteIds = [];
 
                 $otherSiteIds = array_keys(Arr::except($supportedSites, $mainClone->siteId));
-                if ($element->id && ! empty($otherSiteIds)) {
+                if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->elementWrites->otherSiteElements($element)
                         ->siteId($otherSiteIds)
                         ->all();
@@ -351,7 +351,7 @@ readonly class ElementDuplicates
 
         $userId = currentUser()?->getCraftUserId();
 
-        if (! empty($modifiedAttributes)) {
+        if ($modifiedAttributes !== []) {
             $data = [];
 
             foreach ($modifiedAttributes as $attribute) {
@@ -368,7 +368,7 @@ readonly class ElementDuplicates
             DB::table(Table::CHANGEDATTRIBUTES)->insert($data);
         }
 
-        if (! empty($modifiedFields)) {
+        if ($modifiedFields !== []) {
             $data = [];
             $fieldLayout = $to->getFieldLayout();
 

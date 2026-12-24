@@ -132,7 +132,7 @@ trait FieldConditionRuleTrait
                 throw new RuntimeException("Field $this->_fieldUid is not included in the available field layouts.");
             }
 
-            if (empty($potentialInstances)) {
+            if ($potentialInstances === []) {
                 throw new RuntimeException("Invalid field layout element UUID: $this->_layoutElementUid");
             }
 
