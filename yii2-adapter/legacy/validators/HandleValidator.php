@@ -54,7 +54,7 @@ class HandleValidator extends Validator
             $message = $this->message ?? t('“{handle}” isn’t a valid handle.', ['handle' => $value]);
         } else {
             $reservedWords = array_merge($this->reservedWords, static::$baseReservedWords);
-            $reservedWords = array_map('strtolower', $reservedWords);
+            $reservedWords = array_map(strtolower(...), $reservedWords);
             if (in_array(strtolower($value), $reservedWords, true)) {
                 $message = t('“{handle}” is a reserved word.', ['handle' => $value]);
             }
