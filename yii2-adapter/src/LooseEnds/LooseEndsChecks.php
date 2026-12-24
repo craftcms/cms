@@ -481,7 +481,7 @@ class LooseEndsChecks
             foreach (['icon' => 'iconPath', 'logo' => 'logoPath'] as $type => $setting) {
                 $image = $type === 'icon' ? $rebrand->getIcon() : $rebrand->getLogo();
 
-                if ($image !== null && Cms::config()->cp->$setting === $image->getPath()) {
+                if ($image !== null && Cms::config()->cp->{$setting} === $image->getPath()) {
                     $findings[] = $this->finding(
                         "layout.rebrand-$type",
                         Section::Config,

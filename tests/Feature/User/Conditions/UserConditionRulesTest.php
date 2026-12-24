@@ -90,7 +90,7 @@ it('modifyQuery filters users by text-based rules', function (string $ruleClass,
     $results = $query->all();
 
     expect($results)->toHaveCount(1);
-    expect($results[0]->$factoryAttribute)->toBe($expectedFieldValue);
+    expect($results[0]->{$factoryAttribute})->toBe($expectedFieldValue);
 })->with([
     'email exact match' => [EmailConditionRule::class, 'email', '=', 'findme@example.com', 'findme@example.com', 'notme@example.com', 'findme@example.com'],
     'username exact match' => [UsernameConditionRule::class, 'username', '=', 'targetuser', 'targetuser', 'anotheruser', 'targetuser'],

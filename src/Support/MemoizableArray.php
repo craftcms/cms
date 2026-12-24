@@ -250,6 +250,6 @@ class MemoizableArray implements Countable, IteratorAggregate
             return $element[$key] ?? null;
         }
 
-        return $element->$key ?? null;
+        return $element->{$key} ?? null;
     }
 }

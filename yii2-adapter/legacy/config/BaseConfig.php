@@ -63,7 +63,7 @@ class BaseConfig extends Model
         if (isset(static::$renamedSettings[$name])) {
             $newName = static::$renamedSettings[$name];
 
-            $this->$newName = $value;
+            $this->{$newName} = $value;
             return;
         }
 

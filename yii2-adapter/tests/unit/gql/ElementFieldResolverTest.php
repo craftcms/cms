@@ -86,7 +86,7 @@ class ElementFieldResolverTest extends TestCase
                 'postDate' => new DateTime(),
                 '__get' => fn ($property) =>
                     // Assume fields 'plainTextField' and 'typeface'
-                    in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->$property,
+                    in_array($property, ['plainTextField', 'typeface'], false) ? 'ok' : $this->{$property},
                 'getSection' => fn () => new Section(['handle' => $sectionHandle]),
                 'getType' => fn () => new EntryType(['handle' => $typeHandle]),
             ]
@@ -110,7 +110,7 @@ class ElementFieldResolverTest extends TestCase
             AssetElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    in_array($property, ['imageDescription', 'volumeAndMass'], false) ? 'ok' : $this->$property,
+                    in_array($property, ['imageDescription', 'volumeAndMass'], false) ? 'ok' : $this->{$property},
             ]
         );
 
@@ -132,7 +132,7 @@ class ElementFieldResolverTest extends TestCase
             GlobalSetElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'handle' => 'aHandle',
             ]
         );
@@ -157,7 +157,7 @@ class ElementFieldResolverTest extends TestCase
             CategoryElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
@@ -182,7 +182,7 @@ class ElementFieldResolverTest extends TestCase
             CategoryElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'plainTextField' ? 'ok' : $this->$property,
+                    $property == 'plainTextField' ? 'ok' : $this->{$property},
                 'getGroup' => fn () => $this->make(CategoryGroup::class, ['handle' => $groupHandle]),
             ]
         );
@@ -211,7 +211,7 @@ class ElementFieldResolverTest extends TestCase
                         'firstSubfield' => 'ok',
                     'ownerId' => 80,
                     'typeId' => 99,
-                    default => $this->$property,
+                    default => $this->{$property},
                     },
                 'fieldId' => 1000,
                 'ownerId' => 80,
@@ -239,7 +239,7 @@ class ElementFieldResolverTest extends TestCase
             UserElement::class, [
                 '__get' => fn ($property) =>
                     // Assume a content field named 'plainTextField'
-                    $property == 'shortBio' ? 'ok' : $this->$property,
+                    $property == 'shortBio' ? 'ok' : $this->{$property},
                 'username' => 'admin',
                 'getPreferences' => fn () => [
                     'aPreference' => 'value',
@@ -317,8 +317,8 @@ class ElementFieldResolverTest extends TestCase
         if (is_callable($result)) {
             self::assertEquals($result($element), $resolve());
         } elseif ($result === true) {
-            self::assertEquals($element->$propertyName, $resolve());
-            self::assertNotNull($element->$propertyName);
+            self::assertEquals($element->{$propertyName}, $resolve());
+            self::assertNotNull($element->{$propertyName});
         } else {
             $this->tester->expectThrowable(GqlException::class, $resolve);
         }

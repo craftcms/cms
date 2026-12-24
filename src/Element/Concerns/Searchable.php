@@ -57,6 +57,6 @@ trait Searchable
      */
     protected function searchKeywords(string $attribute): string
     {
-        return Str::toString($this->$attribute);
+        return Str::toString($this->{$attribute});
     }
 }

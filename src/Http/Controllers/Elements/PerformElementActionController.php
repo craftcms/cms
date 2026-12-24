@@ -130,7 +130,7 @@ class PerformElementActionController
             $paramValue = $request->input($paramName);
 
             if ($paramValue !== null) {
-                $action->$paramName = $paramValue;
+                $action->{$paramName} = $paramValue;
             }
         }
 

@@ -61,7 +61,7 @@ trait ValidatesNumberSettings
 
         return array_filter(
             $this->invalidNumberSettings,
-            fn (string $name): bool => $defaults[$name] === $this->$name,
+            fn (string $name): bool => $defaults[$name] === $this->{$name},
             ARRAY_FILTER_USE_KEY,
         );
     }

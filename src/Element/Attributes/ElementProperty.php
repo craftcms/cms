@@ -122,7 +122,7 @@ class ElementProperty
      */
     private static function withAccess(string $elementType, string $access, ?array $names): array
     {
-        $properties = array_filter(self::all($elementType), fn (self $property): bool => $property->$access);
+        $properties = array_filter(self::all($elementType), fn (self $property): bool => $property->{$access});
 
         if ($names === null) {
             return array_filter($properties, fn (self $property): bool => $property->appliesTo($elementType));

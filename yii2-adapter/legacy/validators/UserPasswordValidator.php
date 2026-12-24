@@ -78,7 +78,7 @@ class UserPasswordValidator extends StringValidator
         }
 
         if ($this->forceDifferent && $this->currentPassword) {
-            $newPassword = $model->$attribute;
+            $newPassword = $model->{$attribute};
             if (Hash::check($newPassword, $this->currentPassword)) {
                 $this->addError($model, $attribute, $this->sameAsCurrent);
             }

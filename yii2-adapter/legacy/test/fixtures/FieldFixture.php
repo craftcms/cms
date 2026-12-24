@@ -38,7 +38,7 @@ class FieldFixture extends ActiveFixture
             }
 
             foreach ($row as $key => $value) {
-                $field->$key = $value;
+                $field->{$key} = $value;
             }
 
             if (!app(\CraftCms\Cms\Field\Fields::class)->saveField($field)) {

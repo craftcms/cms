@@ -176,7 +176,7 @@ it('resaves an address selected by field and draft owner', function (string $cri
     $owner = app(Drafts::class)->createDraft(Entry::factory()->createElement(), auth()->id());
     $address = Address::factory()->create(['primaryOwnerId' => $owner->id, 'fieldId' => $field->id]);
     DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $address->id, 'ownerId' => $owner->id, 'sortOrder' => 1]);
-    expect(AddressElement::find()->fieldId($field->id)->$criterion($owner->id)->ids())->toBe([$address->id])
+    expect(AddressElement::find()->fieldId($field->id)->{$criterion}($owner->id)->ids())->toBe([$address->id])
         ->and(AddressElement::find()->fieldId($field->id)->ids())->toBeEmpty();
 
     new ResaveElements(

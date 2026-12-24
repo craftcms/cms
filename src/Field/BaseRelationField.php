@@ -984,7 +984,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $attribute = $this->allowMultipleSources ? 'sources' : 'source';
         $sourceKeys = array_column($this->getSourceOptions(), 'value');
 
-        foreach ((array) $this->$attribute as $source) {
+        foreach ((array) $this->{$attribute} as $source) {
             if ($source !== self::ALL_SOURCES && ! in_array($source, $sourceKeys, true)) {
                 $this->errors()->add($attribute, t('Source “{source}” doesn’t exist.', ['source' => $source]));
             }

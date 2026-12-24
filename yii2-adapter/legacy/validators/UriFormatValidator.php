@@ -34,11 +34,11 @@ class UriFormatValidator extends Validator
 
     public function validateAttribute($model, $attribute): void
     {
-        $uriFormat = $model->$attribute;
+        $uriFormat = $model->{$attribute};
 
         if (is_string($uriFormat)) {
             // Remove any leading or trailing slashes/spaces
-            $model->$attribute = trim($uriFormat, '/ ');
+            $model->{$attribute} = trim($uriFormat, '/ ');
         }
 
         parent::validateAttribute($model, $attribute);

@@ -20,7 +20,7 @@ function createDateRangeRule(array $attributes = []): DateCreatedConditionRule
     $rule = $condition->createConditionRule(DateCreatedConditionRule::class);
 
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return $rule;
@@ -32,7 +32,7 @@ function createExpiryDateRule(array $attributes = []): ExpiryDateConditionRule
     $rule = $condition->createConditionRule(ExpiryDateConditionRule::class);
 
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return $rule;
@@ -254,7 +254,7 @@ describe('config round-trip', function () {
         expect($restoredRule->uid)->toBe($rule->uid);
 
         foreach ($expectedProperties as $property) {
-            expect($restoredRule->$property)->toBe($rule->$property);
+            expect($restoredRule->{$property})->toBe($rule->{$property});
         }
     })->with([
         'TYPE_RANGE with dates' => [

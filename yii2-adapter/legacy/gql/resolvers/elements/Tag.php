@@ -32,7 +32,7 @@ class Tag extends ElementResolver
             $query = TagElement::find();
         // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -42,7 +42,7 @@ class Tag extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (UnknownMethodException $e) {
                 if ($value !== null) {
                     throw $e;

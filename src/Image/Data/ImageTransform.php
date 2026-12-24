@@ -91,7 +91,7 @@ class ImageTransform extends Component
     public function setInlineParameters(array $parameters): static
     {
         foreach (Arr::only($parameters, self::CORE_PARAMETERS) as $handle => $value) {
-            $this->$handle = $value;
+            $this->{$handle} = $value;
         }
 
         $this->inlineParameters = Arr::except($parameters, self::CORE_PARAMETERS);
@@ -111,8 +111,8 @@ class ImageTransform extends Component
 
         foreach (self::CORE_PARAMETERS as $property) {
             $parameters[$property] = in_array($property, ['height', 'width'], true)
-                ? ($this->$property ?: null)
-                : $this->$property;
+                ? ($this->{$property} ?: null)
+                : $this->{$property};
         }
 
         return [

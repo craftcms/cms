@@ -29,14 +29,14 @@ afterEach(function () {
 it('needs authentication for the routes', function (string $method, array $route, array $params = []) {
     auth()->logout();
 
-    $this->$method(action($route, $params))->assertUnauthorized();
+    $this->{$method}(action($route, $params))->assertUnauthorized();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
 
     actingAs(User::find()->one());
 
-    $this->$method(action($route, $params))->assertForbidden();
+    $this->{$method}(action($route, $params))->assertForbidden();
 })->with([
     ['getJson', [SystemMessagesController::class, 'show'], ['key' => 'account_activation']],
     ['postJson', [SystemMessagesController::class, 'store'], ['key' => 'account_activation']],

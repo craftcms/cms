@@ -871,7 +871,7 @@ class Users
     {
         $original = [];
         foreach (array_keys(Arr::except($changes, ['invalidLoginWindowStart'])) as $attribute) {
-            $original[$attribute] = $user->$attribute;
+            $original[$attribute] = $user->{$attribute};
         }
 
         $user->ruleset->useScenario(UserRules::SCENARIO_ACTIVATION);
@@ -904,7 +904,7 @@ class Users
     private function applyUserChanges(User $user, array $changes): void
     {
         foreach (Arr::except($changes, ['invalidLoginWindowStart']) as $attribute => $value) {
-            $user->$attribute = $value;
+            $user->{$attribute} = $value;
         }
     }
 

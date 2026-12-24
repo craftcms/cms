@@ -374,7 +374,7 @@ test('logout logs the user out and redirects', function (string $method) {
 
     expect(Auth::check())->toBeTrue();
 
-    $this->$method(action([LoginController::class, 'logout']))
+    $this->{$method}(action([LoginController::class, 'logout']))
         ->assertRedirect();
 
     expect(Auth::check())->toBeFalse();

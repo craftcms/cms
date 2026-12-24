@@ -36,7 +36,7 @@ class User extends ElementResolver
         } else {
             // If not, get the prepared element query
             /** @var UserQuery $query */
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -67,7 +67,7 @@ class User extends ElementResolver
 
         foreach ($arguments as $key => $value) {
             try {
-                $query->$key($value);
+                $query->{$key}($value);
             } catch (BadMethodCallException $e) {
                 if ($value !== null) {
                     throw $e;

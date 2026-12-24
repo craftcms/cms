@@ -214,7 +214,7 @@ class HtmlSanitizerManager extends Manager
 
         foreach (['allow_safe_elements' => 'allowSafeElements', 'allow_static_elements' => 'allowStaticElements'] as $key => $method) {
             if ($settings[$key] ?? false) {
-                $config = $config->$method();
+                $config = $config->{$method}();
             }
         }
 
@@ -224,13 +224,13 @@ class HtmlSanitizerManager extends Manager
 
         foreach (['block_elements' => 'blockElement', 'drop_elements' => 'dropElement'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $element) {
-                $config = $config->$method($element);
+                $config = $config->{$method}($element);
             }
         }
 
         foreach (['allow_attributes' => 'allowAttribute', 'drop_attributes' => 'dropAttribute'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $attribute => $elements) {
-                $config = $config->$method($attribute, $elements);
+                $config = $config->{$method}($attribute, $elements);
             }
         }
 
@@ -251,13 +251,13 @@ class HtmlSanitizerManager extends Manager
             'max_input_length' => 'withMaxInputLength',
         ] as $key => $method) {
             if (array_key_exists($key, $settings)) {
-                $config = $config->$method($settings[$key]);
+                $config = $config->{$method}($settings[$key]);
             }
         }
 
         foreach (['with_attribute_sanitizers' => 'withAttributeSanitizer', 'without_attribute_sanitizers' => 'withoutAttributeSanitizer'] as $key => $method) {
             foreach ($settings[$key] ?? [] as $sanitizer) {
-                $config = $config->$method(is_string($sanitizer) ? app($sanitizer) : $sanitizer);
+                $config = $config->{$method}(is_string($sanitizer) ? app($sanitizer) : $sanitizer);
             }
         }
 

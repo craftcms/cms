@@ -394,7 +394,7 @@ it('provides native index data and authorizes reordering', function () {
 it('normalizes creation and paste entry type data for manager data payloads', function (string $method) {
     $user = UserModel::factory()->createElement();
     $manager = $user->getAddressManager();
-    $data = $manager->$method($user, [
+    $data = $manager->{$method}($user, [
         'createButtonLabel' => 'New address',
         'createAttributes' => ['typeId' => 17],
         'pasteableData' => [

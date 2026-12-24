@@ -85,7 +85,7 @@ class CraftVariable
         }
 
         if (method_exists(app(), $method)) {
-            return app()->$method(...$parameters);
+            return app()->{$method}(...$parameters);
         }
 
         return $this->macroCall($method, $parameters);

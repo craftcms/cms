@@ -72,7 +72,7 @@ it('modifyQuery filters addresses by text-based rules', function (string $ruleCl
     $results = $query->all();
 
     expect($results)->toHaveCount(1);
-    expect($results[0]->$property)->toBe($expectedFieldValue);
+    expect($results[0]->{$property})->toBe($expectedFieldValue);
 })->with([
     'address line 1 exact match' => [AddressLine1ConditionRule::class, 'addressLine1', '=', 'Findme', 'Findme', 'Notme', 'Findme'],
     'address line 2 exact match' => [AddressLine2ConditionRule::class, 'addressLine2', '=', 'Findme', 'Findme', 'Notme', 'Findme'],

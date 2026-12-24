@@ -28,8 +28,8 @@ trait HasNames
         $properties = ['fullName', 'firstName', 'lastName'];
 
         foreach ($properties as $property) {
-            if (isset($this->$property) && trim($this->$property) === '') {
-                $this->$property = null;
+            if (isset($this->{$property}) && trim($this->{$property}) === '') {
+                $this->{$property} = null;
             }
         }
     }

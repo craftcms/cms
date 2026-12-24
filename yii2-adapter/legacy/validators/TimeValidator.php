@@ -81,7 +81,7 @@ class TimeValidator extends Validator
      */
     public function validateAttribute($model, $attribute): void
     {
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
         if (!$value instanceof DateTime) {
             $value = DateTimeHelper::toDateTime(['time' => $value], true);
         }

@@ -508,7 +508,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
         foreach ($attributes as $attribute) {
             try {
-                $values[$attribute] = $this->$attribute;
+                $values[$attribute] = $this->{$attribute};
             } catch (Throwable) {
                 // Skip attributes that throw errors during access (e.g., lazy-loaded relations that fail)
                 // This is expected for attributes that may not be accessible in all contexts

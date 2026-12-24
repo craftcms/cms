@@ -82,7 +82,7 @@ test('addresses eager-loading populates the private property directly', function
         // Check each address has data matching original `$addressData`
         foreach ($a as $index => $address) {
             foreach ($addressData[$index] as $key => $value) {
-                expect($address->$key)->toBe($value);
+                expect($address->{$key})->toBe($value);
             }
         }
     }

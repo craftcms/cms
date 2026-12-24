@@ -96,11 +96,11 @@ test('directory getters return the expected path and creation side effects', fun
 
     File::deleteDirectory($expectedPath);
 
-    expect($path->$method(create: false))->toBe($expectedPath)
+    expect($path->{$method}(create: false))->toBe($expectedPath)
         ->and(File::exists($expectedPath))->toBeFalse()
         ->and(File::exists($expectedPath.DIRECTORY_SEPARATOR.'.gitignore'))->toBeFalse();
 
-    expect($path->$method())->toBe($expectedPath)
+    expect($path->{$method}())->toBe($expectedPath)
         ->and(File::isDirectory($expectedPath))->toBeTrue()
         ->and(File::exists($expectedPath.DIRECTORY_SEPARATOR.'.gitignore'))->toBe($writesGitignore);
 })->with([

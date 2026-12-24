@@ -582,7 +582,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         );
 
         foreach ($nullFields as $field) {
-            $this->$field = null;
+            $this->{$field} = null;
         }
 
         parent::prepareForValidation();

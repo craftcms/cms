@@ -94,8 +94,8 @@ it('accepts markup for html sections', function (string $method, string $propert
     $markup = new Markup('<div>HTML</div>', 'UTF-8');
     $response = new CpScreenResponse;
 
-    expect($response->$method($markup))->toBe($response)
-        ->and($response->$property)->toBe($markup);
+    expect($response->{$method}($markup))->toBe($response)
+        ->and($response->{$property})->toBe($markup);
 })->with([
     ['toolbarHtml', 'toolbarHtml'],
     ['additionalButtonsHtml', 'additionalButtonsHtml'],
@@ -111,7 +111,7 @@ it('restores the namespace after response preparation', function (string $class,
     $request = Request::create('/', server: ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_CRAFT_CONTAINER_ID' => 'container']);
     $response = new $class;
     $namespace = null;
-    $response->$prepare(function ($prepared, $containerId) use ($response, $throws, &$namespace) {
+    $response->{$prepare}(function ($prepared, $containerId) use ($response, $throws, &$namespace) {
         expect($prepared)->toBe($response)->and($containerId)->toBe('container');
         $namespace = InputNamespace::get();
         expect($namespace)->toBeString()->toHaveLength(10);

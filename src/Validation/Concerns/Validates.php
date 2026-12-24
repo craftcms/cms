@@ -143,7 +143,7 @@ trait Validates
 
         foreach ($values as $name => $value) {
             try {
-                $this->$name = $value;
+                $this->{$name} = $value;
             } catch (UnknownPropertyException|InvalidCallException) {
                 // Property or setter doesn't exist
             }

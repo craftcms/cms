@@ -45,14 +45,14 @@ class CraftVariable extends ServiceLocator
     public function __call($name, $params)
     {
         if (method_exists(app(), $name)) {
-            return app()->$name(...$params);
+            return app()->{$name}(...$params);
         }
 
         if ($this->hasMethod($name)) {
             return parent::__call($name, $params);
         }
 
-        return app(CoreCraftVariable::class)->$name(...$params);
+        return app(CoreCraftVariable::class)->{$name}(...$params);
     }
 
     public function __get($name)
@@ -61,11 +61,11 @@ class CraftVariable extends ServiceLocator
             $craftVariable = app(CoreCraftVariable::class);
 
             if (property_exists($craftVariable, $name)) {
-                return $craftVariable->$name;
+                return $craftVariable->{$name};
             }
 
             if (CoreCraftVariable::hasMacro($name)) {
-                return $craftVariable->$name();
+                return $craftVariable->{$name}();
             }
         }
 
@@ -81,10 +81,10 @@ class CraftVariable extends ServiceLocator
         $craftVariable = app(CoreCraftVariable::class);
 
         if (property_exists($craftVariable, $name)) {
-            return isset($craftVariable->$name);
+            return isset($craftVariable->{$name});
         }
 
-        return CoreCraftVariable::hasMacro($name) && $craftVariable->$name() !== null;
+        return CoreCraftVariable::hasMacro($name) && $craftVariable->{$name}() !== null;
     }
 
     public function behaviors(): array

@@ -354,6 +354,6 @@ class MonologTarget extends PsrTarget
             throw new InvalidConfigException("The property “{$property}” may not be set after logger is initialized.");
         }
 
-        $this->$property = $value;
+        $this->{$property} = $value;
     }
 }

@@ -20,7 +20,7 @@ test('postDate & expiryDate', function (string $column, mixed $param, int $expec
     ]);
 
     // status(null) otherwise it filters out the entry from tomorrow
-    expect(entryQuery()->$column($param)->status(null)->count())->toBe($expectedCount);
+    expect(entryQuery()->{$column}($param)->status(null)->count())->toBe($expectedCount);
 })->with([
     'postDate',
     'expiryDate',

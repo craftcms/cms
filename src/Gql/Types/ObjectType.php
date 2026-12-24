@@ -57,7 +57,7 @@ abstract class ObjectType extends GqlObjectType
         $result = null;
 
         if (is_object($source)) {
-            $result = $source->$fieldName;
+            $result = $source->{$fieldName};
         } elseif (is_array($source)) {
             $result = $source[$fieldName] ?? null;
         }

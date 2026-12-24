@@ -49,7 +49,7 @@ describe('with images of each orientation', function () {
     it('queries images by orientation, the same way it tells them apart', function (mixed $value, array $expected) {
         $ids = Asset::find()->id($this->ids)->orientation($value)->orderBy('id')->ids();
 
-        expect($ids)->toBe(array_map(fn (string $name): int => $this->$name, $expected));
+        expect($ids)->toBe(array_map(fn (string $name): int => $this->{$name}, $expected));
     })->with([
         'landscape' => ['landscape', ['landscape']],
         'enum' => [ImageOrientation::Portrait, ['portrait']],
@@ -66,7 +66,7 @@ describe('with images of each orientation', function () {
         $query = Asset::find()->id($this->ids)->orderBy('id');
         $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
 
-        expect($query->ids())->toBe(array_map(fn (string $name): int => $this->$name, $expected))
+        expect($query->ids())->toBe(array_map(fn (string $name): int => $this->{$name}, $expected))
             ->and($rule->matchElement(Asset::find()->id($this->landscape)->one()))->toBe($operator === 'in');
     })->with([
         'is one of' => ['in', ['landscape']],

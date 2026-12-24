@@ -130,7 +130,7 @@ class Settings extends Query
         foreach (['id', 'uid', 'handle'] as $name) {
             if (isset($arguments[$name])) {
                 $values = $arguments[$name];
-                $models = array_filter($models, fn (object $model): bool => in_array($model->$name, $values, true));
+                $models = array_filter($models, fn (object $model): bool => in_array($model->{$name}, $values, true));
             }
         }
 

@@ -3024,7 +3024,7 @@ class Asset extends Element
 
             case 'width':
             case 'height':
-                $size = $this->$attribute;
+                $size = $this->{$attribute};
 
                 return $size ? $size.'px' : '';
 
@@ -3507,7 +3507,7 @@ CSS,
             'altText' => $metadata->altText !== $this->alt ? $metadata->altText : null,
             'keywords' => $metadata->keywords !== [] ? implode(', ', $metadata->keywords) : null,
             'dateTaken' => $metadata->dateTaken !== null ? $this->dateTakenText($metadata->dateTaken) : null,
-            default => $metadata->$attribute,
+            default => $metadata->{$attribute},
         };
 
         return Html::encode($value ?? '');
@@ -3690,7 +3690,7 @@ CSS,
             $changes = app(ImageAnalyzer::class)->metadataChanges($this, $this->_uploadMetadata);
 
             foreach ($changes->siteAttributes[$this->siteId] ?? [] as $attribute => $value) {
-                $this->$attribute = $value;
+                $this->{$attribute} = $value;
             }
 
             // Other sites are filled in once the asset has been saved to them

@@ -96,7 +96,7 @@ class Typecast
             if ($assignable === false) {
                 $setter = self::$setters[$class][$name] ?? null;
                 if ($setter !== null) {
-                    $object->$setter($value);
+                    $object->{$setter}($value);
                 }
 
                 continue;
@@ -108,7 +108,7 @@ class Typecast
             }
 
             try {
-                $object->$name = $value;
+                $object->{$name} = $value;
             } catch (Throwable $error) {
                 match (true) {
                     str_contains($error->getMessage(), 'Cannot modify private(set)') => true,

@@ -155,7 +155,7 @@ test('structure params that cannot be resolved keep aborting the query', functio
     $entry = Entry::factory()->createElement();
     Entry::factory()->create();
 
-    $query = entryQuery()->$param($entry);
+    $query = entryQuery()->{$param}($entry);
 
     expect($query->count())->toBe(0)
         ->and($query->all())->toBe([]);

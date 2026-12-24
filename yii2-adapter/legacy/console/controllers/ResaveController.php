@@ -309,10 +309,10 @@ class ResaveController extends Controller
         // Can't default these properties to false because then yii\console\Controller::runAction() will
         // typecast their values to booleans
         foreach (['drafts', 'provisionalDrafts', 'revisions'] as $property) {
-            $this->$property ??= false;
-            if (is_string($this->$property)) {
-                $value = normalizeValue($this->$property);
-                $this->$property = $value !== null ? (bool)$value : null;
+            $this->{$property} ??= false;
+            if (is_string($this->{$property})) {
+                $value = normalizeValue($this->{$property});
+                $this->{$property} = $value !== null ? (bool)$value : null;
             }
         }
 

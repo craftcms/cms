@@ -42,7 +42,7 @@ class StringValidator extends \yii\validators\StringValidator
 
     public function validateAttribute($model, $attribute): void
     {
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
 
         parent::validateAttribute($model, $attribute);
 

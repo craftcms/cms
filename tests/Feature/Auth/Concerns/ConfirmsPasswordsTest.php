@@ -19,7 +19,7 @@ class TestConfirmsPasswords
 
     public function __call(string $name, array $arguments)
     {
-        return $this->$name(...$arguments);
+        return $this->{$name}(...$arguments);
     }
 }
 
