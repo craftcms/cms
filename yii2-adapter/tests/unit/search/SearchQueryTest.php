@@ -134,7 +134,7 @@ class SearchQueryTest extends TestCase
      * @dataProvider searchQueryDataProviders
      * @param int|null $sizeOfArray
      */
-    public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
+    public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
@@ -155,7 +155,7 @@ class SearchQueryTest extends TestCase
      * @dataProvider searchQueryDataProviders
      * @param array|null $configOptions
      */
-    public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
+    public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
         foreach ((new SearchQuery($query))->getTokens() as $index => $token) {
