@@ -28,7 +28,7 @@ use CraftCms\Cms\Support\Facades\Anchors;
  */
 class Parser
 {
-    private const SETTINGS = [
+    private const array SETTINGS = [
         'anchorClass',
         'anchorLinkPosition',
         'anchorLinkClass',

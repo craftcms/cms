@@ -37,7 +37,7 @@ class HtmlPurifier extends \yii\helpers\HtmlPurifier
      * @var int The revision of the HTML definition customizations made by [[configure()]].
      * Bump it whenever they change, so cached HTML definitions are rebuilt.
      */
-    private const HTML_DEFINITION_REV = 1;
+    private const int HTML_DEFINITION_REV = 1;
 
     /**
      * @var WeakMap<HTMLPurifier_Config,true>|null Configs that opted into HTML definition caching

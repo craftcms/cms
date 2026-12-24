@@ -39,7 +39,7 @@ class AssetManager extends \yii\web\AssetManager
      */
     public bool $cacheSourcePaths = true;
 
-    private const CACHE_TAG = 'assetmanager';
+    private const string CACHE_TAG = 'assetmanager';
 
     /**
      * @var array<string,string> Source paths that haven’t been stored yet, indexed by hash

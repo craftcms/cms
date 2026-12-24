@@ -25,7 +25,7 @@ class NavTest extends TestCase
 
     protected View $view;
 
-    private const LIST_TEMPLATE = '{% nav item in items %}<li>{{ item.title }}{% ifchildren %}<ul>{% children %}</ul>{% endifchildren %}</li>{% endnav %}';
+    private const string LIST_TEMPLATE = '{% nav item in items %}<li>{{ item.title }}{% ifchildren %}<ul>{% children %}</ul>{% endifchildren %}</li>{% endnav %}';
 
     public function testNav(): void
     {
