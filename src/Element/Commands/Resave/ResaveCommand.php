@@ -368,7 +368,7 @@ abstract class ResaveCommand extends Command
                         $ifInvalid,
                     );
                 } catch (Throwable $e) {
-                    throw new InvalidElementException($element, $e->getMessage());
+                    throw new InvalidElementException($element, $e->getMessage(), previous: $e);
                 }
             }
         };
