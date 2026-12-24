@@ -1,7 +1,11 @@
-import {DragDrop} from '@craftcms/garnish';
+import {
+  draggable,
+  dropTargetForElements,
+  monitorForElements,
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
 import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {create, isHttpError, t} from '@craftcms/ui';
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {
   type AssetMoveConflict,
   type ConflictResolution,
@@ -15,6 +19,7 @@ import {
 } from '@/modules/assets/assetMover';
 import type {ElementIndexOperations} from '@/modules/elements/index/types/model';
 import {showError, showNotice} from '@/modules/messages/messages';
+import {setDragPreview} from '@/common/utils/drag-preview';
 
 /** A pending filename-conflict prompt awaiting the user's choice. */
 export interface AssetMoveConflictPrompt {
@@ -44,14 +49,23 @@ interface Notice {
   close?: () => void;
 }
 
+/** Elements within a row that a drag can't start from. */
+const NOT_DRAGGABLE =
+  'a[href], input, textarea, button, select, .btn, [role="button"], [role="link"], [role="checkbox"], craft-button, craft-checkbox, craft-action-menu';
+
+/** Marks this drag's data, so other drags' targets ignore it. */
+const DRAG_TYPE = 'asset-move';
+
 /**
  * Drag-and-drop moving of assets into folders, ported from Craft 5's
- * `AssetIndex.itemDrag` onto the modern `@craftcms/garnish` `DragDrop`.
+ * `AssetIndex.itemDrag` onto pragmatic drag-and-drop.
  *
- * Selected asset and folder rows are draggable; folders (sidebar sources,
- * breadcrumbs, and folder rows in the listing, marked
- * `[data-folder-drop-target][data-can-move-to]`) are drop targets. Folders move
- * first, followed by assets, with the appropriate conflict prompt for each.
+ * Asset and folder rows are draggable, and a drag carries the grabbed row
+ * along with the rest of the selection, which stays faded in place. Folders
+ * (sidebar sources, breadcrumbs, and folder rows in the listing, marked
+ * `[data-folder-drop-target][data-can-move-to]`) are drop targets, filled
+ * while the pointer is over one. Folders move first, followed by assets, with
+ * the appropriate conflict prompt for each. Escape cancels the drag.
  *
  * The conflict prompt is surfaced as reactive state (`conflictPrompt`) so the
  * page can render a dialog; `resolveConflictChoice` settles it.
@@ -62,7 +76,13 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
     void index.refresh();
   }
 
-  let dragDrop: DragDrop | null = null;
+  let cleanups: Array<() => void> = [];
+  let monitorCleanup: (() => void) | null = null;
+  let dragging = false;
+  /** What the last press landed on, since `canDrag` doesn't get the event. */
+  let pressed: Element | null = null;
+  /** The rows the current drag carries. */
+  let draggees: HTMLElement[] = [];
 
   // The row selection as it was when the current drag began, captured before the
   // grab force-selects the dragged row. Restored on drop so a row that wasn't
@@ -146,23 +166,16 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
       .filter((el): el is HTMLElement => el !== null);
   }
 
-  function dropTargets(): HTMLElement[] {
+  /** Folders the selection can't move into: its own, and the current one. */
+  function disabledFolderIds(): number[] {
     const {folderIds} = selectedMoveIds();
     const currentFolderId = Number(
       document.querySelector<HTMLElement>('[data-current-folder-id]')?.dataset
         .currentFolderId
     );
-    const disabledFolderIds = Number.isFinite(currentFolderId)
+    return Number.isFinite(currentFolderId)
       ? [...folderIds, currentFolderId]
       : folderIds;
-
-    return Array.from(
-      document.querySelectorAll<HTMLElement>(
-        '[data-folder-drop-target][data-can-move-to]'
-      )
-    ).filter(
-      (target) => !disabledFolderIds.includes(Number(target.dataset.folderId))
-    );
   }
 
   function rowFolderId(id: string, key: string): number | null {
@@ -396,71 +409,120 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
     }
   }
 
+  function registerRow(row: HTMLElement): () => void {
+    return draggable({
+      element: row,
+      canDrag: () => !pressed?.closest(NOT_DRAGGABLE),
+      getInitialData: () => ({type: DRAG_TYPE, rowId: row.dataset.rowId}),
+      onGenerateDragPreview: ({nativeSetDragImage, location}) =>
+        setDragPreview(row, nativeSetDragImage, location.current.input, {
+          magnetic: false,
+        }),
+    });
+  }
+
+  function registerTarget(target: HTMLElement): () => void {
+    const folderId = Number(target.dataset.folderId);
+
+    return dropTargetForElements({
+      element: target,
+      canDrop: ({source}) =>
+        source.data.type === DRAG_TYPE &&
+        Number.isFinite(folderId) &&
+        !disabledFolderIds().includes(folderId),
+      getData: () => ({folderId}),
+      onDragEnter: () => target.classList.add('cp-drop-target'),
+      onDragLeave: () => target.classList.remove('cp-drop-target'),
+      onDrop: () => target.classList.remove('cp-drop-target'),
+    });
+  }
+
   function refreshItems() {
-    if (!dragDrop) {
-      return;
+    cleanups.forEach((cleanup) => cleanup());
+    cleanups = [
+      ...movableRows().map(registerRow),
+      ...Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-folder-drop-target][data-can-move-to]'
+        ),
+        registerTarget
+      ),
+    ];
+  }
+
+  function onPointerDown(ev: PointerEvent) {
+    pressed = ev.target instanceof Element ? ev.target : null;
+  }
+
+  /**
+   * Force the grabbed row into the selection, and fade everything selected.
+   * The pre-grab selection is kept, so the drop can put back a row that
+   * wasn't part of it.
+   */
+  function onDragStart(rowId: unknown) {
+    dragging = true;
+    restoreSelection = index.captureSelection();
+    const row = typeof rowId === 'string' ? index.findRow(rowId) : undefined;
+    if (row) {
+      index.view.selection.selection.select(row.id, true);
     }
-    dragDrop.removeAllItems();
-    const rows = movableRows();
-    if (rows.length) {
-      dragDrop.addItems(rows);
+    document.body.classList.add('dragging');
+    // Once the rows show the new selection, since Vue replaces their classes.
+    void nextTick(() => {
+      if (!dragging) {
+        return;
+      }
+      draggees = selectedElements();
+      for (const draggee of draggees) {
+        draggee.classList.add('cp-drag-source');
+      }
+    });
+  }
+
+  function onDrop(folderId: unknown) {
+    dragging = false;
+    document.body.classList.remove('dragging');
+    for (const draggee of draggees) {
+      draggee.classList.remove('cp-drag-source');
     }
-  }
+    draggees = [];
 
-  // Escape-to-cancel. Garnish's drag is driven by pointer events with no native
-  // cancel, so we end it by dispatching a `pointercancel` for the drag's own
-  // pointer — that runs Garnish's normal teardown (→ onDragStop) without the
-  // next pointermove re-starting the drag. `escaped` tells onDragStop to snap
-  // the helpers back instead of moving. Only bound while a drag is in flight.
-  let escaped = false;
-  let activePointerId: number | null = null;
+    // Read what to move while the grab's force-selection is still applied,
+    // then put the pre-drag selection back. A drag that's cancelled, or let
+    // go outside a folder, moves nothing.
+    const valid = typeof folderId === 'number';
+    const {assetIds, folderIds} = valid
+      ? selectedMoveIds()
+      : {assetIds: [], folderIds: []};
+    restoreSelection();
 
-  function trackPointer(ev: PointerEvent) {
-    activePointerId = ev.pointerId;
-  }
+    // Rows the listing re-rendered during the drag.
+    scheduleRefresh();
 
-  function onDragKeydown(ev: KeyboardEvent) {
-    if (ev.key !== 'Escape') {
-      return;
+    if (valid) {
+      void performMove(folderId, assetIds, folderIds);
     }
-    ev.preventDefault();
-    ev.stopPropagation();
-    escaped = true;
-    document.dispatchEvent(
-      new PointerEvent('pointercancel', {
-        bubbles: true,
-        pointerId: activePointerId ?? undefined,
-      })
-    );
-  }
-
-  function bindDragKeys() {
-    escaped = false;
-    activePointerId = null;
-    document.addEventListener('keydown', onDragKeydown, true);
-    document.addEventListener('pointermove', trackPointer, true);
-  }
-
-  function unbindDragKeys() {
-    document.removeEventListener('keydown', onDragKeydown, true);
-    document.removeEventListener('pointermove', trackPointer, true);
   }
 
   // The listing re-renders on its own schedule — Inertia partial reloads (after
   // a move), view-mode switches, folder navigation — and the new rows can paint
   // a tick after the reactive data settles. Rather than race Vue's flush, watch
   // the listing DOM directly and re-register whenever rows are added/removed.
+  // Not during a drag, which would lose the drop targets' state.
   let observer: MutationObserver | null = null;
   let refreshScheduled = false;
 
   function scheduleRefresh() {
-    if (refreshScheduled) {
+    if (refreshScheduled || dragging) {
       return;
     }
     refreshScheduled = true;
     requestAnimationFrame(() => {
       refreshScheduled = false;
-      refreshItems();
+      // Unless it was unmounted meanwhile.
+      if (monitorCleanup) {
+        refreshItems();
+      }
     });
   }
 
@@ -471,72 +533,12 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
   }
 
   function setup() {
-    dragDrop = new DragDrop({
-      activeDropTargetClass: 'active-drop-target',
-      minMouseDist: 10,
-      moveHelperToCursor: true,
-      helperOpacity: 0.85,
-      ignoreHandleSelector:
-        'a[href], input, textarea, button, select, .btn, [role="button"], [role="link"]',
-      // Force the grabbed row into the selection, then drag everything selected.
-      // Snapshot the pre-grab selection first so onDragStop can undo a force
-      // select of a row that wasn't already part of a selected group.
-      filter: () => {
-        restoreSelection = index.captureSelection();
-        const grabbed = dragDrop?.$targetItem;
-        if (grabbed?.dataset.rowId) {
-          const rowId = grabbed.dataset.rowId;
-          const row = index.findRow(rowId);
-          if (row) index.view.selection.selection.select(row.id, true);
-        }
-        return selectedElements();
-      },
-      dropTargets: () => dropTargets(),
-      onDragStart: () => {
-        document.body.classList.add('dragging');
-        bindDragKeys();
-      },
-      onDragStop: () => {
-        document.body.classList.remove('dragging');
-        unbindDragKeys();
-
-        // Escape (or no valid target) → snap the helpers back, move nothing.
-        const target = escaped ? null : dragDrop?.$activeDropTarget;
-        const folderId = target ? Number(target.dataset.folderId) : NaN;
-        const validTarget = Number.isFinite(folderId);
-
-        // Capture what to move while the grab's force-selection is still applied,
-        // then restore the pre-drag selection so the dragged row returns to its
-        // original checked state (a pre-selected group stays selected).
-        const {assetIds, folderIds} = validTarget
-          ? selectedMoveIds()
-          : {assetIds: [], folderIds: []};
-        restoreSelection();
-
-        if (!validTarget) {
-          dragDrop?.returnHelpersToDraggees();
-          return;
-        }
-
-        // The draggees stay hidden under the fading helpers until the listing
-        // refreshes; when nothing moves, there's no refresh to bring them back.
-        const draggees = [...(dragDrop?.$draggee ?? [])];
-        const showDraggees = () => {
-          for (const draggee of draggees) {
-            draggee.style.visibility = '';
-          }
-        };
-
-        dragDrop?.fadeOutHelpers();
-        void performMove(folderId, assetIds, folderIds)
-          .then((movedCount) => {
-            if (!movedCount) showDraggees();
-          })
-          .catch((e) => {
-            showDraggees();
-            throw e;
-          });
-      },
+    document.addEventListener('pointerdown', onPointerDown, true);
+    monitorCleanup = monitorForElements({
+      canMonitor: ({source}) => source.data.type === DRAG_TYPE,
+      onDragStart: ({source}) => onDragStart(source.data.rowId),
+      onDrop: ({location}) =>
+        onDrop(location.current.dropTargets[0]?.data.folderId),
     });
 
     refreshItems();
@@ -547,11 +549,13 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
 
   onBeforeUnmount(() => {
     closeUndoNotice();
-    unbindDragKeys();
+    document.removeEventListener('pointerdown', onPointerDown, true);
     observer?.disconnect();
     observer = null;
-    dragDrop?.destroy();
-    dragDrop = null;
+    monitorCleanup?.();
+    monitorCleanup = null;
+    cleanups.forEach((cleanup) => cleanup());
+    cleanups = [];
   });
 
   return {

@@ -2,13 +2,12 @@
   import {t, type ReorderMove} from '@craftcms/ui';
   import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
-  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-  import {computed, onBeforeUnmount} from 'vue';
+  import {onBeforeUnmount} from 'vue';
   import {composedContains} from '@craftcms/ui/utilities/focus-out';
   import ActionMenu from '@/common/components/ActionMenu.vue';
-  import DropIndicator from '@/common/components/DropIndicator.vue';
+  import DragList from '@/common/components/DragList.vue';
+  import type {UseDragAndDropOptions} from '@/common/composables/useDragAndDrop';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
   import {
     headingTag,
     useSectionHeadingLevel,
@@ -149,85 +148,50 @@
     );
   }
 
-  const {
-    setItemRef,
-    setHandleRef,
-    getDragState,
-    getDropIndex,
-    getDropIntoId,
-    getDropIntoEdge,
-    getRowPosition,
-  } = useReorderableItems({
-    getItemIds: () => props.widgets.map((widget) => widget.id),
-    enabled: () => !props.busy,
-    onReorder: (from, to) => emit('reorder', from, to),
-    // Other tabs' lists, and the tabs themselves (see `DashboardSettings`),
-    // take a widget dropped into them.
-    type: 'dashboard-widget',
-    dropInto: {
-      accepts: ({type, id}) =>
-        type === 'dashboard-widget' &&
-        !props.busy &&
-        !props.widgets.some((widget) => widget.id === id),
-      onDrop: (targetId, {id}, edge) => {
-        const index = props.widgets.findIndex(({id}) => id === targetId);
-        emit('dropIn', Number(id), index + (edge === 'bottom' ? 1 : 0));
-      },
+  // Other tabs' lists, and the tabs themselves (see `DashboardSettings`),
+  // take a widget dropped into them, beside the row it's dropped on.
+  const dropInto: UseDragAndDropOptions['dropInto'] = {
+    accepts: ({type, id}) =>
+      type === 'dashboard-widget' &&
+      !props.busy &&
+      !props.widgets.some((widget) => widget.id === id),
+    onDrop: (targetId, {id}, edge) => {
+      const index = props.widgets.findIndex(({id}) => id === targetId);
+      emit('dropIn', Number(id), index + (edge === 'bottom' ? 1 : 0));
     },
-  });
+  };
 
-  function isDragging(widget: DashboardWidget): boolean {
-    return getDragState(widget.id).type !== 'idle';
-  }
-
-  const draggingIndex = computed(() => props.widgets.findIndex(isDragging));
-
-  /**
-   * Which edge of this row carries the drop line, if any. Every gap is drawn
-   * by the row below it, and the gap after the last row by that row's bottom,
-   * so the line between two rows has one owner.
-   */
-  function dropEdge(index: number): Edge | null {
-    // A widget from another tab goes beside the row it's over, in the gap
-    // that edge borders, drawn as it would be for one of this tab's own.
-    const into = props.widgets.findIndex(({id}) => id === getDropIntoId());
-    const gap =
-      into === -1
-        ? getDropIndex()
-        : into + (getDropIntoEdge() === 'bottom' ? 1 : 0);
-    const from = into === -1 ? draggingIndex.value : -1;
-
-    // Nowhere new: the widget would land back where it is.
-    if (gap === null || (from !== -1 && (gap === from || gap === from + 1))) {
-      return null;
-    }
-
-    if (gap === index) return 'top';
-    if (gap === index + 1 && index === props.widgets.length - 1) {
-      return 'bottom';
-    }
-
-    return null;
+  /** A row's own attributes and listeners. */
+  function rowAttrs(widget: DashboardWidget) {
+    return {
+      'data-widget-id': widget.id,
+      onDblclick: (event: MouseEvent) => openSettings(widget, event),
+      onMouseenter: () => hover(widget),
+      onMouseleave: () => hover(null),
+      onFocusin: () => onRowFocusin(widget),
+      onFocusout: onRowFocusout,
+    };
   }
 </script>
 
 <template>
   <div>
     <craft-empty v-if="!widgets.length" :label="emptyLabel"></craft-empty>
-    <ul v-else class="m-0 p-0 grid gap-sm">
-      <li
-        v-for="(widget, index) in widgets"
-        :key="widget.id"
-        :ref="(el) => setItemRef(el, widget.id)"
-        :data-widget-id="widget.id"
-        class="widget-manager__item fld-element fld-field"
-        :class="{'widget-manager__item--dragging': isDragging(widget)}"
-        @dblclick="openSettings(widget, $event)"
-        @mouseenter="hover(widget)"
-        @mouseleave="hover(null)"
-        @focusin="onRowFocusin(widget)"
-        @focusout="onRowFocusout"
-      >
+    <DragList
+      v-else
+      class="grid gap-sm"
+      :items="widgets"
+      :item-key="(widget) => widget.id"
+      :item-label="widgetName"
+      :item-class="() => 'widget-manager__item fld-element fld-field'"
+      :item-attrs="rowAttrs"
+      :enabled="!busy"
+      type="dashboard-widget"
+      :drop-into="dropInto"
+      drop-beside
+      @reorder="(from, to) => emit('reorder', from, to)"
+    >
+      <template #item="{item: widget, index, setHandleRef, position}">
         <div class="field-name widget-manager__name">
           <div class="fld-element-label">
             <component
@@ -247,12 +211,9 @@
         </div>
         <craft-reorder-button
           class="widget-manager__handle"
-          :ref="
-            (el: Parameters<typeof setHandleRef>[0]) =>
-              setHandleRef(el, widget.id)
-          "
+          :ref="setHandleRef"
           :label="`${t('Reorder')} ${widgetName(widget)}`"
-          :position="getRowPosition(index)"
+          :position="position"
           flush="inline-start"
           .moves="moves"
           .disabled="busy"
@@ -308,13 +269,8 @@
             lazy
           />
         </div>
-        <DropIndicator
-          contained
-          class="widget-manager__drop-indicator"
-          :edge="dropEdge(index)"
-        />
-      </li>
-    </ul>
+      </template>
+    </DragList>
   </div>
 </template>
 
@@ -336,7 +292,7 @@
 
   /* Only the handle drags, unlike the field layout designer elements these
      are styled after. */
-  .widget-manager__item.fld-element {
+  :deep(.widget-manager__item.fld-element) {
     cursor: auto;
   }
 
@@ -350,21 +306,11 @@
     min-inline-size: 0;
   }
 
-  /* The widget being dragged stays where it was, faded, so you can see where
-     it came from while the line shows where it's going. */
-  .widget-manager__item--dragging {
-    opacity: 0.4;
-  }
-
-  /* Centered in the gap between rows rather than on a row's own edge: half
-     the gap, half the 2px line, and the row's 1px border, since offsets start
-     inside it. Scoped under the item to outrank DropIndicator's contained
-     offsets. */
-  .widget-manager__item .widget-manager__drop-indicator.drop-indicator--top {
-    inset-block-start: calc(var(--c-spacing-sm) / -2 - 2px);
-  }
-
-  .widget-manager__item .widget-manager__drop-indicator.drop-indicator--bottom {
-    inset-block-end: calc(var(--c-spacing-sm) / -2 - 2px);
+  /* Centered in the gap between rows, past the row's 1px border, since
+     offsets start inside it. */
+  :deep(.widget-manager__item > .drop-indicator) {
+    --_offset: calc(
+      var(--cp-drop-gap) / -2 - var(--c-drop-line-terminal-size) / 2 - 1px
+    );
   }
 </style>

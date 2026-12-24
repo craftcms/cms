@@ -23,7 +23,7 @@ that replaced the legacy `Craft.ComponentSelectInput` chain.
   per-field override "Settings" item when `allow-overrides` is set), the
   `getInputValue` hook (group-aware chip input JSON), `adoptChip()` (menu
   moves between groups), and `releaseSort()` (each select hands its chip
-  `DragSort` to the manager's cross-group one — see below).
+  sorting to the manager's cross-group sorter, described below).
 - **Per-field entry-type overrides.** When `<craft-entry-type-manager>` carries
   `allow-overrides` (the Matrix field always sets it), each entry-type chip
   gets a gear "Settings" action — replacing its default "Entry type settings"
@@ -37,19 +37,26 @@ that replaced the legacy `Craft.ComponentSelectInput` chain.
   chip label + override indicators.
 - **Titlebar controls.** The legacy jQuery menubtn + `.move` handle →
   a data-driven `craft-action-menu` (Rename / Remove) plus a horizontal
-  `<craft-reorder-button>` that is both the group's `DragSort` handle and its
+  `<craft-reorder-button>` that is both the group's drag handle and its
   Move forward/backward menu (replacing the legacy menu's move items).
-- **Cross-group chip drag.** One manager-level `DragSort` (`initChipSort` /
-  `syncChipSort`) spans every group's `ul.components` so a chip can be *dragged*
-  between groups — a per-select sorter can't drop into a sibling's list. Each
-  child select `releaseSort()`s its own chip sorter (legacy
-  `GroupedEntryTypeSelectInput.initComponentSort` no-op'd for the same reason);
-  the manager registers every chip `li` plus a per-group
-  `entry-type-group--caboose` sentinel `li` (the end-of-list / empty-group drop
-  target, gated out of `canInsertAfter`). On drop, `refresh()` rewrites the
-  moved chip's `{group}` JSON (`Group.refresh`) and re-syncs. On touch there's
-  no `DragSort` at all — the reorder menu's "Move to previous/next group" items
-  handle it.
+- **Group sort.** `SortableList` (`initGroupSort`), pragmatic drag-and-drop with
+  the shadow placeholder other lists use, over the groups as a wrapping row.
+  The titlebar reorder button's Move item starts a keyboard move through it.
+- **Cross-group chip sort.** One manager-level `SortableList` (`initChipSort`
+  and `syncChipSort`) spans every group's chip list, so a chip can be dragged
+  into another group. A per-select sorter can't drop into a sibling's list, so
+  each child select's `releaseSort()` destroys its own sorter. The legacy
+  `GroupedEntryTypeSelectInput.initComponentSort` was a no-op for the same
+  reason. The sorter's items are every chip `li` plus an
+  `entry-type-group--caboose` `li` at the end of each group, which it treats
+  as an end item (its `lists` option). Chips drop before a caboose, so a chip
+  can land at the end of a group, or in an empty one. On drop, `refresh()`
+  rewrites the moved chip's `{group}` JSON (`Group.refresh`) and re-registers
+  the items. The chip reorder button's Move item bubbles `craft-reorder-start`
+  to the manager, which starts a keyboard move across all groups. Its
+  announcements name the group and count positions within it. A chip that's
+  alone in its group has no reorder button, so "Move to previous/next group"
+  in its action menu is the way to move it.
 - **`.data()` → WeakMap.** `$container.data('entryTypeManager')` /
   `.data('entryTypeGroup')` → module-level WeakMaps
   (`support.ts`'s `groupedEntryTypeManagerData`, and an internal `groupData`).

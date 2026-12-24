@@ -618,6 +618,43 @@ describe('BaseDrag auto-scroll decision (window edges)', () => {
     expect(d.scrollDist).toBeGreaterThan(0);
   });
 
+  it('does not claim a scroll mid-way down a scrolled scroll container', () => {
+    const container = document.createElement('div');
+    const a = document.createElement('div');
+    container.appendChild(a);
+    document.body.appendChild(container);
+    mockRect(container, 0, 0);
+    mockRect(a, 300, 0);
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      overflow: 'auto',
+      overflowX: 'visible',
+      overflowY: 'auto',
+    } as CSSStyleDeclaration);
+    for (const [name, value] of Object.entries({
+      scrollHeight: 5000,
+      clientHeight: 800,
+      scrollWidth: 800,
+      clientWidth: 800,
+      scrollTop: 2000,
+    })) {
+      Object.defineProperty(container, name, {value, configurable: true});
+    }
+    const previousScrollContainer = globals.scrollContainer;
+    globals.scrollContainer = container;
+
+    try {
+      const d = new BaseDrag([a], {minMouseDist: 0});
+      firePointer(a, 'pointerdown', {pageX: 400, pageY: 300});
+      firePointer(document, 'pointermove', {pageX: 400, pageY: 320});
+
+      expect(d.dragging).toBe(true);
+      expect(d.scrollProperty).toBeNull();
+      expect(d.mouseOffsetY).toBe(0);
+    } finally {
+      globals.scrollContainer = previousScrollContainer;
+    }
+  });
+
   it('does not claim a scroll when the pointer is mid-viewport', () => {
     const d = setupDraggingOnWindow();
     firePointer(document, 'pointermove', {

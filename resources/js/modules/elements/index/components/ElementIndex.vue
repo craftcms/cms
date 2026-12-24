@@ -264,8 +264,12 @@
       : t('Selection cleared');
   });
 
-  function moveRow(id: string | number, move: StructureMove): void {
-    void structure?.moveRow(id, move);
+  function moveRow(
+    id: string | number,
+    move: StructureMove,
+    announced?: boolean
+  ): void {
+    void structure?.moveRow(id, move, announced);
   }
 
   async function startInlineEditing(): Promise<void> {
@@ -484,9 +488,12 @@
           :placeholder-thumb="cardThumbs"
           :item-behavior="itemBehavior"
           :sortable="rowReorder?.enabled.value ?? false"
+          drag-selection
           :interactions-disabled="processing"
           :render-server-actions="!$slots['card-actions']"
-          @reorder="(from, to) => rowReorder?.move(from, to)"
+          @reorder="
+            (from, to, withDraggees) => rowReorder?.move(from, to, withDraggees)
+          "
         >
           <template v-if="selectAllOffer" #header-after>
             <SelectAllBanner
@@ -557,7 +564,9 @@
           :can-move-row="structure?.canMoveRow"
           @toggle-structure="toggleStructure"
           @move-structure-row="moveRow"
-          @reorder="(from, to) => rowReorder?.move(from, to)"
+          @reorder="
+            (from, to, withDraggees) => rowReorder?.move(from, to, withDraggees)
+          "
         >
           <template v-if="selectAllOffer" #header-after>
             <SelectAllBanner

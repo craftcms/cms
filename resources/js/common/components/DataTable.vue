@@ -22,7 +22,8 @@
     watch,
   } from 'vue';
   import type {TableRowSelection} from '@/common/composables/useTableRowSelection';
-  import {useReorderableRows} from '@/common/composables/useReorderableRows';
+  import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
+  import {useDragAndDrop} from '@/common/composables/useDragAndDrop';
   import {
     TableAppearance,
     TableSpacing,
@@ -104,7 +105,11 @@
   );
 
   const emit = defineEmits<{
-    reorder: [startIndex: number, finishIndex: number];
+    /**
+     * `announced` is true when a keyboard move has already announced the
+     * drop, so the listener needn't announce the save as well.
+     */
+    reorder: [startIndex: number, finishIndex: number, announced: boolean];
     rowClick: [row: Row<CraftTableFeatures, TData>, event: MouseEvent];
     rowKeydown: [
       row: Row<CraftTableFeatures, TData>,
@@ -190,22 +195,28 @@
   const rootRef = useTemplateRef<HTMLElement>('root-ref');
   const loadingRef = useTemplateRef<CraftSpinner>('loading-ref');
 
-  const {setRowRef, setHandleRef, getDragState, getDropState} =
-    useReorderableRows({
-      getRowIds: () => reorderableRows().map((row) => row.id),
-      // Indexes among the reorderable rows, which `reorder` counts among all.
-      onReorder: (startIndex, finishIndex) => {
-        const indexes = reorderableRows().map((row) => row.index);
-        emit('reorder', indexes[startIndex]!, indexes[finishIndex]!);
-      },
-      enabled: () =>
-        !readOnly.value && props.reorderable && !props.interactionsDisabled,
-    });
-
-  function getClosestEdge(rowId: string) {
-    const state = getDropState(rowId);
-    return state.type === 'is-over' ? state.closestEdge : null;
-  }
+  const {
+    setItemRef,
+    setHandleRef,
+    getDragState,
+    getDropEdge,
+    startKeyboardMove,
+    isKeyboardMove,
+  } = useDragAndDrop({
+    getItemIds: () => reorderableRows().map((row) => row.id),
+    // Indexes among the reorderable rows, which `reorder` counts among all.
+    onReorder: (startIndex, finishIndex) => {
+      const indexes = reorderableRows().map((row) => row.index);
+      emit(
+        'reorder',
+        indexes[startIndex]!,
+        indexes[finishIndex]!,
+        isKeyboardMove()
+      );
+    },
+    enabled: () =>
+      !readOnly.value && props.reorderable && !props.interactionsDisabled,
+  });
 
   const id = useId();
   const columnSortInstructionId = `column-sort-instructions-${id}`;
@@ -597,7 +608,7 @@
             :key="row.id"
             :ref="
               (el) => {
-                setRowRef(el as HTMLTableRowElement, row.id);
+                setItemRef(el as HTMLTableRowElement, row.id);
                 emit('rowRef', el as Element | null, row);
               }
             "
@@ -607,8 +618,8 @@
               sel: !!selection && row.getIsSelected(),
               'cp-table-row--clickable':
                 selectable && !selectionDisabled && row.getCanSelect(),
-              'row--dragging':
-                !readOnly && getDragState(row.id).type === 'is-dragging',
+              'cp-drag-source':
+                !readOnly && getDragState(row.id).type !== 'idle',
             }"
             :tabindex="selectable ? 0 : undefined"
             v-bind="rowAttributes?.(row)"
@@ -638,10 +649,22 @@
               >
             </td>
             <template v-if="reorderable && !readOnly">
-              <td :class="{'border-b-0': hideBottomBorder(rowIdx)}">
+              <td
+                class="cp-table-cell--reorder"
+                :class="{'border-b-0': hideBottomBorder(rowIdx)}"
+              >
                 <div v-if="isRowReorderable(row)">
                   <craft-reorder-button
                     .disabled="interactionsDisabled"
+                    .moveMode="true"
+                    @craft-reorder-start="
+                      (e: Event) =>
+                        startKeyboardMove({
+                          index: reorderableRows().indexOf(row),
+                          button: e.target as CraftReorderButton,
+                          label: rowLabel(row),
+                        })
+                    "
                     @craft-reorder="
                       (e: CustomEvent<{direction: 'up' | 'down'}>) =>
                         emit(
@@ -649,7 +672,8 @@
                           row.index,
                           e.detail.direction === 'up'
                             ? row.index - 1
-                            : row.index + 1
+                            : row.index + 1,
+                          false
                         )
                     "
                     :position="getRowPosition(row.index)"
@@ -659,7 +683,7 @@
                 </div>
 
                 <!-- Drop indicator spans entire row, positioned from this cell -->
-                <DropIndicator :edge="getClosestEdge(row.id)" />
+                <DropIndicator :edge="getDropEdge(row.id)" />
               </td>
             </template>
             <component
@@ -746,8 +770,8 @@
     white-space: normal;
     background-color: var(--c-surface-sunken);
   }
-  :deep(.row--dragging) {
-    opacity: 0.4;
+  .cp-table-cell--reorder {
+    overflow: visible;
   }
 
   .cp-table-placeholder-checkbox {

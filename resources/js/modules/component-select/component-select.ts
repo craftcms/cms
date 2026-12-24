@@ -1,8 +1,6 @@
 import {
   Base,
-  DragSort,
   Select,
-  Y_AXIS,
   closestRegistered,
   prefersReducedMotion,
   type GarnishBaseSettings,
@@ -16,7 +14,8 @@ import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {appendBodyHtml, appendHeadHtml} from '@craftcms/ui/utilities/dom';
 import {addActionsToChip} from '@/common/craft/chip-actions';
-import {hasMousePointerEvents} from '@/common/craft/pointer';
+import {SortableList} from '@/common/utils/sortable-list';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {resolveElement} from '@/common/utils/dom';
 import {jq} from '@/common/utils/jquery';
 import {onLongPress} from '@vueuse/core';
@@ -155,13 +154,13 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
   /** The Choose `craft-action-menu` (the `--add-item` is its slotted invoker). */
   #menu: CraftActionMenu | null = null;
 
-  #dragSort: any = null;
+  #sortable: SortableList | null = null;
   #select: Select | null = null;
   #listObserver: MutationObserver | null = null;
 
   /**
    * When set, an outer coordinator owns chip drag-sorting (the grouped entry
-   * type manager runs one `DragSort` across every group), so this select never
+   * type manager runs one sorter across every group), so this select never
    * builds its own — see {@link releaseSort}.
    */
   #sortManagedExternally = false;
@@ -228,18 +227,16 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
 
     for (const chip of this.#chips()) {
       this.#initChip(chip);
-      // Sorter/selection membership is (re-)added here rather than in #initChip
-      // so a disconnect/reconnect — which builds a fresh DragSort + Select but
-      // keeps the chips' one-time wiring — still repopulates both.
-      const li = chip.closest('li');
-      if (li && this.settings.sortable) {
-        this.#dragSort?.addItems(li);
-      }
+      // Selection membership is (re-)added here rather than in #initChip so a
+      // disconnect/reconnect — which builds a fresh sorter + Select but keeps
+      // the chips' one-time wiring — still repopulates it.
       if (this.settings.selectable) {
         this.#select?.addItems(chip);
       }
     }
 
+    // After the chips have their reorder buttons, which are the handles.
+    this.#sortable?.refresh();
     this.#observeList();
     this.#updateButtons();
     this.#updateReorderPositions();
@@ -275,8 +272,8 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
     this.#listObserver?.disconnect();
     this.#listObserver = null;
 
-    this.#dragSort?.destroy?.();
-    this.#dragSort = null;
+    this.#sortable?.destroy();
+    this.#sortable = null;
 
     this.#select?.destroy();
     this.#select = null;
@@ -405,19 +402,19 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
 
   /**
    * Hand chip drag-sorting to an outer coordinator (the
-   * `<craft-entry-type-manager>` runs one `DragSort` across all groups so a
-   * chip can be dragged *between* them — one sorter can't drop into a sibling
-   * select's list). Destroys this select's own `DragSort` and stops it from
-   * being recreated; the legacy `GroupedEntryTypeSelectInput.initComponentSort`
-   * no-op'd for the same reason. The chips' `<craft-reorder-button>`s stay —
-   * they are the outer sorter's drag handles and still drive the touch move
-   * menu — and the caller owns registering the chip `li`s with its sorter.
-   * Idempotent, so the manager can call it again after any re-boot.
+   * `<craft-entry-type-manager>` runs one `SortableList` across all groups so
+   * a chip can be dragged *between* them). Destroys this select's own sorter
+   * and stops it from being recreated; the legacy
+   * `GroupedEntryTypeSelectInput.initComponentSort` no-op'd for the same
+   * reason. The chips' `<craft-reorder-button>`s stay as the outer sorter's
+   * drag handles, and their `craft-reorder-start` events bubble up for it to
+   * start keyboard moves. The caller owns registering the chip `li`s with its
+   * sorter. Idempotent, so the manager can call it again after any re-boot.
    */
   releaseSort(): void {
     this.#sortManagedExternally = true;
-    this.#dragSort?.destroy?.();
-    this.#dragSort = null;
+    this.#sortable?.destroy();
+    this.#sortable = null;
   }
 
   /**
@@ -515,7 +512,7 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
     this.#select?.removeItems(chip);
 
     li.dataset.removing = '';
-    this.#dragSort?.removeItems(li);
+    this.#sortable?.refresh();
 
     // The next still-selected chip, for the focus handoff.
     let nextLi =
@@ -921,63 +918,65 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
   }
 
   /**
-   * Drag-to-sort on the chips list, mirroring the sortable-checkbox-select
-   * setup: the `<craft-reorder-button>` is the handle, and membership is kept
-   * in sync by {@link init} and the list observer. Vertical lists sort on the
-   * y axis; `inline-chips` lists are unrestricted (legacy
-   * `getComponentSortAxis`). On touch there's no sorter — the reorder button's
-   * menu handles reordering. When `selectable`, a `filter` drags the whole
-   * selection as a group whenever the grabbed chip is part of it (legacy
-   * `initComponentSort`'s filter).
+   * Drag-to-sort on the chips list, with pragmatic drag-and-drop and the same
+   * shadow placeholder as the Vue chip lists. The `<craft-reorder-button>` is
+   * the handle, and the list observer keeps the sorter's items current.
+   * `inline-chips` lists sort as a row. When `selectable`, dragging a chip
+   * that's part of the selection drags the whole selection.
    */
   #initDragSort(): void {
     if (
-      this.#dragSort ||
+      this.#sortable ||
       this.#sortManagedExternally ||
       !this.settings.sortable ||
-      !hasMousePointerEvents()
+      !this.#list
     ) {
       return;
     }
 
-    this.#dragSort = new DragSort({
-      container: this.#list,
+    this.#sortable = new SortableList({
+      list: this.#list,
+      getItems: () => this.#chipItems(),
       handle: 'craft-reorder-button',
-      axis: this.#list?.classList.contains('inline-chips') ? null : Y_AXIS,
-      filter: this.settings.selectable ? () => this.#draggeeFilter() : null,
-      collapseDraggees: true,
-      magnetStrength: 4,
-      helperLagBase: 1.5,
+      orientation: this.#list.classList.contains('inline-chips')
+        ? 'horizontal'
+        : 'vertical',
+      getDraggees: this.settings.selectable
+        ? (li) => this.#draggees(li)
+        : undefined,
+      getLabel: (li) =>
+        li.querySelector<HTMLElement>(':scope > craft-chip')?.dataset.label ??
+        li.innerText.trim(),
+      onSort: () => this.#onChange(),
     });
-    this.#dragSort.on('sortChange', () => this.#onChange());
+  }
+
+  /** The chips' `li`s, in order. */
+  #chipItems(): HTMLElement[] {
+    return this.#chips()
+      .map((chip) => chip.closest<HTMLElement>('li'))
+      .filter((li): li is HTMLElement => li !== null);
   }
 
   /**
-   * The `li`s a drag should move: the whole selection (each selected chip's
-   * `li`) when the grabbed chip is selected, otherwise just the grabbed `li`
-   * (legacy `initComponentSort` filter, which keyed off the target chip's `sel`
-   * class). Runs at drag start off the sorter's current `$targetItem`.
+   * The `li`s a drag of `li` should move: the whole selection, in list order,
+   * when its chip is selected, otherwise just `li`.
    */
-  #draggeeFilter(): HTMLElement[] {
-    const targetLi = this.#dragSort?.$targetItem;
-    if (!(targetLi instanceof HTMLElement)) {
-      return [];
+  #draggees(li: HTMLElement): HTMLElement[] {
+    const chip = li.querySelector<HTMLElement>(':scope > craft-chip');
+    if (!chip || !this.#select?.isSelected(chip)) {
+      return [li];
     }
 
-    const chip = targetLi.querySelector<HTMLElement>(':scope > craft-chip');
-    if (chip && this.#select?.isSelected(chip)) {
-      return this.#select
-        .getSelectedItems()
-        .map((selectedChip: HTMLElement) => selectedChip.closest('li'))
-        .filter((li: HTMLLIElement | null): li is HTMLLIElement => li !== null);
-    }
-
-    return [targetLi];
+    return this.#chipItems().filter((item) => {
+      const itemChip = item.querySelector<HTMLElement>(':scope > craft-chip');
+      return !!itemChip && this.#select!.isSelected(itemChip);
+    });
   }
 
   /**
    * Append the `<craft-reorder-button>` to the chip's suffix slot, beside the
-   * action menu — it is both the DragSort handle and the move-action menu,
+   * action menu — it is both the drag handle and the move-action menu,
    * replacing the legacy `.move` handle button and the chip menu's Move
    * forward/backward actions. `inline-chips` lists get the button's
    * `horizontal` orientation (Move forward/backward labels with RTL-aware
@@ -1002,6 +1001,13 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
     if (this.#list?.classList.contains('inline-chips')) {
       btn.setAttribute('orientation', 'horizontal');
     }
+    (btn as CraftReorderButton).moveMode = true;
+    btn.addEventListener('craft-reorder-start', () => {
+      // The owning select at event time, as below. Without a sorter of its
+      // own (see releaseSort), the outer one handles the event.
+      const owner = closestRegistered(li, componentSelectData) ?? this;
+      owner.#sortable?.startKeyboardMove(li, btn as CraftReorderButton);
+    });
     btn.addEventListener('craft-reorder', (event: Event) => {
       if (!(event instanceof CustomEvent)) {
         return;
@@ -1040,9 +1046,6 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
             const chip = node.querySelector<HTMLElement>(':scope > craft-chip');
             if (chip) {
               this.#initChip(chip);
-              if (this.settings.sortable) {
-                this.#dragSort?.addItems(node); // no-op if already registered
-              }
               if (this.settings.selectable) {
                 this.#select?.addItems(chip); // no-op if already registered
               }
@@ -1052,8 +1055,11 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
         }
 
         for (const node of mutation.removedNodes) {
-          if (node instanceof HTMLElement && node.matches('li')) {
-            this.#dragSort?.removeItems(node);
+          // The drag shadow comes and goes as it follows the pointer.
+          if (
+            node instanceof HTMLElement &&
+            node.matches('li:not(.cp-drag-shadow)')
+          ) {
             if (this.settings.selectable) {
               const chip = node.querySelector<HTMLElement>(
                 ':scope > craft-chip'
@@ -1071,6 +1077,7 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
       // with the explicit mutation paths (add/remove/move/drag) so a drag
       // doesn't double-fire it.
       if (changed) {
+        this.#sortable?.refresh();
         this.#updateButtons();
         this.#updateReorderPositions();
       }

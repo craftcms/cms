@@ -38,6 +38,12 @@
       placeholderSelectAll?: boolean;
       singleColumn?: boolean;
       sortable?: boolean;
+      /**
+       * Whether dragging a selected card carries the rest of the selection,
+       * drawn as a stack. `reorder` still reports the grabbed card, so the
+       * consumer moves the rest.
+       */
+      dragSelection?: boolean;
       interactionsDisabled?: boolean;
       readOnly?: boolean;
       loading?: boolean;
@@ -60,6 +66,7 @@
       selectAll: true,
       singleColumn: false,
       sortable: false,
+      dragSelection: false,
       readOnly: false,
       loading: false,
       renderServerActions: true,
@@ -73,11 +80,25 @@
   // field, or a third-party list.
 
   const emit = defineEmits<{
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
     (event: 'edit', element: CardElement): void;
   }>();
 
   const ids = computed(() => props.data.map((element) => element.id));
+
+  /** The selected cards, in order, when `id` is one of several selected. */
+  function selectedDraggees(id: string | number): Array<string | number> {
+    const selected = ids.value.filter((other) =>
+      props.selection.isSelected(other)
+    );
+
+    return selected.length > 1 && selected.includes(id) ? selected : [id];
+  }
 
   /** Classes the list item carries instead of the card, such as for quick-edit's `.element` lookup. */
   const ITEM_CLASSES = new Set(['element', 'error']);
@@ -274,8 +295,12 @@
       :item-attrs="itemAttrs"
       :card-attrs="cardAttrs"
       :select-label="cardSelectLabel"
+      :item-label="(id) => data.find((candidate) => candidate.id === id)?.label"
+      :draggees="dragSelection ? selectedDraggees : undefined"
       :aria-busy="loading ? 'true' : undefined"
-      @reorder="(from, to) => emit('reorder', from, to)"
+      @reorder="
+        (from, to, withDraggees) => emit('reorder', from, to, withDraggees)
+      "
       @item-click="onCardClick"
       @item-dblclick="onCardDblclick"
       @item-keydown="onCardKeydown"
@@ -377,18 +402,6 @@
 
   .card-grid > li {
     position: relative;
-  }
-
-  // Dragging, but still over itself — dim rather than remove, so the grid
-  // doesn't reflow under the cursor.
-  .card-grid > li.is-dragging {
-    opacity: 0.4;
-  }
-
-  // Dragged away from itself: collapse but keep the footprint, so the grid
-  // doesn't reshuffle around the gap.
-  .card-grid > li.is-dragging-away {
-    visibility: hidden;
   }
 
   .card-grid :deep(> li > craft-card) {

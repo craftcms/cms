@@ -593,4 +593,25 @@ describe('DragSort pointer wiring', () => {
     firePointer(document, 'pointerup', {pointerId: 1});
     void X_AXIS;
   });
+
+  it('marks the hidden draggee as the drag slot until it’s shown again', async () => {
+    const a = makeItem();
+    const b = makeItem();
+    const ds = new DragSort([a, b]);
+
+    firePointer(a, 'pointerdown', {pageX: 0, pageY: 0, pointerId: 1});
+    firePointer(document, 'pointermove', {pageX: 0, pageY: 10, pointerId: 1});
+    flushRaf();
+
+    expect(a.style.visibility).toBe('hidden');
+    expect(a.classList.contains('cp-drag-slot')).toBe(true);
+    expect(b.classList.contains('cp-drag-slot')).toBe(false);
+
+    firePointer(document, 'pointerup', {pointerId: 1});
+    flushRaf();
+    await vi.waitFor(() =>
+      expect(a.classList.contains('cp-drag-slot')).toBe(false)
+    );
+    expect(a.style.visibility).toBe('');
+  });
 });

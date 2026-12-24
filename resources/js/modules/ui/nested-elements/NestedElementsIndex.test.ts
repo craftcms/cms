@@ -495,6 +495,43 @@ describe('NestedElementsIndex', () => {
     );
   });
 
+  // A pointer drag carries the selection, but a keyboard Move previews only
+  // the one row, so it must save only that row.
+  it.each(['table', 'cards'] as const)(
+    'saves only the selected %s row a keyboard Move moves',
+    async (mode) => {
+      const {root} = mount({
+        mode,
+        pages: [[element(11), element(12), element(13)]],
+      });
+      await waitForIdle(root);
+      selectRow(root, 11);
+      selectRow(root, 13);
+      await nextTick();
+
+      const button = root.querySelectorAll<HTMLElement>(
+        'craft-reorder-button'
+      )[2]!;
+      const press = (key: string) => {
+        button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+        button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+      };
+      button.dispatchEvent(
+        new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
+      );
+      press('Home');
+      press('Enter');
+
+      await vi.waitFor(() =>
+        expect(
+          request.post.mock.calls.find(([url]) =>
+            String(url).includes('nested-elements/reorder')
+          )?.[1]
+        ).toMatchObject({elementIds: [13]})
+      );
+    }
+  );
+
   it.each(['table', 'cards'] as const)(
     'keeps %s controls mounted but disabled while a reorder is saving',
     async (mode) => {

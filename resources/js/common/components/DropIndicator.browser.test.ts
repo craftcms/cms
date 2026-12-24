@@ -20,20 +20,23 @@ it('draws its line where it can be seen in forced colors', async () => {
   await cdp().send('Emulation.setEmulatedMedia', {
     features: [{name: 'forced-colors', value: 'active'}],
   });
+  // The line is centered on the box's edge, so the capture has room around it.
+  const frame = document.createElement('div');
+  frame.style.padding = '20px';
   const box = document.createElement('div');
   box.style.cssText =
     'position: relative; inline-size: 200px; block-size: 40px';
-  document.body.append(box);
+  frame.append(box);
+  document.body.append(frame);
   app = createApp({
-    setup: () => () =>
-      h(DropIndicator, {edge: 'bottom', contained: true, visible: true}),
+    setup: () => () => h(DropIndicator, {edge: 'bottom', contained: true}),
   });
   app.mount(box);
   await nextTick();
 
   const line = box.querySelector('.drop-indicator')!.getBoundingClientRect();
   expect(line.height).toBeGreaterThan(0);
-  const shot = await pixels(box);
+  const shot = await pixels(frame);
   const middle = line.left + line.width / 2;
 
   expect(

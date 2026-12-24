@@ -1,6 +1,5 @@
 import {
   Base,
-  DragSort,
   closestRegistered,
   nearestSibling,
   type GarnishBaseSettings,
@@ -21,7 +20,8 @@ import {groupedEntryTypeManagerData} from './support';
 import {namespaceId, namespaceInputName} from '@/common/craft/namespace';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
-import {hasMousePointerEvents} from '@/common/craft/pointer';
+import {SortableList} from '@/common/utils/sortable-list';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 
 declare const Craft: any;
 /** `$defaultColumnsContainer` is accepted as a jQuery alias. */
@@ -160,8 +160,8 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   override settings: GroupedEntryTypeManagerSettings = {};
   groupsList: HTMLUListElement | null = null;
   addGroupBtn: HTMLElement | null = null;
-  groupSort: any = null;
-  chipSort: any = null;
+  groupSort: SortableList | null = null;
+  chipSort: SortableList | null = null;
 
   constructor(container?: any, settings?: any) {
     super();
@@ -196,6 +196,10 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     attachChipMoveActions(this.container);
 
     this.container.addEventListener('change', this.handleChange);
+    this.container.addEventListener(
+      'craft-reorder-start',
+      this.handleChipReorderStart
+    );
 
     this.initAddGroupBtn();
     this.initGroupSort();
@@ -203,8 +207,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     for (const el of this.groupEls()) {
       this.initGroup(el);
-      this.groupSort?.addItems(el);
     }
+    // After the groups have their reorder buttons, which are the handles.
+    this.groupSort?.refresh();
 
     // Selected ids aren't complete until every select has booted. Booting
     // isn't an edit, so it mustn't mark the settings form as changed.
@@ -214,12 +219,16 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   /** Titlebar wiring stays in the DOM and resolves the live Group. */
   override destroy(): void {
     this.container?.removeEventListener('change', this.handleChange);
+    this.container?.removeEventListener(
+      'craft-reorder-start',
+      this.handleChipReorderStart
+    );
     this.addGroupBtn?.removeEventListener('click', this.handleAddGroupClick);
 
-    this.groupSort?.destroy?.();
+    this.groupSort?.destroy();
     this.groupSort = null;
 
-    this.chipSort?.destroy?.();
+    this.chipSort?.destroy();
     this.chipSort = null;
 
     if (this.container) {
@@ -291,42 +300,84 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     void this.addGroup();
   };
 
-  /** On touch there's no sorter; the reorder button's menu handles moves. */
+  /**
+   * Group sorting, with a shadow placeholder rather than a line, as in the
+   * field layout designer. Groups flow in a wrapping row.
+   */
   initGroupSort(): void {
-    if (this.groupSort || !hasMousePointerEvents()) {
+    if (this.groupSort || !this.groupsList) {
       return;
     }
 
-    this.groupSort = new DragSort({
-      container: this.groupsList,
+    this.groupSort = new SortableList({
+      list: this.groupsList,
+      getItems: () => this.groupEls(),
       // Scoped so the chips' reorder buttons can't grab a whole group.
       handle:
         ':scope > .entry-type-group--titlebar > .entry-type-group--actions > craft-reorder-button',
-      ignoreHandleSelector: null,
-      magnetStrength: 4,
-      helperLagBase: 1.5,
+      orientation: 'horizontal',
+      indicator: 'shadow',
+      getLabel: (el) => el.dataset.name ?? el.innerText.trim(),
+      onSort: () => this.refresh(),
     });
-    this.groupSort.on('sortChange', () => this.refresh());
   }
 
-  /** No axis lock: groups flow horizontally while chips stack vertically. */
+  /**
+   * One sorter for the chips of every group, so a chip can be dragged, or
+   * moved from the keyboard, into another group. Each group's caboose ends
+   * its list.
+   */
   initChipSort(): void {
-    if (this.chipSort || !hasMousePointerEvents()) {
+    if (this.chipSort || !this.groupsList) {
       return;
     }
 
-    this.chipSort = new DragSort({
-      container: this.groupsList,
+    this.chipSort = new SortableList({
+      list: this.groupsList,
+      getItems: () => this.chipItems(),
       handle: 'craft-reorder-button',
-      collapseDraggees: true,
-      magnetStrength: 4,
-      helperLagBase: 1.5,
-      // Chips land before a caboose, keeping them inside the group.
-      canInsertAfter: (item: HTMLElement) =>
-        !item.classList.contains(CABOOSE_CLASS),
+      getLabel: (li) =>
+        li.querySelector<HTMLElement>(':scope > craft-chip')?.dataset.label ??
+        li.innerText.trim(),
+      lists: {
+        isEnd: (li) => li.classList.contains(CABOOSE_CLASS),
+        getLabel: (caboose) =>
+          caboose.closest<HTMLElement>(GROUP_SELECTOR)?.dataset.name ?? '',
+      },
+      // Re-stamps the moved chips' group values.
+      onSort: () => this.refresh(),
     });
-    this.chipSort.on('sortChange', () => this.refresh());
   }
+
+  /** Each group's chip `li`s, then its caboose, in document order. */
+  chipItems(): HTMLElement[] {
+    return this.groups.flatMap((group) => {
+      const caboose = group.select?.querySelector<HTMLElement>(
+        `:scope > ul > li.${CABOOSE_CLASS}`
+      );
+      if (!caboose) {
+        return [];
+      }
+
+      const lis = group
+        .chips()
+        .map((chip) => chip.closest<HTMLElement>('li'))
+        .filter((li): li is HTMLElement => li !== null);
+      return [...lis, caboose];
+    });
+  }
+
+  /** The Move action of a chip's reorder button. */
+  handleChipReorderStart = (ev: Event): void => {
+    const btn = ev.target;
+    const li =
+      btn instanceof HTMLElement
+        ? btn.closest<HTMLElement>('craft-component-select > ul > li')
+        : null;
+    if (li) {
+      this.chipSort?.startKeyboardMove(li, btn as CraftReorderButton);
+    }
+  };
 
   async addGroup(): Promise<void> {
     if (!this.groupsList || !this.settings.entryTypeSelectHtml) {
@@ -360,7 +411,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     this.groupsList.append(el);
     this.initGroup(el);
-    this.groupSort?.addItems(el);
+    this.groupSort?.refresh();
 
     // The new select can only sync once it has booted.
     this.whenSelectsReady(() => this.refresh());
@@ -442,8 +493,6 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       return;
     }
 
-    const wanted: HTMLElement[] = [];
-
     for (const group of this.groups) {
       const select = group.select;
       const list = select?.querySelector<HTMLElement>(':scope > ul');
@@ -453,32 +502,10 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
       // Also re-releases a select that re-booted its own sorter.
       select.releaseSort();
-
-      for (const chip of group.chips()) {
-        const li = chip.closest<HTMLElement>('li');
-        if (li) {
-          wanted.push(li);
-        }
-      }
-
-      wanted.push(this.ensureCaboose(list));
+      this.ensureCaboose(list);
     }
 
-    // Remove stale items first so their handles are free.
-    const keep = new Set(wanted);
-    // SAFETY: chipSort is initialized only with HTMLElement chip items.
-    for (const item of [...(this.chipSort.$items as HTMLElement[])]) {
-      if (!keep.has(item)) {
-        this.chipSort.removeItems(item);
-      }
-    }
-    this.chipSort.addItems(wanted);
-
-    // `addItems` appends, but the sorter walks items in DOM order.
-    // SAFETY: chipSort is initialized only with HTMLElement chip items.
-    (this.chipSort.$items as HTMLElement[]).sort((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
-    );
+    this.chipSort.refresh();
   }
 
   /** Kept last, since chips added from the Choose menu are appended. */
@@ -667,6 +694,14 @@ export class Group extends Base {
     return html`
       <craft-reorder-button
         orientation="horizontal"
+        move-mode
+        @craft-reorder-start=${(event: Event) =>
+          groupData
+            .get(container)
+            ?.manager.groupSort?.startKeyboardMove(
+              container,
+              event.target as CraftReorderButton
+            )}
         @craft-reorder=${(event: CustomEvent<{direction: ReorderDirection}>) =>
           groupData.get(container)?.move(event.detail.direction)}
       ></craft-reorder-button>
@@ -702,8 +737,8 @@ export class Group extends Base {
 
   /** The select tears itself down on disconnect. */
   remove(): void {
-    this.manager.groupSort?.removeItems(this.container);
     this.container.remove();
+    this.manager.groupSort?.refresh();
     this.manager.refresh();
     void this.manager.updateDefaultColumns();
     this.destroy();

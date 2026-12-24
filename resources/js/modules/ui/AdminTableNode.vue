@@ -494,7 +494,8 @@
           }
         : {ids}
     );
-    notifyOrderUpdated();
+    // A keyboard move has said where the row went already.
+    if (!move.announced) notifyOrderUpdated();
     if (!move.paginated) refreshUi();
   }
 

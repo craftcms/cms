@@ -50,6 +50,22 @@ fix for re-binding after an Inertia DOM swap). The Card View Designer consumes t
 `<craft-listbox>` and `<craft-sortable-checkbox-select>` custom elements via their
 DOM events rather than instantiating those Craft classes.
 
+## Keyboard moves
+
+Each placed element and each tab (when tabs are customizable) has a
+`<craft-reorder-button>` beside its action menu. It's a drag handle, and its
+menu moves the item from the keyboard:
+
+- **Move up/down** (left/right for content tabs) step past the end of a tab or
+  column into the next one, so the buttons' `position` counts across the whole
+  layout. `ElementSort.moveBy()` and `TabSort.moveBy()` do the moving.
+- **Move** starts a `ReorderSession` across every tab, or both columns. Each
+  tab's Add button ends its elements, and each column ends its tabs, so a
+  session can drop an element at the end of a tab, or a tab into an empty
+  sidebar. Announcements name the tab or column.
+
+The action menus keep their own Move items, which stay within a tab or column.
+
 ## Porting note: the "fade in place" drag branch
 
 The legacy "fade the draggee in place" branch of `BaseDrag.onDragStop` relied on
@@ -68,7 +84,19 @@ to the `@craftcms/garnish` package.
 - `card-view-designer.ts` — the card view designer.
 - `field-layout-designer.ce.ts` — `<craft-field-layout-designer>`, the
   self-booting custom element wrapping `.layoutdesigner`.
-- `drags.ts` — `BaseDrag` / `TabDrag` / `ElementDrag`.
+- `element-sort.ts` — `ElementSort`, which drags layout elements within and
+  between tabs, in from the library, and out of the layout, on pragmatic
+  drag-and-drop with the shared shadow placeholder. It's the designer's
+  `elementDrag`, and keeps `addItems()`/`removeItems()` for code written
+  against `ElementDrag`.
+- `tab-sort.ts` — `TabSort`, which drags tabs within and between the content
+  and sidebar columns on pragmatic drag-and-drop. A dragged tab's place is a
+  `fld-tab-slot`, spaced like a tab, holding the shared shadow. It's the
+  designer's `tabDrag`, and keeps `addItems()`/`removeItems()` for code
+  written against `TabDrag`.
+- `drags.ts` — the Garnish `BaseDrag` / `TabDrag` / `ElementDrag`. The
+  designer doesn't use them; they're kept for plugins, on
+  `Craft.FieldLayoutDesigner`.
 - `support.ts` — the `.data()`-replacement WeakMaps and the `htmlToElement` /
   `firstFocusableInSiblings` DOM helpers.
 - `index.ts` — wires the sub-classes onto the constructor, assigns

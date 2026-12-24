@@ -72,6 +72,8 @@
 - The field layout designer’s field library now resizes to fit its contents, and its “New field” button stays in view while the fields scroll. ([#21953](https://github.com/craftcms/cms/pull/21953))
 - Completed the translations for all languages. ([#21837](https://github.com/craftcms/cms/pull/21837))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
+- Drag-and-drop lists in the control panel now show the item being dragged, and where it will land, the same way.
+- Reorder buttons now have a “Move” option, for moving an item to any position with the arrow keys, and to another level in structures.
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
 - OAuth authorization requests now require an S256 PKCE challenge from every client. ([#21789](https://github.com/craftcms/cms/pull/21789))
 - Added the `elements_preview_url` MCP tool, which returns tokenized preview URLs for elements and drafts, like the Share button in element editors. ([#21786](https://github.com/craftcms/cms/pull/21786))
@@ -119,6 +121,7 @@
 - Added `CraftCms\Cms\Http\PreviewRequestPreparer::preparePreviewElement()`, `CraftCms\Cms\Http\ResponseHeaders::modify()`, and `CraftCms\Cms\View\TemplateManager::isRenderingPageRootTemplate()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Added `confirmInDialog()` and `promptInDialog()` to the `@craftcms/cp` import-map module. ([#21704](https://github.com/craftcms/cms/pull/21704))
+- Added `DragList` and `SortableList` to the `@craftcms/cp` import-map module.
 - Control panel actions’ `confirm` values can now be objects with `message`, `label`, `confirmLabel`, and `variant` keys. ([#21704](https://github.com/craftcms/cms/pull/21704))
 - Added `CraftCms\Cms\Component\Contracts\ProjectConfigCompatible`, `CraftCms\Cms\Dashboard\CustomDashboards`, `CraftCms\Cms\Dashboard\DashboardCustomizer`, and `CraftCms\Cms\Dashboard\DefaultWidgets`. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - Added `CraftCms\Cms\Dashboard\Widgets\Widget::$forProjectConfig`, `CraftCms\Cms\Dashboard\Widgets\Widget::isProjectConfigOnly()`, and `CraftCms\Cms\Dashboard\Dashboard::addCustomWidget()` and `getAvailableCustomWidgets()`. ([#21221](https://github.com/craftcms/cms/pull/21221))
@@ -342,6 +345,9 @@
 - Fixed bugs where text, generated, and Link field condition rules could match elements differently than they filtered element queries. ([#21967](https://github.com/craftcms/cms/pull/21967))
 - Fixed a bug where PostgreSQL database restores could report success after a SQL error, leaving the database partly restored. ([#21907](https://github.com/craftcms/cms/pull/21907))
 - Fixed a bug where clicking “Finish up” on the “Complete the Update” screen could lead to a 404 page. ([#21968](https://github.com/craftcms/cms/issues/21968), [#21970](https://github.com/craftcms/cms/pull/21970))
+- Fixed a bug where structure element indexes flashed placeholder rows and lost focus after a row was moved.
+- Fixed a bug where server-rendered relation field chips couldn’t be reordered.
+- Fixed a bug where drop lines weren’t visible in forced colors mode, and were cut short in reorderable admin tables.
 
 ## 6.0.0-beta.4 - 2026-12-10
 

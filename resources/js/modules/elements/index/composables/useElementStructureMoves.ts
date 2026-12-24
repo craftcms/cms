@@ -84,7 +84,11 @@ export function useElementStructureMoves(index: ElementIndexModel) {
    * Saves a structure move, then quietly refreshes the list (opening the new
    * parent if it was collapsed, so the moved row stays in view).
    */
-  async function moveStructureRow(id: string | number, move: StructureMove) {
+  async function moveStructureRow(
+    id: string | number,
+    move: StructureMove,
+    announced = false
+  ) {
     const structure = elementIndex.structure;
     const placement = canReorderStructure.value ? placementFor(id, move) : null;
     const row = tableData.value.find((r) => String(r.id) === String(id));
@@ -134,7 +138,10 @@ export function useElementStructureMoves(index: ElementIndexModel) {
       return;
     }
 
-    messages.success(t('New position saved.'));
+    // A keyboard move has said where the row went already.
+    if (!announced) {
+      messages.success(t('New position saved.'));
+    }
 
     if (
       placement.newParentId !== undefined &&
@@ -142,7 +149,8 @@ export function useElementStructureMoves(index: ElementIndexModel) {
     ) {
       toggleStructure(placement.newParentId);
     } else {
-      void index.refresh();
+      // Silent, so the rows, and the focused reorder button, stay put.
+      void index.refresh({silent: true});
     }
   }
 

@@ -94,6 +94,7 @@
         :placeholder-select-all="!editable"
         :single-column="singleColumn"
         :sortable="reorderable"
+        drag-selection
         :loading="operations.busy.value && !cards.length"
         :render-server-actions="false"
         @reorder="operations.reorder"

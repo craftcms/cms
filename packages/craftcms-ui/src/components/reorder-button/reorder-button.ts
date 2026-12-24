@@ -40,6 +40,9 @@ export interface ReorderMove {
  *   button can also emit `'indent'` and `'outdent'`.
  * @fires {CustomEvent<{value: string}>} craft-move - Emitted when the user
  *   chooses one of the `moves`. `event.detail.value` is that move's `value`.
+ * @fires {CustomEvent<void>} craft-reorder-start - Emitted when the user
+ *   chooses Move (see `moveMode`). The list starts a `ReorderSession` for the
+ *   item.
  */
 export default class CraftReorderButton extends LitElement {
   static override styles = [styles];
@@ -98,6 +101,16 @@ export default class CraftReorderButton extends LitElement {
   /** Whether the item can move out to its parent's level. */
   @property({attribute: 'can-outdent', type: Boolean}) canOutdent = false;
 
+  /**
+   * Adds a Move action, which emits `craft-reorder-start` so the list can let
+   * the item be moved with the arrow keys (see `ReorderSession`). Set by the
+   * list that handles it.
+   */
+  @property({attribute: 'move-mode', type: Boolean}) moveMode = false;
+
+  /** Set while the item is being moved from the keyboard. */
+  @property({reflect: true, type: Boolean}) moving = false;
+
   /** Whether focus is inside the button. */
   private _hasFocus = false;
 
@@ -140,7 +153,7 @@ export default class CraftReorderButton extends LitElement {
     this._movedWhileFocused = false;
     const active = document.activeElement;
     if (!active || active === document.body) {
-      this._focusInvoker();
+      this.focus();
     }
   }
 
@@ -171,8 +184,17 @@ export default class CraftReorderButton extends LitElement {
     }
   }
 
-  private _focusInvoker(): void {
-    this.shadowRoot?.querySelector<HTMLElement>('craft-button')?.focus();
+  /** Focuses the button that opens the menu. */
+  override focus(options?: FocusOptions): void {
+    this.shadowRoot?.querySelector<HTMLElement>('craft-button')?.focus(options);
+  }
+
+  /**
+   * Whether Move has anywhere to take the item. In a tree, an only child can
+   * still change level or leave its parent.
+   */
+  private _canStartMove(): boolean {
+    return this.position !== 'only' || this.nested;
   }
 
   private _canMove(direction: NestedReorderDirection): boolean {
@@ -196,7 +218,7 @@ export default class CraftReorderButton extends LitElement {
     // Before the list hears about the move: it can disable or hide the item
     // that was chosen, which would take focus with it.
     if (this.matches(':focus-within')) {
-      this._focusInvoker();
+      this.focus();
     }
 
     this.dispatchEvent(
@@ -205,6 +227,20 @@ export default class CraftReorderButton extends LitElement {
         bubbles: true,
         composed: true,
       })
+    );
+  }
+
+  private _startMove() {
+    if (this.disabled || !this._canStartMove()) {
+      return;
+    }
+
+    // Keys go to the invoker while the item moves, so it needs focus before
+    // the list starts listening for them.
+    this.focus();
+
+    this.dispatchEvent(
+      new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
     );
   }
 
@@ -278,6 +314,7 @@ export default class CraftReorderButton extends LitElement {
           variant="${this.variant}"
           flush=${ifDefined(this.flush)}
           ?disabled="${this.disabled}"
+          .active=${this.moving}
         >
           <craft-icon label="${label}">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
@@ -290,6 +327,17 @@ export default class CraftReorderButton extends LitElement {
         </craft-button>
 
         <div slot="content">
+          ${
+            this.moveMode
+              ? html`<craft-action-item
+                  icon="up-down-left-right"
+                  ?disabled="${!this._canStartMove()}"
+                  @click="${() => this._startMove()}"
+                  data-action="move"
+                  >${t('Move')}</craft-action-item
+                >`
+              : nothing
+          }
           <craft-action-item
             icon="${upIcon}"
             ?disabled="${!this._canMove('up')}"

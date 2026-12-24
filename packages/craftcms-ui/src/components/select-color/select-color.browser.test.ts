@@ -332,3 +332,20 @@ it.each(['light', 'dark'])(
     }
   }
 );
+
+it('draws its options and selection once in a copy of itself', async () => {
+  document.body.innerHTML = `<craft-select-color label="Color" value="red" colors='["red","blue","green"]'></craft-select-color>`;
+  const select =
+    document.querySelector<CraftSelectColor>('craft-select-color')!;
+  await select.updateComplete;
+
+  const copy = select.cloneNode(true) as CraftSelectColor;
+  copy.value = select.value;
+  document.body.append(copy);
+  await copy.updateComplete;
+
+  expect(copy.querySelectorAll(':scope > craft-option')).toHaveLength(3);
+  expect(
+    copy.querySelectorAll('craft-select-invoker .select-color__swatch')
+  ).toHaveLength(1);
+});

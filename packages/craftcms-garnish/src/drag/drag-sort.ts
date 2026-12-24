@@ -11,7 +11,7 @@
  *
  * - `$(this.settings.insertion)` / `$(fn($draggee))` → `_toInsertionElement`
  *   (`<template>` parse for markup, else the element directly).
- * - `$draggee.offset()` (magnet math) → `getOffset(this.$draggee[0])`.
+ * - `$draggee.offset()` (magnet math) → `getPageOffset(this.$draggee[0])`.
  * - `Garnish.hitTest(x, y, $container)` → `hitTest(mouseX, mouseY, container)`.
  * - `$(container).height()` + `.parent()` walk → `getOuterHeight` + `parentElement`.
  * - `$draggee.insertBefore/After(item)` → `item.before/after(...$draggee)`.
@@ -33,7 +33,12 @@
 import {X_AXIS, Y_AXIS} from '../constants';
 import {win} from '../globals';
 import {requestAnimationFrame} from '../utils/animation';
-import {coerceElements, getOffset, getOuterHeight, hitTest} from '../utils/dom';
+import {
+  coerceElements,
+  getPageOffset,
+  getOuterHeight,
+  hitTest,
+} from '../utils/dom';
 import {isPlainObject} from '../utils/misc';
 import {Drag, type DragSettings} from './drag';
 import type {DragItemsInput} from './base-drag';
@@ -193,7 +198,7 @@ export class DragSort<
   /** The helper's target X — applies `magnetStrength` rubber-banding when set. */
   override getHelperTargetX(real = false): number {
     if (this.settings!.magnetStrength !== 1 && this.$draggee[0]) {
-      const offsetX = getOffset(this.$draggee[0]).left;
+      const offsetX = getPageOffset(this.$draggee[0]).left;
       return (
         offsetX +
         (this.mouseX! - this.mouseOffsetX! - offsetX) /
@@ -206,7 +211,7 @@ export class DragSort<
   /** The helper's target Y — applies `magnetStrength` rubber-banding when set. */
   override getHelperTargetY(real = false): number {
     if (this.settings!.magnetStrength !== 1 && this.$draggee[0]) {
-      const offsetY = getOffset(this.$draggee[0]).top;
+      const offsetY = getPageOffset(this.$draggee[0]).top;
       return (
         offsetY +
         (this.mouseY! - this.mouseOffsetY! - offsetY) /

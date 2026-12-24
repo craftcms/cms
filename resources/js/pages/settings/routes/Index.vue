@@ -1,9 +1,8 @@
 <script setup lang="ts">
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
   import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
-  import DropIndicator from '@/common/components/DropIndicator.vue';
+  import DragList from '@/common/components/DragList.vue';
   import {useInertiaReorder} from '@/common/composables/useInertiaReorder';
-  import {useReorderableItems} from '@/common/composables/useReorderableItems';
   import type {RouteIndexData} from './types';
   import {
     create,
@@ -13,7 +12,6 @@
   } from '@actions/Settings/RoutesController';
   import {router} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
-  import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import CpContainer from '@/common/components/CpContainer.vue';
@@ -33,19 +31,6 @@
     key: 'uid',
     param: 'routeUids',
   });
-
-  const {setItemRef, setHandleRef, getDragState, getDropState, getRowPosition} =
-    useReorderableItems({
-      getItemIds: () => props.routes.map((route) => route.uid),
-      enabled: () => !props.readOnly && props.routes.length > 1,
-      onReorder: handleReorder,
-    });
-
-  function routeDropEdge(routeUid: string): Edge | null {
-    const state = getDropState(routeUid);
-
-    return state.type === 'is-over' ? state.closestEdge : null;
-  }
 
   async function deleteRoute(route: RouteIndexData) {
     const result = await DeletionBlockersModal.confirm('route', route.uid);
@@ -99,18 +84,17 @@
   </div>
 
   <CpContainer v-else>
-    <div class="routes-list">
-      <div
-        v-for="(route, index) in routes"
-        :key="route.uid"
-        :ref="(el) => setItemRef(el, route.uid)"
-        :class="{
-          route: true,
-          'route--readonly': readOnly,
-          'route--dragging':
-            !readOnly && getDragState(route.uid).type === 'is-dragging',
-        }"
-      >
+    <DragList
+      class="routes-list"
+      tag="div"
+      item-tag="div"
+      :items="routes"
+      :item-key="(route) => route.uid"
+      :item-class="() => ({route: true, 'route--readonly': readOnly})"
+      :enabled="!readOnly && routes.length > 1"
+      @reorder="handleReorder"
+    >
+      <template #item="{item: route, index, setHandleRef, position}">
         <div v-if="isMultiSite" class="route__site">
           <div class="route-site">
             {{ route.siteName }}
@@ -148,8 +132,8 @@
             <craft-icon name="pencil" :label="t('Edit')"></craft-icon>
           </CpButtonLink>
           <craft-reorder-button
-            :ref="(el: any) => setHandleRef(el, route.uid)"
-            :position="getRowPosition(index)"
+            :ref="setHandleRef"
+            :position="position"
             @craft-reorder="
               (e: CustomEvent<{direction: 'up' | 'down'}>) =>
                 handleReorder(
@@ -167,10 +151,8 @@
             <craft-icon name="trash" :label="t('Delete')"></craft-icon>
           </craft-button>
         </div>
-
-        <DropIndicator contained :edge="routeDropEdge(route.uid)" />
-      </div>
-    </div>
+      </template>
+    </DragList>
   </CpContainer>
 </template>
 
@@ -182,7 +164,8 @@
     gap: var(--c-spacing-sm) 0;
   }
 
-  .route {
+  /* The items are DragList's, so they're reached with :deep(). */
+  .routes-list :deep(> .route) {
     grid-column: 1 / -1;
     display: grid;
     align-items: center;
@@ -195,13 +178,9 @@
     grid-template-columns: subgrid;
   }
 
-  .route--readonly {
+  .routes-list :deep(> .route--readonly) {
     cursor: pointer;
     opacity: 0.75;
-  }
-
-  .route--dragging {
-    opacity: 0.45;
   }
 
   .route-site {
@@ -267,7 +246,7 @@
   }
 
   @media (width < var(--breakpoint-md)) {
-    .route {
+    .routes-list :deep(> .route) {
       grid-template-areas: 'site actions' 'parts parts' 'template template';
       grid-template-columns: repeat(2, 1fr);
       gap: var(--c-spacing-sm) 0;

@@ -38,7 +38,11 @@ export interface UseDetachedElementIndexOptions<
   exportElements?: ExportElementIndex;
   rowReorder?: {
     enabled: MaybeRefOrGetter<boolean>;
-    move(from: number, to: number): void | Promise<void>;
+    move(
+      from: number,
+      to: number,
+      withDraggees?: boolean
+    ): void | Promise<void>;
   };
   pinnedColumn?: {key: string; label: string} | null;
   enableRowSelection?: (row: ElementIndexRow) => boolean;

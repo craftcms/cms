@@ -6,17 +6,33 @@ vi.mock('@/common/craft/icon-svg', () => ({
   iconSvg: async () => document.createElement('svg'),
 }));
 
-function chip(id: number): string {
+type ChipMarkup = 'legacy' | 'craft-chip';
+
+function chip(id: number, markup: ChipMarkup = 'legacy'): string {
+  const input = `<input type="hidden" name="related[]" value="${id}">`;
+
+  // The `<craft-chip>` structure `ElementHtml::chipHtml()` renders, with its actions in `[slot="suffix"]`.
+  if (markup === 'craft-chip') {
+    return `<li><craft-chip class="element small" data-id="${id}" data-site-id="1">
+      ${input}
+      <craft-truncate class="label">Entry ${id}</craft-truncate>
+      <div slot="suffix"></div>
+    </craft-chip></li>`;
+  }
+
   return `<li><div class="element chip small" data-id="${id}" data-site-id="1">
-    <input type="hidden" name="related[]" value="${id}">
+    ${input}
     <div class="chip-content"><span class="label">Entry ${id}</span><div class="chip-actions"></div></div>
   </div></li>`;
 }
 
-function boot(settings = {}): BaseElementSelectInput {
+function boot(
+  settings = {},
+  markup: ChipMarkup = 'legacy'
+): BaseElementSelectInput {
   document.body.innerHTML = `
     <div id="related" class="elementselect">
-      <ul class="elements">${chip(1)}${chip(2)}</ul>
+      <ul class="elements">${chip(1, markup)}${chip(2, markup)}</ul>
       <div class="flex"><button type="button" class="btn add">Add</button></div>
     </div>`;
 
@@ -158,15 +174,41 @@ it('adds a search result even after a replacement is abandoned', async () => {
   expect(input.getSelectedElementIds()).toEqual([1, 2, 5]);
 });
 
-it('moves a chip when its reorder button asks to', () => {
+it.each<ChipMarkup>(['legacy', 'craft-chip'])(
+  'moves a %s chip when its reorder button asks to',
+  (markup) => {
+    const input = boot({}, markup);
+    const button = input
+      .getElementById(2)!
+      .querySelector('craft-reorder-button')!;
+
+    button.dispatchEvent(
+      new CustomEvent('craft-reorder', {
+        detail: {direction: 'up'},
+        bubbles: true,
+      })
+    );
+
+    expect(input.getSelectedElementIds()).toEqual([2, 1]);
+    expect(postedIds()).toEqual(['2', '1']);
+  }
+);
+
+it('moves a chip from the keyboard with its reorder button’s Move', () => {
   const input = boot();
   const button = input
-    .getElementById(2)!
-    .querySelector('craft-reorder-button')!;
+    .getElementById(1)!
+    .querySelector<HTMLElement>('craft-reorder-button')!;
+  const press = (key: string) => {
+    button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+    button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+  };
 
   button.dispatchEvent(
-    new CustomEvent('craft-reorder', {detail: {direction: 'up'}, bubbles: true})
+    new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
   );
+  press('ArrowDown');
+  press('Enter');
 
   expect(input.getSelectedElementIds()).toEqual([2, 1]);
   expect(postedIds()).toEqual(['2', '1']);

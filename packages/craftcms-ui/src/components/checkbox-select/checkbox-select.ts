@@ -5,7 +5,9 @@ import {unsafeHTML} from 'lit/directives/unsafe-html.js';
 import {t} from '@src/utilities/translate';
 import {emitChange} from '@src/utilities/form-events';
 import {ReorderableController} from '@src/controllers/ReorderableController';
+import {ReorderSession} from '@src/utilities/reorder-session';
 import type {ActionMenuItem} from '../action-menu/action-menu.types.js';
+import type CraftReorderButton from '../reorder-button/reorder-button.js';
 import type {ReorderDirection} from '../reorder-button/reorder-button.js';
 import styles from './checkbox-select.styles.js';
 import '../action-menu/action-menu.js';
@@ -124,6 +126,7 @@ export default class CraftCheckboxSelect extends LitElement {
     onReorder: (start, finish) => this.#moveRow(start, finish),
   });
   #observer: MutationObserver | null = null;
+  #moveSession: ReorderSession | null = null;
   #pendingFocus: (() => HTMLElement | null | undefined) | null = null;
 
   /** The options, in display order, with their current state. */
@@ -436,6 +439,9 @@ export default class CraftCheckboxSelect extends LitElement {
               class="handle"
               position=${this.#positionOf(index, movable.length)}
               ?disabled=${!isMovable || movable.length < 2}
+              move-mode
+              @craft-reorder-start=${(event: Event) =>
+                this.#startMove(index, event.target as CraftReorderButton)}
               @craft-reorder=${(
                 event: CustomEvent<{direction: ReorderDirection}>
               ) =>
@@ -566,6 +572,39 @@ export default class CraftCheckboxSelect extends LitElement {
       this.renderRoot.querySelector<HTMLElement>(
         '.add craft-button[slot="invoker"]'
       );
+  }
+
+  /**
+   * Moves a row from the keyboard, from its reorder button's Move action,
+   * drawing each gap it passes the way a pointer drag's is drawn.
+   */
+  #startMove(index: number, button: CraftReorderButton): void {
+    this.#moveSession?.cancel();
+
+    const movable = this.#movableItems();
+    this.#reorderable.draggingIndex = index;
+    this.#moveSession = new ReorderSession({
+      button,
+      from: index,
+      count: movable.length,
+      label: this.#labelOf(movable[index]!),
+      announce: (message) => {
+        this._status = message;
+      },
+      onPreview: (gap) => {
+        this.#reorderable.dropIndex = gap;
+        this.requestUpdate();
+      },
+      onCommit: (gap) =>
+        this.#moveRow(index, gap > index ? gap - 1 : gap, true),
+      onEnd: () => {
+        this.#reorderable.draggingIndex = null;
+        this.#reorderable.dropIndex = null;
+        this.#moveSession = null;
+        this.requestUpdate();
+      },
+    });
+    this.#moveSession.start();
   }
 
   /** Moves a row among the movable ones. */

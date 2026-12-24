@@ -28,6 +28,11 @@
       readOnly?: boolean;
       loading?: boolean;
       sortable?: boolean;
+      /**
+       * Whether dragging a selected element carries the rest of the
+       * selection, drawn as a stack. The consumer moves the rest on `reorder`.
+       */
+      dragSelection?: boolean;
     }>(),
     {
       data: () => [],
@@ -36,6 +41,7 @@
       readOnly: false,
       loading: false,
       sortable: false,
+      dragSelection: false,
     }
   );
 
@@ -55,7 +61,12 @@
 
   const emit = defineEmits<{
     (event: 'edit', element: ListElement): void;
-    (event: 'reorder', startIndex: number, finishIndex: number): void;
+    (
+      event: 'reorder',
+      startIndex: number,
+      finishIndex: number,
+      withDraggees: boolean
+    ): void;
   }>();
 
   type ElementSlotProps = {element: ListElement; index: number};
@@ -97,9 +108,11 @@
     :loading="loading"
     :single-column="viewMode === 'cards'"
     :sortable="sortable"
+    :drag-selection="dragSelection"
     @edit="(element) => edit(element.id)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #actions="{index}"
@@ -117,11 +130,13 @@
     :read-only="readOnly"
     :loading="loading"
     :sortable="sortable"
+    :drag-selection="dragSelection"
     :thumb-size="thumbSize"
     :fallback-color="null"
     @edit="(element) => edit(element.id)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #actions="{index}"
@@ -139,9 +154,11 @@
     :inline="viewMode === 'list-inline'"
     :thumb-size="thumbSize"
     :sortable="sortable"
+    :drag-selection="dragSelection"
     @edit="$emit('edit', $event)"
     @reorder="
-      (startIndex, finishIndex) => $emit('reorder', startIndex, finishIndex)
+      (startIndex, finishIndex, withDraggees) =>
+        $emit('reorder', startIndex, finishIndex, withDraggees)
     "
   >
     <template #prefix="{element, index}"

@@ -9,6 +9,7 @@ export {
   nearestSibling,
   closestRegistered,
   getOffset,
+  getPageOffset,
   getOuterWidth,
   getOuterHeight,
   hitTest,

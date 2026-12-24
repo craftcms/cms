@@ -66,6 +66,31 @@ describe('ComponentSelect', () => {
       .map((element) => element.dataset.id ?? '');
   }
 
+  it('moves a chip from the keyboard with its reorder button’s Move', () => {
+    const select = new ComponentSelect(container, {
+      ...settings,
+      sortable: true,
+    });
+    const changed = vi.fn();
+    select.on('change', changed);
+    const button = container.querySelector<HTMLElement>(
+      'li:first-child craft-reorder-button'
+    )!;
+    const press = (key: string) => {
+      button.dispatchEvent(new KeyboardEvent('keydown', {key}));
+      button.dispatchEvent(new KeyboardEvent('keyup', {key}));
+    };
+
+    button.dispatchEvent(
+      new CustomEvent('craft-reorder-start', {bubbles: true, composed: true})
+    );
+    press('ArrowDown');
+    press('Enter');
+
+    expect(selectedIds()).toEqual(['2', '1']);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
   it('puts the chosen component in the place of the chip it replaces', async () => {
     new ComponentSelect(container, settings);
     const first = container.querySelector<HTMLElement>('craft-chip')!;

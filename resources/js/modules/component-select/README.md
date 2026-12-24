@@ -38,13 +38,14 @@ no-op via `this.instance?.method(...)` until `ControllerElement`'s retrying
 boot resolves the controller.
 
 `releaseSort()` is the seam the grouped entry type manager uses for cross-group
-chip drag: it destroys this select's own chip `DragSort` (and blocks its
-recreation) so one manager-level sorter can span every group's list — a
+chip sorting. It destroys this select's own chip sorter and blocks its
+recreation, so one manager-level sorter can span every group's list. A
 per-select sorter can't drop into a sibling's list. The chips'
-`<craft-reorder-button>`s stay (they're the outer sorter's handles and still
-drive the touch move menu); the manager owns registering the chip `li`s with
-its sorter. Legacy `GroupedEntryTypeSelectInput.initComponentSort` no-op'd for
-the same reason.
+`<craft-reorder-button>`s stay as the outer sorter's handles. Their Move item's
+`craft-reorder-start` event bubbles up to the manager, which starts the
+keyboard move. The manager registers the chip `li`s with its sorter. The legacy
+`GroupedEntryTypeSelectInput.initComponentSort` was a no-op for the same
+reason.
 
 Why keep the element as the facade instead of exporting the controller as the
 API and having consumers reach through it? Two of the seams are
@@ -128,10 +129,19 @@ stay jQuery event wiring (`$(chip).on(...)`, `$createBtn.on('activate', ...)`).
   the controller, the settings/event types, and `componentSelectData`.
   Imported (for its side effect) from `resources/js/cp.ts`.
 
+## Sorting
+
+Chips sort with `SortableList` (`resources/js/common/utils/sortable-list.ts`),
+pragmatic drag-and-drop with the same shadow placeholder as the Vue chip lists:
+the dragged chips leave their slots, and a placeholder the grabbed chip's size
+takes the slot they'd land in. The `<craft-reorder-button>` is the drag handle,
+and its Move item starts a keyboard move through the same sorter. The list
+observer refreshes the sorter's items whenever chips come and go.
+
 ## Chip selection (`selectable`)
 
 Restored on top of the modern **`@craftcms/garnish` `Select`** (the jQuery-free
-port of `Garnish.Select`), mirroring how `DragSort` is used. When `selectable`
+port of `Garnish.Select`). When `selectable`
 is on, `ComponentSelect` builds a `Select` over the chips (`component-select.ts`,
 `#initSelect`) so a chip can be **clicked / shift-clicked / ⌘-clicked** to build
 a selection (`multi` follows `sortable`, legacy `multi: this.settings.sortable`),
@@ -140,15 +150,15 @@ and:
 - **Backspace/Delete** on a selected chip removes the whole selection
   (`#initChipRemovalShortcut` → `#removeSelected`), matching the legacy
   `addComponents` keydown handler.
-- **Dragging a chip that's part of the selection** drags the whole group — the
-  `DragSort` `filter` (`#draggeeFilter`) returns every selected chip's `li` when
-  the grabbed chip is selected, else just the grabbed `li` (legacy
+- **Dragging a chip that's part of the selection** drags the whole group —
+  the sorter's `getDraggees` (`#draggees`) returns every selected chip's `li`
+  when the grabbed chip is selected, else just the grabbed `li` (legacy
   `initComponentSort`'s filter).
 - A window `mousedown` outside the container clears the selection (legacy
   deselect-on-outside-click); `Select`'s own container-click also deselects.
 
 Selection membership is (re-)added in `init` + the list observer (and removed on
-chip removal / observer-remove), the same lifecycle as `DragSort` membership, so
+chip removal / observer-remove), so
 it survives a disconnect/reconnect and chip adoption across selects.
 
 ### Default: on, but no checkbox
