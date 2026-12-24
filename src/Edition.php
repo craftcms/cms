@@ -86,7 +86,7 @@ enum Edition: int implements Arrayable
     /**
      * Sets the installed Craft CMS edition.
      */
-    public static function set(Edition|int $edition): void
+    public static function set(self|int $edition): void
     {
         if (is_int($edition)) {
             $edition = self::from($edition);
@@ -134,7 +134,7 @@ enum Edition: int implements Arrayable
             ($licensedEdition !== null && $licensedEdition->value < self::Pro->value);
     }
 
-    public static function isAtLeast(Edition|int|string $edition, bool $orBetter = true): bool
+    public static function isAtLeast(self|int|string $edition, bool $orBetter = true): bool
     {
         try {
             self::require($edition, $orBetter);
@@ -145,7 +145,7 @@ enum Edition: int implements Arrayable
         }
     }
 
-    public static function require(Edition|int|string $edition, bool $orBetter = true): void
+    public static function require(self|int|string $edition, bool $orBetter = true): void
     {
         if (is_int($edition)) {
             $edition = self::from($edition);
