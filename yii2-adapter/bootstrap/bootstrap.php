@@ -146,7 +146,7 @@ Craft::setLogger(new Logger());
 $app = Craft::createObject($config);
 
 // If there was a max_input_vars error, kill the request before we start processing it with incomplete data
-if ($lastError && strpos($lastError['message'], 'max_input_vars') !== false) {
+if ($lastError && str_contains($lastError['message'], 'max_input_vars')) {
     throw new ErrorException($lastError['message']);
 }
 
