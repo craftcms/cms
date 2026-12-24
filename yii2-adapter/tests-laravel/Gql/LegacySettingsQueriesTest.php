@@ -63,8 +63,8 @@ it('only adds group fields when their component is in the schema', function(Clos
     $gql->setActiveSchema(new GqlSchema(['scope' => ["$component:read"]]));
     expect($getFields())->toHaveKey('group');
 })->with([
-    'category group' => [fn() => CategoryInterface::getFieldDefinitions(), 'settings.categorygroups'],
-    'tag group' => [fn() => TagInterface::getFieldDefinitions(), 'settings.taggroups'],
+    'category group' => [CategoryInterface::getFieldDefinitions(...), 'settings.categorygroups'],
+    'tag group' => [TagInterface::getFieldDefinitions(...), 'settings.taggroups'],
 ]);
 
 it('queries category and tag groups at the top level', function() {

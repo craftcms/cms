@@ -27,7 +27,7 @@ class Tag extends InputObjectType
 
         return GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn () => TagArguments::getArguments(),
+            'fields' => TagArguments::getArguments(...),
         ]));
     }
 }
