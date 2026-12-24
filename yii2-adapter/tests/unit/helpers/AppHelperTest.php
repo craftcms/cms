@@ -96,12 +96,6 @@ class AppHelperTest extends TestCase
      */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
-        foreach ($desiredSchemaArray as $desiredSchemaItem) {
-            if (!array_key_exists($desiredSchemaItem, $configArray)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($desiredSchemaArray, fn ($desiredSchemaItem) => !array_key_exists($desiredSchemaItem, $configArray));
     }
 }
