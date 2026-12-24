@@ -9,6 +9,8 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Utility\UtilityForm;
 
 /**
  * FindAndReplace represents a FindAndReplace dashboard widget.
@@ -34,12 +36,12 @@ class FindAndReplace extends Utility
         return \CraftCms\Cms\Utility\Utilities\FindAndReplace::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\FindAndReplace::ui();
     }
 
-    public static function form(): ?\CraftCms\Cms\Utility\UtilityForm
+    public static function form(): ?UtilityForm
     {
         return \CraftCms\Cms\Utility\Utilities\FindAndReplace::form();
     }

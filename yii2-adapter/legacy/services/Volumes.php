@@ -17,6 +17,7 @@ use CraftCms\Cms\Asset\Events\VolumeDeleting;
 use CraftCms\Cms\Asset\Events\VolumeDeletionApplied;
 use CraftCms\Cms\Asset\Events\VolumeSaved;
 use CraftCms\Cms\Asset\Events\VolumeSaving;
+use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use Illuminate\Support\Facades\Event as EventFacade;
@@ -256,7 +257,7 @@ class Volumes extends Component
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
     {
-        $folder = app(\CraftCms\Cms\Asset\Folders::class)->getRootFolderByVolumeId($volume->id);
+        $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
         if (!$folder) {
             throw new InvalidArgumentException(sprintf('Invalid volume passed to %s().', __METHOD__));
         }

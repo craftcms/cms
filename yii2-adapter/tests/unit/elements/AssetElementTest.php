@@ -18,6 +18,7 @@ use CraftCms\Cms\Asset\Data\AssetTransformRequest;
 use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Facades\ImageTransforms;
 use UnitTester;
 
@@ -48,7 +49,7 @@ class AssetElementTest extends TestCase
         ]);
 
         config()->set('filesystems.disks.asset-element-test', ['driver' => 'local']);
-        \CraftCms\Cms\Cms::config()->assets->addTransformer('test', ['driver' => 'test']);
+        Cms::config()->assets->addTransformer('test', ['driver' => 'test']);
         app(AssetTransformers::class)->extend('test', fn () => new class() implements AssetTransformDriver {
             public function definition(): AssetTransformDriverDefinition
             {

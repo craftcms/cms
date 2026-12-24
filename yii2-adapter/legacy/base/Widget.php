@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace craft\base;
 
+use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\Dashboard;
 
 /**
@@ -19,7 +20,7 @@ use CraftCms\Cms\Dashboard\Dashboard;
  * @since 3.0.0
  * @deprecated in 6.0.0. Extend `\CraftCms\Cms\Dashboard\Widgets\Widget` instead.
  */
-abstract class Widget extends SavableComponent implements \CraftCms\Cms\Dashboard\Contracts\WidgetInterface
+abstract class Widget extends SavableComponent implements WidgetInterface
 {
     use WidgetTrait;
 

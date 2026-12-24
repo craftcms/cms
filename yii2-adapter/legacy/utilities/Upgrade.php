@@ -13,6 +13,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
+use CraftCms\Cms\View\LegacyAssets\UpgradeAsset;
 use function CraftCms\Cms\t;
 use function CraftCms\Cms\template;
 
@@ -44,7 +45,7 @@ class Upgrade extends Utility
 
     public static function contentHtml(): string
     {
-        app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\UpgradeAsset::class);
+        app(InternalAssetRegistry::class)->register(UpgradeAsset::class);
 
         $pluginsService = app(Plugins::class);
         $allPlugins = [];

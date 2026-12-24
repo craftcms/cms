@@ -22,6 +22,7 @@ use craft\services\ElementSources;
 use CraftCms\Cms\Cp\Enums\Appearance;
 use CraftCms\Cms\Cp\FormFields;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\ClientAction;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\CurrentElementIndex;
@@ -910,7 +911,7 @@ class Category extends Element
                 ->status(null)
                 ->ids();
 
-            $sources = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+            $sources = DB::table(Table::RELATIONS)
                 ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                 ->where('targetId', $this->id)
                 ->get();
@@ -918,7 +919,7 @@ class Category extends Element
             $now = now();
 
             foreach ($sources as $source) {
-                $existingAncestorRelations = DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+                $existingAncestorRelations = DB::table(Table::RELATIONS)
                     ->where([
                         'fieldId' => $source->fieldId,
                         'sourceId' => $source->sourceId,
@@ -944,7 +945,7 @@ class Category extends Element
             }
 
             if (!empty($newRelationValues)) {
-                DB::table(\CraftCms\Cms\Database\Table::RELATIONS)
+                DB::table(Table::RELATIONS)
                     ->insert($newRelationValues);
             }
         }

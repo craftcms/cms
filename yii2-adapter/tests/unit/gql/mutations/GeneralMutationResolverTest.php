@@ -21,6 +21,7 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Gql\Resolvers\MutationResolver;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Str;
 use crafttests\fixtures\SectionsFixture;
@@ -203,7 +204,7 @@ class GeneralMutationResolverTest extends TestCase
             'sections' => SectionsFixture::class,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')
             ->andReturn(false);
 
@@ -273,7 +274,7 @@ class GeneralMutationResolverTest extends TestCase
             'one' => $entry,
         ]);
 
-        \CraftCms\Cms\Support\Facades\Elements::partialMock()
+        Elements::partialMock()
             ->shouldReceive('saveElement')->andReturn(true)
             ->shouldReceive('createElementQuery')->andReturn($query);
 

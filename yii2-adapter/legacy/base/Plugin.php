@@ -13,6 +13,7 @@ namespace craft\base;
 use Craft;
 use craft\events\ModelEvent;
 use craft\events\RegisterTemplateRootsEvent;
+use craft\web\Response;
 use craft\web\View;
 use CraftCms\Cms\Plugin\Concerns\HasEditions;
 use CraftCms\Cms\Plugin\Concerns\HasSettings;
@@ -233,7 +234,7 @@ class Plugin extends Module implements PluginInterface
             ? Craft::$app->runAction($route)
             : $this->getUiSettingsResponse();
 
-        if ($response instanceof \craft\web\Response) {
+        if ($response instanceof Response) {
             $response->send();
             $response = $response->getIlluminateResponse();
         }

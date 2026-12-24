@@ -12,6 +12,7 @@ namespace craft\fs;
 
 use Craft;
 use craft\base\LocalFsInterface;
+use craft\config\GeneralConfig;
 use craft\helpers\App;
 use craft\helpers\FileHelper;
 use CraftCms\Yii2Adapter\Filesystem\DiskFs;
@@ -69,7 +70,7 @@ class Local extends DiskFs implements LocalFsInterface
     {
         parent::init();
 
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
         if ($generalConfig->defaultFileMode) {
             $this->visibilityMap[self::VISIBILITY_FILE][self::VISIBILITY_DEFAULT] = $generalConfig->defaultFileMode;
         }

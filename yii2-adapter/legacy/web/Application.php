@@ -9,6 +9,7 @@
 namespace craft\web;
 
 use craft\base\ApplicationTrait;
+use craft\config\GeneralConfig;
 use craft\errors\ExitException;
 use craft\helpers\App;
 use craft\queue\QueueLogBehavior;
@@ -459,7 +460,7 @@ class Application extends \yii\web\Application
      */
     private function _processResourceRequest(): void
     {
-        $generalConfig = \craft\config\GeneralConfig::current();
+        $generalConfig = GeneralConfig::current();
         $request = $this->getRequest();
 
         // Does this look like a resource request?

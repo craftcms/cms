@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * SystemMessages represents a System Messages utility.
@@ -34,7 +35,7 @@ class SystemMessages extends Utility
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::ui();
     }

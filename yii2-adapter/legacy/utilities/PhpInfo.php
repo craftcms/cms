@@ -9,6 +9,7 @@
 namespace craft\utilities;
 
 use craft\base\Utility;
+use CraftCms\Cms\Ui\Ui;
 
 /**
  * PhpInfo represents a PhpInfo dashboard widget.
@@ -39,7 +40,7 @@ class PhpInfo extends Utility
         return \CraftCms\Cms\Utility\Utilities\PhpInfo::icon();
     }
 
-    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    public static function ui(): ?Ui
     {
         return \CraftCms\Cms\Utility\Utilities\PhpInfo::ui();
     }
