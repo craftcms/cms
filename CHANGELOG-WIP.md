@@ -14,6 +14,7 @@
 - Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
 - Users are now sent an email when their account gets locked due to too many failed login attempts. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Resetting a password now unlocks the account, even when `cooldownDuration` is `0`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Dropdown, Radio Buttons, and Button Group fields’ default values can now be overridden from field layouts. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661))
 
 ### Assets
 
@@ -134,6 +135,10 @@
 - Added `craft\fields\linktypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::parseReference()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::referencedElementsCriteria()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Added `craft\fieldlayoutelements\CustomField::$defaultValue`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661))
+- Added `craft\fields\BaseOptionsField::defaultValueOverrideOptions()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661))
+- Added `craft\fields\BaseOptionsField::hasDefaultValueOverride()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661))
+- Added `craft\fields\BaseOptionsField::overrideDefaultValue()`. ([#8688](https://github.com/craftcms/cms/discussions/8688), [#15661](https://github.com/craftcms/cms/discussions/15661))
 
 ### Performance
 

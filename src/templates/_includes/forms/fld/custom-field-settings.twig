@@ -36,6 +36,9 @@
         const $instructionsInput = $("#{{ 'instructions'|namespaceInputId }}");
         const $tipInput = $("#{{ 'tip'|namespaceInputId }}");
         const $warningInput = $("#{{ 'warning'|namespaceInputId }}");
+        const $defaultValueInput = $("#{{ 'default-value'|namespaceInputId }}");
+        const oldFieldId = {{ originalField.id|json_encode|raw }};
+        let oldDefaultValue = null;
 
         componentSelect.on('change', () => {
           const $chip = componentSelect.getComponents().first();
@@ -55,6 +58,17 @@
           $instructionsInput.attr('placeholder', newInstructions);
           $tipInput.attr('placeholder', newTip);
           $warningInput.attr('placeholder', newWarning);
+
+          // The default value options belong to the old field, so only show them while it’s selected
+          const isOldField = $chip.data('id') == oldFieldId;
+          if (!isOldField) {
+            oldDefaultValue ??= $defaultValueInput.val();
+            $defaultValueInput.val('');
+          } else if (oldDefaultValue !== null) {
+            $defaultValueInput.val(oldDefaultValue);
+            oldDefaultValue = null;
+          }
+          $defaultValueInput.closest('.field').toggleClass('hidden', !isOldField);
 
           if (!replaced) {
             // Override the name/handle/instructions/tip/warning for consistency with the old field,
@@ -104,4 +118,14 @@
   {{ block('instructionsField') }}
   {{ block('tipField') }}
   {{ block('warningField') }}
+
+  {% if defaultValueOptions %}
+    {{ forms.selectField({
+      label: 'Default Value'|t('app'),
+      id: 'default-value',
+      name: 'defaultValue',
+      options: defaultValueOptions,
+      value: field.defaultValue,
+    }) }}
+  {% endif %}
 {% endblock %}

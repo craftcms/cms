@@ -20,6 +20,7 @@ use craft\elements\conditions\ElementConditionInterface;
 use craft\elements\conditions\users\UserCondition;
 use craft\elements\User;
 use craft\errors\FieldNotFoundException;
+use craft\fields\BaseOptionsField;
 use craft\fields\ContentBlock;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
@@ -65,6 +66,13 @@ class CustomField extends BaseField
      * @since 5.0.0
      */
     public ?string $handle = null;
+
+    /**
+     * @var string|null The default value override. Only supported by options fields that have a single selected option.
+     * `__blank__` represents an option with an empty value.
+     * @since 5.13.0
+     */
+    public ?string $defaultValue = null;
 
     /**
      * @var string|null The previously-selected field's UUID, if there was one
@@ -358,6 +366,10 @@ class CustomField extends BaseField
         $this->_field->tip = $this->tip ?? $this->_field->tip;
         $this->_field->warning = $this->warning ?? $this->_field->warning;
         $this->_field->required = $this->required;
+
+        if (isset($this->defaultValue) && $this->_field instanceof BaseOptionsField) {
+            $this->_field->overrideDefaultValue($this->defaultValue);
+        }
     }
 
     /**
@@ -493,7 +505,7 @@ class CustomField extends BaseField
     protected function settingsHtml(): ?string
     {
         // Make sure setField() has had a chance to set the default values
-        $this->getField();
+        $field = $this->getField();
 
         return Craft::$app->getView()->renderTemplate('_includes/forms/fld/custom-field-settings.twig', [
             'field' => $this,
@@ -503,6 +515,7 @@ class CustomField extends BaseField
             'defaultTip' => $this->defaultTip(),
             'defaultWarning' => $this->defaultWarning(),
             'labelHidden' => !$this->showLabel(),
+            'defaultValueOptions' => $field instanceof BaseOptionsField ? $field->defaultValueOverrideOptions() : null,
         ]);
     }
 
@@ -567,11 +580,19 @@ class CustomField extends BaseField
     {
         $indicators = parent::selectorIndicators();
 
-        if (isset($this->label) || isset($this->instructions) || isset($this->handle)) {
+        try {
+            $field = $this->getField();
+            $hasDefaultValueOverride = $field instanceof BaseOptionsField && $field->hasDefaultValueOverride();
+        } catch (FieldNotFoundException) {
+            $hasDefaultValueOverride = false;
+        }
+
+        if (isset($this->label) || isset($this->instructions) || isset($this->handle) || $hasDefaultValueOverride) {
             $attributes = array_values(array_filter([
                 isset($this->label) ? Craft::t('app', 'Name') : null,
                 isset($this->instructions) ? Craft::t('app', 'Instructions') : null,
                 isset($this->handle) ? Craft::t('app', 'Handle') : null,
+                $hasDefaultValueOverride ? Craft::t('app', 'Default Value') : null,
             ]));
             array_unshift($indicators, [
                 'label' => Craft::t('app', 'This field’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
