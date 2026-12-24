@@ -346,7 +346,7 @@ class UrlManager extends \yii\web\UrlManager
 
             if (app()->hasDebugModeEnabled()) {
                 Log::debug(Json::encode([
-                    'rule' => 'URL Rule: ' . (method_exists($rule, '__toString') ? $rule->__toString() : get_class($rule)),
+                    'rule' => 'URL Rule: ' . (method_exists($rule, '__toString') ? $rule->__toString() : $rule::class),
                     'match' => $route !== false,
                     'parent' => null,
                 ]), [__METHOD__]);

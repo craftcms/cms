@@ -469,7 +469,7 @@ abstract class Controller extends \yii\web\Controller
 
         $data += array_filter([
             'modelName' => $modelName,
-            'modelClass' => get_class($model),
+            'modelClass' => $model::class,
             ($modelName ?? 'model') => $modelData,
         ]);
 
