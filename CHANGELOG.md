@@ -51,7 +51,6 @@
 - Updated Yii2 to 2.0.56. ([#21900](https://github.com/craftcms/cms/pull/21900))
 - Updated Twig to 3.32.1. ([#21951](https://github.com/craftcms/cms/pull/21951))
 - Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
-- Updated pixelandtonic/graphql-php to 14.11.10.4, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution. ([#21820](https://github.com/craftcms/cms/pull/21820))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where moving a folder in the Assets index could permanently delete files that failed to move. ([#21787](https://github.com/craftcms/cms/issues/21787), [#21874](https://github.com/craftcms/cms/pull/21874))
 - Fixed a bug where generated field condition rules didn’t match number and boolean values correctly. ([#21959](https://github.com/craftcms/cms/pull/21959))
