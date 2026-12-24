@@ -288,7 +288,7 @@ class View extends \yii\web\View
         parent::init();
 
         // Register the control panel hooks
-        $this->hook('cp.elements.element', [$this, 'elementChipHtml']);
+        $this->hook('cp.elements.element', $this->elementChipHtml(...));
     }
 
     /**

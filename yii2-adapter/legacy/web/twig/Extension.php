@@ -38,12 +38,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
     public function getFilters(): array
     {
         return [
-            new TwigFilter('filterByValue', [$this, 'filterByValueFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
-            new TwigFilter('firstWhere', [$this, 'firstWhereFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '6.0.0')]),
-            new TwigFilter('index', [$this, 'indexFilter'], ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '6.0.0')]),
-            new TwigFilter('purify', [$this, 'purifyFilter'], ['is_safe' => ['html']]),
-            new TwigFilter('ucfirst', [$this, 'ucfirstFilter']),
-            new TwigFilter('ucwords', [$this, 'ucwordsFilter'], ['needs_environment' => true]),
+            new TwigFilter('filterByValue', $this->filterByValueFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
+            new TwigFilter('firstWhere', $this->firstWhereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '6.0.0')]),
+            new TwigFilter('index', $this->indexFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '6.0.0')]),
+            new TwigFilter('purify', $this->purifyFilter(...), ['is_safe' => ['html']]),
+            new TwigFilter('ucfirst', $this->ucfirstFilter(...)),
+            new TwigFilter('ucwords', $this->ucwordsFilter(...), ['needs_environment' => true]),
         ];
     }
 

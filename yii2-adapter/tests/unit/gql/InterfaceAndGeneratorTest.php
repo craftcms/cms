@@ -204,8 +204,8 @@ class InterfaceAndGeneratorTest extends TestCase
                 [EntryTypeGenerator::class, 'generateType'],
                 false,
             ],
-            [CategoryInterface::class, fn () => static::mockCategoryGroups(), [CategoryElement::class, 'gqlTypeName']],
-            [TagInterface::class, fn () => static::mockTagGroups(), [TagElement::class, 'gqlTypeName']],
+            [CategoryInterface::class, fn () => static::mockCategoryGroups(), CategoryElement::gqlTypeName(...)],
+            [TagInterface::class, fn () => static::mockTagGroups(), TagElement::gqlTypeName(...)],
         ];
     }
 

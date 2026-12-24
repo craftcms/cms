@@ -2275,10 +2275,7 @@ class StringHelper extends \yii\helpers\StringHelper
     {
         $words = self::toWords($str, true, true);
 
-        return implode('', array_map([
-            static::class,
-            'upperCaseFirst',
-        ], $words));
+        return implode('', array_map(static::upperCaseFirst(...), $words));
     }
 
     /**
