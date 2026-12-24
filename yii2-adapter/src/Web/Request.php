@@ -152,7 +152,7 @@ class Request extends \yii\web\Request
     {
         try {
             return parent::getScriptUrl();
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             // Illuminate request does not provide script URL, thus set up a mock, if Yii fails to determine it
             $this->setScriptUrl('/index.php');
         }
