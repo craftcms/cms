@@ -80,9 +80,7 @@ class TagsController extends Controller
 
             $title = trim($tagGroup->name) ?: t('Edit Tag Group', category: 'yii2-adapter');
         } else {
-            if ($tagGroup === null) {
-                $tagGroup = new TagGroup();
-            }
+            $tagGroup ??= new TagGroup();
 
             $title = t('Create a new tag group', category: 'yii2-adapter');
         }

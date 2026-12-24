@@ -35,9 +35,7 @@ class StringValidator extends \yii\validators\StringValidator
     {
         parent::init();
 
-        if (!isset($this->containsMb4)) {
-            $this->containsMb4 = t('{attribute} cannot contain emoji.');
-        }
+        $this->containsMb4 ??= t('{attribute} cannot contain emoji.');
     }
 
     public function validateAttribute($model, $attribute): void

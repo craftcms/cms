@@ -77,13 +77,9 @@ class AssetLocationValidator extends Validator
             $this->allowedExtensions = Cms::config()->assets->allowedFileExtensions;
         }
 
-        if (!isset($this->disallowedExtension)) {
-            $this->disallowedExtension = t('“{extension}” is not an allowed file extension.');
-        }
+        $this->disallowedExtension ??= t('“{extension}” is not an allowed file extension.');
 
-        if (!isset($this->filenameConflict)) {
-            $this->filenameConflict = t('A file with the name “{filename}” already exists.');
-        }
+        $this->filenameConflict ??= t('A file with the name “{filename}” already exists.');
     }
 
     public function validateAttribute($model, $attribute): void

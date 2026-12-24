@@ -150,12 +150,10 @@ class Globals extends Component
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Sites::getCurrentSite()->id;
 
-        if (!isset($this->_editableGlobalSets[$currentSiteId])) {
-            $this->_editableGlobalSets[$currentSiteId] = Collection::make($this->_allSets($currentSiteId))
-                ->filter(fn (GlobalSet $globalSet) => Gate::check("editGlobalSet:$globalSet->uid"))
-                ->values()
-                ->all();
-        }
+        $this->_editableGlobalSets[$currentSiteId] ??= Collection::make($this->_allSets($currentSiteId))
+            ->filter(fn (GlobalSet $globalSet) => Gate::check("editGlobalSet:$globalSet->uid"))
+            ->values()
+            ->all();
 
         return $this->_editableGlobalSets[$currentSiteId];
     }
@@ -211,9 +209,7 @@ class Globals extends Component
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Sites::getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             return $this->_allSets($siteId)->firstWhere('id', $globalSetId);
@@ -243,9 +239,7 @@ class Globals extends Component
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Sites::getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             /** @var GlobalSet|null $globalSet */
@@ -523,11 +517,9 @@ class Globals extends Component
      */
     private function _allSets(int $siteId): MemoizableArray
     {
-        if (!isset($this->_allGlobalSets[$siteId])) {
-            $this->_allGlobalSets[$siteId] = new MemoizableArray(
-                DeprecatedConcepts::supportsGlobalSets() ? GlobalSet::find()->siteId($siteId)->all() : [],
-            );
-        }
+        $this->_allGlobalSets[$siteId] ??= new MemoizableArray(
+            DeprecatedConcepts::supportsGlobalSets() ? GlobalSet::find()->siteId($siteId)->all() : [],
+        );
 
         return $this->_allGlobalSets[$siteId];
     }

@@ -125,9 +125,7 @@ class SoftDeleteQueryBehavior extends Behavior
      */
     public function getDeletedCondition()
     {
-        if ($this->_deletedCondition === null) {
-            $this->_deletedCondition = $this->defaultDeletedCondition();
-        }
+        $this->_deletedCondition ??= $this->defaultDeletedCondition();
 
         return $this->_deletedCondition;
     }
@@ -145,9 +143,7 @@ class SoftDeleteQueryBehavior extends Behavior
      */
     public function getNotDeletedCondition()
     {
-        if ($this->_notDeletedCondition === null) {
-            $this->_notDeletedCondition = $this->defaultNotDeletedCondition();
-        }
+        $this->_notDeletedCondition ??= $this->defaultNotDeletedCondition();
 
         return $this->_notDeletedCondition;
     }

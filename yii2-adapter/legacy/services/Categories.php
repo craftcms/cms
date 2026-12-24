@@ -722,13 +722,11 @@ class Categories extends Component
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = DB::table('categories')
-                ->join('categorygroups', 'categorygroups.id',
-                    'categories.groupId')
-                ->where('categories.id', $categoryId)
-                ->value('categorygroups.structureId');
-        }
+        $criteria['structureId'] ??= DB::table('categories')
+            ->join('categorygroups', 'categorygroups.id',
+                'categories.groupId')
+            ->where('categories.id', $categoryId)
+            ->value('categorygroups.structureId');
 
         // All categories are part of a structure
         if (!$criteria['structureId']) {

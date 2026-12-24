@@ -59,9 +59,7 @@ class TimeValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = t('{attribute} must be a time.');
-        }
+        $this->message ??= t('{attribute} must be a time.');
 
         if (isset($this->min) && !isset($this->tooEarly)) {
             $this->tooEarly = t('{attribute} must be no earlier than {min}.');

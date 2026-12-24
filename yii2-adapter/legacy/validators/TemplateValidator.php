@@ -32,9 +32,7 @@ class TemplateValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = str_replace('{template}', '{value}', t('Unable to find the template “{template}”.'));
-        }
+        $this->message ??= str_replace('{template}', '{value}', t('Unable to find the template “{template}”.'));
     }
 
     public function validateValue($value): ?array

@@ -613,9 +613,7 @@ class StringHelper extends \yii\helpers\StringHelper
 
         $trimChars = "\t\r\n -_()!~?=+/*\\,.:;\"'[]{}`&";
 
-        if ($length === null) {
-            $length = round(mb_strlen($str) / 2);
-        }
+        $length ??= round(mb_strlen($str) / 2);
 
         if ($search === '') {
             if ($length > 0) {

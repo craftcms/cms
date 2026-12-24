@@ -176,9 +176,7 @@ class GlobalsController extends Controller
             throw new ForbiddenHttpException('User not permitted to edit global set');
         }
 
-        if ($globalSet === null) {
-            $globalSet = $editableGlobalSets[$globalSetHandle];
-        }
+        $globalSet ??= $editableGlobalSets[$globalSetHandle];
 
         // Prep the form tabs & content
         $form = FieldLayoutForm::fromLayout($globalSet->getFieldLayout(), $globalSet);

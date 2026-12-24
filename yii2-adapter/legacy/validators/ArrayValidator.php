@@ -78,9 +78,7 @@ class ArrayValidator extends Validator
             $this->count = null;
         }
 
-        if (!isset($this->message)) {
-            $this->message = t('{attribute} must be an array.');
-        }
+        $this->message ??= t('{attribute} must be an array.');
 
         if (isset($this->min) && !isset($this->tooFew)) {
             $this->tooFew = t('{attribute} should contain at least {min, number} {min, plural, one{item} other{items}}.');

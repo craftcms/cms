@@ -243,9 +243,7 @@ class Db
      */
     public static function getTextualColumnStorageCapacity(string $columnType, ?Connection $db = null): int|null|false
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $shortColumnType = self::parseColumnType($columnType);
 
@@ -289,9 +287,7 @@ class Db
      */
     public static function getTextualColumnTypeByContentLength(int $contentLength, ?Connection $db = null): string
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if ($db->getIsMysql()) {
             // MySQL supports a bunch of non-standard text types
@@ -941,9 +937,7 @@ class Db
      */
     public static function isTypeSupported(string $type, ?Connection $db = null): bool
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         /** @var MysqlSchema|PgsqlSchema $schema */
         $schema = $db->getSchema();
@@ -968,9 +962,7 @@ class Db
      */
     public static function insert(string $table, array $columns, Connection|null $db = null): int
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->insert($table, $columns)
@@ -995,9 +987,7 @@ class Db
      */
     public static function batchInsert(string $table, array $columns, array $rows, Connection|null $db = null): int
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->batchInsert($table, $columns, $rows)
@@ -1037,9 +1027,7 @@ class Db
         bool $updateTimestamp = true,
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->upsert($table, $insertColumns, $updateColumns, $params, $updateTimestamp)
@@ -1070,9 +1058,7 @@ class Db
         bool $updateTimestamp = true,
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->update($table, $columns, $condition, $params, $updateTimestamp)
@@ -1103,9 +1089,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->replace($table, $column, $find, $replace, $condition, $params)
@@ -1130,9 +1114,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         return $db->createCommand()
             ->delete($table, $condition, $params)
@@ -1158,9 +1140,7 @@ class Db
         array $params = [],
         Connection|null $db = null,
     ): int {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $exists = (new Query())
             ->from($table)
@@ -1201,9 +1181,7 @@ class Db
         bool $unique = false,
         Connection|null $db = null,
     ): void {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $indexName = static::findIndex($table, $columns, $unique, $db);
 
@@ -1228,9 +1206,7 @@ class Db
         string|array $columns,
         Connection|null $db = null,
     ): void {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $fkName = static::findForeignKey($table, $columns, $db);
 
@@ -1250,9 +1226,7 @@ class Db
      */
     public static function dropAllForeignKeysToTable(string $table, ?Connection $db = null): void
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $rawTableName = $schema->getRawTableName($table);
@@ -1278,9 +1252,7 @@ class Db
      */
     public static function renameTable(string $table, string $newName, ?Connection $db = null): void
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $rawOldName = $schema->getRawTableName($table);
@@ -1420,9 +1392,7 @@ class Db
      */
     public static function supportsTimeZones(?Connection $db = null): bool
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if ($db->getIsPgsql()) {
             return true;
@@ -1577,9 +1547,7 @@ class Db
             }
         }
 
-        if ($op === null) {
-            $op = $default === 'not' || $default === 'not ' ? '!=' : $default;
-        }
+        $op ??= $default === 'not' || $default === 'not ' ? '!=' : $default;
 
         if ($negate) {
             switch ($op) {
@@ -1738,9 +1706,7 @@ class Db
             $columns = str($columns)->explode(',')->all();
         }
 
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         foreach ($db->getSchema()->findIndexes($tableName) as $name => $index) {
             if ($index['columns'] === $columns && $index['unique'] === $unique) {
@@ -1771,9 +1737,7 @@ class Db
             $columns = str($columns)->explode(',')->all();
         }
 
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         $schema = $db->getSchema();
         $tableName = $schema->getRawTableName($tableName);
@@ -1828,9 +1792,7 @@ class Db
      */
     public static function defaultCollation(?Connection $db = null): string
     {
-        if ($db === null) {
-            $db = self::db();
-        }
+        $db ??= self::db();
 
         if (!$db->getIsMaria() && version_compare($db->getServerVersion(), '8.0', '>=')) {
             return 'utf8mb4_0900_ai_ci';

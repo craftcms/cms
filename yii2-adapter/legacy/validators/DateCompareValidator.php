@@ -66,17 +66,15 @@ class DateCompareValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = match ($this->operator) {
-                '==' => t('{attribute} must be equal to “{compareValueOrAttribute}”.'),
-                '!=' => t('{attribute} must not be equal to “{compareValueOrAttribute}”.'),
-                '>' => t('{attribute} must be greater than “{compareValueOrAttribute}”.'),
-                '>=' => t('{attribute} must be greater than or equal to “{compareValueOrAttribute}”.'),
-                '<' => t('{attribute} must be less than “{compareValueOrAttribute}”.'),
-                '<=' => t('{attribute} must be less than or equal to “{compareValueOrAttribute}”.'),
-                default => throw new InvalidConfigException("Unknown operator: $this->operator"),
-            };
-        }
+        $this->message ??= match ($this->operator) {
+            '==' => t('{attribute} must be equal to “{compareValueOrAttribute}”.'),
+            '!=' => t('{attribute} must not be equal to “{compareValueOrAttribute}”.'),
+            '>' => t('{attribute} must be greater than “{compareValueOrAttribute}”.'),
+            '>=' => t('{attribute} must be greater than or equal to “{compareValueOrAttribute}”.'),
+            '<' => t('{attribute} must be less than “{compareValueOrAttribute}”.'),
+            '<=' => t('{attribute} must be less than or equal to “{compareValueOrAttribute}”.'),
+            default => throw new InvalidConfigException("Unknown operator: $this->operator"),
+        };
     }
 
     public function validateAttribute($model, $attribute): void

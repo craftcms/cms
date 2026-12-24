@@ -48,9 +48,7 @@ class SlugValidator extends Validator
             $this->skipOnEmpty = false;
         }
 
-        if (!isset($this->limitAutoSlugsToAscii)) {
-            $this->limitAutoSlugsToAscii = Cms::config()->slugs->limitAutoToAscii;
-        }
+        $this->limitAutoSlugsToAscii ??= Cms::config()->slugs->limitAutoToAscii;
     }
 
     public function validateAttribute($model, $attribute): void
