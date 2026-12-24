@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\elements\Category as CategoryElement;
@@ -121,7 +122,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Test interfaces running type generators.
      *
-     * @dataProvider interfaceDataProvider
      * @param string $gqlInterfaceClass The interface class being tested
      * @phpstan-param class-string<SingularTypeInterface> $gqlInterfaceClass
      * @param callable $getAllContexts The callback that provides an array of all contexts for generated types
@@ -129,6 +129,7 @@ class InterfaceAndGeneratorTest extends TestCase
      * @param callable|null $generator The type generator that should be called
      * @param bool $preloaded Whether the type sholud be preloaded
      */
+    #[DataProvider('interfaceDataProvider')]
     public function testInterfacesGeneratingTypes(
         string $gqlInterfaceClass,
         callable $getAllContexts,

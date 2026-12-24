@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
 use craft\test\TestCase;
@@ -29,8 +30,8 @@ class EntryMutationResolverTest extends TestCase
      * @param array $arguments
      * @param string $scenario
      * @throws Throwable
-     * @dataProvider saveEntryDataProvider
      */
+    #[DataProvider('saveEntryDataProvider')]
     public function testSavingDraftOrEntrySetsRelevantScenario(array $arguments, string $scenario): void
     {
         $entry = new Entry([
@@ -89,8 +90,8 @@ class EntryMutationResolverTest extends TestCase
      * @param array $arguments
      * @param bool $identifyCalled
      * @throws Throwable
-     * @dataProvider saveNewEntryDataProvider
      */
+    #[DataProvider('saveNewEntryDataProvider')]
     public function testSavingNewEntryDoesNotSearchForIt(array $arguments, bool $identifyCalled): void
     {
         $entry = new Entry([

@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\types\input\File;
 use craft\gql\types\input\Matrix;
@@ -31,9 +32,8 @@ class InputTypeTest extends TestCase
 
     /**
      * Test allowed multiple options for field types.
-     *
-     * @dataProvider multipleOptionsDataProvider
      */
+    #[DataProvider('multipleOptionsDataProvider')]
     public function testMultipleOptions(Field $field, bool $isMulti): void
     {
         $type = $field->getContentGqlMutationArgumentType();
@@ -69,9 +69,8 @@ class InputTypeTest extends TestCase
 
     /**
      * Test Matrix input type normalizing values
-     *
-     * @dataProvider matrixInputValueNormalizerDataProvider
      */
+    #[DataProvider('matrixInputValueNormalizerDataProvider')]
     public function testMatrixInputValueNormalization(array $input, array $normalized): void
     {
         self::assertEquals($normalized, Matrix::normalizeValue($input));

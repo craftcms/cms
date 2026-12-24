@@ -10,6 +10,7 @@ namespace crafttests\unit\web\twig;
 
 use ArrayIterator;
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -838,9 +839,8 @@ class ExtensionTest extends TestCase
     /**
      * @throws LoaderError
      * @throws SyntaxError
-     *
-     * @dataProvider addressFilterDataProvider
      */
+    #[DataProvider('addressFilterDataProvider')]
     public function test_address_filter(string $renderString, array $variables, string $expected): void
     {
         $this->testRenderResult($expected, $renderString, $variables);
@@ -1272,9 +1272,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider collectFunctionDataProvider
-     */
+    #[DataProvider('collectFunctionDataProvider')]
     public function test_collect_function(string $expectedClass, array $items): void
     {
         $this->testRenderResult(

@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\Craft as CraftTest;
 use craft\test\mockclasses\arrayable\ExampleArrayable;
@@ -63,10 +64,10 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider normalizeObjectTemplateDataProvider
      * @param string $expected
      * @param string $template
      */
+    #[DataProvider('normalizeObjectTemplateDataProvider')]
     public function testNormalizeObjectTemplate(string $expected, string $template): void
     {
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
@@ -84,12 +85,12 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider resolveTemplateDataProvider
      * @param string|false $expected
      * @param string $name
      * @param string|null $templateMode
      * @throws Exception
      */
+    #[DataProvider('resolveTemplateDataProvider')]
     public function testResolveTemplate(string|false $expected, string $name, ?string $templateMode = null): void
     {
         Sites::setCurrentSite(Sites::getSiteByHandle('default'));
@@ -106,7 +107,6 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider privateResolveTemplateDataProvider
      * @param string|null $expected
      * @param string $basePath
      * @param string $name
@@ -114,6 +114,7 @@ class ViewTest extends TestCase
      * @param string[]|null $indexTemplateFilenames
      * @throws ReflectionException
      */
+    #[DataProvider('privateResolveTemplateDataProvider')]
     public function testPrivateResolveTemplate(
         ?string $expected,
         string $basePath,
@@ -158,7 +159,6 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider renderObjectTemplateDataProvider
      * @param string $expected
      * @param string $template
      * @param mixed $object
@@ -166,6 +166,7 @@ class ViewTest extends TestCase
      * @throws Exception
      * @throws Throwable
      */
+    #[DataProvider('renderObjectTemplateDataProvider')]
     public function testRenderObjectTemplate(string $expected, string $template, mixed $object, array $variables = []): void
     {
         self::assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables));
@@ -241,44 +242,44 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider namespaceInputsDataProvider
      * @param string $expected
      * @param string $html
      * @param string|null $namespace
      * @param bool $otherAttributes
      */
+    #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, ?string $namespace = null, bool $otherAttributes = true): void
     {
         self::assertSame($expected, $this->view->namespaceInputs($html, $namespace, $otherAttributes));
     }
 
     /**
-     * @dataProvider namespaceInputNameDataProvider
      * @param string $expected
      * @param string $string
      * @param string|null $namespace
      */
+    #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputName($string, $namespace));
     }
 
     /**
-     * @dataProvider namespaceInputIdDataProvider
      * @param string $expected
      * @param string $string
      * @param string|null $namespace
      */
+    #[DataProvider('namespaceInputIdDataProvider')]
     public function testNamespaceInputId(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputId($string, $namespace));
     }
 
     /**
-     * @dataProvider getTemplateRootsDataProvider
      * @param array $expected
      * @param array $roots
      */
+    #[DataProvider('getTemplateRootsDataProvider')]
     public function testGetTemplateRoots(array $expected, array $roots): void
     {
         $originalRegistry = app(TemplateRoots::class);

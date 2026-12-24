@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use craft\errors\GqlException;
 use craft\gql\directives\FormatDateTime;
 use craft\gql\GqlEntityRegistry;
@@ -36,9 +37,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test the serialization of scalar data types
      *
-     * @dataProvider serializationDataProvider
      * @throws Error
      */
+    #[DataProvider('serializationDataProvider')]
     public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
     {
         self::assertSame($match, $type->serialize($testValue));
@@ -47,9 +48,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingValueDataProvider
      * @throws Error
      */
+    #[DataProvider('parsingValueDataProvider')]
     public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
@@ -76,9 +77,9 @@ class ScalarTypesTest extends TestCase
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingLiteralDataProvider
      * @throws Exception
      */
+    #[DataProvider('parsingLiteralDataProvider')]
     public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
