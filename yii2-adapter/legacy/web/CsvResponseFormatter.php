@@ -25,6 +25,7 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
     /**
      * @var string the Content-Type header for the response
      */
+    #[\Override]
     public string $contentType = 'text/csv';
 
     /**

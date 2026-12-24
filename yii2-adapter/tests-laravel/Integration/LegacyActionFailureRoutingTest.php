@@ -43,6 +43,7 @@ class ActionFailureTestController extends \craft\web\Controller
 {
     public $enableCsrfValidation = false;
 
+    #[\Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionIndex(string $message = 'none'): string

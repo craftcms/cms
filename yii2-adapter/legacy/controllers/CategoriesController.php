@@ -49,6 +49,7 @@ class CategoriesController extends Controller
      */
     public const EVENT_PREVIEW_CATEGORY = 'previewCategory';
 
+    #[\Override]
     protected array|bool|int $allowAnonymous = ['view-shared-category'];
 
     // Category Groups

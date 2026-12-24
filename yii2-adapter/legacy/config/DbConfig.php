@@ -34,6 +34,7 @@ class DbConfig extends BaseConfig
      */
     public const DRIVER_PGSQL = 'pgsql';
 
+    #[\Override]
     protected ?string $filename = Config::CATEGORY_DB;
 
     /**

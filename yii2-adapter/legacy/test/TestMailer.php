@@ -31,6 +31,7 @@ class TestMailer extends Mailer
      */
     public $callback;
 
+    #[\Override]
     public User|string|array|null $from = 'test@test.craft';
 
     protected function sendMessage($message): bool

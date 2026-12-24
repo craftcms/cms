@@ -55,6 +55,7 @@ class HttpExceptionTestController extends \craft\web\Controller
 {
     public $enableCsrfValidation = false;
 
+    #[\Override]
     protected array|bool|int $allowAnonymous = ['requires-param'];
 
     public function actionProtected(): string

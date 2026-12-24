@@ -29,6 +29,7 @@ use yii\web\ServerErrorHttpException;
  */
 class LivePreviewController extends Controller
 {
+    #[\Override]
     protected array|bool|int $allowAnonymous = ['preview'];
 
     public function beforeAction($action): bool

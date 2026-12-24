@@ -38,6 +38,7 @@ use function CraftCms\Cms\t;
  */
 class SsoController extends Controller
 {
+    #[\Override]
     protected array|bool|int $allowAnonymous = [
         'request' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
         'response' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,

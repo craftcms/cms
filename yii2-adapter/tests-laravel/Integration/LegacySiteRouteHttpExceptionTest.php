@@ -45,6 +45,7 @@ it('preserves the status of Yii HTTP exceptions thrown by site route actions', f
 
 class SiteRouteHttpExceptionTestController extends \craft\web\Controller
 {
+    #[\Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionMissing(): never

@@ -62,6 +62,7 @@ it('keeps CP-prefixed protected legacy actions unavailable to guests during main
 
 class OfflineTestController extends \craft\web\Controller
 {
+    #[\Override]
     protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_OFFLINE;
 
     public function actionIndex(): string
