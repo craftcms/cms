@@ -80,7 +80,7 @@ class Locale extends BaseObject
 
     private ?\CraftCms\Cms\Translation\Formatter $newFormatter = null;
 
-    private \CraftCms\Cms\Translation\Locale $newLocale;
+    private readonly \CraftCms\Cms\Translation\Locale $newLocale;
 
     /**
      * Constructor.

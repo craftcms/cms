@@ -8,7 +8,7 @@ use RuntimeException;
 
 class MigrationWrapper extends Migration
 {
-    private object $migration;
+    private readonly object $migration;
 
     public function __construct(
         string $migrationClass,

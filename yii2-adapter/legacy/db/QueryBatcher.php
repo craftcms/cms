@@ -34,8 +34,8 @@ class QueryBatcher implements Batchable
      * :::
      */
     public function __construct(
-        private QueryInterface|Builder $query,
-        private ?YiiConnection $db = null,
+        private readonly QueryInterface|Builder $query,
+        private readonly ?YiiConnection $db = null,
     ) {
     }
 

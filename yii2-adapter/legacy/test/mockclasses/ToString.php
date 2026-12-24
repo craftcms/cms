@@ -17,7 +17,7 @@ namespace craft\test\mockclasses;
  */
 class ToString
 {
-    private string $_string;
+    private readonly string $_string;
 
     public function __construct(string $string)
     {

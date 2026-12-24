@@ -24,7 +24,7 @@ use yii\web\HttpException as YiiHttpException;
 class LegacyMiddleware
 {
     public function __construct(
-        private Application $app,
+        private readonly Application $app,
     ) {
     }
 
