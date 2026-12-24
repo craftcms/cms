@@ -63,7 +63,7 @@ class Element extends BaseModel
      */
     public function canonical(): BelongsTo
     {
-        return $this->belongsTo(Element::class, 'canonicalId');
+        return $this->belongsTo(self::class, 'canonicalId');
     }
 
     /**

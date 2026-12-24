@@ -1547,11 +1547,11 @@ class Asset extends Element
         ];
 
         // Is the volume’s source enabled?
-        if (ElementSources::sourceExists(Asset::class, "volume:$volume->uid")) {
+        if (ElementSources::sourceExists(self::class, "volume:$volume->uid")) {
             $volumes = Volumes::getViewableVolumes();
 
             // Filter out any volumes that don’t have an enabled source
-            $sources = ElementSources::getSources(Asset::class);
+            $sources = ElementSources::getSources(self::class);
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources->all())));
             $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
