@@ -379,4 +379,42 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
         self::assertSame($touchedTimestamp, $page->dateUpdated->getTimestamp());
         self::assertFalse($this->elements->isTouchedByUser($page, $user->id));
     }
+
+    /**
+     * Saving a nested element whose owner hasn't been saved yet (and therefore has no ID)
+     * shouldn't throw, and a saved ancestor above the unsaved owner should still be touched.
+     * This is what Commerce does when it copies a customer's primary address onto a new,
+     * unsaved cart. See https://github.com/craftcms/cms/issues/22042
+     */
+    public function testSavingNestedElementWithUnsavedOwner(): void
+    {
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        $page->setFieldValue('testOuterMatrix', [
+            'new1' => ['type' => 'testOuterBlock'],
+        ]);
+        self::assertTrue($this->elements->saveElement($page));
+        $block = Entry::find()->ownerId($page->id)->fieldId($this->outerMatrixField->id)->status(null)->one();
+        self::assertNotNull($block);
+
+        $originalPageDateUpdated = $page->dateUpdated;
+        sleep(1);
+
+        // Point the block at an owner that has no ID yet, whose own owner is the saved page.
+        $unsavedOwner = new Entry();
+        $unsavedOwner->setOwner($page);
+        $block->setOwner($unsavedOwner);
+        $block->saveOwnership = false;
+        self::assertNull($unsavedOwner->id);
+        self::assertTrue($this->elements->saveElement($block));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertGreaterThan(
+            $originalPageDateUpdated->getTimestamp(),
+            $page->dateUpdated->getTimestamp(),
+            'Expected the saved ancestor above the unsaved owner to be touched.',
+        );
+    }
 }
