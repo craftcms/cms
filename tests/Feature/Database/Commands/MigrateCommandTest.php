@@ -135,6 +135,63 @@ it('keeps a site that is already down in maintenance mode after migrating', func
     }
 });
 
+it('brings a site a failed migration run left down back up after migrating', function () {
+    DB::table(Table::MIGRATIONS)->delete();
+    app()->maintenanceMode()->activate(['craftMigrate' => true]);
+
+    try {
+        artisan('craft:migrate:all', ['--track' => 'craft', '--force' => true, '--no-backup' => true, '--no-interaction' => true])
+            ->expectsOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0)
+            ->and(app()->isDownForMaintenance())->toBeFalse();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('brings a site a failed migration run left down back up when there is nothing to migrate', function () {
+    app()->maintenanceMode()->activate(['craftMigrate' => true]);
+
+    try {
+        artisan('craft:migrate:all', ['--force' => true, '--no-backup' => true, '--noContent' => true])
+            ->expectsOutputToContain('No new migrations found.')
+            ->expectsOutputToContain('Application is now live.')
+            ->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeFalse();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('marks the site as down for migrations when a migration fails', function () {
+    $migrator = Mockery::mock(Migrator::class);
+    $migrator->expects('getTrack')->andReturn('custom');
+    $migrator->expects('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
+    $migrator->allows('setOutput')->andReturnSelf();
+    $migrator->allows('getMigrationName')->andReturn('Custom migration');
+    $migrator->expects('run')->once()->andThrow(new RuntimeException('Migration failed.'));
+
+    MigrateCommand::registerMigrator(fn () => $migrator);
+
+    try {
+        artisan('craft:migrate:all', [
+            '--force' => true,
+            '--no-backup' => true,
+            '--no-interaction' => true,
+            '--track' => 'custom',
+            '--graceful' => true,
+        ])->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue()
+            ->and(app()->maintenanceMode()->data())->toMatchArray(['craftMigrate' => true]);
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
 it('keeps a site that is already down in maintenance mode when pretending', function () {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
