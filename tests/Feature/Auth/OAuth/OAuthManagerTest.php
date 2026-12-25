@@ -13,10 +13,12 @@ use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserGroupResolver;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\Factory;
 
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\startSession;
 
 beforeEach(function () {
@@ -261,6 +263,17 @@ describe('button rendering', function () {
             ->and($manager->getLoginButtons(true)[0]->toHtml())
             ->toContain('Continue with Test OAuth')
             ->toContain('/admin/oauth/test/redirect');
+    });
+
+    test('site templates render login buttons as links to site URLs', function () {
+        configureOAuthManagerProvider();
+
+        // A visitor-supplied `context=cp` must not reveal the control panel URL
+        $this->app->instance('request', Request::create('/?context=cp'));
+
+        $html = CraftCms\Cms\renderString('{% for button in OAuth.getLoginButtons() %}{{ button }}{% endfor %}', escapeHtml: true);
+
+        expect($html)->toBe('<a href="'.site_url('oauth/test/redirect').'" data-provider="test">Continue with Test OAuth</a>');
     });
 
     test('custom button renderer is used', function () {

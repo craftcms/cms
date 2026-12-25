@@ -14,8 +14,19 @@ use Illuminate\Support\HtmlString;
  */
 class ButtonRenderer implements RendersOAuthButton
 {
+    /**
+     * Renders a `<craft-button>` on pages that load the control panel's web components.
+     * Site templates don't, so they get a plain link.
+     */
     public function handle(ButtonData $button): HtmlString
     {
+        if (! ($button->asWebComponent ?? $button->isCpRequest)) {
+            return new HtmlString(Html::tag('a', Html::encode($button->label), [
+                'href' => $button->url,
+                'data-provider' => $button->provider->handle,
+            ]));
+        }
+
         return new HtmlString(Html::tag('craft-button', Html::encode($button->label), [
             'href' => $button->url,
             'variant' => 'outline',

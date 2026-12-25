@@ -167,7 +167,7 @@ readonly class SessionInfoController
         ];
         $alternativeLoginMethods = $htmlStack->capture(
             fn (): string => implode('', [
-                ...$oauth->getLoginButtons($isCpRequest),
+                ...$oauth->getLoginButtons($isCpRequest, asWebComponents: true),
                 // Skip the control panel login hook on the front end, because its context includes the control panel login URL
                 $isCpRequest ? $templateHooks->invoke('cp.login.alternative-login-methods', $context) : '',
             ]),
