@@ -24,6 +24,11 @@ readonly class Maintenance
      */
     private const string UPDATE_KEY = 'craftUpdate';
 
+    /**
+     * The payload key that marks maintenance mode as turned on by a migration run.
+     */
+    private const string MIGRATE_KEY = 'craftMigrate';
+
     public function __construct(
         private MaintenanceMode $maintenanceMode,
         private ProjectConfig $projectConfig,
@@ -54,8 +59,8 @@ readonly class Maintenance
         if ($enabled) {
             $currentPayload = $active ? $this->maintenanceMode->data() : [];
             $payload = $currentPayload;
-            // Turning it on here keeps it on after a running update finishes
-            unset($payload[self::UPDATE_KEY]);
+            // Turning it on here keeps it on after a running update or migration finishes
+            unset($payload[self::UPDATE_KEY], $payload[self::MIGRATE_KEY]);
 
             if ($retryDuration === null) {
                 unset($payload['retry']);
@@ -102,6 +107,25 @@ readonly class Maintenance
     {
         if ($this->maintenanceMode->active() && ($this->maintenanceMode->data()[self::UPDATE_KEY] ?? false)) {
             $this->maintenanceMode->deactivate();
+        }
+    }
+
+    /**
+     * Whether maintenance mode was turned on by a migration run, rather than by an admin or an update.
+     */
+    public function isDownForMigrations(): bool
+    {
+        return $this->maintenanceMode->active() && ($this->maintenanceMode->data()[self::MIGRATE_KEY] ?? false);
+    }
+
+    /**
+     * Marks maintenance mode as turned on by a migration run, so a later successful run can turn it
+     * back off if this run fails before it gets the chance.
+     */
+    public function markDownForMigrations(): void
+    {
+        if ($this->maintenanceMode->active()) {
+            $this->maintenanceMode->activate([...$this->maintenanceMode->data(), self::MIGRATE_KEY => true]);
         }
     }
 }
