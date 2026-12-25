@@ -16,6 +16,7 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Update\Maintenance;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
@@ -76,6 +77,8 @@ class MigrateCommand extends Command implements Isolatable
 
     private Updates $updates;
 
+    private Maintenance $maintenance;
+
     private Plugins $plugins;
 
     /**
@@ -101,6 +104,7 @@ class MigrateCommand extends Command implements Isolatable
         Updates $updates,
         Plugins $plugins,
         ProjectConfig $projectConfig,
+        Maintenance $maintenance,
     ): int {
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
@@ -108,6 +112,7 @@ class MigrateCommand extends Command implements Isolatable
 
         $this->updates = $updates;
         $this->plugins = $plugins;
+        $this->maintenance = $maintenance;
 
         try {
             if ($this->option('pretend')) {
@@ -214,6 +219,11 @@ class MigrateCommand extends Command implements Isolatable
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
+            // A failed run may have left the site down; with nothing left to migrate, bring it back up
+            if (! $this->option('pretend') && $this->maintenance->isDownForMigrations()) {
+                $this->call(UpCommand::class);
+            }
+
             return true;
         }
 
@@ -260,11 +270,14 @@ class MigrateCommand extends Command implements Isolatable
             return true;
         }
 
-        // A site that's already down, such as for an admin or an update, stays down for whoever took it down
+        // A site that's already down, such as for an admin or an update, stays down for whoever took it down.
+        // A site a failed migration run left down comes back up once the migrations succeed.
         $wasDown = app()->isDownForMaintenance();
+        $downForMigrations = $wasDown && $this->maintenance->isDownForMigrations();
 
         if (! $wasDown) {
             $this->call(DownCommand::class);
+            $this->maintenance->markDownForMigrations();
         }
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
@@ -290,7 +303,7 @@ class MigrateCommand extends Command implements Isolatable
             }
         }
 
-        if (! $wasDown) {
+        if (! $wasDown || $downForMigrations) {
             $this->call(UpCommand::class);
         }
 
