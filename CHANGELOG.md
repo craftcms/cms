@@ -13,6 +13,7 @@
 - Fixed an error that occurred when querying elements with a Site condition rule that referenced a deleted site. ([#22077](https://github.com/craftcms/cms/pull/22077))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22072](https://github.com/craftcms/cms/pull/22072))
 - Fixed a bug where user action menus offered “Copy activation URL…” for accounts that already had a password. ([#22150](https://github.com/craftcms/cms/pull/22150))
+- Fixed a bug where changing a structure section’s propagation method could cause child entries to lose their parent’s URI. ([#22105](https://github.com/craftcms/cms/pull/22105))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22075](https://github.com/craftcms/cms/pull/22075))
 - Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22089](https://github.com/craftcms/cms/pull/22089))
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22089](https://github.com/craftcms/cms/pull/22089))
@@ -21,6 +22,7 @@
 - Fixed errors that could occur when moving assets, saving volumes, or editing images with invalid parameters. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed a bug where the image editor could save an SVG as a PNG. ([#22100](https://github.com/craftcms/cms/pull/22100))
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22100](https://github.com/craftcms/cms/pull/22100))
+- Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22096](https://github.com/craftcms/cms/pull/22096))
 
 ## 5.12.8 - 2026-12-22
 

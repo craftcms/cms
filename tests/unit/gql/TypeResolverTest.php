@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Asset;
@@ -19,7 +20,11 @@ use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\gql\resolvers\elements\GlobalSet as GlobalSetResolver;
 use craft\gql\resolvers\elements\User as UserResolver;
+use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
+use craft\imagetransforms\ImageTransformer;
+use craft\models\ImageTransform;
+use craft\services\ImageTransforms;
 use craft\test\mockclasses\elements\ExampleElement;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
@@ -35,6 +40,7 @@ class TypeResolverTest extends TestCase
     protected function _before(): void
     {
         $gqlService = Craft::$app->getGql();
+        $gqlService->flushCaches();
         $schema = $gqlService->getSchemaById(1000);
         $gqlService->setActiveSchema($schema);
     }
@@ -62,6 +68,65 @@ class TypeResolverTest extends TestCase
             'gqlSchemas' => [
                 'class' => GqlSchemasFixture::class,
             ],
+        ];
+    }
+
+    public function testUnknownTransformOnlyAffectsItsField(): void
+    {
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+            { assets(filename: "shinybrad.png") { filename width @transform(handle: "missing") } }
+            GQL);
+
+        self::assertSame('Invalid transform handle: missing', $result['errors'][0]['message']);
+        self::assertSame(['filename' => 'shinybrad.png', 'width' => null], $result['data']['assets'][0]);
+    }
+
+    public function testImmediateUrlsKeepTheParentOrFieldTransform(): void
+    {
+        $transformer = $this->make(ImageTransformer::class, [
+            'getTransformUrl' => static fn (Asset $asset, ImageTransform $transform, bool $immediately): string => $immediately ? "/$transform->width.jpg" : '/pending',
+        ]);
+        $service = Craft::$app->getImageTransforms();
+        $config = Craft::$app->getConfig()->getGeneral();
+        $immediately = $config->generateTransformsBeforePageLoad;
+        $config->generateTransformsBeforePageLoad = false;
+        Craft::$app->set('imageTransforms', $this->make(ImageTransforms::class, ['getImageTransformer' => $transformer]));
+
+        try {
+            $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<'GQL'
+                query($width: Int = null) { assets(filename: "shinybrad.png") @transform(width: 200) {
+                    parent: url @transform(immediately: true)
+                    field: url(width: 80) @transform(width: null, immediately: true)
+                    variable: url(width: 90) @transform(width: $width, immediately: true)
+                } }
+                GQL);
+        } finally {
+            Craft::$app->set('imageTransforms', $service);
+            $config->generateTransformsBeforePageLoad = $immediately;
+        }
+
+        self::assertSame(['parent' => '/200.jpg', 'field' => '/80.jpg', 'variable' => '/90.jpg'], $result['data']['assets'][0]);
+    }
+
+    #[DataProvider('transformArgumentsProvider')]
+    public function testTransformDirectiveAppliesAfterFieldArguments(string $selection): void
+    {
+        $result = Craft::$app->getGql()->executeQuery(GqlHelper::createFullAccessSchema(), <<<GQL
+            { assets(filename: "shinybrad.png") { $selection } }
+            GQL);
+
+        self::assertArrayNotHasKey('errors', $result);
+        self::assertSame(20, $result['data']['assets'][0]['width']);
+    }
+
+    public static function transformArgumentsProvider(): array
+    {
+        return [
+            'overlapping widths' => ['width(width: 10) @transform(width: 20)'],
+            'null base transform' => ['width(transform: null, width: 10) @transform(width: 20)'],
+            'null string overrides' => ['width @transform(transform: "_20x30_crop", mode: null, position: null, interlace: null)'],
+            'empty field transform' => ['width(immediately: true) @transform(width: 20)'],
+            'empty directive transform' => ['width(width: 20) @transform(immediately: true)'],
         ];
     }
 
