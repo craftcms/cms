@@ -64,7 +64,7 @@ class ProjectConfigRoutes
             while (str_contains($uri, '{*}')) {
                 $name = $index === 1 ? 'any' : 'any'.$index;
                 $index++;
-                if (str_contains($uri, "{{$name}}")) {
+                if (Str::contains($uri, ["{{$name}}", "{{$name}?}", "{{$name}:"])) {
                     continue;
                 }
 
