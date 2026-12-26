@@ -38,6 +38,7 @@
 - Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22139](https://github.com/craftcms/cms/pull/22139))
 - Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22139](https://github.com/craftcms/cms/pull/22139))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
+- Fixed a bug where `getNext()` and `getPrev()` returned `null` for element queries with a positive `offset`. ([#22141](https://github.com/craftcms/cms/pull/22141))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
 - Fixed a bug where Craft rejected date condition rules saved with `minutes`, `hours`, or `days` as the period type. ([#22112](https://github.com/craftcms/cms/pull/22112))
