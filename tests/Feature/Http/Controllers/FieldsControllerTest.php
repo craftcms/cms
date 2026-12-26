@@ -910,6 +910,7 @@ it('rejects malformed field settings', function (string $type, array $settings, 
         : $values)->assertUnprocessable();
 })->with([
     'list for decimals' => [Number::class, ['decimals' => [2]]],
+    'unknown propagation method' => [Matrix::class, ['propagationMethod' => 'invalid']],
     'unknown currency' => [Money::class, ['currency' => 'ZZZ']],
 ])->with(['store', 'renderUi']);
 

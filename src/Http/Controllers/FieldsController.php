@@ -61,6 +61,7 @@ use ReflectionException;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Response;
 use TypeError;
+use ValueError;
 
 use function CraftCms\Cms\t;
 
@@ -528,7 +529,7 @@ class FieldsController
 
         try {
             return $this->fieldsService->createField($config);
-        } catch (TypeError) {
+        } catch (TypeError|ValueError) {
             throw ValidationException::withMessages([$errorPrefix => t('{attribute} is invalid.', ['attribute' => t('Field')])]);
         }
     }

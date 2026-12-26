@@ -114,13 +114,18 @@ it('rejects a new rule without an available generated field', function (array $c
     ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
 })->with([fn () => ['fieldUid' => (string) Str::uuid()], fn () => []]);
 
-it('rejects a posted generated field rule without a field UID', function () {
-    $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
-        ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
-    ]]];
-    $this->payload['value']['conditionRules'] = [['class' => GeneratedFieldConditionRule::class]];
+it('rejects a posted field rule without a field UID', function (string $class) {
+    if ($class === GeneratedFieldConditionRule::class) {
+        $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
+            ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
+        ]]];
+    } else {
+        EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
+    }
+
+    $this->payload['value']['conditionRules'] = [['class' => $class]];
     postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
-});
+})->with([GeneratedFieldConditionRule::class, TextFieldConditionRule::class]);
 
 it('rejects a money input for an unavailable field', function (string $action) {
     $rule = [

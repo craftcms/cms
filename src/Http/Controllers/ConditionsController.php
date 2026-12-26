@@ -103,7 +103,11 @@ readonly class ConditionsController
         try {
             $condition = $this->builder->createCondition($request->array('value'), $request->array('config'));
             $invalidRules = $condition->getConditionRules()->findRules(
-                fn (ConditionRuleInterface $rule): bool => $rule instanceof GeneratedFieldConditionRule && ! isset($rule->fieldUid),
+                fn (ConditionRuleInterface $rule): bool => match (true) {
+                    $rule instanceof GeneratedFieldConditionRule => empty($rule->fieldUid),
+                    $rule instanceof FieldConditionRuleInterface => $rule->getFieldUid() === '',
+                    default => false,
+                },
             );
             if ($invalidRules !== []) {
                 throw new InvalidArgumentException;
