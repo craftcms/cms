@@ -546,7 +546,11 @@ class Assets extends Component
             ]);
 
         if ($parentFolder->path !== null) {
-            $query->andWhere(['like', 'path', Db::escapeForLike($parentFolder->path) . '%', false]);
+            $path = Craft::$app->getDb()->getIsMysql() ? 'CAST(:path AS BINARY)' : ':path';
+            $query->andWhere("SUBSTR([[path]], 1, :length) = $path", [
+                ':length' => mb_strlen($parentFolder->path),
+                ':path' => $parentFolder->path,
+            ]);
         }
 
         if ($orderBy) {
@@ -1147,7 +1151,7 @@ class Assets extends Component
             $query->andWhere(Db::parseNumericParam('parentId', $criteria->parentId));
         }
 
-        if ($criteria->name) {
+        if ($criteria->name !== null) {
             $query->andWhere(Db::parseParam('name', $criteria->name));
         }
 

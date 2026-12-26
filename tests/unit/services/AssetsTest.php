@@ -36,6 +36,30 @@ class AssetsTest extends TestCase
         return ['folders' => ['class' => VolumesFolderFixture::class]];
     }
 
+    public function testFindFolderByNameZero(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $this->storeFolder(1000, 'Photos/');
+        $criteria = ['parentId' => 1000, 'name' => '0'];
+        self::assertNull($assets->findFolder($criteria));
+
+        $id = $this->storeFolder(1000, '0/');
+        self::assertSame([$id], array_keys($assets->findFolders($criteria)));
+    }
+
+    public function testDescendantFolderPathsMatchLiterally(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $parent = $this->storeFolder(1000, 'a%/');
+        $child = $this->storeFolder($parent, 'a%/sub/');
+        $other = $this->storeFolder(1000, 'abc/');
+        $this->storeFolder($other, 'abc/other/');
+
+        $descendants = $assets->getAllDescendantFolders($assets->getFolderById($parent), withParent: false);
+
+        self::assertSame([$child], array_keys($descendants));
+    }
+
     public function testRenameFolderUpdatesSubfoldersWithDifferentlyCasedPaths(): void
     {
         $assets = Craft::$app->getAssets();
