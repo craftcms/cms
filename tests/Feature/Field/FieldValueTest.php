@@ -33,9 +33,10 @@ test('malformed field values normalize to null', function (string $type, mixed $
     [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
 ]);
 
-test('a date field accepts a Carbon datetime', function () {
-    $date = new Date()->normalizeValue(['datetime' => now()->setDateTime(2025, 6, 1, 13, 45)], null);
-    expect($date?->getTimestamp())->toBe(strtotime('2025-06-01 13:45 UTC'));
+test('a date field preserves the instant of a nested Carbon datetime', function () {
+    $input = now('America/Los_Angeles')->setDateTime(2025, 6, 1, 13, 45);
+    $date = new Date()->normalizeValue(['datetime' => $input], null);
+    expect($date?->getTimestamp())->toBe($input->getTimestamp());
 });
 
 test('a link keeps its destination when its options are malformed', function () {

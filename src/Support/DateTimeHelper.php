@@ -120,7 +120,9 @@ class DateTimeHelper
                 $timeZone = $defaultTimeZone;
             }
 
-            if (! empty($value['datetime'])) {
+            if (($value['datetime'] ?? null) instanceof DateTimeInterface) {
+                $dateTime = Date::instance($value['datetime']);
+            } elseif (! empty($value['datetime'])) {
                 if (! is_scalar($value['datetime']) && ! $value['datetime'] instanceof Stringable) {
                     return false;
                 }
