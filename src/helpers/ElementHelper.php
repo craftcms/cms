@@ -162,7 +162,7 @@ class ElementHelper
         }
 
         // If the URL format returns an empty string, the URL format probably wrapped everything in a condition
-        $testUri = self::_renderUriFormat($uriFormat, $element);
+        $testUri = self::renderUriFormat($uriFormat, $element);
         if ($testUri === '') {
             $element->uri = null;
             return;
@@ -187,7 +187,7 @@ class ElementHelper
         for ($i = 1; $i <= $maxSlugIncrement; $i++) {
             $suffix = ($i !== 1) ? $generalConfig->slugWordSeparator . $i : '';
             $element->slug = $originalSlug . $suffix;
-            $testUri = self::_renderUriFormat($uriFormat, $element);
+            $testUri = self::renderUriFormat($uriFormat, $element);
 
             // Make sure we're not over our max length.
             $testUriLen = mb_strlen($testUri);
@@ -206,7 +206,7 @@ class ElementHelper
                     $trimmedSlug = rtrim($trimmedSlug, $generalConfig->slugWordSeparator);
                 }
                 $element->slug = $trimmedSlug . $suffix;
-                $testUri = self::_renderUriFormat($uriFormat, $element);
+                $testUri = self::renderUriFormat($uriFormat, $element);
             }
 
             if (self::_isUniqueUri($testUri, $element)) {
@@ -265,9 +265,10 @@ class ElementHelper
     }
 
     /**
-     * Renders and normalizes a given element URI Format.
+     * Renders and normalizes an element’s URI.
+     * @internal
      */
-    private static function _renderUriFormat(string $uriFormat, ElementInterface $element): string
+    public static function renderUriFormat(string $uriFormat, ElementInterface $element): string
     {
         $variables = [];
 

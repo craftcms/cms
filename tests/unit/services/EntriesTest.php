@@ -21,6 +21,8 @@ use craft\models\Section_SiteSettings;
 use craft\queue\Queue;
 use craft\services\Entries;
 use craft\test\TestCase;
+use craft\web\twig\GlobalsExtension;
+use craft\web\View;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\UserFixture;
 use RuntimeException;
@@ -57,12 +59,37 @@ class EntriesTest extends TestCase
         ];
     }
 
+    public function testValidatingASingleFromTheControlPanelKeepsSiteGlobals(): void
+    {
+        $original = Craft::$app->getView();
+        $view = new View();
+        $view->setTemplateMode(View::TEMPLATE_MODE_CP);
+        Craft::$app->set('view', $view);
+        try {
+            $settings = new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => true,
+                'uriFormat' => 'about/{{ "team" }}',
+            ]);
+            $settings->setSection(new Section(['type' => Section::TYPE_SINGLE]));
+            self::assertTrue($settings->validate());
+            self::assertSame(View::TEMPLATE_MODE_CP, $view->getTemplateMode());
+            $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+            self::assertTrue($view->getTwig()->hasExtension(GlobalsExtension::class));
+        } finally {
+            Craft::$app->set('view', $original);
+        }
+    }
+
     public static function invalidSectionDataProvider(): array
     {
         return [
             'invalid URI' => ['about us', [1000], 'siteSettings.*'],
             'space before a tag' => ['about us/{slug}', [1000], 'siteSettings.*'],
             'unmatched brace' => ['about us{', [1000], 'siteSettings.*'],
+            'invalid expression' => ['{{ 1 + }}', [1000], 'siteSettings.*'],
+            'rendered space' => ['{{ "about us" }}', [1000], 'siteSettings.*'],
+            'rendered collision' => ['{{ "about/team" }}', [1000], 'siteSettings.*'],
             'taken URI' => ['/about//team/', [1000], 'siteSettings.*'],
             'duplicate entry type' => ['about-us', [1000, 1000], 'entryTypes'],
         ];

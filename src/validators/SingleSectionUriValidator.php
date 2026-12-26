@@ -11,11 +11,10 @@ namespace craft\validators;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Entry;
+use craft\helpers\ElementHelper;
 use craft\models\Section_SiteSettings;
-use craft\web\View;
-use Twig\Error\SyntaxError;
-use Twig\Source;
-use Twig\Token;
+use Twig\Error\Error as TwigError;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 
@@ -35,34 +34,30 @@ class SingleSectionUriValidator extends UriFormatValidator
 
         parent::validateAttribute($model, $attribute);
 
-        $uri = preg_replace('~/+~', '/', (string)$model->uriFormat);
-        $literal = $uri;
-        if (str_contains($uri, '{')) {
-            $view = Craft::$app->getView();
-            $source = new Source($view->normalizeObjectTemplate($model->uriFormat), 'URI');
-            try {
-                $tokens = $view->getTwig(View::TEMPLATE_MODE_SITE)->tokenize($source);
-            } catch (SyntaxError) {
-                $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
-                return;
-            }
-
-            $literal = '';
-            while (!$tokens->isEOF()) {
-                $token = $tokens->next();
-                if ($token->test(Token::TEXT_TYPE)) {
-                    $literal .= $token->getValue();
-                }
-            }
+        $section = $model->getSection();
+        $entry = null;
+        if ($section->id && str_contains((string)$model->uriFormat, '{')) {
+            $entry = Entry::find()->sectionId($section->id)->siteId($model->siteId)->status(null)->one();
+        }
+        if (!$entry) {
+            $entry = new Entry();
+            $entry->siteId = $model->siteId;
+            $entry->sectionId = $section->id;
+            $entry->title = $section->name;
+            $entry->postDate = new \DateTime();
         }
 
-        if ($literal !== '' && !(new UriValidator())->validate($literal)) {
+        try {
+            $uri = ElementHelper::renderUriFormat((string)$model->uriFormat, $entry);
+        } catch (TwigError) {
             $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
             return;
         }
 
-        /** @var Section_SiteSettings $model */
-        $section = $model->getSection();
+        if ($uri !== '' && !(new UriValidator())->validate($uri)) {
+            $this->addError($model, $attribute, Craft::t('app', '{attribute} is not a valid URI'));
+            return;
+        }
 
         // Make sure no other elements are using this URI already
         $query = (new Query())
