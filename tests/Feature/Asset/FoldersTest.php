@@ -282,16 +282,29 @@ it('can create a folder named 0 alongside another folder', function () {
     expect($this->folders->findFolder(['parentId' => $root->id, 'name' => '0'])->path)->toBe('0/');
 });
 
-it('only returns folders under the requested parent', function (string $name, string $sibling) {
+it('deletes nested assets without touching files in similarly named folders', function (string $name, string $sibling) {
+    $disk = Storage::fake('test-disk');
     $model = Volume::factory()->create(['disk' => 'test-disk']);
     $volume = app(Volumes::class)->getVolumeById($model->id);
     $parent = $this->folders->ensureFolderByFullPathAndVolume($name, $volume);
-    $child = $this->folders->ensureFolderByFullPathAndVolume("$name/sub", $volume);
-    $this->folders->ensureFolderByFullPathAndVolume("$sibling/other", $volume);
+    $assets = [];
+    foreach ([$name, $sibling] as $folder) {
+        $child = $this->folders->ensureFolderByFullPathAndVolume("$folder/sub", $volume);
+        $assets[$folder] = AssetModel::factory()->create([
+            'volumeId' => $volume->id,
+            'folderId' => $child->id,
+            'filename' => 'file.txt',
+            'kind' => 'text',
+        ]);
+        $disk->put("$folder/sub/file.txt", $folder);
+    }
 
-    $descendants = $this->folders->getAllDescendantFolders($parent, withParent: false);
+    $this->folders->deleteFoldersByIds($parent->id);
 
-    expect(array_keys($descendants))->toBe([$child->id]);
+    $disk->assertMissing("$name/sub/file.txt");
+    expect(DB::table(Table::ELEMENTS)->where('id', $assets[$name]->id)->exists())->toBeFalse()
+        ->and($disk->get("$sibling/sub/file.txt"))->toBe($sibling)
+        ->and(AssetModel::find($assets[$sibling]->id))->not->toBeNull();
 })->with([['a%', 'abc'], ['a_b', 'axb']]);
 
 it('keeps the folder hierarchy when mirroring paths that differ in case', function () {
