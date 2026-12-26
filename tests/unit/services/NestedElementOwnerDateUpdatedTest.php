@@ -396,4 +396,36 @@ class NestedElementOwnerDateUpdatedTest extends TestCase
         self::assertTrue($this->elements->saveElement($address), implode(', ', $address->getFirstErrors()));
         $this->elements->deleteElement($address, true);
     }
+
+    /**
+     * Saving a nested element whose owner hasn’t been saved yet should still touch the saved ancestors
+     * above that owner.
+     *
+     * @see https://github.com/craftcms/cms/issues/22042
+     */
+    public function testSavingNestedElementWithUnsavedOwnerTouchesSavedAncestor(): void
+    {
+        $page = new Entry();
+        $page->sectionId = $this->section->id;
+        $page->typeId = $this->pageEntryType->id;
+        $page->title = 'Test Page';
+        self::assertTrue($this->elements->saveElement($page));
+        $originalDateUpdated = $page->dateUpdated->getTimestamp();
+        sleep(1);
+
+        $outerBlock = new Entry();
+        $outerBlock->fieldId = $this->outerMatrixField->id;
+        $outerBlock->typeId = $this->outerBlockEntryType->id;
+        $outerBlock->setOwner($page);
+
+        $innerBlock = new Entry();
+        $innerBlock->fieldId = $this->innerMatrixField->id;
+        $innerBlock->typeId = $this->innerBlockEntryType->id;
+        $innerBlock->setOwner($outerBlock);
+        $innerBlock->saveOwnership = false;
+        self::assertTrue($this->elements->saveElement($innerBlock), implode(', ', $innerBlock->getFirstErrors()));
+
+        $page = Entry::find()->id($page->id)->status(null)->one();
+        self::assertGreaterThan($originalDateUpdated, $page->dateUpdated->getTimestamp());
+    }
 }
