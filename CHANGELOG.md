@@ -36,6 +36,8 @@
 - Fixed a bug where Time fields took the date into account when validating minimum and maximum times. ([#22109](https://github.com/craftcms/cms/pull/22109))
 - Fixed a bug where `craft:fields:merge` resaved elements that didn’t use any of the relation fields being merged. ([#22111](https://github.com/craftcms/cms/pull/22111))
 - Fixed an error that occurred when `craft:fields:merge` was passed an invalid field handle. ([#22111](https://github.com/craftcms/cms/pull/22111))
+- Fixed a bug where Craft could apply a review decision to the wrong draft. ([#22161](https://github.com/craftcms/cms/pull/22161))
+- Fixed a bug where admins could override an earlier review after a draft was resubmitted. ([#22161](https://github.com/craftcms/cms/pull/22161))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
