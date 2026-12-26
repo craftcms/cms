@@ -47,6 +47,7 @@
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where the GraphQL API returned a 500 instead of a 401 for invalid access tokens when OAuth keys were missing. ([#22158](https://github.com/craftcms/cms/pull/22158))
 - Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22126](https://github.com/craftcms/cms/pull/22126))
+- Fixed an error that occurred when a GraphQL mutation requested the saved entry’s `drafts` or `revisions`. ([#22136](https://github.com/craftcms/cms/pull/22136))
 - Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22139](https://github.com/craftcms/cms/pull/22139))
 - Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22139](https://github.com/craftcms/cms/pull/22139))
 - Fixed a bug where GraphQL mutations could create unpublished drafts of nested entries without an owner. ([#22137](https://github.com/craftcms/cms/pull/22137))
