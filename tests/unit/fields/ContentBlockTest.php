@@ -117,6 +117,13 @@ class ContentBlockTest extends TestCase
         return (int)Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
     }
 
+    public function testMalformedNestedFields(): void
+    {
+        $entry = new Entry(['sectionId' => $this->section->id, 'typeId' => $this->entryType->id]);
+        $entry->setFieldValueFromRequest('testBlock', ['fields' => 'x']);
+        self::assertNull($entry->getFieldValue('testBlock')->getFieldValue('blockText'));
+    }
+
     public function testResavingEntriesWithTheirRevisionsPreservesContentBlocks(): void
     {
         $expected = [];

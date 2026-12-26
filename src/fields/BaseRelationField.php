@@ -828,7 +828,7 @@ JS, [
             ->siteId($this->targetSiteId($element));
 
         if (is_array($value)) {
-            $value = array_values(array_filter($value));
+            $value = array_values(array_filter($value, fn ($id): bool => $id && is_numeric($id)));
             $query->andWhere(['elements.id' => $value]);
             if ($value !== []) {
                 $query->orderBy([new FixedOrderExpression('elements.id', $value, Craft::$app->getDb())]);

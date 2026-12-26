@@ -452,6 +452,10 @@ class Addresses extends Field implements
                 $address->enabled = (bool)$addressData['enabled'];
             }
 
+            if (isset($addressData['countryCode']) && $addressData['countryCode'] === '') {
+                unset($addressData['countryCode']);
+            }
+
             foreach ($nativeFields as $field) {
                 if (isset($addressData[$field])) {
                     $address->$field = $addressData[$field];
@@ -465,7 +469,7 @@ class Addresses extends Field implements
                 $address->setFieldParamNamespace("$baseAddressFieldNamespace.$addressId.fields");
             }
 
-            if (isset($addressData['fields'])) {
+            if (is_array($addressData['fields'] ?? null)) {
                 if ($fromRequest) {
                     // Respect field layout conditions
                     ElementHelper::setNestedFieldValuesFromRequest($address, $addressData['fields']);
