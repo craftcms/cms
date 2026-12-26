@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Workflow;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
@@ -55,17 +56,22 @@ readonly class WorkflowContentChanges
 
     public function handleElementPersisted(ElementPersisted $event): void
     {
-        $draftIds = $this->writes[$event->element] ?? [];
-        unset($this->writes[$event->element]);
+        $element = $event->element;
+        $draftIds = $this->writes[$element] ?? [];
+        unset($this->writes[$element]);
 
-        if (
-            $draftIds === [] ||
-            ($event->element->getDirtyAttributes() === [] && $event->element->getDirtyFields() === [])
-        ) {
+        if ($draftIds === []) {
             return;
         }
 
-        if ($this->isApplyingDraft($event->element) && WorkflowRun::query()
+        $dirtyFields = $element->resaving && $element instanceof Element
+            ? $element->getExplicitlyDirtyFields()
+            : $element->getDirtyFields();
+        if ($element->getDirtyAttributes() === [] && $dirtyFields === []) {
+            return;
+        }
+
+        if ($this->isApplyingDraft($element) && WorkflowRun::query()
             ->whereIn('draftId', $draftIds)
             ->where('status', WorkflowStatus::Approved)
             ->exists()) {
