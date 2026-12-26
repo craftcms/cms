@@ -147,7 +147,7 @@ class ElementQueryConditionBuilder extends Component
      */
     public function resolveMutationHistory(Entry $entry, ResolveInfo $info, ArgumentManager $arguments): ?ElementCollection
     {
-        $alias = $this->_historyAlias($info->fieldNodes[0]);
+        $alias = self::mutationAlias($info->fieldNodes[0]);
         $history = $entry->getEagerLoadedElements($alias);
         if ($history !== null) {
             return $history;
@@ -164,7 +164,8 @@ class ElementQueryConditionBuilder extends Component
         return $entry->getEagerLoadedElements($alias);
     }
 
-    private function _historyAlias(FieldNode $node): string
+    /** @internal */
+    public static function mutationAlias(FieldNode $node): string
     {
         return $node->alias ? $node->name->value.'@'.$node->alias->value : $node->name->value;
     }
@@ -747,8 +748,8 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && ! (empty($subNode->alias)) && ! empty($subNode->alias->value)) ? $subNode->alias->value : null;
-                    if ($isMutation && $isSpecialField && in_array($nodeName, ['drafts', 'revisions'], true)) {
-                        $alias = $this->_historyAlias($subNode);
+                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['drafts', 'revisions'], true))) {
+                        $alias = self::mutationAlias($subNode);
                     }
 
                     // If they're angling for the count field, alias it so each count field gets their own eager-load arguments.

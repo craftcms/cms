@@ -10,6 +10,7 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use GraphQL\Type\Definition\ResolveInfo;
+use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Facades\Gate;
 use Override;
 
@@ -33,6 +34,10 @@ class Entry extends Element
         /** @var EntryElement $source */
         $fieldName = $resolveInfo->fieldName;
 
+        if (in_array($fieldName, ['drafts', 'revisions'], true) && Type::getNamedType($resolveInfo->returnType) !== EntryInterface::getType()) {
+            return parent::resolve($source, $arguments, $context, $resolveInfo);
+        }
+
         $value = match ($fieldName) {
             'sectionId' => $source->sectionId,
             'fieldId' => $source->fieldId,
@@ -49,7 +54,7 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
-            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && $resolveInfo->fieldNodes[0]->selectionSet && isset($context['conditionBuilder'], $context['argumentManager'])
+            'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation' && isset($context['conditionBuilder'], $context['argumentManager'])
                 ? $context['conditionBuilder']->resolveMutationHistory($source, $resolveInfo, $context['argumentManager'])
                 : parent::resolve($source, $arguments, $context, $resolveInfo),
             default => parent::resolve($source, $arguments, $context, $resolveInfo),

@@ -632,6 +632,12 @@ class GqlHelper
         /** @var ElementQueryConditionBuilder|null $conditionBuilder */
         $conditionBuilder = $context['conditionBuilder'] ?? null;
 
+        if ($source instanceof ElementInterface && isset($resolveInfo->fieldNodes[0]->alias) && $resolveInfo->operation->operation === 'mutation') {
+            $alias = ElementQueryConditionBuilder::mutationAlias($resolveInfo->fieldNodes[0]);
+
+            return $source->getEagerLoadedElements($alias) !== null ? $alias : $resolveInfo->fieldName;
+        }
+
         if ($isAlias) {
             $cannotBeAliased = $conditionBuilder && ! $conditionBuilder->canNodeBeAliased($fieldName);
             $aliasNotEagerLoaded = ! $source instanceof ElementInterface || $source->getEagerLoadedElements($fieldName) === null;

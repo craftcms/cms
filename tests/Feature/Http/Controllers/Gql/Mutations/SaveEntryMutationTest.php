@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
@@ -121,17 +122,24 @@ GRAPHQL)
         ]);
 });
 
-it('returns a plain text field named drafts after saving an entry', function () {
+it('returns custom fields named drafts and revisions after saving an entry', function () {
     $field = Field::factory()->create(['handle' => 'drafts', 'type' => PlainText::class]);
-    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'book']);
+    $table = Field::factory()->create(['handle' => 'revisions', 'type' => Table::class, 'settings' => [
+        'columns' => ['col1' => ['heading' => 'Note', 'handle' => 'note', 'type' => 'singleline']],
+    ]]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid]),
+        new CustomField(config: ['fieldUid' => $table->uid]),
+    ]))->create(['handle' => 'book']);
     Section::factory()->withEntryTypes($entryType)->create(['handle' => 'books']);
     EntryTypes::refreshEntryTypes();
     Fields::refreshFields();
     gqlActivateFullAccessSchema();
 
-    graphQL('mutation { saved: save_books_book_Entry(title: "Book", drafts: "Draft text") { drafts } }')
+    graphQL('mutation { saved: save_books_book_Entry(title: "Book", drafts: "Draft text", revisions: [{note: "First"}]) { drafts revisions { note } } }')
         ->assertJsonMissingPath('errors')
-        ->assertJsonPath('data.saved.drafts', 'Draft text');
+        ->assertJsonPath('data.saved.drafts', 'Draft text')
+        ->assertJsonPath('data.saved.revisions', [['note' => 'First']]);
 });
 
 it('merges overlapping draft selections on related entries in a mutation', function () {
@@ -147,6 +155,9 @@ it('merges overlapping draft selections on related entries in a mutation', funct
     graphQL(<<<GRAPHQL
         mutation {
           saved: save_books_book_Entry(title: "Book", related: [{$entry->id}]) {
+            title: related { id }
+            parent: related(id: -1) { id }
+            actualParent: parent { id }
             related {
               ... on article_Entry { drafts { revisions { id } } }
               drafts { id }
@@ -155,6 +166,9 @@ it('merges overlapping draft selections on related entries in a mutation', funct
         }
         GRAPHQL)
         ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.saved.title', [['id' => (string) $entry->id]])
+        ->assertJsonPath('data.saved.parent', [])
+        ->assertJsonPath('data.saved.actualParent', null)
         ->assertJsonPath('data.saved.related.0.drafts.0.id', (string) $draft->id)
         ->assertJsonPath('data.saved.related.0.drafts.0.revisions', []);
 });
