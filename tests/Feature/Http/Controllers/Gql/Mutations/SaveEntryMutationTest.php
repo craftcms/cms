@@ -348,7 +348,7 @@ it('rejects nested entries without a valid owner', function (string $mutation, s
     'missing owner' => ['Entry(ownerId: 999999, title: "Block")', 'No such owner exists'],
 ]);
 
-it('creates a nested entry for an owner with the save entry mutation', function () {
+it('keeps the owner when updating a nested entry by ID', function () {
     $blocks = createGraphqlBlocksField();
     $ownerType = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $blocks->uid])]))
@@ -375,6 +375,14 @@ GRAPHQL)->assertOk();
         ->toBe([(int) $response->json('data.save_blocksField_block_Entry.id')]);
 
     $id = $response->json('data.save_blocksField_block_Entry.id');
+    graphQL(<<<GRAPHQL
+mutation {
+  save_blocksField_block_Entry(id: $id, title: "Updated") { title ownerId }
+}
+GRAPHQL)->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.save_blocksField_block_Entry.title', 'Updated')
+        ->assertJsonPath('data.save_blocksField_block_Entry.ownerId', $owner->id);
+
     graphQL("mutation { save_blocksField_block_Entry(id: $id, ownerId: 999999) { id } }")
         ->assertJsonPath('errors.0.message', 'No such owner exists');
 
