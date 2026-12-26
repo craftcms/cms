@@ -152,7 +152,12 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $entry->validate(['title', 'slug']);
         if ($format !== null && ! $propagating) {
+            $slug = $entry->slug;
             Elements::setElementUri($entry);
+            if ($entry->slug !== $slug) {
+                $entry->updateTitle();
+                $entry->validate(['title', 'slug']);
+            }
         }
     }
 

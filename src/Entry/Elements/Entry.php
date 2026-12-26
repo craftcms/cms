@@ -1821,6 +1821,8 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     {
         $this->pendingSection = $section;
         $this->pendingUriFormat = $uriFormat;
+        $this->trashed = false;
+        $this->dateDeleted = null;
         $this->sectionId = $section->id;
         $types = $section->getEntryTypes();
         if ($types) {

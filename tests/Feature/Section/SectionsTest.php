@@ -391,6 +391,25 @@ it('checks the URI of the entry retained when converting a channel to a Single',
         ->and(EntryElement::find()->id($entry->id)->one()->uri)->toBe('about/team');
 });
 
+it('checks a restored Single URI without restoring the entry on failure', function () {
+    $type = EntryType::factory()->create();
+    $model = Section::factory()->withEntryTypes($type)->create(['type' => SectionType::Channel, 'handle' => 'team']);
+    $entry = Entry::factory()->forSection($model)->forEntryType($type)->createElement(['slug' => 'team']);
+    Elements::deleteElement($entry);
+    $this->sections->refreshSections();
+    ProjectConfig::rebuild();
+    $config = ProjectConfig::get();
+    $section = $this->sections->getSectionById($model->id);
+    $section->type = SectionType::Single;
+    $settings = $section->getSiteSettings()[Sites::getPrimarySite()->id];
+    $settings->hasUrls = true;
+    $settings->uriFormat = '{{ object.trashed or object.dateDeleted ? "team" : "bad uri" }}';
+    expect($this->sections->saveSection($section))->toBeFalse()
+        ->and($section->errors()->has("siteSettings[$settings->siteId].uriFormat"))->toBeTrue()
+        ->and(ProjectConfig::get())->toBe($config)
+        ->and(EntryElement::find()->id($entry->id)->trashed()->status(null)->exists())->toBeTrue();
+});
+
 it('checks all sites when converting a non-propagating channel to a Single', function () {
     $primary = Sites::getPrimarySite()->id;
     $other = Site::factory()->create()->id;
@@ -597,7 +616,12 @@ it('uses the pending Single slug on new sites and sites with shared slugs', func
         'name' => 'Team',
         'handle' => 'team',
         'type' => SectionType::Single,
-        'entryTypes' => [EntryType::factory()->create(['slugTranslationMethod' => $existing ? 'none' : 'site'])->id],
+        'entryTypes' => [EntryType::factory()->create([
+            'slugTranslationMethod' => $existing ? 'none' : 'site',
+            'hasTitleField' => false,
+            'titleFormat' => '{slug}',
+            'titleTranslationMethod' => 'none',
+        ])->id],
         'siteSettings' => [new SectionSiteSettingsData([
             'siteId' => Sites::getPrimarySite()->id,
             'hasUrls' => true,
@@ -634,7 +658,7 @@ it('uses the pending Single slug on new sites and sites with shared slugs', func
     ])]);
     expect($section->validate())->toBeFalse()
         ->and($section->errors()->has("siteSettings[$site->id].uriFormat"))->toBeTrue();
-    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team-2" ? "about/team" : "bad uri" }}';
+    $section->getSiteSettings()[$site->id]->uriFormat = '{{ slug == "team-2" and title == slug ? "about/team" : "bad uri" }}';
     expect($this->sections->saveSection($section))->toBeTrue()
         ->and(EntryElement::find()->sectionId($section->id)->siteId($site->id)->one()->uri)->toBe('about/team');
 })->with(['new site' => false, 'shared slug' => true]);
