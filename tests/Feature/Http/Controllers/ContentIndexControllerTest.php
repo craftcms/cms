@@ -23,6 +23,7 @@ use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Assets;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
@@ -143,6 +144,26 @@ it('includes the field layout IDs of table rows that can be compared', function 
             ->where('data.0.capabilities.comparable', true)
             ->where('data.0.fieldLayoutId', $entry->getFieldLayout()->id)
         );
+});
+
+it('leaves the Link column blank for entry types without the field', function () {
+    $target = EntryModel::factory()->title('Contact us')->createElement();
+    $fixture = EntryModel::factory()
+        ->withField('contactLink', Link::class, ['types' => ['entry']], value: [
+            'type' => 'entry',
+            'value' => "{entry:$target->id@$target->siteId:url}",
+        ])
+        ->createElementWithFields();
+    $column = 'field:'.$fixture->field('contactLink')->uid;
+
+    $rows = collect(get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => [$column],
+    ]), ['X-Inertia' => 'true'])->assertOk()->json('props.data'))->keyBy('id');
+
+    expect($rows[$fixture->element->id][$column])->toContain('Contact us')
+        ->and($rows[$target->id][$column])->toBe('');
 });
 
 it('renders page inline inputs only for explicitly editable table rows the user can save', function () {
