@@ -90,6 +90,13 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
+it('rejects redirect parameters that decode to neither an array nor a string', function (string $params) {
+    post('/test-flash/success', [
+        'redirect' => Crypt::encrypt('/thanks'),
+        'redirectParams' => $params,
+    ])->assertBadRequest();
+})->with(['5', 'null', 'true']);
+
 it('asSuccess returns JSON for API request', function () {
     postJson('/test-flash/success')
         ->assertOk()

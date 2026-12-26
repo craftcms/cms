@@ -44,6 +44,12 @@ it('routes site requests relative to the site base path', function (string $url,
     'route that repeats the base path' => ['https://localhost/fr/fr/probe?page=2', 'fr/probe'],
 ]);
 
+it('routes an encoded slash after the site base path', function () {
+    Route::middleware(['craft', 'craft.web'])->get('news', fn () => Sites::getCurrentSite()->handle);
+
+    $this->get('/fr%2Fnews')->assertOk()->assertContent('french');
+});
+
 it('routes site requests under a base path with encoded characters', function (string $baseUrl) {
     Site::factory()->create(['handle' => 'japanese', 'baseUrl' => $baseUrl]);
     Sites::refreshSites();

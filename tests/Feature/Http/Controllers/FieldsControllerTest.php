@@ -903,6 +903,16 @@ it('rejects invalid selection conditions before saving a relation field', functi
     expect(FieldModel::where('handle', 'related')->exists())->toBeFalse();
 });
 
+it('rejects malformed field settings', function (string $type, array $settings, string $action) {
+    $values = ['type' => $type, 'name' => 'Price', 'handle' => 'price', 'settings' => $settings];
+    $this->postJson(action([FieldsController::class, $action]), $action === 'renderUi'
+        ? ['values' => $values, 'scope' => []]
+        : $values)->assertUnprocessable();
+})->with([
+    'list for decimals' => [Number::class, ['decimals' => [2]]],
+    'unknown currency' => [Money::class, ['currency' => 'ZZZ']],
+])->with(['store', 'renderUi']);
+
 it('rejects invalid table cell configuration before resolving or saving settings', function (string $action, string $errorPath, array $column) {
     $values = [
         'type' => Table::class,
