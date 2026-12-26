@@ -140,6 +140,8 @@ abstract class BaseOptionsField extends Field implements
      */
     public bool $customOptions = false;
 
+    private ?string $_defaultValueOverride = null;
+
     public function __construct($config = [])
     {
         // Normalize the options
@@ -742,6 +744,88 @@ abstract class BaseOptionsField extends Field implements
     }
 
     /**
+     * Overrides the default value for this field instance.
+     *
+     * The override is ignored if it isn’t one of the field’s options, e.g. because the option has since been removed.
+     * Only fields with a single selected option support it.
+     *
+     * @param string $value The option value, or `__blank__` for an option with an empty value
+     * @since 5.13.0
+     */
+    public function overrideDefaultValue(string $value): void
+    {
+        $this->_defaultValueOverride = $value === '__blank__' ? '' : $value;
+    }
+
+    /**
+     * Returns whether this field instance’s default value is overridden by one of the field’s options.
+     *
+     * @since 5.13.0
+     */
+    public function hasDefaultValueOverride(): bool
+    {
+        return $this->defaultValueOverrideOption() !== null;
+    }
+
+    private function defaultValueOverrideOption(): ?array
+    {
+        if (static::$multi || !isset($this->_defaultValueOverride)) {
+            return null;
+        }
+
+        foreach ($this->options() as $option) {
+            if (isset($option['value']) && (string)$option['value'] === $this->_defaultValueOverride) {
+                return $option;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the options for the “Default Value” field layout setting, or `null` if the field doesn’t support it.
+     *
+     * @since 5.13.0
+     */
+    public function defaultValueOverrideOptions(): ?array
+    {
+        if (static::$multi) {
+            return null;
+        }
+
+        $fieldDefaultLabel = null;
+        $options = [];
+
+        foreach ($this->options() as $option) {
+            if (isset($option['optgroup'])) {
+                $options[] = ['optgroup' => Craft::t('site', $option['optgroup'])];
+                continue;
+            }
+
+            $value = (string)$option['value'];
+            $label = match (true) {
+                (string)$option['label'] !== '' => Craft::t('site', $option['label']),
+                $value !== '' => $value,
+                default => Craft::t('app', 'None'),
+            };
+            $options[] = ['label' => $label, 'value' => $value === '' ? '__blank__' : $value];
+
+            if (!empty($option['default'])) {
+                $fieldDefaultLabel ??= $label;
+            }
+        }
+
+        array_unshift($options, [
+            'label' => $fieldDefaultLabel !== null
+                ? Craft::t('app', 'Use field default ({label})', ['label' => $fieldDefaultLabel])
+                : Craft::t('app', 'Use field default'),
+            'value' => '',
+        ]);
+
+        return $options;
+    }
+
+    /**
      * Returns the default field value.
      *
      * @return string[]|string|null
@@ -758,6 +842,11 @@ abstract class BaseOptionsField extends Field implements
             }
 
             return $defaultValues;
+        }
+
+        $overrideOption = $this->defaultValueOverrideOption();
+        if ($overrideOption) {
+            return $overrideOption['value'];
         }
 
         foreach ($this->options() as $option) {

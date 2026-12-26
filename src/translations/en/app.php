@@ -2130,6 +2130,8 @@ return [
     'Use an authenticator app to verify your identity.' => 'Use an authenticator app to verify your identity.',
     'Use authentication' => 'Use authentication',
     'Use defaults' => 'Use defaults',
+    'Use field default' => 'Use field default',
+    'Use field default ({label})' => 'Use field default ({label})',
     'Use shapes to represent statuses' => 'Use shapes to represent statuses',
     'Use the arrow keys to change position, Tab or Spacebar to drop.' => 'Use the arrow keys to change position, Tab or Spacebar to drop.',
     'Use the loaded project config' => 'Use the loaded project config',
