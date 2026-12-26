@@ -22,6 +22,8 @@
 - Fixed a bug where exporting the Users index’s “Inactive” or “Credentialed” source exported all users. ([#22086](https://github.com/craftcms/cms/pull/22086))
 - Fixed a bug where moving a disabled, pending, or expired entry in a structure didn’t update its URI in other sites. ([#22081](https://github.com/craftcms/cms/pull/22081))
 - Fixed an error that occurred when editing entries inline with the Authors column visible if the source included nested entries. ([#22082](https://github.com/craftcms/cms/pull/22082))
+- Fixed a bug where saving an asset with a `folderId` or `volumeId` param changed its folder or volume without moving its file. ([#22087](https://github.com/craftcms/cms/pull/22087))
+- Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
