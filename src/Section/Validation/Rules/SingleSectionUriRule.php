@@ -13,6 +13,7 @@ use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Twig\Error\Error as TwigError;
@@ -79,6 +80,11 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
 
         try {
             $this->setUri($entry, $section, $site->id, (string) $value);
+            if (mb_strlen((string) $entry->uri) > 255) {
+                $fail(t('{attribute} is not a valid URI', ['attribute' => ':attribute']));
+
+                return;
+            }
             (new ElementUriRule)->validate('uri', (string) $entry->uri, $fail);
         } catch (OperationAbortedException) {
             $message = match (true) {
@@ -104,6 +110,9 @@ class SingleSectionUriRule implements DataAwareRule, ValidationRule
         $entry->siteId = $siteId;
         $entry->prepareForSectionValidation($section, $format);
         $entry->updateTitle();
+        if ($entry->title !== null) {
+            $entry->title = trim(Str::convertLineBreaks($entry->title));
+        }
         Elements::setElementUri($entry);
     }
 

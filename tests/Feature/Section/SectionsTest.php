@@ -411,6 +411,22 @@ it('checks a Single URI against the replacement entry type', function () {
         ->and(ProjectConfig::get())->toBe($config);
 });
 
+it('trims a Single title before inserting it into a URI', function () {
+    $section = new SectionData([
+        'name' => ' Team ',
+        'handle' => 'team',
+        'type' => SectionType::Single,
+        'entryTypes' => [EntryType::factory()->create(['hasTitleField' => true])->id],
+        'siteSettings' => [new SectionSiteSettingsData([
+            'siteId' => Sites::getPrimarySite()->id,
+            'hasUrls' => true,
+            'uriFormat' => 'about/{title}/page',
+        ])],
+    ]);
+    expect($this->sections->saveSection($section))->toBeTrue()
+        ->and(EntryElement::find()->sectionId($section->id)->one()->uri)->toBe('about/Team/page');
+});
+
 it('ignores a retained Single URI when URLs are disabled', function () {
     $section = new SectionData([
         'name' => 'Our Team',

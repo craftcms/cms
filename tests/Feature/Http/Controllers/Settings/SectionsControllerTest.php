@@ -559,6 +559,7 @@ it('leaves project config unchanged when rejecting a section', function (string 
 })->with([
     'duplicate entry type' => ['entryTypes', null],
     'invalid URI' => ['sites', 'about us'],
+    'overlong rendered URI' => ['sites', '{{ "'.str_repeat('a', 256).'" }}'],
     'space before a tag' => ['sites', 'about us/{slug}'],
     'unterminated print tag' => ['sites', '{{foo'],
     'invalid expression' => ['sites', '{{ 1 + }}'],
