@@ -78,6 +78,9 @@ class EntryQueryTest extends TestCase
         return [
             ['not a, B', 'not a, B'],
             ['A, B*', 'A\, B\*'],
+            ['*', '*'],
+            [':empty:', ':empty:'],
+            [':notempty:', ':notempty:'],
             ['and then', 'and th', 'bw'],
         ];
     }
