@@ -101,9 +101,30 @@ class EntriesTest extends TestCase
         }
     }
 
+    public function testSingleUriUsesExistingSlugOnANewSite(): void
+    {
+        $siteA = Craft::$app->getSites()->getPrimarySite()->id;
+        $siteB = Craft::$app->getSites()->getSiteByHandle('testSite1')->id;
+        $section = $this->_makeSection('team', Section::TYPE_SINGLE, $this->entries->getEntryTypeById(1000), [$siteA => 'team']);
+        try {
+            $section->name = 'About Us';
+            $section->setSiteSettings([...$section->getSiteSettings(), new Section_SiteSettings([
+                'siteId' => $siteB,
+                'hasUrls' => true,
+                'uriFormat' => '{{ slug == "team" ? "about/team" : "bad uri" }}',
+            ])]);
+            self::assertTrue($this->entries->saveSection($section));
+            self::assertSame('about/team', Entry::find()->sectionId($section->id)->siteId($siteB)->one()->uri);
+        } finally {
+            $this->entries->deleteSection($section);
+        }
+    }
+
     public static function invalidSectionDataProvider(): array
     {
         return [
+            'missing entry type' => ['about/{type.handle}', [], 'entryTypes'],
+            'invalid site' => ['about', [1000], 'siteSettings.*', 999999],
             'invalid URI' => ['about us', [1000], 'siteSettings.*'],
             'space before a tag' => ['about us/{slug}', [1000], 'siteSettings.*'],
             'unmatched brace' => ['about us{', [1000], 'siteSettings.*'],
@@ -118,7 +139,7 @@ class EntriesTest extends TestCase
     /**
      * @dataProvider invalidSectionDataProvider
      */
-    public function testInvalidSectionLeavesProjectConfigUnchanged(string $uri, array $entryTypes, string $attribute): void
+    public function testInvalidSectionLeavesProjectConfigUnchanged(string $uri, array $entryTypes, string $attribute, ?int $invalidSiteId = null): void
     {
         $siteId = Craft::$app->getSites()->getPrimarySite()->id;
         $section = new Section([
@@ -128,7 +149,7 @@ class EntriesTest extends TestCase
         ]);
         $section->setEntryTypes($entryTypes);
         $section->setSiteSettings([new Section_SiteSettings([
-            'siteId' => $siteId,
+            'siteId' => $invalidSiteId ?? $siteId,
             'hasUrls' => true,
             'uriFormat' => $uri,
         ])]);

@@ -37,9 +37,23 @@ class SingleSectionUriValidator extends UriFormatValidator
         parent::validateAttribute($model, $attribute);
 
         $section = $model->getSection();
+        if ($model->hasErrors('siteId') || $section->hasErrors('entryTypes')) {
+            return;
+        }
+
         $entry = null;
         if ($section->id && str_contains((string)$model->uriFormat, '{')) {
-            $entry = Entry::find()->sectionId($section->id)->siteId($model->siteId)->status(null)->one();
+            $entry = Entry::find()
+                ->sectionId($section->id)
+                ->siteId(array_keys($section->getSiteSettings()))
+                ->unique()
+                ->preferSites([$model->siteId, Craft::$app->getSites()->getPrimarySite()->id])
+                ->status(null)
+                ->one();
+            if ($entry && $entry->siteId !== $model->siteId) {
+                $entry = clone $entry;
+                $entry->siteId = $model->siteId;
+            }
         }
         if (!$entry) {
             $entry = new class($section) extends Entry {
