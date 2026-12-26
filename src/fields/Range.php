@@ -20,6 +20,7 @@ use craft\fields\conditions\NumberFieldConditionRule;
 use craft\gql\types\Number as NumberType;
 use craft\helpers\Cp;
 use craft\helpers\Db;
+use craft\helpers\Html;
 use craft\helpers\Localization;
 use GraphQL\Type\Definition\Type;
 use yii\db\Schema;
@@ -224,7 +225,7 @@ class Range extends Field implements
         $formatted = Craft::$app->getFormatter()->asDecimal($value);
 
         if ($this->suffix) {
-            return $formatted . $this->suffix;
+            return $formatted . Html::encode($this->suffix);
         }
 
         return $formatted;
