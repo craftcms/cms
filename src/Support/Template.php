@@ -103,9 +103,9 @@ class Template
                 }
 
                 try {
-                    return $object->$item;
+                    return $object->{$item};
                 } catch (UnknownPropertyException) {
-                    return $object->$item();
+                    return $object->{$item}();
                 }
             }
         }
@@ -133,10 +133,10 @@ class Template
                     return $object->hasAttribute($item)
                         || $object->relationLoaded($item)
                         || (! method_exists(Model::class, $item) && $object->isRelation($item))
-                        || isset($object->$item);
+                        || isset($object->{$item});
                 }
 
-                return $object->$item;
+                return $object->{$item};
             }
 
             if ($object instanceof ViewErrorBag) {

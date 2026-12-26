@@ -130,7 +130,7 @@ trait QueriesUserGroups
                 $groupIdOperator = 'whereExists';
             }
 
-            $query->$groupIdOperator(
+            $query->{$groupIdOperator}(
                 DB::table(Table::USERGROUPS_USERS, "ugu$i")
                     ->whereColumn('elements.id', "ugu$i.userId")
                     ->whereNumericParam('groupId', $groupIdCheck),

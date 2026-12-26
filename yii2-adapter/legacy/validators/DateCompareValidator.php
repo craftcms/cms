@@ -85,7 +85,7 @@ class DateCompareValidator extends Validator
             throw new InvalidConfigException('DateCompareValidator::compareValue or compareAttribute must be set.');
         }
 
-        $value = $model->$attribute;
+        $value = $model->{$attribute};
 
         if (isset($this->compareValue)) {
             if (is_callable($this->compareValue)) {

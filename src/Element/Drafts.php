@@ -679,7 +679,7 @@ readonly class Drafts
 
             foreach ($draft->getModifiedAttributes() as $name) {
                 if ($element->canSetProperty($name)) {
-                    $element->$name = $draft->$name;
+                    $element->{$name} = $draft->{$name};
                 }
             }
 

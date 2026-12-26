@@ -110,7 +110,7 @@ class Routes
     public function localizedConfigPaths(string $getter): Collection
     {
         return $this->sites->getAllSites()
-            ->map(fn (Site $site) => Cms::config()->$getter($site->handle))
+            ->map(fn (Site $site) => Cms::config()->{$getter}($site->handle))
             ->filter(fn (mixed $path): bool => is_string($path) && $path !== '')
             ->unique()
             ->values();

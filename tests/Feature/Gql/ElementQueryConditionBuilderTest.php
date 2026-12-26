@@ -762,7 +762,7 @@ it('narrows relation fields by their scoping arguments within what the schema al
         expect($query->id)->toBe(['and', 1, 2]);
     } else {
         expect($query->id)->toBeNull()
-            ->and($query->$idParam)->toEqual(array_map(fn (string $handle) => $ids[$handle], $expectedHandles));
+            ->and($query->{$idParam})->toEqual(array_map(fn (string $handle) => $ids[$handle], $expectedHandles));
     }
 })->with([
     'assets in an allowed volume' => [Assets::class, 'volume: "volume1"', 'volumeId', ['volume1']],

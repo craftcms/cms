@@ -197,7 +197,7 @@ trait ControllerTrait
     protected function createAttributeValidator(Model $model, string $attribute): callable
     {
         return function ($input, ?string &$error) use ($model, $attribute) {
-            $model->$attribute = $input;
+            $model->{$attribute} = $input;
 
             if (!$model->validate([$attribute])) {
                 $error = $model->errors()->first($attribute);

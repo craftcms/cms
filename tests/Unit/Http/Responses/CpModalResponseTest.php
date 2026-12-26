@@ -14,8 +14,8 @@ it('accepts markup for html sections', function (string $method, string $propert
     $markup = new Markup('<div>HTML</div>', 'UTF-8');
     $response = new CpModalResponse;
 
-    expect($response->$method($markup))->toBe($response)
-        ->and($response->$property)->toBe($markup);
+    expect($response->{$method}($markup))->toBe($response)
+        ->and($response->{$property})->toBe($markup);
 })->with([
     ['contentHtml', 'contentHtml'],
     ['errorSummary', 'errorSummary'],

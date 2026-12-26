@@ -73,7 +73,7 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
         $datetimeAttributes = array_flip($this->datetimeAttributes());
 
         foreach ($this->settingsAttributes() as $attribute) {
-            $value = $this->$attribute;
+            $value = $this->{$attribute};
             if ($value instanceof DateTime || isset($datetimeAttributes[$attribute])) {
                 $value = DateTimeHelper::toIso8601($value) ?: null;
             } elseif ($value instanceof BackedEnum) {

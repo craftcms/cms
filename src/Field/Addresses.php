@@ -581,7 +581,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
             foreach ($nativeFields as $field) {
                 if (array_key_exists($field, $addressData)) {
-                    $address->$field = $addressData[$field];
+                    $address->{$field} = $addressData[$field];
                 }
             }
 

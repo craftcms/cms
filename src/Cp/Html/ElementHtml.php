@@ -1333,7 +1333,7 @@ readonly class ElementHtml
         $attributes = [];
 
         foreach (array_diff($element->attributes(), self::NESTED_REVISION_IDENTITY_ATTRIBUTES) as $attribute) {
-            $value = $element->$attribute ?? null;
+            $value = $element->{$attribute} ?? null;
             $attributes[$attribute] = $value instanceof DateTimeInterface ? $value->getTimestamp() : $value;
         }
 

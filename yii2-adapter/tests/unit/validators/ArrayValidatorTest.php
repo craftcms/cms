@@ -35,9 +35,9 @@ class ArrayValidatorTest extends TestCase
      */
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertGreaterThan(2, strlen($validator->$variableName));
+        self::assertGreaterThan(2, strlen($validator->{$variableName}));
 
-        self::assertIsString($validator->$variableName);
+        self::assertIsString($validator->{$variableName});
     }
 
     public function testCountArrayInputValue(): void

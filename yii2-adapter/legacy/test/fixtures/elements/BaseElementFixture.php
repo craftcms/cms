@@ -160,7 +160,7 @@ abstract class BaseElementFixture extends DbFixture
         Typecast::properties($element::class, $attributes);
 
         foreach ($attributes as $name => $value) {
-            $element->$name = $value;
+            $element->{$name} = $value;
         }
     }
 

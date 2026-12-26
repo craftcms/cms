@@ -109,7 +109,7 @@ class LegacyYiiRules
                 $validationTarget = $validatorTarget ? $validatorTarget() : $target;
                 $validator = Validator::createValidator($type, $validationTarget, $attributes, $options);
 
-                $currentValue = $validationTarget->$attribute ?? null;
+                $currentValue = $validationTarget->{$attribute} ?? null;
 
                 if ($validator->skipOnEmpty && $validator->isEmpty($currentValue)) {
                     continue;
@@ -138,11 +138,11 @@ class LegacyYiiRules
             $parameterCount = (new ReflectionMethod($target, $method))->getNumberOfParameters();
 
             match (true) {
-                $parameterCount === 0 => $target->$method(),
-                $parameterCount === 1 => $target->$method($attribute),
-                $parameterCount === 2 => $target->$method($attribute, $params),
-                $parameterCount === 3 => $target->$method($attribute, $params, $validator),
-                default => $target->$method($attribute, $params, $validator, $current),
+                $parameterCount === 0 => $target->{$method}(),
+                $parameterCount === 1 => $target->{$method}($attribute),
+                $parameterCount === 2 => $target->{$method}($attribute, $params),
+                $parameterCount === 3 => $target->{$method}($attribute, $params, $validator),
+                default => $target->{$method}($attribute, $params, $validator, $current),
             };
         };
     }

@@ -227,8 +227,8 @@ it('deletes a node loaded before an earlier deletion shifted it', function (stri
 
     $staleB = StructureElement::findOrFail($b->id);
 
-    $a->refresh()->$method();
-    $staleB->$method();
+    $a->refresh()->{$method}();
+    $staleB->{$method}();
 
     expect(StructureElement::where('structureId', $this->structure->id)->orderBy('lft')->pluck('id')->all())
         ->toBe([$root->id, $c->id])
