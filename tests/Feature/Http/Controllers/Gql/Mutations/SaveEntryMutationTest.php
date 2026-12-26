@@ -156,6 +156,7 @@ it('merges overlapping draft selections on related entries in a mutation', funct
         mutation {
           saved: save_books_book_Entry(title: "Book", related: [{$entry->id}]) {
             title: related { id }
+            unrelated: related(relatedToEntries: {id: {$entry->id}}) { id }
             parent: related(id: -1) { id }
             actualParent: parent { id }
             related {
@@ -167,6 +168,7 @@ it('merges overlapping draft selections on related entries in a mutation', funct
         GRAPHQL)
         ->assertJsonMissingPath('errors')
         ->assertJsonPath('data.saved.title', [['id' => (string) $entry->id]])
+        ->assertJsonPath('data.saved.unrelated', [])
         ->assertJsonPath('data.saved.parent', [])
         ->assertJsonPath('data.saved.actualParent', null)
         ->assertJsonPath('data.saved.related.0.drafts.0.id', (string) $draft->id)
@@ -174,14 +176,15 @@ it('merges overlapping draft selections on related entries in a mutation', funct
 });
 
 it('loads drafts on the next entry in a mutation', function () {
-    $entry = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Original', 'original');
-    $next = createGraphqlMutationEntry($this->channelFixture['section'], $this->channelFixture['entryType'], 'Next', 'next');
+    $entries = EntryModel::factory()->forSection($this->channelFixture['section'])->forEntryType($this->channelFixture['entryType']);
+    $entry = $entries->createElement(['title' => 'Original', 'postDate' => now()->subDay()]);
+    $next = $entries->createElement(['title' => 'Next', 'postDate' => now()->subDays(2)]);
     $nextDraft = Drafts::createDraft($next, User::findOne()->id);
 
     graphQL(<<<GRAPHQL
         mutation {
           saved: save_articles_article_Entry(id: {$entry->id}, title: "Updated") {
-            next(orderBy: "id asc", section: "articles") { id drafts { id } none: drafts(id: -1) { id } }
+            next(section: "articles") { id drafts { id } none: drafts(id: -1) { id } }
           }
         }
         GRAPHQL)
@@ -386,6 +389,39 @@ GRAPHQL)
         ]);
 
     expect(Entry::find()->id($channelEntry->id)->one()->title)->toBe('Other Page');
+});
+
+it('orders and limits structure relations independently in a mutation', function () {
+    $fixture = createGraphqlMutationSectionFixture(
+        sectionName: 'Pages',
+        sectionHandle: 'pages',
+        entryTypeName: 'Page',
+        entryTypeHandle: 'page',
+        sectionType: SectionType::Structure,
+    );
+    Sections::refreshSections();
+    $section = Sections::getSectionById($fixture['section']->id);
+    $siteIds = [Sites::getPrimarySite()->id];
+    $target = saveEntryWithSlug($section, $fixture['entryType'], 'target', $siteIds);
+    saveEntryWithSlug($section, $fixture['entryType'], 'alpha', $siteIds, $target->id);
+    saveEntryWithSlug($section, $fixture['entryType'], 'beta', $siteIds, $target->id);
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<GRAPHQL
+        mutation {
+          saved: save_pages_page_Entry(id: {$target->id}, title: "Updated") {
+            children(orderBy: "title desc") { title }
+            first: descendants(orderBy: "title asc", limit: 1) { title }
+            last: descendants(orderBy: "title desc", limit: 1) { title }
+          }
+        }
+        GRAPHQL)
+        ->assertJsonMissingPath('errors')
+        ->assertJsonPath('data.saved', [
+            'children' => [['title' => 'beta'], ['title' => 'alpha']],
+            'first' => [['title' => 'alpha']],
+            'last' => [['title' => 'beta']],
+        ]);
 });
 
 it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree) {

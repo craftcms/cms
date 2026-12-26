@@ -35,6 +35,9 @@ use CraftCms\Cms\Gql\Contracts\GqlInlineFragmentInterface;
 use CraftCms\Cms\Gql\Events\GqlEagerLoadableFieldsResolving;
 use CraftCms\Cms\Gql\Gql as GqlService;
 use CraftCms\Cms\Gql\Interfaces\Elements\Asset as AssetInterface;
+use CraftCms\Cms\Gql\Types\Input\Criteria\AssetRelation;
+use CraftCms\Cms\Gql\Types\Input\Criteria\EntryRelation;
+use CraftCms\Cms\Gql\Types\Input\Criteria\UserRelation;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -56,7 +59,6 @@ use GraphQL\Language\AST\SelectionSetNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Type\Definition\AbstractType;
 use GraphQL\Type\Definition\Directive;
-use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -227,8 +229,14 @@ class ElementQueryConditionBuilder extends Component
                 continue;
             }
             $name = $argumentNode->name->value;
-            $type = $name === 'searchTermOptions' ? GqlEntityRegistry::getEntity('SearchTermOptions') : null;
-            $arguments[$name] = $type instanceof InputObjectType
+            $type = match ($name) {
+                'searchTermOptions' => GqlEntityRegistry::getEntity('SearchTermOptions'),
+                'relatedToEntries' => Type::listOf(EntryRelation::getType()),
+                'relatedToAssets' => Type::listOf(AssetRelation::getType()),
+                'relatedToUsers' => Type::listOf(UserRelation::getType()),
+                default => null,
+            };
+            $arguments[$name] = $type instanceof Type
                 ? AST::valueFromAST($value, $type, $variables)
                 : AST::valueFromASTUntyped($value, $variables);
         }
@@ -748,7 +756,7 @@ class ElementQueryConditionBuilder extends Component
 
                     // See if the field was aliased in the query
                     $alias = ($canBeAliased && ! (empty($subNode->alias)) && ! empty($subNode->alias->value)) ? $subNode->alias->value : null;
-                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['drafts', 'revisions'], true))) {
+                    if ($isMutation && ($canBeAliased || in_array($nodeName, ['ancestors', 'descendants', 'drafts', 'revisions'], true))) {
                         $alias = self::mutationAlias($subNode);
                     }
 
