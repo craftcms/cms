@@ -27,7 +27,7 @@ abstract class ElementResolver extends Resolver
     public static function resolveOne(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $query = self::prepareElementQuery($source, $arguments, $context, $resolveInfo);
-        $value = $query instanceof ElementQueryInterface ? $query->one() : $query;
+        $value = $query instanceof ElementQueryInterface ? $query->one() : $query->first();
 
         return GqlHelper::applyDirectives($source, $resolveInfo, $value);
     }

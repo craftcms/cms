@@ -8,6 +8,7 @@
 - Deprecated `craft\web\CpScreenResponseBehavior::selectedSubnavItem()`. ([#22052](https://github.com/craftcms/cms/issues/22052), [#22067](https://github.com/craftcms/cms/pull/22067))
 - Fixed a bug where the control panel never ran waiting queue jobs. ([#22049](https://github.com/craftcms/cms/issues/22049), [#22068](https://github.com/craftcms/cms/pull/22068))
 - Fixed a bug where the link in account locked emails opened the control panel’s sign-in form rather than its reset password form. ([#22068](https://github.com/craftcms/cms/pull/22068))
+- Fixed a bug where signing in to the control panel without JavaScript could redirect users to the site’s two-step verification page. ([#22140](https://github.com/craftcms/cms/pull/22140))
 - Fixed an error that could occur on the All entries screen when a Link field’s column was visible and some entries didn’t have the field. ([#22080](https://github.com/craftcms/cms/pull/22080))
 - Fixed an error that occurred when user cards included the Email attribute. ([#22088](https://github.com/craftcms/cms/pull/22088))
 - Fixed an error that occurred when saving users with photos after clearing the User Photo Volume setting. ([#22134](https://github.com/craftcms/cms/pull/22134))
@@ -35,6 +36,8 @@
 - Fixed a bug where saving an asset with another volume’s GraphQL mutation didn’t move its file to that volume. ([#22087](https://github.com/craftcms/cms/pull/22087))
 - Fixed a bug where publishing a nested entry’s draft via GraphQL could move the entry to the end of its field. ([#22126](https://github.com/craftcms/cms/pull/22126))
 - Fixed an error that occurred when a GraphQL mutation requested the saved entry’s `drafts` or `revisions`. ([#22136](https://github.com/craftcms/cms/pull/22136))
+- Fixed an error that could occur when an `address` GraphQL query found no matches. ([#22139](https://github.com/craftcms/cms/pull/22139))
+- Fixed a bug where GraphQL mutations returned empty Users fields on Craft Solo. ([#22139](https://github.com/craftcms/cms/pull/22139))
 - Fixed a bug where `eagerly()` could return related elements from the wrong site when the source elements were queried in multiple sites. ([#22046](https://github.com/craftcms/cms/issues/22046), [#22070](https://github.com/craftcms/cms/pull/22070))
 - Fixed a bug where `craft:up` left the site in maintenance mode after an earlier run failed. ([#22048](https://github.com/craftcms/cms/issues/22048), [#22056](https://github.com/craftcms/cms/pull/22056))
 - Fixed a bug where Settings → Dashboard could fail to load if a default custom widget had a long file name containing multibyte characters. ([#22104](https://github.com/craftcms/cms/pull/22104))
@@ -47,6 +50,7 @@
 - Fixed errors that could occur when image transforms had invalid dimensions or quality settings. ([#22115](https://github.com/craftcms/cms/pull/22115))
 - Fixed a bug where the `@money` GraphQL directive could cause an error on non-Money fields. ([#22107](https://github.com/craftcms/cms/pull/22107))
 - Fixed a bug where GraphQL asset queries could fail if `@transform` referenced an unknown transform or repeated a field argument. ([#22107](https://github.com/craftcms/cms/pull/22107))
+- Fixed an error that occurred when loading conditions with an Admin rule after switching from Craft Pro to Team or Solo. ([#22131](https://github.com/craftcms/cms/pull/22131))
 
 ## 6.0.0-beta.6 - 2026-12-22
 
